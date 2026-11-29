@@ -154,7 +154,7 @@ def test_route_rows_returns_verdicts_and_matches_apply_threshold() -> None:
     )
 
 
-def test_comparison_figure_adds_fresh_paired_error_bar() -> None:
+def test_comparison_figure_places_replication_interval_on_delta_axis() -> None:
     from nlp_classification.llm_cascade import _comparison_figure
 
     result = {
@@ -165,20 +165,24 @@ def test_comparison_figure_adds_fresh_paired_error_bar() -> None:
         }
         for split, base in (("validation", 0.9), ("bounded test", 0.8), ("fresh holdout", 0.7))
     }
-    paired_ci = {"f1_macro": {"ci_95": [-0.004, 0.006]}}
+    paired_ci = {"f1_macro": {"delta_f1_macro": 0.002, "ci_95": [-0.004, 0.006]}}
     fig = _comparison_figure(result, paired_ci=paired_ci)
 
-    assert len(fig.data) == 3
+    assert len(fig.data) == 4
     assert list(fig.data[0].y) == [0.9, 0.8, 0.7]
     assert [round(v, 6) for v in fig.data[1].y] == [0.901, 0.801, 0.701]
-    error_trace = fig.data[2]
-    assert list(error_trace.x) == ["fresh holdout"]
-    # The bar spans [baseline + lo, baseline + hi] = [0.696, 0.706] around 0.701.
-    assert error_trace.error_y.arrayminus[0] == pytest.approx(0.701 - 0.696)
-    assert error_trace.error_y.array[0] == pytest.approx(0.706 - 0.701)
+    assert list(fig.data[2].y) == [pytest.approx(0.001)]
+    error_trace = fig.data[3]
+    assert error_trace.yaxis == "y2"
+    assert list(error_trace.x) == ["replication"]
+    assert list(error_trace.y) == [0.002]
+    assert error_trace.error_y.arrayminus[0] == pytest.approx(0.006)
+    assert error_trace.error_y.array[0] == pytest.approx(0.004)
+    assert list(fig.layout.yaxis.range) == [0, 1]
+    assert list(fig.layout.yaxis2.range) != [0, 1]
 
     plain = _comparison_figure(result)
-    assert len(plain.data) == 2  # no interval, no error-bar trace
+    assert len(plain.data) == 3  # committed delta only; no replication interval
 
 
 def _committed_rows_and_ci() -> tuple[list[dict], dict]:

@@ -28,7 +28,7 @@ export const AUTO_06_ROUTING_OPTIMIZATION_4_SPEC = {
     },
     {
       id: "ship-cert",
-      label: "exact solver: · certifies small cases",
+      label: "exact solver: · small cases solved locally; statuses not committed",
       kind: "task",
       facts: [],
     },

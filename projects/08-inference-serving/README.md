@@ -46,8 +46,9 @@ DVC: `prepare → bench (--full) → report` (`dvc.yaml`).
 
 The raw full-grid record behind the committed aggregates is versioned at
 `data/bench_run.json` (760 requests, 2026-10-15; narrow ignore exception,
-force-added like the 02 sidecar), so the published percentiles can be
-re-aggregated with `report` without re-running hours of local inference.
+force-added like the 02 sidecar). An offline test re-derives every published
+cell from those records; `report` re-renders the precomputed cells without
+re-aggregating them.
 
 ## Results
 
@@ -61,15 +62,28 @@ record in `data/bench_run.json`.
 
 ## Limits
 
+The hand-assembled `reports/remeasure_gate.json` records **STOP**. Run 1 drifted
++20.5%, beyond the ±10% tolerance; run 2 passed at +6.0%. The host moved from
+Ollama 0.40.4 to 0.40.17 and carried sustained co-tenant load; per E10, the rest
+of the grid was not run. The committed results are therefore not a successfully
+reproduced result on that host. The gate file labels the committed run
+2026-11-16, but the raw record's `started_at` is 2026-10-15; the latter is the
+run date.
+
 Numbers are hardware-specific — one machine, one Ollama build — so the
 reusable asset is the harness for re-measuring any stack on target hardware,
-not the constants. The schema and keyword checks tie at 1.00 on this bounded
-task; they do not establish broader quality or prove quantization is harmless.
-No MLX build exists for qwen3.6 (recorded as a data point, not forced).
+not the constants. `OLLAMA_NUM_PARALLEL` was not recorded, so the server-side
+parallel-request setting cannot be reconstructed. Output tok/s is not
+like-for-like across tokenizers. The schema and keyword checks tie at 1.00 on
+this bounded task; they do not establish broader quality or prove quantization
+is harmless. The untested, unused GSM8K quality-eval and quant-pair path was
+removed; it produced none of these results. No MLX build exists for qwen3.6
+(recorded as a data point, not forced).
 
 ## Tests
 
-Offline only: percentile/tok-s math from fixture records, output validation,
+Offline only: percentile/tok-s math from fixture records, an exact rebuild of
+all 19 committed cells from the 760 raw records, output validation,
 config/params round-trip, and a fake-server integration test (stub ASGI
 mimicking Ollama's streaming endpoint via httpx ASGITransport) covering the
 full request→SSE-parse→aggregate→BenchRun path.
@@ -87,8 +101,8 @@ uv run pytest projects/08-inference-serving/tests
 ## Cost
 
 API cost is $0 (local). The report adds an amortized-electricity estimate
-(measured tok/s, declared 100 W / $0.30-per-kWh assumptions) and a labelled
-hypothetical cloud rate card per 1M output tokens.
+(measured tok/s, declared 100 W / $0.30-per-kWh assumptions). The docs compare
+it with dated, linked hosted prices; no hypothetical cloud rate card remains.
 
 ## Figures
 

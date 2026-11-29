@@ -3,7 +3,6 @@
 import base64
 import importlib.util
 import json
-import math
 import struct
 from pathlib import Path
 
@@ -155,6 +154,7 @@ def test_paired_mae_intervals_use_frozen_paired_errors() -> None:
     assert xgb["day_block"]["n_days"] == 10
     assert xgb["day_block"]["block_length_days"] == 7
     assert xgb["zone_cluster"]["n_zones"] == 2
+    assert "n_rows" not in xgb
     assert block == paired_mae_intervals(preds, n_resamples=200)
 
 
@@ -262,10 +262,10 @@ def test_committed_figure_titles_state_their_own_data() -> None:
     for t in mae["data"]:
         xs = _decode(t["x"])
         bronx[t["name"]] = _decode(t["y"])[list(xs).index("Bronx")]
-    assert bronx["naive_lag24"] < bronx["gbm_mean"]
+    assert bronx["naive_lag24"] < bronx["gbm_tuned"]
     assert (
-        "Persistence beats the GBM in the Bronx "
-        f"({bronx['naive_lag24']:.2f} vs {bronx['gbm_mean']:.2f} MAE)" in title
+        "Stored 25 h lag beats served GBM in the Bronx "
+        f"({bronx['naive_lag24']:.2f} vs {bronx['gbm_tuned']:.2f} MAE)" in title
     )
 
     conf = json.loads((figures / "conformal_coverage.json").read_text())
@@ -287,18 +287,22 @@ def test_committed_figure_titles_state_their_own_data() -> None:
     title = wx["layout"]["title"]["text"]
     trace = wx["data"][0]
     ratio = dict(zip(_decode(trace["x"]), _decode(trace["y"]), strict=True))
-    below = {b: (1.0 - r) * 100.0 for b, r in ratio.items() if r < 1.0}
-    assert {"Manhattan", "Queens", "Staten Island"} <= set(below)
-    lo, hi = math.floor(min(below.values())), math.ceil(max(below.values()))
-    assert f"average {lo}\u2013{hi}% fewer pickups in Manhattan, Queens and Staten Island" in title
+    selected = ("Manhattan", "Queens", "Staten Island")
+    below = {b: (1.0 - ratio[b]) * 100.0 for b in selected}
+    lo, hi = min(below.values()), max(below.values())
+    assert (
+        f"Raw rainy-hour means are {lo:.1f}\u2013{hi:.1f}% lower in "
+        "Manhattan, Queens and Staten Island (association, not causation)" in title
+    )
 
     ladder = json.loads((figures / "gbm_vs_nn.json").read_text())
     title = ladder["layout"]["title"]["text"]
     traces = {t["name"]: t for t in ladder["data"]}
     mae_y = dict(zip(_decode(traces["mae"]["x"]), _decode(traces["mae"]["y"]), strict=True))
-    mase_y = dict(zip(_decode(traces["mase"]["x"]), _decode(traces["mase"]["y"]), strict=True))
     leader = min(mae_y, key=lambda k: mae_y[k])
-    assert "gbm" in leader and "tuned" in leader
-    assert all(v < 1.0 for k, v in mase_y.items() if "naive" not in k)
-    assert "The tuned GBM leads the run ladder" in title
-    assert "every learned model beats persistence (MASE < 1)" in title
+    assert leader == "gbm_xgb_tuned"
+    assert "xGB has the lowest test MAE" in title
+    assert "validation-selected GBM is served" in title
+    assert traces["mae"]["showlegend"] is False
+    served_index = list(_decode(traces["mae"]["x"])).index("gbm_tuned")
+    assert traces["mae"]["marker"]["color"][served_index] == "#2dd4bf"

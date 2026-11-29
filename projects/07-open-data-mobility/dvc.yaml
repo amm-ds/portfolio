@@ -116,6 +116,15 @@ stages:
       - data/curated
     outs:
       - reports/figures
+
+  aligned_naive:
+    cmd: uv run python -m mobility.cli aligned-naive
+    deps:
+      - src/mobility/aligned_naive.py
+      - src/mobility/config.py
+      - data/features
+      - reports/models/predictions.parquet
+      - reports/figures
     metrics:
       - reports/metrics.json
 

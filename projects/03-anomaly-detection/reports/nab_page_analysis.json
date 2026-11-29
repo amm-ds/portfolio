@@ -1,0 +1,20 @@
+{
+  "budgeted_page_shares": {
+    "definition": "out-of-window pages / all budgeted pages, pooled across all 12 series; distinct from macro-averaged range precision",
+    "derivation": "per series, out-of-window pages = detected windows / range precision - detected windows; when no window is detected, all pages are outside windows",
+    "cells": {
+      "isolation_forest+rolling": {
+        "pages": 66,
+        "pages_inside_windows": 19,
+        "pages_outside_windows": 47,
+        "outside_share": 0.7121212121212122
+      },
+      "ensemble+rolling": {
+        "pages": 35,
+        "pages_inside_windows": 16,
+        "pages_outside_windows": 19,
+        "outside_share": 0.5428571428571428
+      }
+    }
+  }
+}

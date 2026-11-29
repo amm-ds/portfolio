@@ -3,15 +3,15 @@
 The HTML report embeds the figures as interactive Plotly divs (the shared
 :class:`portfolio_eval.report.EvalReport` builder) and the same mermaid
 diagrams the case study carries; ``results.md`` mirrors the tables for the
-repo reader. ``build_report`` regenerates both offline from
-``metrics.json`` + the figure JSON payloads — no re-run needed.
+repo reader. ``build_report_offline`` regenerates the figures and both reports
+from ``metrics.json`` — no benchmark re-run needed.
 """
 
 from pathlib import Path
 from typing import Any
 
 from portfolio_core.plotting import save_html, save_json
-from portfolio_eval.report import EvalReport, figures_from_json, mermaid_blocks_from_story
+from portfolio_eval.report import EvalReport, mermaid_blocks_from_story
 
 from data_engineering.metrics import ENGINE_ORDER
 from data_engineering.tasks import TASKS
@@ -207,9 +207,12 @@ def build_report(
 
 
 def build_report_offline(reports_dir: Path, project_dir: Path) -> Path:
-    """Regenerate report.html + results.md from committed artifacts (offline)."""
+    """Regenerate figures, report.html and results.md from committed metrics."""
     import json
 
+    from data_engineering.figures import build_figures
+
     metrics = json.loads((reports_dir / "metrics.json").read_text())
-    figures = figures_from_json(reports_dir / "figures")
+    figures = build_figures(metrics)
+    write_figures(figures, reports_dir / "figures")
     return build_report(metrics, None, figures, reports_dir, project_dir=project_dir)

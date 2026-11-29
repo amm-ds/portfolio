@@ -28,7 +28,7 @@ host-specific observations to re-measure on the target deployment.
 
 [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/13-model-serving)
 
-![Per-request latency vs concurrency for both backends — median of 3 repeats; single-request p50 is ~2 ms and the curve bends where one shared CPU saturates.](../assets/projects/13-model-serving/latency_concurrency_lines.png){ width="100%" }
+![Per-request latency vs concurrency for both backends on log-log scales — median of 3 repeats; single-request p50 is ~2 ms and the curve bends where shared-CPU saturation is likely, though CPU use was not measured.](../assets/projects/13-model-serving/latency_concurrency_lines.png){ width="100%" }
 
 The study does not import experiment 12 — workspace members are siblings,
 not deps — it re-implements the tiny recipe: the same pinned zip, the same
@@ -57,16 +57,17 @@ real subprocesses on byte-identical seeded request streams.
 Median of 3 repeats per cell; warm-up excluded; zero errors in every cell.
 Latency percentiles, concurrency sweep at 300 requests per cell:
 
-| concurrency | native p50 ms | onnx p50 ms | native req/s | onnx req/s |
-|---|---|---|---|---|
-| 1 | 2.0 | 2.4 | 452 | 237 |
-| 4 | 3.7 | 6.9 | 1,012 | 528 |
-| 16 | 26.5 | 35.6 | 468 | 317 |
-| 64 | 68.6 | 125.5 | 606 | 332 |
+| concurrency | native p50 ms | onnx p50 ms | onnx p50 repeat min–max ms | native req/s | onnx req/s |
+|---|---|---|---|---|---|
+| 1 | 2.0 | 2.4 | 1.5–3.5 | 452 | 237 |
+| 4 | 3.7 | 6.9 | 5.2–7.6 | 1,012 | 528 |
+| 16 | 26.5 | 35.6 | 34.2–45.6 | 468 | 317 |
+| 64 | 68.6 | 125.5 | 104.9–145.1 | 606 | 332 |
 
-Explicit batch endpoint, rows/s at sizes 1/8/32/128. Per-request latency
-stays comparatively flat under saturation; the figure does not separate
-queueing from computation or test dynamic request batching:
+Explicit batch endpoint, rows/s at sizes 1/8/32/128. Each cell sends all 60
+requests at once (`bench.py:287-288`), so per-request latency includes queueing
+under that saturated load. Latency stays comparatively flat; the figure does
+not separate queueing from computation or test dynamic request batching:
 
 | batch size | native rows/s | onnx rows/s |
 |---|---|---|
@@ -76,19 +77,24 @@ queueing from computation or test dynamic request batching:
 | 128 | 28,223 | 40,872 |
 
 Native throughput climbs to a knee near 1,012 req/s around concurrency 4;
-past it the co-located driver contends for the same CPU and the curve
-reshuffles — high-concurrency cells measure contention, not pure service
-capacity, and the backend gaps read as scheduling noise on a shared CPU,
-not capability. The footprint story is measured, not estimated:
-fresh-process RSS 213 vs 113 MB (native vs ONNX), and a 1,060 MB image —
-145 MB base, 983 MB venv, 2 MB model. Torch is out of the serving path
-entirely; the v1 MLP image measured 6.5 GB with its torch and CUDA stack.
-Electricity uses the committed concurrency-16 throughput basis:
-~$1.16e-05 native and ~$1.71e-05 ONNX per 1k predictions at a declared
-65 W and $0.30 per kWh. That cost basis is not the concurrency-4
+past it the co-located driver likely contends for the same CPU and the curve
+reshuffles — high-concurrency cells include contention, not pure service
+capacity; CPU use was not measured. Native is pinned to one thread; ONNX uses
+the runtime default. The threading asymmetry's effect is unmeasured, and no
+thread-matched rerun exists. The paired comparison is therefore not fully
+symmetric. Native leads each concurrency cell on median p50, but at c=1 the
+ONNX repeat range (1.5–3.5 ms) overlaps native (2.0–2.2 ms). The backend gaps
+are host-specific measurements, not a universal capability ranking. The
+footprint story is measured, not estimated: fresh-process RSS 213 vs 113 MB
+(native vs ONNX), and a 1,060 MB full image. Its components use mixed units:
+145 MB base, 983 MiB venv, and 2 MiB model, so they do not sum to the total.
+Torch is out of the serving path entirely; the v1 MLP image measured 6.5 GB
+with its torch and CUDA stack. Electricity uses the committed concurrency-16
+throughput basis: ~$1.16e-05 native and ~$1.71e-05 ONNX per 1k predictions at
+a declared 65 W and $0.30 per kWh. That cost basis is not the concurrency-4
 throughput knee, and the wattage is an assumption, not a measurement.
 
-![Three honest footprints: fresh-process RSS, the measured 1,060 MB image broken into base, venv and model, and electricity cost per 1k predictions at the committed concurrency-16 basis.](../assets/projects/13-model-serving/footprint_cost_bars.png){ width="100%" }
+![Three honest footprints: fresh-process RSS, the measured 1,060 MB full image beside base, venv and model sizes in mixed units that do not sum, the 292 MB ONNX-only slim image, and electricity cost per 1k predictions at the committed concurrency-16 basis.](../assets/projects/13-model-serving/footprint_cost_bars.png){ width="100%" }
 
 The full protocol (reproduction gate, 512-row parity probe grid, paired
 benchmark with warm-up excluded and median-of-3 repeats, fresh-process RSS

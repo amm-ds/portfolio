@@ -152,6 +152,7 @@ def test_run_cell_against_fake_server(fake: tuple[FakeOllama, object, object]) -
     assert cell.p95_latency_s is not None and cell.p95_latency_s > 0
     assert cell.agg_tok_per_s and cell.agg_tok_per_s > 0
     assert all(r.output_tokens == cfg.max_tokens for r in records)
+    assert all(r.engine == "llamacpp" and r.concurrency == 2 for r in records)
     # the stub saw streaming requests carrying the json_schema response_format
     assert server.requests, "no requests reached the stub"
     assert all(p["stream"] is True for p in server.requests)

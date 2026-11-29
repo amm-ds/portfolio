@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import polars as pl
 import pytest
-from uplift_experimentation.config import UpliftConfig
+from uplift_experimentation.config import UpliftConfig, threadpool_limits
 from uplift_experimentation.evaluate import cuped_read, evaluate_policies, power_analysis
 from uplift_experimentation.models import cross_fit_scores
 
@@ -57,7 +57,10 @@ def test_t_and_x_learners_rank_known_uplift_segment() -> None:
     treatment = Xy["treatment"].to_numpy(dtype=int)
     y = Xy["conversion"].to_numpy(dtype=int)
 
-    scores = cross_fit_scores(X, treatment, y, folds=2, seed=7)
+    # HistGradientBoosting's OpenMP reductions can vary under host contention;
+    # one worker makes this fixed-seed ranking assertion deterministic.
+    with threadpool_limits(limits=1):
+        scores = cross_fit_scores(X, treatment, y, folds=2, seed=7)
 
     for policy in ("t_learner", "x_learner"):
         mean_score_high = scores.loc[uplift > 0, policy].mean()

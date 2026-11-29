@@ -36,7 +36,8 @@ for i in $(seq 1 "$MAX_RUNS"); do
   echo '{}' > "$OUT/run$i/metrics.json"
   uv run python -m agentic_workflows.cli evaluate --heldout \
     --records-path "$OUT/run$i/heldout_live_records.json" \
-    --reports-dir "$OUT/run$i" 2>&1 | tee -a "$OUT/run$i/run.log"
+    --reports-dir "$OUT/run$i" \
+    --run-label "live repeat $i of $MAX_RUNS, 2026-11-26" 2>&1 | tee -a "$OUT/run$i/run.log"
   mv "$OUT/run$i/metrics.json" "$OUT/run$i/live_grading_metrics.json"
 done
 echo "ALL RUNS DONE — cumulative estimated spend: \$$cumulative"

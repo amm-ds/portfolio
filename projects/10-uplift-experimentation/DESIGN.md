@@ -8,8 +8,9 @@
   balance checks → A/B read → CUPED variance reduction → power analysis →
   uplift modeling (vs the response-modeling practice it replaces) → Qini and
   profit evaluation → a budget-constrained targeting policy.
-- Fully CI-runnable: no LLM, no network in tests, deterministic under
-  `seed: 42`, end-to-end in minutes.
+- Fully CI-runnable: no LLM and no network in tests. Seeded components have
+  same-seed tests, including `test_bootstrap_is_deterministic_under_seed`;
+  end-to-end determinism under `seed: 42` is not tested.
 
 ## Options considered
 
@@ -68,8 +69,9 @@
     the committed T-learner exactly. The best-arm policy recommends
     argmax(uplift_mens, uplift_womens, 0) per customer ("none" on ties or
     non-positive scores). The `multi_arm.policies` curves remain model-estimated
-    planning (summed predicted uplift), with hot magnitudes (~2× in the decile
-    check); per-arm Qini/A-B contrasts use the randomized pairs.
+    planning (summed predicted uplift), with spread 3–4× too wide and planning
+    money about 2× hot vs DR (best-arm $35.5k vs $18.0k at the 25% budget);
+    per-arm Qini/A-B contrasts use the randomized pairs.
 11. **Observed multi-arm policy value uses cross-fitted DR/IPW.** Arm-specific
     outcome models produce five-fold out-of-fold `mu_mens`, `mu_womens`, and
     `mu_control`; known randomization supplies propensity 1/3 per arm. DR adds
@@ -111,7 +113,7 @@ revenue/cost pair is a first-class config surface, swept by `cost_grid`.
   frontier + paired bootstrap (seed `seed + 1999`); per-arm empirical Qini on
   the randomized pairs; recommended-arm distribution; best-arm break-even vs
   mail-everyone-mens (≈$0.31/email); multivariate CUPED read adding `recency`
-  alongside `log_history` (additive `_meta.cuped_multivariate`; the univariate
+  alongside `log_history` (additive `analysis.cuped_multivariate`; the univariate
   read keeps its keys/values). New figures: `qini_per_arm`,
   `profit_frontier_multi_arm`, `recommended_arm_distribution`.
 - 2026-10-16 — audit pass 2: bootstrap CIs (paired row resampling, n=1000,

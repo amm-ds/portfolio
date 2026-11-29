@@ -4,7 +4,7 @@
       "n_tasks": 19,
       "n_answer": 13,
       "n_should_fail": 6,
-      "run_label": "legacy recorded run \u2014 each task executed once",
+      "run_label": "live repeat 4 of 5, 2026-11-26",
       "pass_rate_intervals": {
         "answer_success": {
           "passed": 13,

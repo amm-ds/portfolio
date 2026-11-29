@@ -72,7 +72,13 @@ def test_train_and_evaluate_core_smoke(small_cfg: LifecycleConfig) -> None:
     assert set(sensitivity) == {"hourly", "day", "week"}
     assert sensitivity["day"]["block_hours"] == 24
     assert sensitivity["week"]["block_hours"] == 168
+    assert sensitivity["week"]["n_blocks"] == small_cfg.test_weeks
     assert all(row["n_boot"] == small_cfg.bootstrap_resamples for row in sensitivity.values())
+    assert set(analysis["naive_baselines"]["mae_by_lag_hours"]) == {"1", "24", "168"}
+    feature_contract = json.loads((small_cfg.data_dir / "feature_selection.json").read_text())
+    assert (
+        analysis["permutation_val_mae_increase"] == feature_contract["permutation_val_mae_increase"]
+    )
     metadata = json.loads((small_cfg.reports_dir / "evaluation_metadata.json").read_text())
     for block in ("protocol", "versions", "hardware", "runtime"):
         assert block in metadata

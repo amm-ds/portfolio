@@ -37,7 +37,6 @@ def test_params_yaml_roundtrip() -> None:
     for key in params:
         assert key in BenchConfig.model_fields, f"params.yaml key {key!r} not in BenchConfig"
     assert [m.name for m in cfg.models] == [m["name"] for m in params["models"]]
-    assert cfg.cloud_usd_per_mtok_output["gpt-oss:20b"] == 0.40
     assert cfg.repeats == params["repeats"]
 
 

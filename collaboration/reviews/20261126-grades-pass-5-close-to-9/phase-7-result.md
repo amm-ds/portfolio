@@ -38,7 +38,9 @@ spend **$1.60 of the $5.00 cap**.
 | 13 Model serving | 8.5 | **9.0** | 9/9/9/9 | Regenerated from v2 with LightGBM: reproduction diff 0.0; ONNX parity max-abs 2.65e-4 against the gate of 1e-4 rentals plus a float32 term of 1e-5 × largest prediction (limit 6.8e-3) — above the bare 1e-4, would fail without the term (owner accepted 2026-11-26); image 6.5 GB → 1.06 GB (torch dropped); p50 2.0 ms |
 | 15 Dynamic pricing RL | 9.0 | **9.0** (held) | 9/9/9/9 | Pass-4 diagram specs + fence gate landed; deploy-step browser check 5/5 rendered. Held at 9.0 per owner decision 2026-11-27: Results 9 (Opus review; the 10 is withdrawn), Contents 9, Visualizations 9, Technologies 9 since the filled MODEL_CARD.md and the env.py action-mask excerpt both landed (grade pass 6). The 9.3 record is withdrawn until the gap-by-slice analysis is committed and Opus confirms Results ≥ 9.5 |
 
-**Portfolio: 12 of 14 at 9.0 (15 held at 9.0 pending Opus re-confirmation); 01 and 08 at 8.8 with the caps disclosed in
+**SUPERSEDED 2026-11-27.** The current grades are in `collaboration/reviews/20261127-grade-review-all/CONSOLIDATED.md` (independent review of all 14 projects, applied by the owner). The table below is the pass-5 record, kept for history.
+
+**Portfolio (pass 5, historical): 12 of 14 at 9.0 (15 held at 9.0 pending Opus re-confirmation); 01 and 08 at 8.8 with the caps disclosed in
 their Limits sections.**
 
 ## Downgrades / non-promotions (causes)

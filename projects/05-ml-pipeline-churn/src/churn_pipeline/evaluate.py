@@ -695,6 +695,7 @@ def evaluate_holdout(
     selected_opt = thresholds["selected"]
     calib_opt = thresholds["selected_calibrated"]
     naive_run, naive_costs, naive_opt = naive_majority_run(cfg, y_true, train_base_rate)
+    logreg_costs, _holdout_logreg_opt = cost_curve(cfg, y_true, logreg_proba)
     selected_run, selected_costs = _selected_run(
         cfg, "selected_model", y_true, proba["selected"], selected_opt
     )
@@ -778,7 +779,7 @@ def evaluate_holdout(
             cfg,
             y_true,
             {
-                "logreg wave-2": logreg_proba,
+                "logistic baseline": logreg_proba,
                 "selected model": proba["selected"],
                 "selected model isotonic": proba["selected_calibrated"],
             },
@@ -796,12 +797,14 @@ def evaluate_holdout(
         "business_cost_curve": cost_figure(
             cfg,
             {
-                "naive majority": naive_costs,
+                "contact everyone": naive_costs,
+                "logistic baseline": logreg_costs,
                 "selected model": selected_costs,
                 "selected model isotonic": calib_costs,
             },
             {
-                "naive majority": naive_opt,
+                "contact everyone": naive_opt,
+                "logistic baseline": logreg_opt,
                 "selected model": selected_opt,
                 "selected model isotonic": calib_opt,
             },

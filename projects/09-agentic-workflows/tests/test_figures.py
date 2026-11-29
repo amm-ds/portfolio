@@ -24,6 +24,11 @@ def test_suite_summary_title_matches_graded_counts() -> None:
     title = _load("suite_summary")["layout"]["title"]["text"]
     assert "Every answer task passes" in title
     assert f"{probes[1] - probes[0]} of {probes[1]} refusal probes failed" in title
+    heldout = next(trace for trace in data if trace["name"] == "held-out all tasks (19)")
+    for row, expected in (("step budget", "18/19"), ("latency budget", "12/19")):
+        index = heldout["y"].index(row)
+        assert heldout["text"][index] == expected
+        assert heldout["x"][index] == float(expected.split("/")[0])
 
 
 def test_cost_latency_title_matches_traces() -> None:

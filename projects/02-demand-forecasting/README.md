@@ -29,7 +29,7 @@ Summary:
   checksum-pinned Walmart M5 **full panel**. 30,490 daily store-item series
   (10 stores × 3,049 items), 1,969 days, 59.5% zero-demand days, built offline
   from the Nixtla `datasetsforecast` mirror of the competition archive (sha256
-  pins in `data_m5/`, provenance in `data_m5/raw/PROVENANCE.md`). The hierarchy
+  pins in `data_m5/`, provenance in `data_m5/PROVENANCE.md`). The hierarchy
   aggregates the bottom series bottom-up through 12 levels (42,840 nodes).
 - **Features** (`m5_track.py`): the committed feature space, lags
   1/7/14/21/28, rolling means 7/28/56/84 and rolling stds 7/28 at lag 1,
@@ -82,8 +82,10 @@ simplex over the selection origins only, never reading test).
 Volume classes per series: Syntetos-Boylan ADI/CV² on each series' real
 history up to the last selection origin. **2,754 dense + 27,736
 intermittent** (91% of the panel). Nothing reads the test origin at
-fit/selection time; every fit is seeded or closed-form, so a re-run reproduces
-the artifacts byte-for-byte.
+fit/selection time. With the pinned package versions and single-threaded
+LightGBM, a re-run reproduced the committed member and blend scores to under
+1e-6 (`evaluation_metadata.json` `e9_blend_refit.reproduction`); cross-platform
+bit identity is not tested.
 
 Headline table, official hierarchical WRMSSE on the scored-once test origin
 (42,840 revenue-weighted nodes; vs floor = relative cut; stability =
@@ -93,7 +95,7 @@ origins):
 | candidate | official WRMSSE | vs floor | bottom WAPE | bias | stability |
 |---|---|---|---|---|---|
 | **convex_ensemble (champion)** | **0.6211**¹ | **−30.4%** | **0.7623** | **+0.0222** | **0.0538** |
-| lgbm_pool_store (best single) | 0.6219 | −30.3% | 0.7617 | +0.0177 | **0.0549** |
+| lgbm_pool_store (best single) | 0.6219 | −30.3% | 0.7617 | +0.0177 | 0.0549 |
 | lgbm_pool_storecat | 0.6225 | −30.3% | 0.7626 | +0.0228 | 0.0540 |
 | lgbm_pool_dept | 0.6459 | −27.7% | 0.7615 | +0.0116 | 0.0470 |
 | lgbm_tweedie | 0.6473 | −27.5% | 0.7642 | +0.0122 | 0.0555 |
@@ -102,7 +104,7 @@ origins):
 | seasonal_naive (floor) | 0.8929 | — | 0.9159 | −0.0120 | 0.0577 |
 
 ¹ **One scored test origin.** 0.6211 is a single evaluation on the final 28
-days. A seeded node bootstrap over the 42,840 hierarchy nodes (2,000
+days. A seeded node bootstrap over the 41,957 valid hierarchy nodes (2,000
 resamples, `reports_m5_full/headline_interval.json`) bounds the blend level
 at [0.5588, 0.6974]; the ensemble–floor gap itself still carries no paired
 uncertainty bound.
@@ -112,9 +114,10 @@ The demo curves show the scored 0.6211 blend (weights 0.95/0.00/0.05, chosen on 
 - **The committed comparison is the seasonal-naive floor**: the convex
   ensemble lands at **0.6211**, a **−30.4%** cut over the floor's 0.8929,
   scored once on the final 28 days under the official revenue-weighted scheme
-  across all 42,840 nodes. This is not a leaderboard or competition-winner
-  comparison: no equivalent external run is evaluated by this project. Protocol
-  reference: [Makridakis et al., IJF 2022](https://doi.org/10.1016/j.ijforecast.2021.11.013).
+  across all 42,840 nodes. The M5 winner used the same final window but a
+  different training protocol; [Nixtla's M5 evaluation](https://nixtlaverse.nixtla.io/datasetsforecast/m5.html.md)
+  reports about 0.520 WRMSSE against 0.621 here, roughly 19% worse for this
+  project. Protocol reference: [Makridakis et al., IJF 2022](https://doi.org/10.1016/j.ijforecast.2021.11.013).
 - **Pooled direct fits beat the recursive global fit at full scale.** All three
   pooled arms (0.6219 / 0.6225 / 0.6459) land ahead of the global model
   (0.6601), but this comparison changes both grouping and forecasting strategy;
@@ -169,7 +172,7 @@ returns are unmodeled, so no savings or safety-stock claim follows.
 
 ## Data-generating process (M5 panel)
 
-`data_m5/raw/PROVENANCE.md` is the machine-readable provenance anchor: the
+`data_m5/PROVENANCE.md` is the machine-readable provenance anchor: the
 competition archive (via the Nixtla `datasetsforecast` mirror, sha256-pinned),
 the calendar/sales/pricing join, the 30,490-series bottom panel (10 stores ×
 3,049 items), and the 12-level aggregation tree. The daily panel keeps one row
@@ -195,6 +198,10 @@ the test origin for a deterministic 48-series curated catalog, feeding the
 presented surface; the UCI/synthetic tracks' files likewise remain for the
 test-suite and regenerate with `cli all --data-source uci` / `cli all`.
 
+Artifact wording drift in the generated selection-rule strings is documented
+in [DESIGN.md](DESIGN.md); the artifacts are left unchanged rather than edited
+again or restamped.
+
 ## Limits
 
 The headline is one scored-once competition window on one (full-scale) panel —
@@ -210,7 +217,7 @@ uv run python -m demand_forecasting.cli evaluate-m5-full        # the full-panel
 uv run python -m demand_forecasting.cli build-report-m5-full    # rebuild reports_m5_full/report.html from committed artifacts
 uv run python -m demand_forecasting.cli build-figures-m5-full   # rebuild reports_m5_full/figures/ from committed artifacts
 uv run python -m demand_forecasting.cli demo-payload-m5-full    # the forecast-workbench payload (reports_m5_full/demo_payload.json)
-uv run dvc repro projects/02-demand-forecasting                 # or: the dvc pipeline
+uv run dvc repro projects/02-demand-forecasting                 # synthetic track only; not the UCI track or M5 headline
 ```
 
 Tests run fully offline against seeded synthetic fixtures plus the committed
@@ -242,5 +249,6 @@ uv run pytest projects/02-demand-forecasting -q
   a stability screen on selection origins only and compared with the committed
   seasonal-naive floor, without an unsupported leaderboard-equivalence claim.
 - **Reproducibility**: seeded data, checksum-pinned inputs, closed-form or
-  seeded fits, dvc stages, offline tests, results regenerate byte-for-byte on
-  any machine with the repo.
+  seeded fits, dvc stages, and offline tests. With pinned packages and
+  single-threaded LightGBM, a re-run reproduced member and blend scores to
+  under 1e-6; cross-platform bit identity is not tested.

@@ -36,9 +36,9 @@ control (beats green persistence on MAE/RMSE/MAPE at two months of history).
 
 ## Metrics (Q4 2024 holdout, 584,855 zone-hours)
 
-| run | MAE | RMSE | MAPE | MASE |
+| run | MAE | RMSE | MAPE | legacy MASE (25 h scale) |
 |---|---|---|---|---|
-| naive_lag24 (persistence) | 6.517 | 23.367 | 89.4% | 1.063 |
+| naive_lag24 (stored target−25 h lag) | 6.517 | 23.367 | 89.4% | 1.063 |
 | gbm_mean | 4.667 | 15.096 | 62.0% | 0.761 |
 | **gbm_tuned (served)** | 4.676 | 15.189 | 61.6% | 0.763 |
 | gbm_xgb_tuned | 4.487 | 14.785 | 58.2% | 0.732 |
@@ -46,18 +46,27 @@ control (beats green persistence on MAE/RMSE/MAPE at two months of history).
 | temporal_net | 5.510 | 19.686 | 54.5% | 0.899 |
 | temporal_net_tuned | 5.178 | 21.580 | 57.5% | 0.845 |
 
-MASE = MAE ÷ in-sample seasonal-naive-24 error (scale ≈ 6.13 pickups/hour).
-Lag 24 is the same hour yesterday, not the same hour last week. MAPE is
-secondary because zero and low-demand zone-hours make it unstable.
+The stored `naive_lag24` is a target−25 h lag, not same-hour-yesterday. The
+timestamp-aligned reanalysis (`analysis.aligned_seasonal_naive`) gives 24 h and
+168 h seasonal-naive MAEs of 5.504 and 5.107 on 584,590 paired rows. Against
+aligned 168 h, served `gbm_tuned` reduces MAE by 8.4% and xGB by 12.2%; against
+aligned 24 h, the reductions are 15.0% and 18.5%. Corrected served MASE is 0.892
+on the aligned in-sample 24 h scale of 5.243 pickups/hour. The model-comparison
+keys and aligned `paired_intervals` block record these results directly. Both
+168 h day-block intervals include zero, while both zone-cluster intervals exclude
+it; both 24 h intervals exclude zero under either protocol. Each feature row
+is issued at `ts` for the target hour starting at `ts + 1h`. All features are
+observed at issue time, including `lag_1` from the latest completed hour. MAPE
+is secondary because zero and low-demand zone-hours make it unstable.
 
-Served-model slices (gbm_tuned): per-borough test MAE — Manhattan 14.2,
+Default-model slices (gbm_mean): per-borough test MAE — Manhattan 14.2,
 Unknown 4.5, Queens 2.2, Brooklyn 1.2, N/A 0.9, Bronx 0.5, EWR 0.3,
 Staten Island 0.2 pickups/hour. p90 band coverage 90.8% overall (target 90%).
 Split conformal moves second-half coverage from 90.7% to 91.5%, with mean band
 height rising from 7.032 to 7.124 pickups (+0.091).
 
 Predeclared paired 95% intervals for challenger-minus-baseline MAE (2,000 frozen-
-prediction resamples, seed 42) are:
+prediction resamples, seed 42) use the stored target−25 h lag as naive:
 
 | comparison | point ΔMAE | seven-day block CI | zone-cluster CI |
 |---|---:|---:|---:|
@@ -73,8 +82,8 @@ prediction resamples, seed 42) are:
 - **Weather is associative, not causal:** rain/dry ratios are raw groupbys
   without hour-of-week normalisation.
 - **Per-service retraining required** for green/FHV classes (see caveat).
-- **Manhattan dominates absolute error** (volume ∝ error); relative error is
-  comparable across boroughs.
+- **Manhattan dominates absolute error** because its demand volume is largest;
+  no cross-borough relative-error comparability claim is made.
 - **Serving selection is validation-based:** challengers that beat the served
   model on test (xgb −4.1% MAE) were not promoted because they lost on the
   embargoed validation window; switching on test results would be leakage.

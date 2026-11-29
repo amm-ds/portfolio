@@ -3,7 +3,7 @@ import type { DiagramSpec } from "./types";
 // Facts: projects/11-data-engineering/{README.md,reports/metrics.json}.
 export const ENGINE_BENCHMARK_SPEC = {
   id: "11-engine-benchmark",
-  title: "One dataset, four engines, ten tasks — parity before timing",
+  title: "One dataset, four engines, ten tasks — parity after timing",
   direction: "LR",
   canvasHeight: 480,
   nodes: [
@@ -18,10 +18,10 @@ export const ENGINE_BENCHMARK_SPEC = {
     },
     {
       id: "pandas",
-      label: "pandas 2.x",
+      label: "pandas 2.3.3",
       kind: "tool",
       facts: [
-        "Ladder total 2.99 s; CSV parsing alone is 1.17 s.",
+        "Ladder total 2.99 s; CSV parsing alone is 1.1648 s.",
         "The baseline every speedup is measured against.",
       ],
     },
@@ -63,10 +63,10 @@ export const ENGINE_BENCHMARK_SPEC = {
     },
     {
       id: "parity",
-      label: "Canonical-result parity gate",
+      label: "Post-run canonical-result parity check",
       kind: "gate",
       facts: [
-        "Counts, keys and dates exact, floats within 1e-5 — a hard failure gate.",
+        "Counts, keys and dates exact, floats within 1e-5 — checked after the run, not a pre-timing gate.",
         "Caught 1,658 hidden trips: pandas read the zone CSV's literal \"N/A\" as missing.",
       ],
     },
@@ -75,7 +75,7 @@ export const ENGINE_BENCHMARK_SPEC = {
       label: "Compared + timed",
       kind: "output",
       facts: [
-        "Per-task map: 6–18× apart on parquet IO, 29–44× on CSV, group-by and window work.",
+        "Per-task map: 6–18× apart on parquet IO; Polars 29.4–43.5× and DuckDB 15.2–38.4× on CSV, group-by and window work.",
         "Full ladder: 2.99 s pandas / 0.16 s Polars / 0.22 s DuckDB / 40.55 s sqlite.",
       ],
     },
@@ -89,7 +89,7 @@ export const ENGINE_BENCHMARK_SPEC = {
     { id: "polars-tasks", source: "polars", target: "tasks", kind: "task", label: "10 tasks" },
     { id: "duckdb-tasks", source: "duckdb", target: "tasks", kind: "task", label: "10 tasks" },
     { id: "sqlite-tasks", source: "sqlite", target: "tasks", kind: "task", label: "10 tasks" },
-    { id: "tasks-parity", source: "tasks", target: "parity", kind: "result", label: "canonical rows" },
-    { id: "parity-compared", source: "parity", target: "compared", kind: "result", label: "gate passed" },
+    { id: "tasks-compared", source: "tasks", target: "compared", kind: "result", label: "39 timed cells" },
+    { id: "compared-parity", source: "compared", target: "parity", kind: "result", label: "post-run check" },
   ],
 } as const satisfies DiagramSpec;

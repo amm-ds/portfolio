@@ -9,7 +9,7 @@ figure_captions:
     is about $242 per arm. Both emails lift visits and purchases: Mens rises from 0.57% control to 1.25%, Womens to 0.88%.
   uplift_by_decile: Compare predicted and measured treated-minus-control conversion uplift in each T-learner decile, or tenth
     of the ranked list, from out-of-fold scores on the Mens-versus-control comparison (42,613 customers). The ordering is
-    broadly useful but does not fall steadily. The predicted spread is about 2× too wide, so treat the ranking as coarse.
+    broadly useful but does not fall steadily. The predicted spread is about 3–4× too wide, so treat the ranking as coarse.
   cost_sensitivity: Compare best targeting-fraction revenue minus send cost with mail-everyone on the two-arm frame as send
     cost sweeps $0.01–$0.50. Mail-everyone wins at $0.01. Top-25% beats mail-everyone above the analytic ≈$0.30 break-even;
     the grid's best share first drops below 100% at $0.20 (90%) and reaches 25% at $0.50, where top-25% scores $1,618 versus −$4,777.
@@ -199,7 +199,7 @@ sections:
     groups in a ranked list. The leftmost group is the first to receive a
     targeted send at a small budget. Compare predicted and measured uplift
     there, then scan right. A steady decline would be monotone. This order
-    is broadly useful but not monotone. The predicted spread is about `2×` too wide: the top decile over-predicts,
+    is broadly useful but not monotone. The predicted spread is about `3–4×` too wide: the top decile over-predicts,
     while the bottom decile predicts a loss despite a measured gain. The figure supports coarse list sorting, not
     a promised effect for any one customer.
 
@@ -286,7 +286,7 @@ sections:
     - Revenue minus send cost at the stated budget can disagree with a ranking metric: `T-learner` nominally trails `response` on `Qini` (`12.03` vs `13.01`; difference CI spans zero) yet wins on revenue minus send cost at `25%` (`$6,838` vs `$4,881`).
     - Send cost changes the verdict: `mail-everyone` wins at `$0.01`; top-25% beats it above the analytic `≈$0.30` break-even. The grid's best share first drops below `100%` at `$0.20` (`90%`) and reaches `25%` at `$0.50` (`$1,618` versus `−$4,777`).
     - `CUPED` left `ATE` unchanged (`+0.68 pp`) and cut only `0.08%` of conversion variance — a measured null result.
-    - The predicted uplift spread is about `2×` too wide, so the ranking sorts a mailing list but cannot promise per-customer effects.
+    - The predicted uplift spread is about `3–4×` too wide, so the ranking sorts a mailing list but cannot promise per-customer effects.
 
     ## Limits
 
@@ -300,9 +300,16 @@ sections:
     - Per-arm `AUUC` and response-versus-T intervals span zero. Best-arm versus
       single-arm Mens is also inconclusive under `DR` and IPW. Those intervals
       omit model-refit uncertainty. Planning money is model-estimated, and
-      the predicted spread is about `2×` too wide.
+      the predicted spread is about `3–4×` too wide.
     - The `X-learner`'s weak result is specific to strong overlap and
       near-constant propensity, not a general ranking of learners.
+    - Literature placement: [UTBoost](https://arxiv.org/abs/2312.02573) evaluates
+      the Womens-versus-control Hillstrom contrast (42,693 rows) with normalized
+      Qini, so it is context rather than a like-for-like benchmark; no UTBoost arm
+      was run here. [UpliftBench](https://arxiv.org/abs/2608.00915) finds no
+      detectable Qini alignment with effect accuracy on IHDP, and its single-model
+      SoloModel estimator leads on Hillstrom under its protocol. No S-learner arm
+      was run here, and no UpliftBench score is claimed.
     - Prospective validation means testing the policy in a new live
       campaign. That validation, measured margin and fatigue costs,
       randomized multi-arm evaluation, and stronger `CUPED` covariates need a
@@ -378,7 +385,7 @@ sections:
     36.0k] versus single-arm-Mens `$29,487` and random `$16,563`. Recommended
     shares are Mens `76.0%` / Womens `20.2%` / none `3.8%`. Mail-everyone-Mens at
     `$49,819` beats best-arm at a `25%` budget until sends cost about `$0.31`;
-    unconstrained best-arm is `$66,253`. Predicted decile spread is about `2×` too wide.
+    unconstrained best-arm is `$66,253`. Predicted decile spread is about `3–4×` too wide.
 
     The cost model uses `$114` revenue per conversion, the mean spend among
     converters rather than margin, a `$0.01` send cost, a `25%` policy budget,

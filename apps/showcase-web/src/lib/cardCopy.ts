@@ -25,13 +25,13 @@ export const CARD_DOES: Record<string, string> = {
   "07-open-data-mobility":
     "Forecasts next-hour NYC taxi demand by zone from **41.2M real 2024 yellow-taxi trips** plus public weather.",
   "08-inference-serving":
-    "Benchmarks **five LLM serving setups** on one laptop with **760 requests** and zero failures.",
+    "Benchmarks **seven LLM serving setups** on one laptop with **760 requests** and zero failures.",
   "09-agentic-workflows":
     "Runs an auditable plan-act-review agent workflow over a synthetic **12-document handbook** plus a read-only Wikipedia slice.",
   "10-uplift-experimentation":
     "Evaluates uplift targeting on **64,000-customer** randomized email data (Hillstrom MineThatData, March 2008) at a **25% send budget**.",
   "11-data-engineering":
-    "Times **ten data tasks** — parquet/CSV IO, group-by, join, window, strings — over **2.96M NYC taxi trips** on **pandas, Polars, DuckDB and stdlib sqlite**, with a row-parity gate on every measured cell.",
+    "Times **ten data tasks** — parquet/CSV IO, group-by, join, window, strings — over **2.96M NYC taxi trips** on **pandas, Polars, DuckDB and stdlib sqlite**, with a post-run row-parity check on every measured cell.",
   "12-tabular-ml-lifecycle":
     "Runs the full tabular-model lifecycle on **17,379 hourly Capital Bikeshare rows** (sha256-pinned UCI zip + synthetic CI twin): DQ gates, a time-based split, leakage-safe features, and a seeded ladder from seasonal-naive through LightGBM to a hand-written **PyTorch MLP**.",
   "13-model-serving":
@@ -52,9 +52,9 @@ export const CARD_ACHIEVES: Record<string, string> = {
   "04-nlp-classification":
     "The language model scores **95% macro-F1** on a fresh holdout vs **88%** for the keyword model; routing doubtful items beats either bounded model at keyword cost for **3 of 4 items**.",
   "05-ml-pipeline-churn":
-    "On the **1,409-customer holdout**, cutting decision cost **42%** vs contacting everyone (**601 vs 1,035**; 95% bootstrap CI −485 to −343); the cutoff must be re-derived when a missed churner's price changes.",
+    "On the **1,409-customer holdout**, cutting decision cost **42%** vs contacting everyone (**601 vs 1,035**; 95% bootstrap CI −508 to −353); the cutoff must be re-derived when a missed churner's price changes.",
   "06-routing-optimization":
-    "Returns feasible plans within **4.2% of best-known distance** in about a second each, using 3.7 more vehicles than best-known on average; an exact solver certifies small cases only.",
+    "Returns feasible plans with **mean 4.2% above best-known distance** in about a second each, using 3.7 more vehicles than best-known on average; small cases were solved to optimality in local runs (not committed).",
   "07-open-data-mobility":
     "On the strict Oct–Dec **test holdout** the served tuned GBM beats same-hour-yesterday by **28.3%** (**4.68 vs 6.52 MAE**); its 90% upper band reaches **91% coverage** (sparse zones excepted).",
   "08-inference-serving":
@@ -64,7 +64,7 @@ export const CARD_ACHIEVES: Record<string, string> = {
   "10-uplift-experimentation":
     "Beats random targeting by **+$2,812 (+70%; CI +$718 to +$4,767)**, though at $0.01 per email mailing everyone still wins.",
   "11-data-engineering":
-    "Polars runs **x19.2** and DuckDB **x14.9** over pandas on the geomean of 10 parity-checked tasks; sqlite answers every SQL task but file conversion leaves it **~29x slower**; seeded **1M-10M** tracks show the fast two scaling sub-linearly.",
+    "Polars runs **x19.2** and DuckDB **x14.9** over pandas on the geomean of 10 parity-checked tasks; sqlite answers every SQL task but its from-files workflow is **~29x slower**; seeded **1M-10M** tracks show the fast two scaling sub-linearly.",
   "12-tabular-ml-lifecycle":
     "The validation-picked MLP posts **25.4 test MAE** against the seasonal-naive floor's **83.2** — a **57.8 rentals/hour** gain with 95% paired bootstrap CI **[52.5, 63.1]** on the scored-once 8-week window; early stopping is the ablation's load-bearing control.",
   "13-model-serving":

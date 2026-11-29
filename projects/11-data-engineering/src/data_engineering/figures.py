@@ -143,18 +143,18 @@ def speedup_overview(metrics: dict[str, Any]) -> go.Figure:
             ):
                 continue
             xs, ys = [], []
-            for pos, t in enumerate(panel_tasks):
+            for t in panel_tasks:
                 if engine not in metrics["tasks"][t]["engines"]:
                     continue  # honest n/a cell (write_parquet/sqlite)
                 xs.append(_block(metrics, t, engine)[f"speedup_vs_{baseline}"])
-                ys.append(pos + _ENGINE_OFFSET[engine])
+                ys.append(tasks.index(t) + _ENGINE_OFFSET[engine])
             fig.add_scatter(
                 x=xs,
                 y=ys,
                 mode="markers",
                 name=ENGINE_LABELS[engine],
                 legendgroup=engine,
-                showlegend=col == 1,
+                showlegend=col == 1 or (col == 2 and engine == "pandas"),
                 marker={"color": ENGINE_COLORS[engine], "size": 10},
                 row=1,
                 col=col,

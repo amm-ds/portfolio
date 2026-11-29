@@ -29,6 +29,7 @@ from agentic_workflows.hitl import (
     resume,
     save_checkpoint,
 )
+from agentic_workflows.report import DEFAULT_RUN_LABEL
 from agentic_workflows.schemas import ApprovalDecision, EvalTask, WorkflowResult
 from agentic_workflows.workflow import run_workflow
 
@@ -180,6 +181,10 @@ def evaluate(
         Path | None,
         typer.Option("--reports-dir", help="Optional separate challenger output directory."),
     ] = None,
+    run_label: Annotated[
+        str,
+        typer.Option("--run-label", help="Provenance label stored with the offline grading."),
+    ] = DEFAULT_RUN_LABEL,
 ) -> None:
     """Evaluate stage: grade run records (offline) → reports/metrics.json + figures."""
     cfg = load_config(Path(config))
@@ -200,7 +205,7 @@ def evaluate(
             else list(evals.HELDOUT_SUITE)
         )
         records = evals.load_records(selected_records_path)
-        detail = evals.write_heldout_metrics(records, tasks, cfg)
+        detail = evals.write_heldout_metrics(records, tasks, cfg, run_label=run_label)
         typer.echo(
             f"held-out evaluation: answer success {detail['answer_success']:.0%}, "
             f"tool selection {detail['tool_selection']:.0%}, "
@@ -219,7 +224,7 @@ def evaluate(
     )
     records = evals.load_records(selected_records_path)
     report = evals.evaluate_records(records, tasks=suite_tasks)
-    evals.build_report(report, cfg)
+    evals.build_report(report, cfg, run_label=run_label)
     typer.echo(f"evaluation written: {cfg.reports_dir / 'report.html'}")
 
 

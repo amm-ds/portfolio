@@ -3,12 +3,7 @@
 **Domain:** Classical ML · **Data:** IBM telco churn (7,043 rows, 26.5% churn)
 with a seeded synthetic CI path · **Status:** working showcase
 
-> On 7,043 IBM telco customers, a calibrated churn policy frozen at 0.175 from training OOF predictions costs
-> $601 versus $1,035 for contact-everyone (95% paired bootstrap cost-delta CI -$508 to -$353). Re-select the
-> cutoff when missed-churner cost changes.
->
-> [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/05-ml-pipeline-churn) ·
-> [Churn sandbox demo source →](https://github.com/amm-ds/portfolio/tree/main/apps/showcase-web/src/demos/churn-sandbox)
+> On 7,043 IBM telco customers, a calibrated churn policy frozen at 0.175 costs $601 versus $1,035 for contact-everyone (95% CI -$508 to -$353). That is the weakest baseline; the logistic-regression arm at 0.450 costs $655, a stronger comparator.
 
 The 601 and 1,035 values are modeled cost units on one 1,409-row holdout, not
 realized ROI. The output is a priced contact list. A false alarm costs one retention voucher;
@@ -41,20 +36,25 @@ cost is better.
 | Selected raw XGB | 0.225 | 0.8387 | 0.6981 | 0.028 | 644 |
 | **Selected + isotonic ← served** | **0.175** | **0.8317** | **0.6745** | **0.016** | **601** |
 
-A seeded 25-trial Optuna search selects XGBoost by OOF business cost. On the
-holdout, isotonic calibration improves ECE 0.028 → 0.016 and the separately
-frozen policy cost 644 → 601. These are measured outcomes here, not a claim
-that isotonic calibration always helps.
+The selection artifact records XGBoost with zero trials and no search score;
+its parameters come from an earlier search whose record was not kept. On the
+holdout, isotonic calibration improves ECE 0.028 → 0.016 and the
+separately frozen policy cost 644 → 601. These are measured outcomes here, not a
+claim that isotonic calibration always helps.
 
 ![Holdout cost across thresholds; stars mark training-side OOF-frozen policies, including the served isotonic policy at 601 cost units](../assets/projects/05-ml-pipeline-churn/business_cost_curve.png){ width="100%" }
 
 The served policy costs **601 versus 1,035**, a 41.9% reduction in modeled cost.
-The paired cost delta is −434 with 95% CI [−508, −353] against contact-everyone,
-and −90 with 95% CI [−159, −26] against logistic-at-0.5. Each uses 2,000 paired
-holdout resamples at fixed thresholds. The intervals estimate customer-row
-sampling variation only, not model-search or threshold-selection instability.
+The paired cost delta against contact-everyone is −434 with 95% CI [−508, −353],
+using 2,000 paired holdout resamples at fixed thresholds. The committed reports
+do not retain a numeric interval against logistic-at-0.5. This interval estimates
+customer-row sampling variation only, not model-search or threshold-selection
+instability.
 Across 20 repeated splits with the threshold re-selected each time, the delta's
 median is −392 with 95% range [−439, −340] (`reports/repeated_splits.json`).
+A second baseline contacts only month-to-month customers. Against this contract
+rule, the served-minus-baseline cost margin has median −23 per split and range
+−67 to +28 across the same 20 splits; the served model loses on 4 of 20.
 
 ![Two thousand paired holdout resamples of the exact served policy minus contact-everyone; the 95% cost-delta interval is −508 to −353](../assets/projects/05-ml-pipeline-churn/bootstrap_ci.png){ width="100%" }
 

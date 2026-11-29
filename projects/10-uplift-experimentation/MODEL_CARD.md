@@ -42,15 +42,17 @@ incremental conversions, and revenue minus send cost at budget under revenue $11
 conversion / $0.01 per email ($114 is mean spend among converters — revenue,
 not margin; COGS is not in the snapshot). Headline: T-learner Qini 12.0,
 +$2,812 revenue-minus-send-cost delta vs random at 25% budget; both carry 95% paired-bootstrap
-CIs in `reports/metrics.json` (`_meta.ci`). The separate
+CIs in `reports/metrics.json` (`analysis.ci`). The separate
 `multi_arm.policy_value` block uses five-fold out-of-fold arm outcome models,
 known 1/3 randomization probabilities, and observed conversions for DR/IPW
 policy values with paired bootstrap CIs. Best-arm beats stochastic random on DR
 revenue minus send cost by $6,990 [$1,107, $13,282], but best-arm minus single-arm Mens is
 −$2,902 [−$7,702, $1,965], so channel-choice superiority is not established.
 The `multi_arm.policies` block remains MODEL-ESTIMATED planning — summed
-predicted uplift, with magnitudes ~2× hot — rather than observed revenue minus send cost. Per-arm
-Qini/AUUC contrasts stay empirical (randomized pairs).
+predicted uplift, with spread 3–4× too wide — rather than observed revenue
+minus send cost. Planning money is about 2× hot vs DR (best-arm $35.5k vs
+$18.0k at the 25% budget). Per-arm Qini/AUUC contrasts stay empirical
+(randomized pairs).
 
 ## Limits
 
@@ -67,3 +69,10 @@ Qini/AUUC contrasts stay empirical (randomized pairs).
   this regime, not a general verdict.
 - The 2008 snapshot is one campaign wave of one retailer; the cost model
   parameters are engagement-specific and live in `params.yaml`.
+- Literature placement: [UTBoost](https://arxiv.org/abs/2312.02573) evaluates
+  the Womens-versus-control Hillstrom contrast (42,693 rows) with normalized
+  Qini, so it is context rather than a like-for-like benchmark; no UTBoost arm
+  was run here. [UpliftBench](https://arxiv.org/abs/2608.00915) finds no
+  detectable Qini alignment with effect accuracy on IHDP, and its single-model
+  SoloModel estimator leads on Hillstrom under its protocol. No S-learner arm
+  was run here, and no UpliftBench score is claimed.

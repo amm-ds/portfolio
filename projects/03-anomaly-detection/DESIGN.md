@@ -38,7 +38,7 @@
 | IsolationForest | **Chosen**: partition-based; "far away ⇒ anomalous" regardless of local density. |
 | LOF (`novelty=False`, `fit_predict` on train) | **Chosen** (per spec). Test-window scoring replicates `score_samples` math on the fitted neighborhood, because sklearn ≥ 1.9 blocks `score_samples`/`decision_function` when `novelty=False`. |
 | One-Class SVM (`nu=contamination`, RBF) | **Chosen**: classic boundary-based baseline. |
-| Rank-average ensemble (IF + LOF + OCSVM, mean of normalized member ranks) | **Chosen** (NAB sweep only): the roadmap's subspace-ensemble remedy; combines families whose failure modes differ, no member recalibration; wins the sweep at the frozen default operating point. |
+| Rank-average ensemble (IF + LOF + OCSVM, mean of normalized member ranks) | **Chosen from the NAB test-span sweep**: the roadmap's subspace-ensemble remedy; combines families whose failure modes differ, no member recalibration; wins the test sweep at the frozen default operating point. Validation also favors it at that point (range-F1 0.288 vs IsolationForest 0.237), although tuned IsolationForest reaches 0.318 on validation. |
 | Autoencoder / deep model | Rejected: overkill for a 2%-contamination tabular problem and for a <1-min runtime budget. |
 | Rank fusion of IF + LOF (mean of normalized ranks; per-context z-norm variant) | Measured (wave 17) and rejected at the fixed budget: precision@budget 0.650 and range-F1 0.403 vs 0.512/0.157, but coverage 14/17 — the adoption gate prices incident coverage first. |
 | Per-column median/MAD robust-z statistical detector | Measured (wave 16) and rejected: never beats the ensemble cell-for-cell (0.378–0.438 budgeted range-F1 at 70–50 pages). |

@@ -63,6 +63,12 @@ const SECTION_TITLES = {
 // pins node kinds over keyword inference, and `offsets` records reviewed
 // perpendicular routes for reciprocal feedback edges.
 const SPEC_OVERRIDES = {
+  // Local small-case optimality runs have no committed solver statuses.
+  "auto-06-routing-optimization-4": {
+    labels: {
+      "ship-cert": "exact solver: · small cases solved locally; statuses not committed",
+    },
+  },
   // Self-loop graph: reserve a taller canvas and separate both feedback pairs.
   "auto-09-agentic-workflows-4": {
     canvasHeight: 480,
@@ -616,8 +622,8 @@ function writeBarrel() {
 
 function syncExistingTitles() {
   // Converted story fences are no longer available for full regeneration, but
-  // their manifest-owned title prefix must not become stale. Keep the reviewed
-  // section suffix and every node/layout override byte-for-byte intact.
+  // manifest-owned titles and reviewed label overrides must not become stale.
+  // Keep the section suffix and other node/layout fields byte-for-byte intact.
   let synced = 0;
   for (const fileName of readdirSync(AUTO_DIR).filter((f) => f.endsWith(".ts"))) {
     const projectDir = /^(\d{2}-.+)-\d+\.ts$/.exec(fileName)?.[1];
@@ -632,13 +638,18 @@ function syncExistingTitles() {
       throw new Error(`src/diagrams/auto/${fileName}: missing project title/section suffix`);
     }
     const title = `${projectTitle(projectDir)}${suffix}`;
-    const updated = source.replace(/title: "[^"]+"/, `title: ${JSON.stringify(title)}`);
+    let updated = source.replace(/title: "[^"]+"/, `title: ${JSON.stringify(title)}`);
+    const specId = `auto-${fileName.replace(/\.ts$/, "")}`;
+    for (const [nodeId, label] of Object.entries(SPEC_OVERRIDES[specId]?.labels ?? {})) {
+      const nodeLabel = new RegExp(`(id: ${JSON.stringify(nodeId)},\\n      label: )"(?:[^"\\\\]|\\\\.)*"`);
+      updated = updated.replace(nodeLabel, `$1${JSON.stringify(label)}`);
+    }
     if (updated !== source) {
       writeFileSync(filePath, updated);
       synced++;
     }
   }
-  console.log(`synchronized ${synced} existing spec title(s)`);
+  console.log(`synchronized ${synced} existing spec title/label update(s)`);
 }
 
 function main() {

@@ -2,7 +2,7 @@
 
 **Domain:** Agentic AI / LLM · **Data:** Wikipedia (HF, real) · **Status:** Flagship, complete
 
-> Cited question answering over 593 Wikipedia articles. Hybrid search finds a correct passage in the top five 94.6% of the time (recall@5 0.946). Final 120-question test: F1 0.9091, precision 0.952, one unsupported answer. The judge agreed with all 30 hand-labelled checks.
+> Cited QA over 593 Wikipedia articles. Recall@5 0.946. final_v3: F1 0.9091, precision 0.952, one unsupported answer; final_v4_rerun (same 120 questions, fresh answers) scored F1 0.8466. Judge agreement: 30/30 after seven audit corrections; pre-correction labels not committed.
 >
 > Teams routing questions at a knowledge base need answers they can audit,
 > every claim traced to a source with residual unsupported outcomes measured.
@@ -10,15 +10,17 @@
 > The promoted S3 retriever (title-anchored chunks, dense plus BM25 RRF
 > fusion, cross-encoder rerank, per-article diversity cap) reaches recall@5
 > 0.946 on the `final_v3` set; the judge agreed with all 30 hand-labelled
-> checks, labelled blind to the model's labels; the 120-question final pass reaches F1 0.9091 with 1 of 120 answers
-> keeping an unsupported claim.
+> checks after seven audit corrections, with pre-correction labels not
+> committed; the 120-question final pass reaches F1 0.9091 with 1 of 120 answers
+> keeping an unsupported claim. The F1 caveat comes from `final_v4_rerun`:
+> the same 120 questions with fresh answers scored 0.8466.
 >
 > [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/01-rag-agent)
 
 A grounded question-answering agent over a curated topical slice of English
 Wikipedia. A `pydantic-ai` agent answers **only** from retrieved evidence and
-returns a structured `AnalysisResult`, summary, per-claim citations,
-calibrated confidence. It calls an env-configured OpenAI-compatible endpoint
+returns a structured `AnalysisResult`, summary, per-claim citations, and a
+self-reported confidence score (not calibrated). It calls an env-configured OpenAI-compatible endpoint
 first and local Ollama second (default `qwen3.6:35b-a3b-q4_K_M`); there is no
 LLM SDK in the project and no runtime mock, and `--offline` keeps a
 retrieval-only CI path ([ADR-0004, amended](../architecture/adr/0004-llm-provider-abstraction.md)).
@@ -80,19 +82,32 @@ under `reports/runs/final_v3-432d6b705715/`.
 
 | Metric | final_v3 result |
 |---|---:|
-| F1 / precision / recall | **0.9091 / 0.9524 / 0.8696** |
+| F1 / precision / recall | **0.9091 / 0.9524 / 0.8696** (`final_v4_rerun`: same 120 questions, fresh answers, F1 0.8466) |
 | Overall accuracy (95% CI) | **0.8667 [0.7944, 0.9162]** |
 | Faithfulness (95% CI) | **0.8717 [0.8092, 0.9304]** |
 | Failure taxonomy | 104 correct / 1 unsupported-claim / 10 empty-answer / 1 retrieval-miss / 4 budget-terminated |
 | single_hop / multi_hop / unanswerable correct | 60/68 / 20/24 / 24/28 |
-| Judge sample agreement (hand-labelled, blind to model labels) | 30/30 [0.8865, 1.0] |
+| Judge sample agreement (hand-labelled blind, then seven audit corrections; pre-correction labels not committed) | 30/30 [0.8865, 1.0] |
 | Final pass meter (answer path / incl. judging) | $1.014 ($0.0084/q) / $1.458 ($0.0121/q) |
 
 One disclosure: final_v3 retrieval was read more than once (R0 baseline, S3
-promotion gate, held-out validation, and this pass), so the set is consumed;
-future retrieval or agent changes require a newly sealed set (`final_v4`).
+promotion gate, held-out validation, and this pass), so the set is consumed.
+The committed `data/golden_final_v4.json` repeats those same 120 questions;
+future retrieval or agent changes require a newly sealed set.
 
-The four figures below are rebuilt from the committed final artifacts
+Method comparison: S3's title prefixes, BM25 fusion, and reranking are a
+lightweight relative of [Anthropic's Contextual
+Retrieval](https://www.anthropic.com/engineering/contextual-retrieval), which
+prepends LLM-written chunk context before embedding and BM25 indexing; this
+project adds only article titles. [MiniCheck](https://arxiv.org/abs/2404.10774)
+shows that a small trained fact-checker can replace hosted-LLM grounding checks
+at much lower cost, an arm not tested here. [Wataoka et
+al.](https://arxiv.org/abs/2410.21819) document self-preference and familiarity
+bias in LLM judges, so same-family generation, verification, and grading leave
+the 0.9091 result an upper bound. No like-for-like published score exists for
+this custom question set and agent configuration.
+
+The five figures below are rebuilt from the committed final artifacts
 (`reports/final_v3_e2e/`, `reports/retrieval_baseline/`,
 `reports/retrieval_sweeps/`); regenerate with
 `uv run python scripts/build_final_figures.py`:
@@ -101,13 +116,16 @@ The four figures below are rebuilt from the committed final artifacts
 
 ![Final-pass outcome: answer-versus-abstain confusion (80/4/24/12) and per-slice correctness on 120 final_v3 questions](../assets/projects/01-rag-agent/final_outcome.png){ width="100%" }
 
+![Original v3 versus fresh-answer rerun: F1 0.9091 versus 0.8466, budget stops 4 versus 24, and correct unanswerable refusals 24/28 versus 11/28](../assets/projects/01-rag-agent/rerun_comparison.png){ width="100%" }
+
 ![Failure taxonomy of the 120 final rows: 104 correct, 10 empty-answer, 4 budget-terminated, 1 unsupported-claim, 1 retrieval-miss](../assets/projects/01-rag-agent/failure_taxonomy.png){ width="100%" }
 
 ![Verify-loop claim accounting: 166 drafted, 16 mechanical fails, 150 judged, 148 supported, 159 accepted, 7 dropped](../assets/projects/01-rag-agent/verify_funnel.png){ width="100%" }
 
 **Prior tuning baseline (65 questions)**, development history: 44 single-hop, 11 multi-hop, 10
 unanswerable (expected behavior: abstain). Retrieval is provider-independent
-(embeddings-only): recall@5 **0.831** / recall@10 0.846, MRR@5 0.808 vs a
+(embeddings-only): recall@5 **0.831 (54/65, all tuning questions;
+unanswerables counted as misses)** / recall@10 0.846, MRR@5 0.808 vs a
 0.031 random floor and a **0.677 word-match (lexical) floor**, word-matching
 is the fair naive comparator (no model, yet it finds two-thirds of answers),
 and embeddings beat it by **+0.154 recall@5**, which is the priced value of
@@ -188,21 +206,25 @@ the 65- or 55-question denominators above:
 | frozen 30-question stress re-run | 0.733 [0.567, 0.867] | 5, down from 11 | all no-regression gates passed |
 | independent sealed set B (30 questions) | 0.633 [0.467, 0.80] | 9 | overall target passed; unsupported ≤6 and answer-expected ≥0.70 gates failed |
 
+Set C failed because the verifier crashed, not because of answer quality.
+
+## Judge audit and replication
+
 The author hand-labelled 30 judged claims without seeing the judge's labels,
 then accepted seven corrections checked against the cited passages; the judge
-agreed on all 30 (Wilson 95% [0.887, 1.0]). A second judge from another model
+agreed on all 30 after those corrections (Wilson 95% [0.887, 1.0]). The
+pre-correction labels are not committed. A second judge from another model
 family (local qwen2.5:3b) matched 28 of the 30 hand labels and agreed with
-95.9% of the 147 committed claim labels (kappa 0.92). A rerun of the same
-120 questions with the answer texts persisted (`reports/final_v4_rerun/`) was
-re-graded twice: the same-family replication judge scored F1 0.8466 vs the
-committed 0.9091 (a gap dominated by 24 agent runs hitting the 12-request
-loop rail, 4 in the committed run — regeneration variance, not judge
-disagreement), and the weak local-3B cross-family read scored 0.6626 with
-verdict agreement 78.3% / kappa 0.55 overall (0.09 on answered questions).
-The rerun does not confirm the headline within the pre-set 0.03 tolerance,
-so 0.9091 remains a single-family result. Set C failed because the verifier
-crashed, not because of answer quality. The revision history is in
-DESIGN.md.
+95.9% of the 147 committed claim labels (kappa 0.92). `final_v4_rerun`
+generated fresh answers to the same 120 questions and was re-graded twice: the
+same-family replication judge scored F1 0.8466 vs the committed 0.9091, with 24
+agent runs hitting the 12-request loop rail (4 in the committed run). The
+refusal result did not reproduce: correct unanswerable refusals fell from 24/28
+to 11/28, and 17 unanswerable rows stopped at the budget. The weak local-3B
+cross-family read scored 0.6626 with verdict agreement 78.3% / kappa 0.55
+overall (0.09 on answered questions). The rerun does not confirm the headline
+within the pre-set 0.03 tolerance, so 0.9091 remains a single-family result.
+The revision history is in DESIGN.md.
 
 ## Links
 

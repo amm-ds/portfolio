@@ -46,7 +46,20 @@ stages:
       - verify
     outs:
       - reports/report.html
-      - reports/figures
+      - reports/figures/eda_corpus_composition.html
+      - reports/figures/eda_corpus_composition.json
+      - reports/figures/chunk_size_sweep.html
+      - reports/figures/chunk_size_sweep.json
+      - reports/figures/model_comparison.html
+      - reports/figures/model_comparison.json
+      - reports/figures/retrieval_funnel.html
+      - reports/figures/retrieval_funnel.json
+      - reports/figures/retrieval_hpo_frontier.html
+      - reports/figures/retrieval_hpo_frontier.json
+      - reports/figures/latency_histogram.html
+      - reports/figures/latency_histogram.json
+      - reports/figures/failure_taxonomy.html
+      - reports/figures/failure_taxonomy.json
     metrics:
       - reports/metrics.json
 

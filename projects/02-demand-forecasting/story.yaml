@@ -122,7 +122,7 @@ sections:
         return out
     ```
 
-    This [selection code](https://github.com/amm-ds/portfolio/blob/main/projects/02-demand-forecasting/src/demand_forecasting/m5_full.py) uses fixed seeds and a fixed group order. Its statistical solutions are direct. A rerun therefore produces the same bytes.
+    This [selection code](https://github.com/amm-ds/portfolio/blob/main/projects/02-demand-forecasting/src/demand_forecasting/m5_full.py) uses fixed seeds, a fixed group order, pinned packages, and single-threaded LightGBM. A re-run reproduced the committed member and blend scores to under `1e-6` (`evaluation_metadata.json` `e9_blend_refit.reproduction`); cross-platform bit identity is not tested.
 
     In `m5_full_pooling_panel`, positive bias means over-forecasting and a zero-day forecast below `0.5` counts as correct. The floor leads quiet-day accuracy at `66.6%`, versus `57.2%` for the blend. The committed metadata records `1,348,530.6` seconds of summed runtime. It does not support a single-machine wall-clock estimate.
 
@@ -141,6 +141,8 @@ sections:
 
     The `30,490` bottom forecasts aggregate through all `12` levels. At each node, root mean squared scaled error compares error with past variation. Revenue weights then produce one `WRMSSE` score. Every candidate uses the same metric, hierarchy, and final window. We claim no external leaderboard equivalence.
 
+    The M5 winner used the same final window but a different training protocol; [Nixtla's M5 evaluation](https://nixtlaverse.nixtla.io/datasetsforecast/m5.html.md) reports about `0.520` `WRMSSE` against `0.621` here, roughly `19%` worse for this project.
+
     `m5_full_per_level_wrmsse` separates relative and absolute gains. At total level, the blend scores `0.314` against the floor's `0.560`. That is a `43.9%` relative cut and an absolute gap of `0.246`. The item-store level has the largest absolute gap, about `0.341`. At the three item-grain levels, learned candidates score between `1.04` and `1.15`. The floor sits at `1.38`–`1.39`.
 
     Neither the diagram nor the figure measures savings. Stockouts, promotions, and returns sit outside the model. No safety-stock or cost claim follows.
@@ -155,9 +157,9 @@ sections:
 
     - The three pooled arms score `0.6219` / `0.6225` / `0.6459`, ahead of the global model's `0.6601`. Because the pooled arms are direct and the global arm recursive, this comparison does not isolate pooling as the cause.
     - The Tweedie arm scores `0.6473` and `AutoETS` scores `0.7093`.
-    - The blend combines `0.95` store×category + `0.00` store + `0.05` department. Its edge over the best single is about `1.3` times the routed arm's `0.000644` noise band. The single fit also has slightly better bottom `WAPE` (`0.7617` versus `0.7623`) and bias (`+0.0177` versus `+0.0222`).
+    - The blend combines `0.95` store×category + `0.00` store + `0.05` department. Its edge over the best single is a `0.0009` gap with no paired interval. The single fit also has slightly better bottom `WAPE` (`0.7617` versus `0.7623`) and bias (`+0.0177` versus `+0.0222`).
 
-    A spike-capture variant for erratic series was rejected twice: on development (`+0.0204` `WRMSSE`) and on the test window (`+0.0025`, CI `[0.0018, 0.0031]`, about `3.9` times the noise band). That test-window check was a second use of the window; the headline model did not change.
+    A spike-capture variant for erratic series was rejected on the test window (`+0.0025` `WRMSSE`, CI `[0.0018, 0.0031]`, about `3.9` times the noise band). An earlier capped run of `2,000` series on the same window also regressed (`+0.0204`). On the nine committed selection origins the routed arm was marginally better (screen `0.6922` versus `0.6938`), so selection alone would not have rejected it. That test-window adoption check was a second use of the window; the headline model did not change.
 
     A later `Huber` variant never reached the test window. Screening stopped it after the first of nine selection origins, at `0.8683` against `0.7409` for the champion. Neither challenger appears in the main candidate ranking; only spike capture has a full test result, while the `Huber` claim is limited to that one origin.
 
@@ -181,7 +183,7 @@ sections:
 
     ## Limits
 
-    - Members and weights use nine selection origins. The headline blend level carries a seeded node-bootstrap interval of `[0.5588, 0.6974]` over the `42,840` nodes (`2,000` resamples, `headline_interval.json`); the `30.4%` reduction against the floor has no paired interval. The separate spike-capture challenger does have a paired interval of `[0.00178, 0.00307]` for its regression. On the nine earlier origins used to select it, the blend beat the floor every time, by `23.6%` to `41.6%`; those origins are not independent tests. On the nine earlier origins used to select it, the blend beat the floor every time, by `24%` to `42%`; those origins are not independent tests.
+    - Members and weights use nine selection origins. The headline blend level carries a seeded node-bootstrap interval of `[0.5588, 0.6974]` over the `41,957` valid nodes (`2,000` resamples, `headline_interval.json`); the `30.4%` reduction against the floor has no paired interval. The separate spike-capture challenger does have a paired interval of `[0.00178, 0.00307]` for its regression. On the nine earlier origins used to select it, the blend beat the floor every time, by `23.6%` to `41.6%`; those origins are not independent tests.
     - On zero-actual days the floor still wins, `66.6%` versus `57.2%` accuracy. Scaling the hierarchy does not solve intermittent demand.
     - The demo band is the per-day minimum/maximum envelope of blend members, not a calibrated prediction interval with measured coverage.
     - `N-HiTS`, `TFT`, and Chronos-class foundation models are not benchmarked. Stockouts, promotions, and returns are unmodeled, so no savings or safety-stock claim follows.
@@ -209,7 +211,7 @@ sections:
     - Origins: `10` weekly cutoffs with `7`-day spacing. Nine origins from 2016-03-20 through 2016-05-15 select; 2016-05-22 starts the `28`-day test window. Minimum training history is `1,096` days.
     - Candidates: eight total, with five `LightGBM` fits. The global arm is recursive; pooled arms are direct. `AutoETS`, `seasonal_naive`, and the convex ensemble complete the set.
     - Metrics: official hierarchical `WRMSSE`, bottom `WAPE`, bias, stability, per-level `WRMSSE`, and zero-day accuracy. Syntetos-Boylan thresholds `1.32` / `0.49` identify `2,754` dense and `27,736` intermittent series.
-    - Runtime metadata records `1,348,530.6` seconds of summed compute. No supported single-machine wall-clock duration is committed; a rerun reproduces the output.
+    - Runtime metadata records `1,348,530.6` seconds of summed compute. No supported single-machine wall-clock duration is committed. With pinned packages and single-threaded LightGBM, a re-run reproduced member and blend scores to under `1e-6`; cross-platform bit identity is not tested.
 
     **In plain terms:** A 95/5 blend of two pooled models cuts overall Walmart forecast error by 30.4%. The gain over one good model is tiny, and last week's sales still handle quiet days better.
   figures: []

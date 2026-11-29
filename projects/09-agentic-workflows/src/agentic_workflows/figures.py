@@ -52,12 +52,13 @@ def _fig_suite_summary(
 ) -> go.Figure:
     """Outcomes by split — the whole verification story in one chart.
 
-    Grouped horizontal bars over the three graded splits: the tuning suite
-    (all four graders), the held-out answer tasks (answers + exact tool
-    set), and the should-fail probes (graceful refusals). Held-out counts
-    are graded offline from ``data/heldout_records.json`` when present;
-    when the held-out artifacts are absent (e.g. a bare synthetic report
-    in tests) those bars are simply omitted.
+    Grouped horizontal bars over four graded splits: the tuning suite (all
+    four graders), held-out answer tasks (answers + exact tool set),
+    should-fail probes (graceful refusals), and all held-out tasks (step and
+    latency budgets). Held-out counts are graded offline from
+    ``data/heldout_records.json`` when present; when the held-out artifacts
+    are absent (e.g. a bare synthetic report in tests) those bars are simply
+    omitted.
     """
     entries: list[tuple[str, str, int, int]] = []
 
@@ -114,14 +115,29 @@ def _fig_suite_summary(
                     passed,
                     len(refuse_cases),
                 )
+                for grader, row in (
+                    ("StepBudget", "step budget"),
+                    ("LatencyBudget", "latency budget"),
+                ):
+                    passed = sum(
+                        1
+                        for case in heldout_report.cases
+                        if _score(heldout_report, case.name, grader) == 1.0
+                    )
+                    _add(
+                        f"held-out all tasks ({len(heldout_report.cases)})",
+                        row,
+                        passed,
+                        len(heldout_report.cases),
+                    )
         except (OSError, ValueError, KeyError):
             pass  # held-out artifacts missing or unreadable: tuning bars only
 
     splits = list(dict.fromkeys(split for split, _, _, _ in entries))
     rows = list(dict.fromkeys(row for _, row, _, _ in entries))
-    # Hue-separated triad (audit: the three split groups must be unmistakable
-    # at embedded size — teal/sky read as one).
-    color_cycle = ["#2dd4bf", "#fbbf24", "#a78bfa"]
+    # Hue-separated palette: all four split groups must be unmistakable at
+    # embedded size — teal/sky read as one.
+    color_cycle = ["#2dd4bf", "#fbbf24", "#a78bfa", "#f472b6"]
 
     fig = go.Figure()
     for index, split in enumerate(splits):
@@ -154,8 +170,8 @@ def _fig_suite_summary(
         bargap=0.3,
     )
     apply_theme(fig)
-    # Headline states the finding: every answer task passes; the refusal
-    # probes are the one failing grade (counts from the entries above).
+    # Headline states the answer/refusal findings; the bars also expose the
+    # held-out step and latency failures (counts from the entries above).
     answers_ok = all(p == t for _, row, p, t in entries if row == "answers")
     probes = [(p, t) for _, row, p, t in entries if row == "graceful refusals"]
     if answers_ok and probes:
@@ -174,8 +190,8 @@ def _fig_suite_summary(
     )
     add_takeaway(
         fig,
-        "legacy recorded run, each task once — tuning graded by 4 deterministic "
-        "graders; held-out answers by 2; probes by refusal grade",
+        "legacy recorded run, each task once — held-out all-task bars grade "
+        "step and latency budgets alongside the answer and refusal splits",
     )
     return fig
 

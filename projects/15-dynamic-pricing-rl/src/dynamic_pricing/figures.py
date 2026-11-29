@@ -226,14 +226,71 @@ def calibration_overview(calibration: list[dict[str, Any]]) -> go.Figure:
     return fig
 
 
+def gap_by_slice(analysis: dict[str, Any]) -> go.Figure:
+    """Post-hoc paired RL - B1 gaps with uncorrected episode-bootstrap CIs."""
+    rows = [
+        ("|epsilon| low · least sensitive", analysis["by_elasticity_tercile"]["low"], 0),
+        ("|epsilon| mid", analysis["by_elasticity_tercile"]["mid"], 0),
+        ("|epsilon| high · most sensitive", analysis["by_elasticity_tercile"]["high"], 0),
+    ]
+    rows.extend((f"{RHO} = {rho}", analysis["by_rho"][rho], 1) for rho in ("0.7", "1.0", "1.3"))
+    fig = go.Figure()
+    for label, values, color_index in rows:
+        mean = values["mean_gap"]
+        lower, upper = values["ci95"]
+        color = CATEGORICAL_PALETTE[color_index]
+        fig.add_scatter(
+            x=[mean],
+            y=[label],
+            mode="markers",
+            marker={"color": color, "size": 12},
+            error_x={
+                "type": "data",
+                "symmetric": False,
+                "array": [upper - mean],
+                "arrayminus": [mean - lower],
+                "color": color,
+                "thickness": 2,
+                "width": 5,
+            },
+            hovertemplate=(
+                f"{label}<br>RL {MINUS} B1 = %{{x:.6f}}<br>uncorrected 95% CI "
+                f"[{lower:.6f}, {upper:.6f}]<extra></extra>"
+            ),
+            showlegend=False,
+        )
+    fig.add_vline(x=0.0, line={"color": "#94a3b8", "dash": "dash", "width": 1.5})
+    apply_theme(fig, height=600)
+    labels = [row[0] for row in rows]
+    fig.update_layout(
+        title=f"Post-hoc RL {MINUS} B1 gap by slice — uncorrected 95% CIs",
+        xaxis_title="mean paired normalised-profit gap (negative = RL behind)",
+        yaxis={"categoryorder": "array", "categoryarray": list(reversed(labels))},
+        margin={"l": 220, "r": 80, "t": 120, "b": 70},
+    )
+    lower = min(row[1]["ci95"][0] for row in rows)
+    upper = max(row[1]["ci95"][1] for row in rows)
+    fig.update_xaxes(range=_padded_range(lower, upper))
+    add_takeaway(
+        fig,
+        "Post-hoc, computed after the sealed read; no multiple-comparison correction. "
+        "The most-sensitive tercile interval crosses zero; all other slice intervals are negative.",
+    )
+    return fig
+
+
 def build_figures(
-    metrics: dict[str, Any], episodes: dict[str, Any], calibration: list[dict[str, Any]]
+    metrics: dict[str, Any],
+    episodes: dict[str, Any],
+    calibration: list[dict[str, Any]],
+    slice_analysis: dict[str, Any],
 ) -> dict[str, go.Figure]:
     return {
         "profit_vs_baselines": profit_vs_baselines(metrics),
         "price_traces": price_traces(episodes),
         "bound_share_by_rho": bound_share_by_rho(metrics),
         "calibration_overview": calibration_overview(calibration),
+        "gap_by_slice": gap_by_slice(slice_analysis),
     }
 
 
@@ -246,7 +303,10 @@ def run_figures(project_root: Path, repo_root: Path, params_path: Path) -> dict[
     calibration = cast(
         list[dict[str, Any]], json.loads((project_root / "data" / "calibration.json").read_text())
     )
-    figures = build_figures(metrics, episodes, calibration)
+    slice_analysis = cast(dict[str, Any], json.loads((reports / "gap_by_slice.json").read_text()))[
+        "gap_by_slice"
+    ]
+    figures = build_figures(metrics, episodes, calibration, slice_analysis)
     figures_dir = reports / "figures"
     for name, figure in figures.items():
         save_json(figure, figures_dir / f"{name}.json")

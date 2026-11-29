@@ -81,7 +81,12 @@ Key findings:
   posts 73.0 test MAE; the served LightGBM improves on it by 49.2
   rentals/hour on average. The hourly paired-bootstrap 95% CI is [44.4, 54.0];
   day-block and week-block sensitivity intervals are wider at [37.4, 61.2] and
-  [33.0, 63.8], respectively (2,000 resamples each). All exclude zero.
+  [33.0, 63.8], respectively (2,000 resamples each; the 168-hour interval rests
+  on 8 blocks). All exclude zero. The seasonal-naive floor is the weakest of the
+  three naive baselines: persistence (lag 1 h) scores 65.5 test MAE and
+  same-hour-yesterday (lag 24 h) scores 64.1 (`analysis.naive_baselines`).
+  Against lag 24 h, the strongest naive baseline, LightGBM's point gain is
+  40.30 rentals/hour; no paired interval is committed for that comparison.
 - **v2 fixes two disclosed defects; v1 remains for comparison:** the v1
   pruning rule dropped `atemp` (the higher-MI member of the `temp`/`atemp`
   pair) and v1 lags shifted positionally across missing hours. The corrected
@@ -90,11 +95,13 @@ Key findings:
   `reports/metrics.json`, and the paired v1→v2 comparison with block-bootstrap
   CIs stays in `reports/sensitivity_pruning_lags.json`.
 - **Read the ablation at face value:** the 2x2x2 grid is on `ablation_dotplot`.
-  Early stopping is the load-bearing control (every off-row is worse on
-  validation); the validation argmin is a dropout-off, weight-decay-off row at
-  29.5 — below the served LightGBM's 31.9 — but it is a post-freeze diagnostic,
-  never a selection input; promoting it needs its own frozen-protocol run. The
-  configuration fixed in `params.yaml` before the ablation stands.
+  Early stopping helps when dropout is off and hurts when dropout is on: with
+  dropout on, turning it off improves validation MAE from 35.13 to 32.81 with
+  weight decay and from 35.21 to 33.36 without it. The validation argmin is a
+  dropout-off, weight-decay-off row at 29.5 — below the served LightGBM's 31.9 —
+  but it is a post-freeze diagnostic, never a selection input; promoting it needs
+  its own frozen-protocol run. The configuration fixed in `params.yaml` before
+  the ablation stands.
 - **The MLP-trees race is decided, not a tie:** validation MAE 31.9 (LightGBM)
   vs 35.1 (MLP); the paired bootstrap on the validation difference
   (MLP − LightGBM) is +3.2 with 95% CI [+1.8, +4.5] (2,000 seeded
@@ -129,7 +136,14 @@ uv run python -m tabular_ml_lifecycle.cli all   # prepare (UCI) → eda → feat
 # or stage-wise via DVC:
 dvc repro
 uv run dvc metrics show                          # run ladder from the lockfile
+uv run python -m tabular_ml_lifecycle.cli rebuild-model-comparison  # figure only, no fitting
 ```
+
+Provenance note: `data/features_test.parquet` currently has MD5
+`33c945eb1ffc6a9a9bdf76332cbf506b`, while `dvc.lock:72` records
+`c426c86d1e24fe5f645d7febbf16fc4f`; the owner must reconcile the lock after the
+pipeline changes. The orphan-analysis logic now lives in `evaluate`, which also
+reads `data/feature_selection.json`.
 
 Deterministic: seed 42 controls the synthetic twin, the splits, the Optuna
 sampler, LightGBM (`deterministic=True, num_threads=1`), the random forest

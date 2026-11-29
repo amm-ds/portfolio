@@ -26,6 +26,7 @@ from agentic_workflows.schemas import EvalTask, TaskRunRecord
 
 logger = get_logger(__name__)
 
+DEFAULT_RUN_LABEL = "legacy recorded run — each task executed once"
 _GRADER_NAMES: tuple[str, ...] = ("AnswerSuccess", "ToolSelection", "StepBudget", "LatencyBudget")
 
 
@@ -189,6 +190,8 @@ def decompose_tooling(pairs: list[tuple[EvalTask, TaskRunRecord]]) -> dict[str, 
 def build_report(
     report: EvaluationReport[EvalTask, TaskRunRecord, None],
     config: EvalConfig,
+    *,
+    run_label: str = DEFAULT_RUN_LABEL,
 ) -> Path:
     """Write reports/metrics.json + figures + report.html from a graded report."""
     cases = list(report.cases)
@@ -204,7 +207,7 @@ def build_report(
     ]
 
     builder = ReportBuilder(
-        title="09-agentic-workflows — evaluation report (legacy recorded run)",
+        title=f"09-agentic-workflows — evaluation report ({run_label})",
         figures_dir=config.reports_dir / "figures",
     )
     builder.add_run(
@@ -276,7 +279,7 @@ def build_report(
     tooling = decompose_tooling([(case.inputs, case.output) for case in cases])
     detail = {
         "grader": "deterministic keyword + tool-set graders (pydantic-evals Evaluator subclasses)",
-        "run_label": "legacy recorded run — each task executed once",
+        "run_label": run_label,
         "pass_rate_intervals": _pass_rate_intervals(
             {
                 "answer_success": (
@@ -391,7 +394,11 @@ def _append_tooling_section(report_html: Path, tooling: dict[str, Any]) -> None:
 # ---------------------------------------------------------------------------
 
 
-def heldout_detail(report: EvaluationReport[EvalTask, TaskRunRecord, None]) -> dict[str, Any]:
+def heldout_detail(
+    report: EvaluationReport[EvalTask, TaskRunRecord, None],
+    *,
+    run_label: str = DEFAULT_RUN_LABEL,
+) -> dict[str, Any]:
     """The held-out block for ``metrics.json detail.heldout``.
 
     Separates answer tasks (graded exactly like the tuning suite) from the
@@ -427,7 +434,7 @@ def heldout_detail(report: EvaluationReport[EvalTask, TaskRunRecord, None]) -> d
         "n_tasks": len(cases),
         "n_answer": len(answer_cases),
         "n_should_fail": len(refuse_cases),
-        "run_label": "legacy recorded run — each task executed once",
+        "run_label": run_label,
         "pass_rate_intervals": intervals,
         # What the tuning set cannot measure: unseen prompts (prompt-overfit
         # check) and graceful-failure behavior on impossible requests.
@@ -466,6 +473,8 @@ def write_heldout_metrics(
     records: list[TaskRunRecord],
     tasks: list[EvalTask],
     config: EvalConfig,
+    *,
+    run_label: str = DEFAULT_RUN_LABEL,
 ) -> dict[str, Any]:
     """Grade held-out records offline and merge ``detail.heldout`` into metrics.json."""
     # Local import: evaluate_records lives in evals, which re-exports this
@@ -473,7 +482,7 @@ def write_heldout_metrics(
     from agentic_workflows.evals import evaluate_records
 
     report = evaluate_records(records, tasks=tasks)
-    detail = heldout_detail(report)
+    detail = heldout_detail(report, run_label=run_label)
     metrics_path = config.reports_dir / "metrics.json"
     metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
     detail_block = metrics.setdefault("detail", {})

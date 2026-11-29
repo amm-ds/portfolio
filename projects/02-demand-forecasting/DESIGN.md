@@ -744,6 +744,12 @@ pipeline build). The queue commands above are the exact ones to re-run once
 
 ## Changelog
 
+- **2026-11-29 artifact audit** — `metrics.json` `ensemble.rule` starts
+  "stability screen", while `metrics.json`
+  `erratic_refinement.peak_weight_choice.definition` and `demo_payload.json`
+  `groups.ensemble.rule` start "wave-30 screen". Both then describe the same
+  mean + 1.0×std selection screen. The first string was hand-edited after
+  generation; the generated artifacts and `_meta` remain unchanged.
 - **0.18.0 (2026-11-05)** — wave 33 (erratic-quadrant refinement,
   measured-and-rejected on the capped development window): ported the
   synthetic multistep track's proven spike machinery onto the M5 full panel.

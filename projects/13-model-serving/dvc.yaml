@@ -64,6 +64,7 @@ stages:
       - data/bench_run.json
       - reports/train_run.json
       - reports/docker_run.json
+      - reports/docker_slim.json
     outs:
       - reports/report.html
       - reports/results.md

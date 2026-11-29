@@ -343,6 +343,7 @@ def evaluate_core(cfg: LifecycleConfig) -> Path:
     """Confirm the frozen champion and record post-freeze diagnostics."""
     started = time.perf_counter()
     train_runs = json.loads((cfg.reports_dir / "train_runs.json").read_text())
+    selection = json.loads((cfg.data_dir / "feature_selection.json").read_text())
     test_df = _load_split(cfg, "test")
     selected = train_runs["selected_features"]
     y_test_series = test_df[TARGET_COL].astype(float)
@@ -451,7 +452,16 @@ def evaluate_core(cfg: LifecycleConfig) -> Path:
         y_val, val_lgbm, val_mlp, cfg.bootstrap_resamples, cfg.seed + 3
     )
 
-    comparison_fig = figures.model_comparison_figure(runs)
+    naive_mae_by_lag: dict[str, float] = {}
+    for lag in (1, 24, 168):
+        lag_pred = test_df[f"cnt_lag_{lag}h"].to_numpy(dtype=float)
+        if np.isnan(lag_pred).any():
+            raise ValueError(f"lag {lag} h contains unpredicted test rows")
+        naive_mae_by_lag[str(lag)] = mae(y_test, lag_pred)
+    if not np.isclose(naive_mae_by_lag["168"], runs["seasonal_naive"]["mae"], rtol=0.0, atol=1e-12):
+        raise ValueError("lag-168 MAE does not match the seasonal-naive score")
+
+    comparison_fig = figures.model_comparison_figure(runs, naive_mae_by_lag)
     save_html(comparison_fig, cfg.reports_dir / "figures" / "model_comparison.html")
     save_json(comparison_fig, cfg.reports_dir / "figures" / "model_comparison.json")
 
@@ -473,10 +483,12 @@ def evaluate_core(cfg: LifecycleConfig) -> Path:
     boot_fig = figures.bootstrap_ci_figure(deltas_by_method, ci_by_method)
     save_html(boot_fig, cfg.reports_dir / "figures" / "bootstrap_ci.html")
     save_json(boot_fig, cfg.reports_dir / "figures" / "bootstrap_ci.json")
+    if len(test_df) % 168 != 0:
+        raise ValueError("the test window does not contain whole 168-hour blocks")
     sensitivity = {
         "hourly": ci.to_dict(),
         "day": {"block_hours": 24, **day_ci.to_dict()},
-        "week": {"block_hours": 168, **week_ci.to_dict()},
+        "week": {"block_hours": 168, "n_blocks": len(test_df) // 168, **week_ci.to_dict()},
     }
 
     metrics_path = cfg.reports_dir / "metrics.json"
@@ -507,6 +519,13 @@ def evaluate_core(cfg: LifecycleConfig) -> Path:
                 "champion_selected_by": "lowest validation MAE (test never consulted)",
                 "val_mae": val_scores,
                 "mae_improvement_vs_floor_ci": ci.to_dict(),
+                "naive_baselines": {
+                    "mae_by_lag_hours": naive_mae_by_lag,
+                    "metric": "MAE in rentals/hour on the frozen test window",
+                    "n_rows": len(test_df),
+                    "source": "data/features_test.parquet",
+                },
+                "permutation_val_mae_increase": selection["permutation_val_mae_increase"],
                 "serial_dependence_sensitivity": sensitivity,
                 "hpo": train_runs["hpo"],
                 "ablation_post_freeze_diagnostics": diagnostic_payload,
@@ -561,6 +580,16 @@ def evaluate_core(cfg: LifecycleConfig) -> Path:
         week_ci.hi,
     )
     return metrics_path
+
+
+def rebuild_model_comparison_core(cfg: LifecycleConfig) -> Path:
+    """Rebuild the model-comparison figure without fitting or changing metrics."""
+    metrics = json.loads((cfg.reports_dir / "metrics.json").read_text())
+    runs = {name: metrics[name] for name in ["seasonal_naive", *CANDIDATE_MODELS]}
+    naive = metrics["analysis"]["naive_baselines"]["mae_by_lag_hours"]
+    comparison_fig = figures.model_comparison_figure(runs, naive)
+    save_html(comparison_fig, cfg.reports_dir / "figures" / "model_comparison.html")
+    return save_json(comparison_fig, cfg.reports_dir / "figures" / "model_comparison.json")
 
 
 def _versions() -> dict[str, str]:

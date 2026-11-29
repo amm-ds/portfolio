@@ -34,7 +34,7 @@ quality_models:
     role: quality
 
 # Engine comparison: same model family, GGUF/llama.cpp vs safetensors/MLX.
-# Quant is confounded (Q8_0 vs 4-bit) — read as engine+packaging.
+# Quant is confounded (Q8_0 vs unrecorded MLX quantization) — read as engine+packaging.
 engine_models:
   - name: gemma4:31b-it-q8_0
     runner: llamacpp
@@ -49,16 +49,6 @@ concurrency_full: [1, 2, 4, 8]
 # Cost section — declared assumptions, see DESIGN.md.
 usd_per_kwh: 0.30
 system_load_watts: 100
-# Hypothetical cloud rate card ($/1M OUTPUT tokens), labelled illustrative in
-# the report; not measured, not a quote.
-cloud_usd_per_mtok_output:
-  qwen3.6:35b-a3b-q4_K_M: 1.25
-  qwen3:32b: 0.60
-  gemma4:31b: 0.60
-  gemma4:31b-mlx: 0.60
-  gemma4:31b-it-q8_0: 0.90
-  gemma4:31b-it-qat: 0.60
-  gpt-oss:20b: 0.40
 
 prompts_path: data/prompts.json
 run_path: data/bench_run.json

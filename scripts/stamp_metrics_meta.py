@@ -82,12 +82,15 @@ def block_for(metrics_path: Path, head: str, lock_hash: str) -> dict[str, Any]:
     params = load_params(params_path)
     seed = params.get("seed")
     created = git("log", "-1", "--format=%cI", "--", str(metrics_path.relative_to(ROOT)))
+    contract_path = project_dir / "data" / "raw" / "dataset_contract.json"
+    if not contract_path.is_file():
+        contract_path = project_dir / "data" / "dataset_contract.json"
     return {
         "schema_version": SCHEMA_VERSION,
         "git_sha": head,
         "uv_lock_sha256": lock_hash,
         "params_sha256": sha256_file(params_path),
-        "data_contract_sha256": sha256_file(project_dir / "data" / "raw" / "dataset_contract.json"),
+        "data_contract_sha256": sha256_file(contract_path),
         "seed": int(seed) if isinstance(seed, int) else None,
         "created_at": created or None,
     }

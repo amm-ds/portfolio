@@ -1,0 +1,57 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+______________ test_image_footprint_converts_du_kib_to_decimal_mb ______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1165e7110>
+
+    def test_image_footprint_converts_du_kib_to_decimal_mb(
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        calls: list[tuple[str, ...]] = []
+    
+        def fake_docker(*args: str, **kwargs: object) -> subprocess.CompletedProcess[str]:
+            calls.append(args)
+            if args[:2] == ("image", "inspect"):
+                return subprocess.CompletedProcess(args, 0, stdout="")
+            if args[0] == "run":
+                return subprocess.CompletedProcess(
+                    args,
+                    0,
+                    stdout="1024\t/app/.venv\n2048\t/app/models\n",
+                )
+            raise AssertionError(f"unexpected docker call: {args}")
+    
+        monkeypatch.setattr("model_serving.dockerbuild._docker", fake_docker)
+        monkeypatch.setattr("model_serving.dockerbuild.image_size_mb", lambda _ref: 0.0)
+    
+        footprint = image_footprint("unused")
+    
+>       assert calls[1][-1] == "du -sk /app/.venv /app/models"
+E       AssertionError: assert 'du -sm /app/...v /app/models' == 'du -sk /app/...v /app/models'
+E         
+E         - du -sk /app/.venv /app/models
+E         ?      ^
+E         + du -sm /app/.venv /app/models
+E         ?      ^
+
+tests/test_dockerbuild.py:31: AssertionError
+________________ test_committed_mixed_image_units_are_explicit _________________
+
+    def test_committed_mixed_image_units_are_explicit() -> None:
+        metrics = _metrics()
+        footprint = footprint_cost_bars(metrics)
+        docker = metrics["docker"]
+        title = footprint.layout.title.text
+    
+>       assert footprint.layout.yaxis2.title.text == "image size (mixed MB/MiB)"
+E       AssertionError: assert 'image size (MB)' == 'image size (mixed MB/MiB)'
+E         
+E         - image size (mixed MB/MiB)
+E         ?             ------  ----
+E         + image size (MB)
+
+tests/test_figures.py:60: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_dockerbuild.py::test_image_footprint_converts_du_kib_to_decimal_mb
+FAILED tests/test_figures.py::test_committed_mixed_image_units_are_explicit
+2 failed in 0.40s

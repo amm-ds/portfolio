@@ -92,3 +92,31 @@ def test_bench_config_defaults() -> None:
     assert cfg.request_timeout_s == 180.0
     assert cfg.concurrency(full=False) == [1, 4, 8]
     assert cfg.concurrency(full=True) == [1, 2, 4, 8]
+
+
+def test_committed_cells_rebuild_from_all_raw_records() -> None:
+    """Every published cell is exactly re-derivable from the committed raw run."""
+    from pathlib import Path
+
+    from inference_serving.schemas import BenchRun
+
+    run_path = Path(__file__).parent.parent / "data" / "bench_run.json"
+    run = BenchRun.model_validate_json(run_path.read_text(encoding="utf-8"))
+    assert len(run.cells) == 19
+    assert len(run.records) == 760
+
+    offset = 0
+    for expected in run.cells:
+        records = run.records[offset : offset + expected.n_requests]
+        offset += expected.n_requests
+        assert len(records) == 40
+        assert {record.model for record in records} == {expected.model}
+        rebuilt = build_cell(
+            records,
+            model=expected.model,
+            engine=expected.engine,
+            concurrency=expected.concurrency,
+            wall_time_s=expected.wall_time_s,
+        )
+        assert rebuilt == expected
+    assert offset == len(run.records)

@@ -164,7 +164,7 @@ def test_root_relative_surface_is_checked(tmp_path: Path, monkeypatch: pytest.Mo
 
 def test_m02_pinned_and_origin_range_verify_against_real_repo() -> None:
     assert headline._m02_pinned() == ["ensemble official WRMSSE 0.6211"]
-    assert headline._m02_origins() == ["`24%` to `42%`"]
+    assert headline._m02_origins() == ["`23.6%` to `41.6%`"]
     for claim in headline.CLAIMS:
         if claim["values"] in (headline._m02_pinned, headline._m02_origins):
             assert headline.check_claim(claim) == []

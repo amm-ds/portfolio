@@ -3,16 +3,17 @@
 **Domain:** Deep learning NLP · **Data:** AG News (real, HuggingFace `fancyzhx/ag_news`) ·
 **Status:** Working showcase
 
-> AG News sorter: the selected transformer + selective LLM cascade shows no measurable change in fresh macro-F1 (0.953 → 0.954, +0.001) and accuracy (0.953 → 0.954), reviewing 22 of 1,000 fresh items. Full evaluation: $0.023671 cloud-equivalent. License: research purposes.
+> AG News: committed reference selects the cascade; replication selects transformer instead (validation macro-F1 0.9602 → 0.9577; fresh 0.9529 → 0.9519). Reference: 22/1,000 fresh reviews, $0.023671 cloud-equivalent. License: research purposes.
+>
+> The headline cascade decision flips on re-run and holds only within the 0.003 replication tolerance. Bounded-test improvement still holds in the replication; only fresh non-regression fails.
 >
 > [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/04-nlp-classification)
 
-The cascade delta is +0.001 macro-F1: no measurable change, not established
-superiority. A per-row replication puts the paired 95% interval for the gain
-at [−0.0081, +0.0060] (McNemar p = 1.000), so the gain is not distinguishable
-from zero. The dollar
-figure is a rate-card
-estimate rather than an observed cloud bill.
+The committed cascade delta is +0.001 macro-F1: no measurable change, not
+established superiority. A per-row replication instead has a fresh delta of
+−0.0011 macro-F1, with paired 95% interval [−0.0081, +0.0060] (McNemar b = 6,
+c = 7, p = 1.000), so that replication delta is not distinguishable from zero.
+The dollar figure is a rate-card estimate rather than an observed cloud bill.
 
 The task is to sort English headline-plus-description items into four topics.
 A transformer predicts every item; only predictions below the validation-fitted
@@ -22,7 +23,9 @@ regression remains the cheaper baseline.
 ## Acceptance gates
 
 - Select the bounded candidate and cascade threshold on validation data only;
-  keep the bounded test and disjoint fresh holdout out of those decisions.
+  gate cascade adoption on bounded-test improvement and fresh-holdout
+  non-regression. For the full-data cascade, disclose that the bounded
+  validation split is mostly in-sample for the routed model.
 - Compare accuracy and macro-F1 on the same fixed splits. Macro-F1 gives each
   topic equal weight.
 - Report selective-review counts, latency, and estimated token cost beside the
@@ -49,41 +52,45 @@ Validation selects the HPO candidate by +0.0073 macro-F1, but its paired 95% CI
 [−0.0048, +0.0204] crosses zero. The tuning result is therefore inconclusive.
 Three seeded searches average 0.8910 ± 0.0042 validation macro-F1.
 
-### Selected cascade
+### Committed selected cascade
 
 At τ=0.6, only lower-confidence full-data transformer rows go to LLM review,
 batched eight rows per call. Test and fresh are scored after the threshold is
-frozen; the fresh 1,000 are disjoint from bounded test.
+frozen; the fresh 1,000 are disjoint from bounded test. Bounded-test improvement
+and fresh-holdout non-regression gate cascade adoption. **The threshold fit is
+not held out from the full-data model:** 356 of the 400 bounded-validation rows
+(89%) are in that model's training set, so the validation row is 89% in-sample.
 
 | Split | Transformer macro-F1 → cascade | Accuracy → cascade | Reviews |
 |---|---:|---:|---:|
-| Validation | 0.9601531 → 0.9602051 | 0.960 → 0.960 | 6 |
+| Validation (89% in-sample) | 0.9601531 → 0.9602051 | 0.960 → 0.960 | 6 |
 | Bounded test | 0.9460236 → 0.9490153 | 0.946 → 0.949 | 16 |
 | Fresh holdout | 0.9529432 → 0.9539265 | 0.953 → 0.954 | 22 |
 
 The 44 total reviews take 96.933 s and an estimated $0.023671 cloud-equivalent
-across validation, test, and fresh. The keyword-first router remains the cheaper
-alternative at 0.9061 fresh macro-F1, with 75.4% of items staying on the keyword
-path. The per-row replication's paired 95% interval for the fresh cascade gain
-is [−0.0081, +0.0060] (McNemar p = 1.000), so neither router's small point gain
-establishes superiority. Exact artifacts:
+across validation, test, and fresh. The committed fresh cascade gain is +0.001
+macro-F1. The per-row replication instead has a −0.0011 fresh delta; its paired
+95% interval is [−0.0081, +0.0060] (McNemar b = 6, c = 7, p = 1.000), so
+neither small point delta establishes superiority. The replication reverses the
+selection to **transformer**: validation macro-F1 moves **0.9602 → 0.9577** and
+fresh macro-F1 **0.9529 → 0.9519**. Exact artifacts:
 `projects/04-nlp-classification/reports/llm_cascade.json` (committed reference)
 and `reports/llm_cascade_paired_ci.json` (replication interval).
 
 ### Controlled data scale
 
 The scale ladder holds the device, seed, and hyperparameters fixed. Each tripling
-of training rows adds +1.5 / +1.6 / +1.3 macro-F1 points on bounded test and
-+1.5 / +2.1 / +1.0 on fresh. Same-rows CPU/MPS twins differ by 0.0002 test
-macro-F1, so device choice does not explain the scale gain.
+of training rows adds +1.5 / +1.6 / +1.3 macro-F1 points on bounded test.
+Same-rows CPU/MPS twins differ by 0.0002 test macro-F1, so device choice does not
+explain the scale gain.
 
-| Train rows | Run | Device | Val F1 | Test macro-F1 | Fresh macro-F1 |
-|---|---|---|---|---|---|
-| 3.6k | `distilbert` (earlier bounded config) | CPU | 0.8880 | 0.9021 | 0.8962 |
-| 3.6k | `distilbert_scale_4000` | MPS | 0.8849 | 0.9019 | 0.9067 |
-| 10.8k | `distilbert_scale_12000` | MPS | 0.9120 | 0.9170 | 0.9219 |
-| 36k | `distilbert_scale_40000` | MPS | 0.9320 | 0.9331 | 0.9428 |
-| 108k | `distilbert_full_120k` | MPS | 0.9464 | **0.9460** | 0.9529 |
+| Train rows | Run | Device | Val F1 | Test macro-F1 |
+|---|---|---|---|---|
+| 3.6k | `distilbert` (earlier bounded config) | CPU | 0.8880 | 0.9021 |
+| 3.6k | `distilbert_scale_4000` | MPS | 0.8849 | 0.9019 |
+| 10.8k | `distilbert_scale_12000` | MPS | 0.9120 | 0.9170 |
+| 36k | `distilbert_scale_40000` | MPS | 0.9320 | 0.9331 |
+| 108k | `distilbert_full_120k` | MPS | 0.9464 | **0.9460** |
 
 ### Training, calibration, and errors
 
@@ -107,26 +114,33 @@ items. The original default-artifact scaling curve moves 24/250 → 15/250 →
 ## Serving economics
 
 These are one-machine Apple M4 Max CPU probes at batch size 1, n=200, not
-production benchmarks. Cost uses a declared $1/M-input + $4/M-output rate card.
-The int8 quality score comes from a 2,000-row training sample, not test data.
+production benchmarks. The dollar column is a **hypothetical API-equivalent**
+calculation: a declared $1/M-input + $4/M-output rate card multiplied by
+tokenizer counts. These local models incur no per-token API bill. The int8
+quality scores are **in-sample**, measured on 2,000 training rows rather than
+test data.
 
-| Variant | Size (MB) | p50 latency (ms) | Throughput (pred/s) | Cost ($/1k preds) | Accuracy | F1 macro |
+| Variant | Size (MB) | p50 latency (ms) | Throughput (pred/s) | Hypothetical API-equivalent $/1k | Accuracy | F1 macro |
 |---|---|---|---|---|---|---|
 | `tfidf_logreg` | 0.5 | 0.2 | 4477.8 | 0.0000 | 0.8720 | 0.8714 |
 | `distilbert_tuned` fp32 (bounded) | 255.5 | 9.0 | 110.7 | 0.0656 | 0.9010 | 0.9011 |
 | `distilbert_full_120k` fp32 | 255.5 | 8.7 | 112.5 | 0.0654 | 0.9460 | 0.9460 |
 | `distilbert_full_120k` int8 (dynamic) | 132.3 | 13.2 | 77.6 | 0.0654 | 0.9635* | 0.9637* |
 
-\* Training-sample quality only. Dynamic int8 halves model size but is slower
-than fp32 in this probe. Data: `reports/latency_probe.json`.
+\* In-sample training-row quality only. Dynamic int8 halves model size but is
+slower than fp32 in this probe. Data: `reports/latency_probe.json`.
 
 ## Limits
 
 - The evidence covers English-only, single-label items with four clean topics;
   hybrid Business/Sci-Tech articles need a multi-label contract.
-- Cascade gains are small and cover 44 reviews on fixed splits; the fresh
-  gain's paired 95% interval is [−0.0081, +0.0060] (McNemar p = 1.000). They
-  do not justify reviewing every item with an LLM.
+- Committed cascade deltas are small and cover 44 reviews on fixed splits. The
+  separate replication's fresh delta is −0.0011, with paired 95% interval
+  [−0.0081, +0.0060] (McNemar p = 1.000). That inconclusive replication does
+  not justify reviewing every item with an LLM.
+- Published [XLNet results](https://arxiv.org/abs/1906.08237) report about 95.5%
+  accuracy on the full AG News test set; this project's bounded and fresh subset
+  scores are not comparable.
 - Serving speeds are machine-specific, and quantized quality is not measured on
   test data.
 
@@ -135,8 +149,8 @@ than fp32 in this probe. Data: `reports/latency_probe.json`.
 - [Project README](https://github.com/amm-ds/portfolio/tree/main/projects/04-nlp-classification/README.md) — run ladder, protocol, and commands
 - [DESIGN.md](https://github.com/amm-ds/portfolio/tree/main/projects/04-nlp-classification/DESIGN.md) — requirements and design history
 - `story.yaml` — canonical eight-section case study
-- `reports/metrics.json`, `reports/selection.json`, `reports/fresh_holdout.json`,
-  and `reports/llm_cascade.json` — exact measurements
+- `reports/metrics.json` and `reports/llm_cascade.json` — committed measurements;
+  `reports/selection.json` and `reports/fresh_holdout.json` are local, not committed
 - `reports/figures/` — interactive figure payloads
 
 ```bash

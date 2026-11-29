@@ -195,7 +195,7 @@ def select_features(cfg: ServingConfig, train: pd.DataFrame, val: pd.DataFrame) 
         probe, X_val, y_val, scoring="neg_mean_absolute_error", n_repeats=5, random_state=cfg.seed
     )
     perm_scores = {
-        name: float(-m) for name, m in zip(CANDIDATE_FEATURES, perm.importances_mean, strict=True)
+        name: float(m) for name, m in zip(CANDIDATE_FEATURES, perm.importances_mean, strict=True)
     }
 
     corr = X_train.corr().abs()

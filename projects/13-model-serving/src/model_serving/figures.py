@@ -31,7 +31,7 @@ def _backend_cells(metrics: dict[str, Any], backend: str, block: str) -> dict[st
 
 def latency_concurrency_lines(metrics: dict[str, Any]) -> go.Figure:
     """Median p50/p95/p99 latency vs concurrency; band = repeat min/max."""
-    levels = [int(c[1:]) for c in metrics["serving"]["native"]["concurrency"]]
+    levels = sorted(int(c[1:]) for c in metrics["serving"]["native"]["concurrency"])
     fig = go.Figure()
     dash = {"p50_s": "solid", "p95_s": "dash", "p99_s": "dot"}
     for backend in ("native", "onnx"):
@@ -67,28 +67,37 @@ def latency_concurrency_lines(metrics: dict[str, Any]) -> go.Figure:
             showlegend=False,
         )
     apply_theme(fig, height=620)
-    c4_p95 = max(metrics["serving"][b]["concurrency"]["c4"]["p95_s"] for b in ("native", "onnx"))
-    c16_p95 = max(metrics["serving"][b]["concurrency"]["c16"]["p95_s"] for b in ("native", "onnx"))
+    native_c4_p95 = metrics["serving"]["native"]["concurrency"]["c4"]["p95_s"]
+    native_c16_p95 = metrics["serving"]["native"]["concurrency"]["c16"]["p95_s"]
     fig.update_layout(
         title=(
-            f"p95 stays under {c4_p95 * 1000:.0f} ms to 4 concurrent requests, "
-            f"then climbs past 16 (to {c16_p95 * 1000:.0f} ms)"
+            f"Native p95 stays under {native_c4_p95 * 1000:.0f} ms to c=4, "
+            f"then reaches {native_c16_p95 * 1000:.0f} ms at c=16"
         ),
         xaxis_title="concurrency (clients)",
-        yaxis_title="latency (s)",
-        margin={"l": 90, "r": 140, "t": 110, "b": 70},
+        yaxis_title="latency (log scale)",
+        margin={"l": 90, "r": 140, "t": 140, "b": 70},
     )
-    fig.update_xaxes(type="log")
+    fig.update_xaxes(type="log", tickmode="array", tickvals=levels)
+    fig.update_yaxes(
+        type="log",
+        tickmode="array",
+        tickvals=[0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5],
+        ticktext=["1 ms", "2 ms", "5 ms", "10 ms", "20 ms", "50 ms", "100 ms", "200 ms", "500 ms"],
+    )
     best = min(
         metrics["serving"], key=lambda b: metrics["serving"][b]["concurrency"]["c1"]["p50_s"]
     )
+    native_c4_p50 = metrics["serving"]["native"]["concurrency"]["c4"]["p50_s"]
+    native_c16_p50 = metrics["serving"]["native"]["concurrency"]["c16"]["p50_s"]
     add_takeaway(
         fig,
-        f"Single uvicorn worker on one laptop: latency degrades gently to c=16, "
-        f"then rises sharply; shared-CPU contention is a hypothesis. "
-        f"Fastest single-request backend: "
-        f"{BACKEND_LABELS[best]}. Warm-up excluded; "
-        f"median of {metrics['serving']['native']['concurrency']['c1']['repeats']} repeats; "
+        f"Single uvicorn worker on one laptop: native p50 rises from "
+        f"{native_c4_p50 * 1000:.1f} ms at c=4 to {native_c16_p50 * 1000:.1f} ms at c=16 "
+        f"({native_c16_p50 / native_c4_p50:.1f}x), then continues rising; shared-CPU "
+        f"contention is a hypothesis.<br>Fastest single-request backend: "
+        f"{BACKEND_LABELS[best]}. Warm-up excluded; median of "
+        f"{metrics['serving']['native']['concurrency']['c1']['repeats']} repeats.<br>"
         f"n = {metrics['serving']['native']['concurrency']['c1']['n_requests']} requests per cell.",
     )
     return fig
@@ -133,6 +142,8 @@ def batch_throughput_curve(metrics: dict[str, Any]) -> go.Figure:
     apply_theme(fig, height=600)
     onnx_t = metrics["serving"]["onnx"]["batch"][f"b{largest}"]["throughput_rps"]
     native_t = metrics["serving"]["native"]["batch"][f"b{largest}"]["throughput_rps"]
+    onnx_growth = onnx_t / metrics["serving"]["onnx"]["batch"]["b1"]["throughput_rps"]
+    native_growth = native_t / metrics["serving"]["native"]["batch"]["b1"]["throughput_rps"]
     fig.update_layout(
         title=(
             f"Batches of {largest} rows reach {native_t / 1000:.0f}k rows/s native, "
@@ -148,16 +159,16 @@ def batch_throughput_curve(metrics: dict[str, Any]) -> go.Figure:
         fig,
         f"Batch cells run saturated (all {metrics['bench_protocol']['batch_requests_per_size']} "
         f"requests in flight); per-request latency stays comparatively flat, with queueing and "
-        f"computation not separated. Throughput scales ~linearly with batch size: "
-        f"{onnx_t:.0f} rows/s (onnx) vs "
-        f"{native_t:.0f} (native) at size {largest}.",
+        f"computation not separated. Throughput rises with batch size: native "
+        f"{native_growth:.0f}x and ONNX {onnx_growth:.0f}x from size 1 to {largest}, "
+        f"reaching {native_t:.0f} and {onnx_t:.0f} rows/s respectively.",
     )
     return fig
 
 
 def backend_comparison_slope(metrics: dict[str, Any]) -> go.Figure:
     """Paired native→ONNX p50 slope graph per concurrency cell."""
-    levels = [int(c[1:]) for c in metrics["serving"]["native"]["concurrency"]]
+    levels = sorted(int(c[1:]) for c in metrics["serving"]["native"]["concurrency"])
     fig = go.Figure()
     devs: list[float] = []
     for c in levels:
@@ -188,8 +199,8 @@ def backend_comparison_slope(metrics: dict[str, Any]) -> go.Figure:
         fig,
         "paired on identical request streams (seed 42); x-labels are the ONNX/native "
         "p50 ratio per cell; below 1.0 the ONNX backend is faster on identical work. "
-        "Deviation from a pure ratio marks per-backend scheduling noise, not a "
-        "different model — parity is gated at the artifact level.",
+        "Native is pinned to one thread; ONNX uses the runtime default; the paired "
+        "comparison is therefore not fully symmetric. Parity is gated at the artifact level.",
     )
     return fig
 
@@ -199,12 +210,15 @@ def footprint_cost_bars(metrics: dict[str, Any]) -> go.Figure:
     # H8: short bar labels in this dense 1x3 — the full BACKEND_LABELS strings
     # rotated into the neighbouring panel at narrow widths.
     short_backend = {"native": "lgbm", "onnx": "ONNX"}
+    docker = metrics["docker"]
+    mixed_units = bool(docker.get("measured")) and docker.get("size_unit") != "MB"
+    image_axis = "image size (mixed MB/MiB)" if mixed_units else "image size (MB)"
     fig = make_subplots(
         rows=1,
         cols=3,
         column_titles=[
             "fresh-process RSS (MB)",
-            "image size (MB)",
+            image_axis,
             "cost per 1k predictions (USD)",
         ],
         horizontal_spacing=0.12,
@@ -218,12 +232,19 @@ def footprint_cost_bars(metrics: dict[str, Any]) -> go.Figure:
         row=1,
         col=1,
     )
-    docker = metrics["docker"]
+    slim = metrics["analysis"].get("docker_slim", {})
     if docker.get("measured"):
+        image_x = ["runtime base", "venv (deps)", "model"]
+        image_y = [docker["base_python_slim_mb"], docker["venv_mb"], docker["models_mb"]]
+        image_colors = ["#64748b", "#a78bfa", "#2dd4bf"]
+        if slim.get("measured"):
+            image_x.append("ONNX-only slim")
+            image_y.append(slim["total_mb"])
+            image_colors.append("#fbbf24")
         fig.add_bar(
-            x=["runtime base", "venv (deps)", "model"],
-            y=[docker["base_python_slim_mb"], docker["venv_mb"], docker["models_mb"]],
-            marker={"color": ["#64748b", "#a78bfa", "#2dd4bf"]},
+            x=image_x,
+            y=image_y,
+            marker={"color": image_colors},
             showlegend=False,
             row=1,
             col=2,
@@ -237,27 +258,44 @@ def footprint_cost_bars(metrics: dict[str, Any]) -> go.Figure:
         row=1,
         col=3,
     )
-    apply_theme(fig, height=560)
+    apply_theme(fig, height=600)
     if docker.get("measured"):
-        fp_title = (
-            f"Measured image {docker['total_mb']:.0f} MB: the venv is the weight "
-            f"({docker['venv_mb']:.0f} MB); the model adds {docker['models_mb']:.1f} MB"
+        fp_title = f"Full image {docker['total_mb']:.0f} MB" + (
+            f"; ONNX-only slim {slim['total_mb']:.0f} MB" if slim.get("measured") else ""
         )
     else:
         fp_title = "Image size not measured (daemon unavailable); RSS and cost measured"
     fig.update_layout(
         title=fp_title,
-        margin={"l": 90, "r": 140, "t": 110, "b": 70},
+        margin={"l": 90, "r": 140, "t": 180, "b": 70},
     )
     fig.update_yaxes(title_text="RSS (MB)", row=1, col=1)
-    fig.update_yaxes(title_text="image size (MB)", row=1, col=2)
+    fig.update_yaxes(title_text=image_axis, row=1, col=2)
     fig.update_yaxes(title_text="USD per 1k predictions", row=1, col=3)
     if docker.get("measured"):
+        slim_text = (
+            f"ONNX-only slim total {slim['total_mb']:.0f} MB; the slim-build delta supports "
+            "framework weight; no per-package split was measured.<br>"
+            if slim.get("measured")
+            else ""
+        )
+        if mixed_units:
+            image_text = (
+                f"Committed image measurements mix units: base "
+                f"{docker['base_python_slim_mb']:.0f} MB and full image total "
+                f"{docker['total_mb']:.0f} MB; venv {docker['venv_mb']:.0f} MiB and model "
+                f"{docker['models_mb']:.0f} MiB, so the parts do not sum to the total.<br>"
+            )
+        else:
+            image_text = (
+                f"Image measurements use decimal MB: base {docker['base_python_slim_mb']:.0f}; "
+                f"venv {docker['venv_mb']:.0f}; model {docker['models_mb']:.0f}; full image "
+                f"total {docker['total_mb']:.0f}.<br>"
+            )
         add_takeaway(
             fig,
-            f"Image total {docker['total_mb']:.0f} MB — the slim-build delta supports framework "
-            f"weight; no per-package split was measured. Cost uses measured throughput at "
-            f"concurrency 16; the {metrics['cost']['system_load_watts']:.0f} W / "
+            f"{image_text}{slim_text}Cost uses measured throughput at concurrency 16; the "
+            f"{metrics['cost']['system_load_watts']:.0f} W / "
             f"${metrics['cost']['usd_per_kwh']:.2f} per kWh figures are declared assumptions "
             f"(no wall meter), the same framing as experiment 08.",
         )

@@ -504,10 +504,14 @@ class TestHeldoutEvaluation:
         (config.reports_dir).mkdir(parents=True)
         (config.reports_dir / "metrics.json").write_text('{"agentic_suite": {}}')
 
-        detail = evals.write_heldout_metrics(self._records(), list(evals.HELDOUT_SUITE), config)
+        label = "offline synthetic held-out re-grade"
+        detail = evals.write_heldout_metrics(
+            self._records(), list(evals.HELDOUT_SUITE), config, run_label=label
+        )
         assert detail["n_tasks"] == 19
         assert detail["n_answer"] == 13
         assert detail["n_should_fail"] == 6
+        assert detail["run_label"] == label
         assert detail["answer_success"] == 1.0
         assert detail["tool_selection"] == 1.0
         assert detail["should_fail_pass_rate"] == 1.0

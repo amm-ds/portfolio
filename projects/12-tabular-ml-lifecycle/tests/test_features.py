@@ -103,6 +103,7 @@ def test_select_features_contract(small_cfg: LifecycleConfig, small_frame: pd.Da
     assert contract["split"]["n_val"] == windows.n_val
     assert set(contract["mi_scores"]) == set(selection.candidates)
     assert set(contract["permutation_val_mae_increase"]) == set(selection.candidates)
+    assert selection.perm_val_mae_increase["cnt_lag_1h"] > 0.0
 
 
 def test_pipeline_scaler_uses_train_statistics(small_cfg: LifecycleConfig) -> None:

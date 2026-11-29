@@ -81,11 +81,6 @@ class BenchConfig(PortfolioBaseModel):
     # Cost section (declared assumptions — see DESIGN.md).
     usd_per_kwh: float = Field(default=0.30, gt=0)
     system_load_watts: float = Field(default=100.0, gt=0)
-    cloud_usd_per_mtok_output: dict[str, float] = Field(
-        default_factory=dict,
-        description="Hypothetical rate-card $/1M output tokens per model tier "
-        "(labelled illustrative, not measured).",
-    )
 
     prompts_path: Path = Path("data/prompts.json")
     run_path: Path = Path("data/bench_run.json")

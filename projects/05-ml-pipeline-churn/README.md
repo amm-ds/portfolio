@@ -2,7 +2,7 @@
 
 Classical-ML showcase: predict customer churn on deliberately messy tabular
 data with a single self-contained `sklearn.Pipeline` — custom transformers,
-DQ gates, grid-searched regularization, calibration, permutation importance,
+DQ gates, a grid-searched logistic baseline, calibration, permutation importance,
 and business-cost-driven threshold tuning.
 
 **Status:** working showcase on the standard platform (flagship projects are
@@ -29,14 +29,17 @@ artifact is safe to score on equally messy raw data and cannot leak between
 train and holdout.
 
 ```text
-raw frame ──▶ DQ gates ──▶ stratified 80/20 split ──▶ GridSearchCV(C)
+raw frame ──▶ DQ gates ──▶ stratified 80/20 split ──▶ shared preprocessing
                                                               │
-        ColumnTransformer                                     │
+                       ┌──────────────────────────────────────┴───────────────────┐
+                       │ logistic baseline: GridSearchCV(C)                      │
+                       │ served arm: fixed-config XGBClassifier + isotonic       │
+                       └──────────────────────────────────────────────────────────┘
+        Shared ColumnTransformer inside each Pipeline:
         ├─ numeric: OutlierCapper(1%/99%) → MissingValueIndicator
-        │           → SimpleImputer(median) → StandardScaler  │
-        └─ categorical: SimpleImputer(most_frequent)          │
-                        → OneHotEncoder(ignore unknown)       │
-        LogisticRegression(class_weight="balanced") ◀─────────┘
+        │           → SimpleImputer(median) → StandardScaler
+        └─ categorical: SimpleImputer(most_frequent)
+                        → OneHotEncoder(ignore unknown)
 ```
 
 - Custom transformers (`features.py`): `OutlierCapper` clips at train-time
@@ -44,15 +47,18 @@ raw frame ──▶ DQ gates ──▶ stratified 80/20 split ──▶ GridSear
   `MissingValueIndicator` appends `<col>_was_missing` flags **before**
   imputation, so "missing" itself can be learned as signal.
 - Model selection (`model.py` + `hpo.py`): `GridSearchCV` over
-  C ∈ {0.01, 0.1, 1, 10} keeps the baseline logistic row; **Optuna** (seeded TPE,
-  median pruning) then chooses among four arms — LogisticRegression
-  (C log 1e-3..1e2, l1_ratio 0..1), HistGradientBoostingClassifier, and the
-  sklearn-API **XGBClassifier / LGBMClassifier** — on a **cost-aware
-  objective**: stratified CV with out-of-fold probabilities, each trial
-  scored by the business cost (FP=1/FN=5) at its own cost-optimal threshold.
-  All arms consume the same ColumnTransformer output inside the Pipeline —
-  one preprocessing contract, no native-categorical bypass. The winning
-  config is written back to [`params.yaml`](params.yaml).
+  C ∈ {0.01, 0.1, 1, 10} keeps the baseline logistic row. With
+  `model_family: auto`, **Optuna** (seeded TPE, median pruning) can choose among
+  four arms — LogisticRegression (C log 1e-3..1e2, l1_ratio 0..1),
+  HistGradientBoostingClassifier, and the sklearn-API **XGBClassifier /
+  LGBMClassifier** — on a **cost-aware objective**: stratified CV with
+  out-of-fold probabilities, each trial scored by the business cost (FP=1/FN=5)
+  at its own cost-optimal threshold. All arms consume the same
+  ColumnTransformer output inside the Pipeline — one preprocessing contract,
+  no native-categorical bypass. An `auto` search writes the winning config back
+  to [`params.yaml`](params.yaml). The committed run used
+  `model_family: xgboost` and did not run the Optuna search;
+  `data/model_selection.json` records `n_trials: 0` and no search score.
 - Calibration: the selected model is compared raw vs **isotonic-calibrated**
   (calibration split carved from training only, disjoint from the fit data and
   the holdout) via ECE and the same business-cost curve.
@@ -74,17 +80,18 @@ Full rationale and rejected alternatives: [DESIGN.md](DESIGN.md).
 ## Results (real run: IBM telco churn, 7,043 rows -> 1,409-row holdout)
 
 Holdout churn rate 26.5% - a different regime from the 8.8% synthetic track.
-Grid search: **C=0.01**. The persisted selection is **XGBoost**
-(n_estimators 211, learning_rate 0.0309, max_depth 3, subsample 0.5187).
-`data/model_selection.json` retains no valid trial count or search score, so
-neither is claimed here. On the synthetic track the search picked a logistic.
+The logistic baseline's grid search selected **C=0.01**. The persisted served
+model is **XGBoost** (n_estimators 211, learning_rate 0.0309, max_depth 3,
+subsample 0.5187). `data/model_selection.json` records zero trials and no
+search score; these parameters come from an earlier search whose record was
+not kept.
 
 | run | threshold | ROC-AUC | accuracy | P (macro) | R (macro) | F1 (macro) | ECE | business cost |
 |---|---|---|---|---|---|---|---|---|
 | contact everyone (fixed) | 0.000 | 0.5000 | 0.265 | 0.1327 | 0.5000 | 0.2098 | - | 1,035 |
 | logreg, default | 0.500 | 0.8292 | 0.731 | 0.6999 | 0.7503 | 0.7022 | - | 691 |
 | logreg, OOF-frozen | 0.450 | 0.8292 | 0.700 | 0.6922 | 0.7461 | 0.6796 | - | 655 |
-| selected raw (cost-HPO XGB) | 0.225 | 0.8387 | 0.722 | 0.7020 | 0.7568 | 0.6981 | 0.028 | 644 |
+| selected raw (XGB, fixed config) | 0.225 | 0.8387 | 0.722 | 0.7020 | 0.7568 | 0.6981 | 0.028 | 644 |
 | selected + isotonic (served) | 0.175 | 0.8317 | 0.690 | 0.6982 | 0.7539 | 0.6745 | **0.016** | **601** |
 
 Key findings:
@@ -143,7 +150,7 @@ wheels bundle libgomp and need nothing.
 
 ```bash
 cd projects/05-ml-pipeline-churn
-uv run python -m churn_pipeline.cli all   # prepare (telco) → train (cost-aware HPO) → evaluate, ~35 s
+uv run python -m churn_pipeline.cli all   # prepare (telco) → train (fixed xgboost config; Optuna only with model_family: auto) → evaluate, ~35 s
 # CI path (no network): edit params.yaml to `data_source: synthetic`, then the same command
 # client extract onboarding:
 uv run python -m churn_pipeline.cli prepare --input client.csv
@@ -159,10 +166,11 @@ uv run python -m churn_pipeline.cli repeated-splits        # -> reports/repeated
 ```
 
 Deterministic: seed 42 controls data generation, the split, CV, the Optuna
-sampler, and permutation importance. With `model_family: auto` (the default in
-[`params.yaml`](params.yaml)) every train re-runs selection and rewrites the
-file with the winning config; once written, reruns reuse it (bit-identical
-artifacts). Tests (no network, synthetic fixtures only):
+sampler when used, and permutation importance. Selection runs only with
+`model_family: auto`. With `model_family: xgboost` (the default in
+[`params.yaml`](params.yaml)), training skips selection and reuses the configured
+parameters; repeated fixed-config runs produce bit-identical artifacts. Tests
+(no network, synthetic fixtures only):
 
 ```bash
 uv run pytest projects/05-ml-pipeline-churn -q

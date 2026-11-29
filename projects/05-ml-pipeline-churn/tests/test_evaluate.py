@@ -116,7 +116,7 @@ def test_holdout_evaluation_preserves_nonoptimal_frozen_thresholds(
         name: FixedProbabilityModel(proba) for name in ("logreg", "selected", "selected_calibrated")
     }
     thresholds = {"logreg": 0.8, "selected": 0.8, "selected_calibrated": 0.8}
-    runs, _figures, summary = evaluate_holdout(
+    runs, figures, summary = evaluate_holdout(
         small_cfg,
         models,
         pd.DataFrame({"feature": range(len(y))}),
@@ -134,6 +134,16 @@ def test_holdout_evaluation_preserves_nonoptimal_frozen_thresholds(
         summary["calibrated_cost"] - summary["logreg_default_cost"]
     )
     assert runs[2].name == "logreg_threshold_0.800"
+    cost_names = {trace.name for trace in figures["business_cost_curve"].data}
+    assert {
+        "contact everyone",
+        "logistic baseline",
+        "logistic baseline frozen threshold",
+    } <= cost_names
+    assert "naive majority" not in cost_names
+    pr_names = {trace.name for trace in figures["precision_recall_curve"].data}
+    assert "logistic baseline" in pr_names
+    assert "logreg wave-2" not in pr_names
 
 
 def test_end_to_end_cli_cores(small_cfg: ChurnConfig, params_file: Path) -> None:

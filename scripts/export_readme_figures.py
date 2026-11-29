@@ -38,6 +38,7 @@ DOCS_FIGURES: dict[str, tuple[str, ...]] = {
     "01-rag-agent": (
         "retrieval_ladder",
         "final_outcome",
+        "rerun_comparison",
         "failure_taxonomy",
         "verify_funnel",
         "chunk_size_sweep",
@@ -53,7 +54,12 @@ DOCS_FIGURES: dict[str, tuple[str, ...]] = {
         "tool_usage_matrix",
         "node_waterfall",
     ),
-    "10-uplift-experimentation": ("qini_curves", "profit_frontier", "cost_sensitivity"),
+    "10-uplift-experimentation": (
+        "qini_curves",
+        "profit_frontier",
+        "uplift_by_decile",
+        "cost_sensitivity",
+    ),
     "12-tabular-ml-lifecycle": ("model_comparison", "bootstrap_ci"),
     "13-model-serving": ("latency_concurrency_lines", "footprint_cost_bars"),
     "15-dynamic-pricing-rl": (

@@ -154,7 +154,7 @@ flowchart LR
   (no pin for drift months; the 59 MB file is cached under `data/drift/raw`
   for idempotent re-runs), passed the light DQ gates (3,330,979 cleaned
   rows), and scored MAE 4.442 vs pinned 4.676 (**−5.0%**, in-window; MAPE
-  59.6%, ΔMAE vs naive +34.6%, p90 coverage 87.4% — slight under-cover).
+  59.6%, ΔMAE vs naive −34.6%, p90 coverage 87.4% — slight under-cover).
   Three months are now in `reports/drift` and `dvc.lock`. (2) Per-service
   retraining productionized: `build-serving-artifact` now also fits the
   green bundle (`gbm_green_served`: default `gbm_mean` family + quantile-0.9

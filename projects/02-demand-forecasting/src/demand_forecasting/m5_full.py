@@ -1,12 +1,12 @@
-"""M5 full-panel experiment — protocol ``m5_full_v1`` (m5_full wave).
+"""M5 full-panel experiment — protocol ``m5_full_v1``.
 
 The headline metric of the M5 competition is the OFFICIAL hierarchical WRMSSE
 over all 12 aggregation levels (42,840 series), not the flat per-series
 metrics the subset track (``m5_track.py``, protocol ``m5_direct_v1``) reports.
 This module is the full-scale study on the pinned 30,490-series panel under
 ``data_m5/raw/``: same feature pipeline and booster contract as the subset
-track, official-style hierarchical scoring, and the wave-30 stability-screened
-convex ensemble over a compact pool.
+track, official-style hierarchical scoring, and the stability-screened convex
+ensemble over a compact pool.
 
 Protocol (machine-readable in evaluation_metadata.json):
 
@@ -1576,7 +1576,7 @@ def run_m5_full(
             "selection_screen": ens_screen,
             "members": ens_members,
             "weights": [float(w) for w in ens_weights],
-            "rule": "wave-30 screen on the official WRMSSE: best three of the pool by "
+            "rule": "stability screen on the official WRMSSE: best three of the pool by "
             "mean + 1.0 x population std of the per-origin official WRMSSE over the "
             "selection origins; simplex-grid weights (step 0.05, ties -> first grid "
             "point) minimising the same screen of the blend's per-origin WRMSSE, "

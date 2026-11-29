@@ -32,7 +32,11 @@ A single FastAPI app whose only backend switch is `--backend native|onnx`
 **byte-identical request streams** derived from the same seeded probe grid as
 the parity gate — latency deltas attribute to the backend, not the load.
 Percentiles are nearest-rank; cells report the median of 3 repeats with
-warm-up excluded (experiment 08's discipline).
+warm-up excluded (experiment 08's discipline). Native is pinned to one thread
+while ONNX uses the runtime default; the threading asymmetry's effect is
+unmeasured, and no thread-matched rerun exists. Each batch cell sends all 60
+requests at once (`bench.py:287-288`), so batch latency includes queueing under
+that saturated load rather than isolated computation.
 
 ## 4. The harness starts the real service
 
@@ -53,6 +57,11 @@ the alternative (in-process TestClient) would measure nothing real.
   would duplicate the whole 6.2 GB venv into a new layer and double the image
   (measured: 12.8 GB vs 6.5 GB after the fix — kept as the report's evidence
   for why the directive matters).
+- The committed size record mixes units: Docker `image inspect` supplies decimal
+  MB for the base (`145 MB`) and full total (`1,060 MB`), while `du -sm`
+  supplies MiB for the venv (`983 MiB`) and model (`2 MiB`). On that mixed-unit
+  display basis the rounded parts sum to `1,130`, not the full total; they are
+  not an additive breakdown. Future measurements use decimal MB throughout.
 - When the daemon is absent the stage records `measured: false` and which
   numbers are missing; it never invents a size.
 
@@ -73,5 +82,5 @@ observed throughput knee near concurrency 4. The wattage is an assumption
   deliverable here).
 
 The separate ONNX-only `Dockerfile.slim` is built and smoke-tested by
-`docker-slim`: 291 MB versus 6,466 MB for the full image, with the record in
+`docker-slim`: 292 MB versus 1,060 MB for the full image, with the record in
 `reports/docker_slim.json`.

@@ -9,7 +9,9 @@ data_note: Real UCI Bike Sharing hour.csv (17,379 hourly rows, Capital Bikeshare
 limits: Validation made every modeling choice; ablation test scores are post-freeze diagnostics. Hourly errors are serially
   dependent. v2 fixed the two disclosed v1 defects — the v1 pruning rule dropped `atemp`, and v1 lags shifted
   positionally across missing hours; the v1 run is preserved under `previous_runs.v1`. One city over two
-  years/four seasons.
+  years/four seasons. Outside context comes from [Grinsztajn et al. 2022](https://arxiv.org/abs/2207.08815),
+  [TabArena](https://arxiv.org/abs/2506.16791), and [TabPFN-TS](https://arxiv.org/abs/2501.02945); no
+  foundation-model or cross-model ensemble baseline was run on this series.
 short_version: |
   Real UCI Capital Bikeshare hourly demand (17,379 rows): the validation-selected
   LightGBM reaches 23.8 test MAE vs 73.0 for the seasonal-naive floor (v2 recipe:
@@ -156,10 +158,11 @@ sections:
     `temp` (`0.153`) drops.
 
     A second check, permutation importance, measures the validation `MAE`
-    increase after shuffling one feature. The probe is ridge, a linear model
-    that penalizes large coefficients. It identifies the same lag set but orders `lag_24` and `lag_168` differently
-    from `MI`. Fifteen of 16 candidate features enter the model ladder after
-    correlated-pair pruning.
+    increase after shuffling one feature. The ridge probe identifies the same
+    lag set and ranks `lag_168` ahead of `lag_1` and `lag_24`, matching `MI`.
+    It does not arbitrate the collinear temperature pair: `temp` scores `2.75`
+    versus `atemp` at `−0.08` (`analysis.permutation_val_mae_increase`), so the
+    higher-`MI` rule keeps `atemp`. Fifteen of 16 candidates enter the ladder.
 
     Every run uses a fixed seed. `LightGBM` uses deterministic settings, meaning
     identical inputs produce identical outputs, and one processing thread.
@@ -189,8 +192,10 @@ sections:
     so these curves do not establish a row-count ceiling or test early stopping.
 
     The regularization ablation, a controlled comparison with settings turned
-    on or off, supports early stopping: every early-stopping-off row worsens
-    validation MAE. The dropout-off, weight-decay-off row improves validation `MAE`
+    on or off, shows that early stopping helps when dropout is off and hurts when
+    dropout is on. With dropout on, turning early stopping off improves validation
+    `MAE` from `35.13` to `32.81` with weight decay and from `35.21` to `33.36`
+    without it. The dropout-off, weight-decay-off row improves validation `MAE`
     to `29.5`, about `5.6` rentals below the shipped configuration; it becomes a
     next-round candidate. These ablation comparisons are point estimates without intervals.
     The results section's dot plot shows that comparison.
@@ -221,7 +226,7 @@ sections:
     Validation selects LightGBM. The fixed measurement chain
     behind the test scores is documented next ([Evaluation →](#sec-evaluation)).
 
-    **In plain terms:** Validation picks LightGBM at 31.9 bikes/hour error versus 62.4 for repeating last week; the separate ablation shows that turning early stopping off hurts every paired variant.
+    **In plain terms:** Validation picks LightGBM at 31.9 bikes/hour error versus 62.4 for repeating last week.
   figures: [mi_lollipop, mlp_loss_curves, learning_curves]
   metrics_keys: [seasonal_naive, ridge, random_forest, lightgbm_hpo, mlp]
 - id: evaluation
@@ -238,13 +243,19 @@ sections:
     ```diagram auto-12-tabular-ml-lifecycle-3
     ```
 
-    In `model_comparison`, compare each `MAE` point with the dashed
-    seasonal-naive reference. The floor scores 73.0 and the served LightGBM 23.8.
-    The average gain is 49.2 rentals/hour. The hourly `95%` `CI` is [44.4, 54.0];
-    day-block and week-block sensitivity intervals are [37.4, 61.2] and
-    [33.0, 63.8]. All exclude zero. `MAPE` stays high for every candidate because
-    hourly counts approach zero at 4h. The denominator floor of 1 rental limits
-    that effect, but `MAE` remains the primary measure.
+    In `model_comparison`, compare each `MAE` point with the dashed naive
+    references. The floor scores 73.0 and the served LightGBM 23.8. The
+    seasonal-naive floor is the weakest of three baselines: persistence
+    (lag 1 h) scores `65.5` test `MAE` and same-hour-yesterday (lag 24 h)
+    scores `64.1` (`analysis.naive_baselines`). Against lag 24 h, the strongest
+    naive baseline, LightGBM's point gain is `40.30` rentals/hour; no paired
+    interval is committed for that comparison. Against the floor, the average
+    gain is 49.2 rentals/hour. The hourly `95%` `CI` is [44.4, 54.0]; day-block
+    and week-block sensitivity intervals are [37.4, 61.2] and [33.0, 63.8]. The
+    168-hour interval rests on `8` blocks. All exclude zero. `MAPE` stays high
+    for every candidate because hourly counts approach zero at 4h. The
+    denominator floor of 1 rental limits that effect, but `MAE` remains the
+    primary measure.
 
     In `residual_heatmap`, read the hour-by-season panel beside the
     hour-by-weather panel. Late-December holiday-week hours (the UCI `spring` code)
@@ -292,9 +303,9 @@ sections:
       it with the teal shipped configuration. The dropout-off, weight-decay-off
       row reaches `29.5`, about `5.6` rentals better; it becomes a next-round
       candidate. The configuration fixed in `params.yaml` before the ablation
-      still stands by protocol, not because it won the ablation. All four
-      early-stopping-off rows worsen validation MAE. Variant test scores are
-      recorded separately as post-freeze diagnostics and never select a variant.
+      still stands by protocol, not because it won the ablation. Variant test
+      scores are recorded separately as post-freeze diagnostics and never select
+      a variant.
     - The table also shows LightGBM ahead of the `MLP` under v2. Validation
       selects LightGBM at `31.9` versus `35.1`, and the paired validation
       interval (`MLP` − LightGBM `+3.2` [CI `+1.8`, `+4.5`]) excludes zero — no
@@ -331,19 +342,28 @@ sections:
     - The floor is the first model to build. The `bootstrap_ci` intervals on
       the gain, not the point estimate alone, are the ship/no-ship evidence.
     - Mutual information and the ridge permutation probe select the same lag set
-      but order two lags differently. The v2 correlated-pair rule keeps `atemp`
-      and drops `temp`, matching `atemp`'s slightly higher `MI`; the v1 rule did
+      and rank `lag_168` > `lag_1` > `lag_24`. The v2 correlated-pair rule keeps
+      `atemp` and drops `temp`, matching `atemp`'s slightly higher `MI`; the v1 rule did
       the opposite, and the paired v1→v2 record (`sensitivity_pruning_lags`)
       prices both defects per candidate.
     - On these tabular features under v2, the tuned boosted tree beats the
       hand-written `MLP` on validation (`31.9` vs `35.1`, interval excludes
       zero) and on test (`23.8` vs `27.2`). The `MLP` stays in the ladder as a
       candidate with its loop, controls, and per-epoch evidence explicit.
-    - Every early-stopping-off row worsens validation `MAE`. The dropout-off,
-      weight-decay-off row reaches `29.5` validation — below the served
-      LightGBM's `31.9` — so it is a real next-round candidate, but it is a
-      post-freeze diagnostic: it was never a selection input, and its `23.4`
-      test score does not make it the served model.
+    - The dropout-off, weight-decay-off ablation row reaches `29.5` validation —
+      below the served LightGBM's `31.9` — so it is a real next-round candidate,
+      but it is a post-freeze diagnostic: it was never a selection input, and its
+      `23.4` test score does not make it the served model.
+
+    Outside evidence frames that result. [Grinsztajn et al. (NeurIPS 2022)](https://arxiv.org/abs/2207.08815)
+    find tree-based models state of the art on medium-sized tabular data.
+    [TabArena](https://arxiv.org/abs/2506.16791) finds GBDTs still strong,
+    foundation models leading on small IID datasets, and cross-model ensembles
+    advancing the state of the art. [TabPFN-TS](https://arxiv.org/abs/2501.02945)
+    reports state-of-the-art covariate-informed forecasting on GIFT-Eval and
+    fev-bench. No foundation-model or cross-model ensemble baseline was run here,
+    so the hand-written MLP's loss is expected rather than a general verdict on
+    deep learning.
     - Residuals depend on the regime: fitted values `300–600` under-forecast by
       `+13.7` rentals on average, while the late-December holiday week is
       over-forecast. This motivates calendar-event features.
@@ -394,13 +414,16 @@ sections:
 
     Served-model-vs-floor `MAE` gap: `49.21` rentals/hour over `2,000` paired resamples
     per method. Hourly `95%` `CI` [`44.43`, `53.99`]; 24-hour block [`37.37`, `61.16`];
-    168-hour block [`33.00`, `63.84`]. Every interval excludes zero. `LightGBM` HPO
-    runs `50` `Optuna` trials or `240 s`, whichever comes first; `learning_curves`
-    records best validation `MAE` `31.939`. The `MLP` epoch cap is `150`; per-variant
-    epoch counts are not committed. Every early-stopping-off ablation row worsens validation `MAE`. The best validation row is
-    dropout-off + weight-decay-off + early-stopping-on (`29.52` validation, `23.4` post-freeze test
-    diagnostic), about 5.6 validation rentals below the shipped configuration;
-    no test diagnostic selects a variant.
+    168-hour block [`33.00`, `63.84`] (`8` blocks). Every interval excludes zero.
+    `LightGBM` HPO runs `50` `Optuna` trials or `240 s`, whichever comes first;
+    `learning_curves` records best validation `MAE` `31.939`. The `MLP` epoch cap
+    is `150`; `analysis.ablation_post_freeze_diagnostics[*].epochs_run` commits
+    `26` epochs for both dropout-on early-stopping variants, `47` for both
+    dropout-off early-stopping variants, and `150` for all four variants with
+    early stopping off. The best validation row is dropout-off + weight-decay-off
+    + early-stopping-on (`29.52` validation, `23.4` post-freeze test diagnostic),
+    about 5.6 validation rentals below the shipped configuration; no test
+    diagnostic selects a variant.
 
     ## Protocol
 
@@ -473,17 +496,17 @@ figure_captions:
     while validation stalls, exposing the gap that regularization controls address.
   learning_curves: Validation MAE versus training-set fraction for tuned LightGBM and the MLP. Both curves are non-monotone at the full fraction;
     these curves do not establish a row-count ceiling or early-stopping benefit.
-  model_comparison: One frozen test MAE per candidate, with the seasonal-naive floor as the dashed grey reference. Compare
-    points with that reference. The served model is the validation leader, never the lowest test-score selector.
+  model_comparison: One frozen test MAE per candidate, with dashed references for lag 1 h, 24 h, and 168 h.
+    Lag 24 h is the strongest naive baseline. The served model is the validation leader, never the lowest test-score selector.
   residual_heatmap: Served-model mean residuals (actual minus forecast, in rentals) by hour x season and hour x weather situation
     on the frozen test window, on one shared diverging scale centered at zero. Red means over-forecast and blue means under-forecast;
     compare colors across both panels to locate structured misses.
   residual_vs_fitted: Residual versus fitted value on the test window. Read vertical spread from left to right. Spread widens
     with predicted demand; mean residual is +4.3 overall and +13.7 for fitted 300–600, indicating under-forecast bias.
   ablation_dotplot: MLP regularization ablation (2x2x2) on validation MAE, with teal marking the shipped configuration. Compare
-    the lowest validation point with teal. Early stopping matters; variant test scores appear separately as post-freeze diagnostics.
-  bootstrap_ci: Three histograms of 2,000 paired resamples each — hourly rows, 24-hour blocks, and 168-hour blocks — for the
-    served-model vs floor MAE gain on the frozen test window. The 95% CIs are [44.4, 54.0], [37.4, 61.2], and [33.0, 63.8].
+    the lowest validation point with teal. Variant test scores appear separately as post-freeze diagnostics.
+  bootstrap_ci: Three histograms of 2,000 paired resamples each — hourly rows, 24-hour blocks, and 168-hour blocks (8 blocks) — for
+    the served-model vs floor MAE gain on the frozen test window. The 95% CIs are [44.4, 54.0], [37.4, 61.2], and [33.0, 63.8].
     Wider block intervals show serial-dependence sensitivity, not model-selection variance.
   sensitivity_pruning_lags: Test-MAE delta of the corrected v2 recipe (keeps atemp, joins lags by timestamp) minus the v1
     run per candidate, with paired 24-hour block-bootstrap 95% CIs. Left of zero favors v2. LightGBM gains 1.6 while

@@ -216,7 +216,7 @@ def build_report_cmd(
     params_file: OptParams = Path("params.yaml"),
     reports_dir: Annotated[Path | None, typer.Option("--reports-dir")] = None,
 ) -> None:
-    """Rebuild report.html + results.md from committed artifacts (offline)."""
+    """Rebuild figures + reports from committed metrics (offline)."""
     cfg = load_config(params_file)
     out_dir = reports_dir or cfg.reports_dir
     path = build_report_offline(out_dir, project_dir=Path(__file__).resolve().parents[2])

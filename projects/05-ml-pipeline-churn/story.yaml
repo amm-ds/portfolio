@@ -1,6 +1,6 @@
 project_id: 05-ml-pipeline-churn
 short_version: |
-  On 7,043 IBM telco customers, a calibrated churn policy frozen at 0.175 from training OOF predictions costs $601 versus $1,035 for contact-everyone (95% paired bootstrap cost-delta CI -$508 to -$353). Re-select the cutoff when missed-churner cost changes.
+  On 7,043 IBM telco customers, a calibrated churn policy frozen at 0.175 costs $601 versus $1,035 for contact-everyone (95% CI -$508 to -$353). That is the weakest baseline; the logistic-regression arm at 0.450 costs $655, a stronger comparator.
 sections:
 - id: background
   text_md: |
@@ -247,8 +247,13 @@ sections:
     for the saving from repeated customer resamples. Across `20` repeated
     splits with the threshold re-selected each time, the delta's median is
     `−$392` and its `95%` range is [`−$439`, `−$340`]; the committed split
-    sits inside that range, on its favorable side. Contacting nobody would
-    cost `$1,870` on the same holdout (`374` churners at `$5` each).
+    sits inside that range, on its favorable side. A simple contract-rule
+    baseline contacts only month-to-month customers. Across the same `20`
+    repeated splits, the served-minus-rule cost margin has median `−$23` per
+    split and ranges from `−$67` to `+$28`; the served model loses to this
+    baseline in `4` of `20` splits (`reports/repeated_splits.json`).
+    Contacting nobody would cost `$1,870` on the same holdout (`374` churners
+    at `$5` each).
 
     The pipeline diagram shows numeric and categorical preprocessing branches
     joining at a `ColumnTransformer` before the classifier. Raw and isotonic
@@ -328,7 +333,7 @@ sections:
 
     | record | detail |
     |---|---|
-    | selected model | XGBoost with n_estimators 211, learning_rate 0.0309, max_depth 3, subsample 0.5187; the selection artifact has no valid trial count or search score; the isotonic twin uses only the train-side calibration split |
+    | selected model | XGBoost with n_estimators 211, learning_rate 0.0309, max_depth 3, subsample 0.5187; the selection artifact records zero trials and no search score, and its parameters come from an earlier search whose record was not kept; the isotonic twin uses only the train-side calibration split |
     | operating policy | stratified three-fold OOF predictions on all 5,634 training rows; raw OOF cost $2,440 versus calibrated $2,425, a small training-side advantage; threshold 0.175 frozen before holdout scoring and loaded unchanged by evaluation and serving |
     | fairness slices | raw model at t=0.225, from `reports/figures/fairness_slices.json`, not the served policy: gender recall 0.834 female / 0.829 male; senior recall 0.898 versus 0.808 non-senior; contract recall 0.918 month-to-month, 0.250 one-year, 0.000 two-year; the raw policy misses 27 of 36 one-year churners and all 9 two-year churners; the served artifact is isotonic-calibrated at t=0.175, so these counts must not be attributed to serving |
 

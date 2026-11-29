@@ -29,13 +29,18 @@ uv run python -m dynamic_pricing.cli figures  # presentation only; no policy eva
 ```
 
 The committed `reports/metrics.json`, `reports/test_episodes.json`, and figures
-are the sealed-run evidence. Rebuilding figures never runs a policy.
+are the sealed-run evidence. `reports/gap_by_slice.json` is the committed
+post-hoc slice analysis derived from the sealed test episodes. Rebuilding
+figures never runs a policy.
 
 ## Results
 
 On the single sealed `1,000`-episode test set, selected seed `1` reaches mean
 normalised profit **0.5120** versus **0.5217** for tuned static `B1` (`1.30×`
-reference price). The pre-registered relative lift is **-1.86%**, so **P1 fails**.
+reference price). B1's train grid rises at every step and `1.30×` is the top
+ladder price, so the cap binds. `UB` at **0.5291** is only **1.42%** above B1,
+so P1's **+1.0%** bar required RL to capture about **70%** of the remaining
+headroom. The pre-registered relative lift is **-1.86%**, so **P1 fails**.
 The paired episode-bootstrap difference is **-0.009696**, with 95% CI
 **[-0.011437, -0.007998]** (`2,000` resamples, seed `42`). **P2 passes:** every
 executable policy has zero violations on every test episode.
@@ -84,6 +89,7 @@ uv run python -m dynamic_pricing.cli train-smoke
 uv run python -m dynamic_pricing.cli train
 uv run python -m dynamic_pricing.cli seal-read
 uv run python -m dynamic_pricing.cli figures
+uv run python -m dynamic_pricing.analyse_gap_by_slice
 ```
 
 `preregister` and `train` must complete before `seal-read`. The evaluator refuses
@@ -96,8 +102,9 @@ The three PPO runs use `3,000,000` requested steps each and `SubprocVecEnv(8)`.
 Only the validation-winning `reports/models/ppo_seed_1.zip` is retained through
 DVC; the other checkpoints are deleted. B1 also beat RL on validation
 (`0.5225` vs `0.5144` in `reports/baselines_val.json` and
-`reports/ppo_val.json`), so the sealed loss was visible before the test read,
-and seed-level variance is not measured.
+`reports/ppo_val.json`), so the sealed loss was visible before the test read.
+Test-set seed variance is not measured; on validation the three seeds span
+`0.5125–0.5144`, all below B1's `0.5225`.
 
 ## Tests
 
@@ -128,3 +135,4 @@ integrity, and non-clipping figure ranges.
 | Fixed-seed price traces | [reports/figures/price_traces.html](reports/figures/price_traces.html) |
 | Fluid-bound share by inventory pressure | [reports/figures/bound_share_by_rho.html](reports/figures/bound_share_by_rho.html) |
 | M5 calibration overview | [reports/figures/calibration_overview.html](reports/figures/calibration_overview.html) |
+| Post-hoc gap by slice (uncorrected) | [reports/figures/gap_by_slice.html](reports/figures/gap_by_slice.html) |

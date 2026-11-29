@@ -1,7 +1,10 @@
-"""Leakage-safe selective LLM review for the strongest transformer artifact.
+"""Selective LLM review for the strongest transformer artifact.
 
-The threshold is fitted only on validation predictions. Test and fresh-holdout
-labels are used solely for final metrics, never for routing or prompt content.
+The threshold is fitted on bounded-validation predictions. In the committed
+reference, 356 of those 400 rows (89%) overlap the full model's training set;
+this is disclosed rather than presented as a held-out threshold fit. Test and
+fresh-holdout labels are used for metrics and adoption gates, never for routing
+or prompt content.
 
 Every run persists one row per example (id, split, baseline prediction,
 confidence, routed flag, LLM verdict, final prediction, gold) to
@@ -22,6 +25,7 @@ from typing import Any, Protocol, cast
 import numpy as np
 import plotly.graph_objects as go
 import torch
+from plotly.subplots import make_subplots
 from portfolio_core.config import get_settings
 from portfolio_core.llm import build_model, hosted_model_settings, is_hosted_provider
 from portfolio_core.llm_budget import meter_result
@@ -249,48 +253,80 @@ def _comparison_figure(
     labels = ["validation", "bounded test", "fresh holdout"]
     baseline = [result[split]["baseline_f1_macro"] for split in labels]
     cascade = [result[split]["cascade_f1_macro"] for split in labels]
-    fig = go.Figure()
-    fig.add_bar(x=labels, y=baseline, name="transformer")
-    fig.add_bar(x=labels, y=cascade, name="transformer + selective Kimi review")
     fresh = result["fresh holdout"]
+    committed_delta = float(fresh["cascade_f1_macro"] - fresh["baseline_f1_macro"])
+    fig = make_subplots(
+        rows=2,
+        cols=1,
+        shared_xaxes=False,
+        vertical_spacing=0.22,
+        row_heights=[0.65, 0.35],
+        subplot_titles=("Committed macro-F1 by split", "Fresh macro-F1 delta by run"),
+    )
+    fig.add_bar(x=labels, y=baseline, name="transformer", row=1, col=1)
+    fig.add_bar(
+        x=labels,
+        y=cascade,
+        name="transformer + selective Kimi review",
+        row=1,
+        col=1,
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=["committed"],
+            y=[committed_delta],
+            mode="markers",
+            marker={"size": 10},
+            name="committed fresh delta",
+        ),
+        row=2,
+        col=1,
+    )
+    delta_values = [0.0, committed_delta]
     if paired_ci is not None:
-        # Error bar on the fresh pair: the interval of the gain (cascade minus
-        # baseline) mapped onto the cascade bar, i.e. spanning
-        # [baseline + lo, baseline + hi]. A separate trace keeps the two
-        # committed bar traces byte-equal.
+        # Keep the replication's delta interval on a zoomed delta axis instead
+        # of mapping it onto the committed run's 0-1 macro-F1 bar.
         lo, hi = (float(v) for v in paired_ci["f1_macro"]["ci_95"])
-        center = float(fresh["cascade_f1_macro"])
-        base = float(fresh["baseline_f1_macro"])
+        replication_delta = float(paired_ci["f1_macro"]["delta_f1_macro"])
         fig.add_trace(
             go.Scatter(
-                x=["fresh holdout"],
-                y=[center],
+                x=["replication"],
+                y=[replication_delta],
                 mode="markers",
-                marker={"size": 1, "color": "rgba(0,0,0,0)"},
+                marker={"size": 10},
                 error_y={
                     "type": "data",
                     "symmetric": False,
-                    "array": [max(0.0, base + hi - center)],
-                    "arrayminus": [max(0.0, center - (base + lo))],
+                    "array": [hi - replication_delta],
+                    "arrayminus": [replication_delta - lo],
                     "color": "#f2f5fa",
                     "thickness": 1.5,
                     "width": 8,
                 },
-                name="paired 95% CI of the fresh gain (replication)",
-                hoverinfo="skip",
-            )
+                name="replication fresh delta + paired 95% CI",
+            ),
+            row=2,
+            col=1,
         )
+        delta_values.extend([replication_delta, lo, hi])
+    delta_lo, delta_hi = min(delta_values), max(delta_values)
+    padding = max((delta_hi - delta_lo) * 0.1, 0.001)
+    fig.add_hline(y=0, line_dash="dot", line_color="#94a3b8", row=2, col=1)
     fig.update_layout(
         title=(
-            f"Reviewing {fresh['n_reviews']} uncertain items moves fresh macro-F1 "
-            f"{fresh['baseline_f1_macro']:.4f} → {fresh['cascade_f1_macro']:.4f}: "
-            "no measurable change"
+            f"Reviewing {fresh['n_reviews']} uncertain items moves committed fresh macro-F1 "
+            f"{fresh['baseline_f1_macro']:.4f} → {fresh['cascade_f1_macro']:.4f}"
         ),
         barmode="group",
         yaxis_title="macro-F1",
         yaxis_range=[0, 1],
+        yaxis2_title="cascade minus transformer",
+        yaxis2_range=[delta_lo - padding, delta_hi + padding],
     )
-    add_takeaway(fig, "threshold fitted on validation only; test and fresh holdout are scored once")
+    add_takeaway(
+        fig,
+        "τ fit uses bounded validation: 356/400 rows (89%) overlap full-model training",
+    )
     return apply_theme(fig)
 
 
@@ -302,8 +338,8 @@ def run_cascade(
     The committed ``reports/llm_cascade.json`` is the reference run and is
     never overwritten here; the re-run's summary lives inside
     ``reports/llm_cascade_paired_ci.json`` as a replication published beside
-    it. The comparison figure keeps the committed bars and adds the paired
-    interval of the fresh gain as an error bar.
+    it. The comparison figure keeps the committed bars and plots each run's
+    fresh delta separately, with the replication interval on a zoomed axis.
     """
     labels = _label_names(cfg)
     val_ds = Dataset.load_from_disk(str(cfg.val_dir))
@@ -326,7 +362,9 @@ def run_cascade(
         "challenger_model": get_settings().llm_model or "configured-hosted-model",
         "provenance": {
             "routing_fit": (
-                "validation only; no test or fresh-holdout labels or examples used for tuning"
+                "bounded 400-row validation; 356/400 rows (89%) overlap full-model "
+                "training in the reference protocol; no test or fresh-holdout labels "
+                "or examples used for tuning"
             ),
             "fresh_holdout": provenance,
         },
@@ -394,8 +432,9 @@ def run_cascade(
         "rows_file": f"reports/{rows_path.name}",
         "committed_reference": "reports/llm_cascade.json",
         "protocol": (
-            "threshold fitted on validation only; test and fresh holdout each scored "
-            "once; one persisted decision row per example"
+            "threshold fitted on bounded validation with disclosed full-model training "
+            "overlap; test and fresh holdout each scored once; one persisted decision "
+            "row per example"
         ),
         "replication": {
             "threshold": result["threshold"],

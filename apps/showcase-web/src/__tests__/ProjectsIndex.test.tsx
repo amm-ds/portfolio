@@ -575,10 +575,10 @@ describe("ProjectsIndex", () => {
         (c) => c.querySelector("h4")?.textContent === title,
       )!;
     expect(cardOf("Routing").querySelector(".study-achieves")?.textContent).toContain(
-      "within 4.2% of best-known",
+      "mean 4.2% above best-known",
     );
     expect(cardOf("Churn").querySelector(".study-achieves")?.textContent).toContain(
-      "cutting decision cost 42% vs contacting everyone (601 vs 1,035; 95% bootstrap CI −485 to −343)",
+      "cutting decision cost 42% vs contacting everyone (601 vs 1,035; 95% bootstrap CI −508 to −353)",
     );
     // single-source copy: no separate impact line remains on cards
     expect(document.querySelectorAll(".project-card .impact")).toHaveLength(0);
@@ -742,7 +742,7 @@ describe("ProjectsIndex", () => {
     expect(experiment.labels).toEqual(["description", "results"]);
     expect(experiment.does).toContain("Scores churn on IBM telco data");
     expect(experiment.achieves).toContain(
-      "cutting decision cost 42% vs contacting everyone (601 vs 1,035; 95% bootstrap CI −485 to −343)",
+      "cutting decision cost 42% vs contacting everyone (601 vs 1,035; 95% bootstrap CI −508 to −353)",
     );
     expect(experiment.resultChip).toBeNull();
     expect(experiment.resultSlot).not.toBeNull();

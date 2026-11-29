@@ -4,15 +4,16 @@
 benchmark (synthetic task, no download) · **Status:** working showcase on
 the standard platform
 
-> One laptop, five LLM serving setups, 760 requests, zero failures. The 4-bit
-> MoE records 0.81 s p95 latency (0.63 s median) at about $0.12 per 1M output
-> tokens (electricity only). Reuse the harness to re-measure target hardware.
+> One laptop, seven LLM serving setups, 760 requests, zero failures; the
+> re-measurement gate returned STOP. The 4-bit MoE records 0.81 s p95 latency
+> (0.63 s median) at about $0.12 per 1M output tokens (electricity only).
+> Reuse the harness to re-measure target hardware.
 >
 > Anyone deciding between local and cloud LLM serving usually gets vendor
 > rate cards, not measurements of the stack they would actually run.
 > Headline: on this laptop the 4-bit MoE is the fastest setup at ~$0.12 per 1M output tokens
 > with single-digit-second p95 through concurrency 8 — measured on the real
-> endpoint, 760 requests, zero failures.
+> endpoint, 760 requests, zero failures; the re-measurement gate returned STOP.
 >
 > [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/08-inference-serving)
 
@@ -20,7 +21,8 @@ Every project in this portfolio serves LLMs through one local Ollama
 endpoint (ADR-0004 — no redundant gateway, see the project's DESIGN.md), and
 this benchmark is where that stack gets measured. An async load driver exercises models, quantizations,
 runners, and concurrency levels on a fixed structured-output task with
-validated schemas, so the numbers describe real traffic, not a lab proxy.
+validated schemas. The measurements describe eight synthetic prompts, not
+production traffic.
 
 ## Key results (real run, Ollama 0.40.4, Apple-Silicon Mac, 128 GB unified memory)
 
@@ -30,9 +32,31 @@ keyword-quality 1.00 in every cell** (8 fixed prompts x 5 repeats per cell,
 reading on: these numbers are a single **author run** on one machine — not
 universal. The raw full-grid record is committed at
 [`data/bench_run.json`](https://github.com/amm-ds/portfolio/blob/main/projects/08-inference-serving/data/bench_run.json)
-(760 requests, 2026-10-15), so the published percentiles re-aggregate offline
-with `report`; regenerate on your hardware with `bench --full && report` and
-compare cell-for-cell.
+(760 requests, 2026-10-15). An offline test re-derives all 19 published cells
+from those raw records; `report` only re-renders the cells already stored in
+the run. Regenerate on your hardware with `bench --full && report` and compare
+cell-for-cell.
+
+**Re-measurement verdict: STOP.** The hand-assembled
+`reports/remeasure_gate.json` records run 1 at +20.5% drift, beyond the ±10%
+tolerance, and run 2 at +6.0%. The host moved from Ollama 0.40.4 to 0.40.17 and
+carried sustained co-tenant load; per E10, the rest of the grid was not run. The
+committed results are therefore not a successfully reproduced result on that
+host. The gate file labels the committed run 2026-11-16, but the raw record's
+`started_at` is 2026-10-15; the latter is the run date.
+`OLLAMA_NUM_PARALLEL` was not recorded, so the server-side parallel-request
+setting cannot be reconstructed. Output tok/s is not like-for-like across
+tokenizers. The untested, unused GSM8K quality-eval and quant-pair path was
+removed; it produced none of these results.
+
+For outside placement, [Shrivastava et al. (arXiv:2511.05502)](https://arxiv.org/abs/2511.05502)
+report the highest sustained throughput for MLX among five Apple-Silicon
+runtimes under their settings, with Ollama behind. [vllm-metal v0.28](https://vllm.ai/blog/2026-09-22-vllm-metal-v0-28-0)
+adds scheduled concurrent serving on Apple Silicon, while [SiliconBench](https://neurips.cc/virtual/2026/poster/139658)
+evaluates nine engines through concurrency 16 with speed, memory, and fidelity
+checks. Their hardware, models, and tasks differ, so they are context rather
+than a like-for-like baseline. The flat or falling throughput here may be
+Ollama-specific; this run does not test a batching server.
 
 Each cell shows p95 latency in seconds / aggregate output tok/s for that
 model at the given concurrency; the bold row is the fastest arm at every
@@ -45,7 +69,7 @@ concurrency — this is a cross-model grid, not a run ladder, so no Δ column.
 | gemma4:31b (dense) | mlx | 2.52 s / 17.6 | 8.28 s / 18.4 | 16.06 s / 18.5 |
 | qwen3:32b (dense, --full) | llamacpp | 5.06 s / 9.6 | 16.31 s / 9.6 | 31.27 s / 9.4 |
 
-![p95 latency grows roughly linearly with concurrency while aggregate tok/s stays flat or declines in this run; the chart does not isolate the cause or prove throughput is invariant.](../assets/projects/08-inference-serving/latency_concurrency.png){ width="100%" }
+![p95 rises roughly linearly with concurrency on every arm (c=8/c=1 ratio 5.5–9.6×); whiskers span p50–p99. Lines connect measured rungs and do not add measurements between them.](../assets/projects/08-inference-serving/latency_concurrency.png){ width="100%" }
 
 Engine panel (gemma4:31b family, concurrency 1): **MLX (unrecorded quantization) beats GGUF Q8_0
 on llama.cpp 2.9x on tok/s** (18.8 vs 6.4) with p95 2.47 s vs 7.12 s — but
@@ -76,10 +100,14 @@ quality on other tasks.
 API cost is **$0** (local inference). Amortized electricity at the measured
 best tok/s (declared assumptions: 100 W system draw, $0.30/kWh): qwen3.6 MoE
 **$0.12 per 1M output tokens**; gpt-oss:20b $0.21; gemma4:31b $0.45;
-qwen3:32b $0.83; gemma4:31b-it-q8_0 $1.30. Against the labelled hypothetical
-cloud rate card in `params.yaml`, the local stack wins on the MoE arm and
-roughly ties mid-tier dense models — dominated here by the declared power
-assumption, not by measurement error in tok/s.
+qwen3:32b $0.83; gemma4:31b-it-q8_0 $1.30. Dated hosted output prices checked
+2026-11-29 start at **$0.40/1M** for Qwen3.6-35B-A3B in the [LiteLLM provider
+catalog](https://models.litellm.ai/models/qwen3.6-35b-a3b) and **$0.085/1M**
+for gpt-oss-20b on [OpenRouter](https://openrouter.ai/openai/gpt-oss-20b/pricing).
+The local qwen3.6 arm is therefore cheaper on electricity alone, but hosted
+gpt-oss-20b is cheaper than its local $0.21 estimate. These are output-token
+prices, not matched-task benchmarks; the local figures exclude hardware and
+input tokens.
 
 ## What the numbers say
 
@@ -87,9 +115,10 @@ assumption, not by measurement error in tok/s.
   (gemma4, gpt-oss, qwen3:32b) or declining (qwen3.6: 67.7 -> 50.2) as
   concurrency rises. This run does not isolate memory bandwidth, batching, or
   another cause.
-- **p95 grows ~linearly with concurrency** on every arm: c=8 costs roughly
-  8x the single-user latency. Single-user p95 is the honest interactive SLO;
-  the serving layer's job is keeping that slope shallow.
+- **p95 grows ~linearly with concurrency** on every arm: the c=8/c=1 p95
+  ratios are 5.5× (gpt-oss), 6.2× (qwen3:32b), 6.4× (gemma4 MLX), and 9.6×
+  (qwen3.6 MoE). Single-user p95 is the honest interactive SLO; the serving
+  layer's job is keeping that slope shallow.
 - **MoE vs dense at similar total size**: qwen3.6's 3B-active MoE serves
   ~7x the tok/s of dense qwen3:32b.
 - **Reasoning defaults are a serving concern**: qwen3.6 defaults to thinking

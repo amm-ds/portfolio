@@ -52,7 +52,7 @@ export const AUTO_05_ML_PIPELINE_CHURN_4_SPEC = {
     },
     {
       id: "h",
-      label: "classifier",
+      label: "XGBoost classifier",
       kind: "task",
       facts: [],
     },

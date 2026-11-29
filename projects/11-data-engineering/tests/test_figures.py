@@ -1,10 +1,27 @@
-"""Regression tests for compact scalability presentation."""
+"""Regression tests for committed figure layout and content."""
 
 import json
 import math
 from pathlib import Path
 
-from data_engineering.figures import scalability_lines
+from data_engineering.figures import scalability_lines, speedup_overview
+from data_engineering.tasks import TASKS
+
+
+def test_speedup_sqlite_panel_uses_the_shared_task_axis() -> None:
+    metrics = json.loads((Path(__file__).resolve().parents[1] / "reports/metrics.json").read_text())
+    fig = speedup_overview(metrics)
+    tasks = [task.name for task in TASKS]
+    write_pos = tasks.index("write_parquet")
+    partitioned_pos = tasks.index("partitioned_read")
+
+    sqlite_panel = [trace for trace in fig.data if trace.xaxis == "x2"]
+    assert len(sqlite_panel) == 3
+    for trace in sqlite_panel:
+        assert all(abs(y - write_pos) > 0.5 for y in trace.y)
+        assert any(abs(y - partitioned_pos) < 0.5 for y in trace.y)
+    pandas_trace = next(trace for trace in sqlite_panel if trace.name == "pandas")
+    assert pandas_trace.showlegend is True
 
 
 def test_scalability_combines_slope_summary_and_groupby_detail() -> None:

@@ -6,7 +6,7 @@ returns structured, cited answers. The promoted retriever is S3: title-anchored
 chunks, dense FAISS fused with BM25 by reciprocal rank fusion, cross-encoder
 reranking, and a per-article diversity cap.
 
-Cited question answering over 593 Wikipedia articles. Hybrid search finds a correct passage in the top five 94.6% of the time (recall@5 0.946). Final 120-question test: F1 0.9091, precision 0.952, one unsupported answer. The judge agreed with all 30 hand-labelled checks.
+Cited question answering over 593 Wikipedia articles. Hybrid search finds a correct passage in the top five 94.6% of the time (recall@5 0.946). Final 120-question test: F1 0.9091, precision 0.952, one unsupported answer. This F1 is the original `final_v3` result; `final_v4_rerun` generated fresh answers to the same 120 questions and scored F1 0.8466. The judge agreed with all 30 hand-labelled checks after seven audit corrections; pre-correction labels are not committed.
 
 The runtime default is local Ollama (`qwen3.6:35b-a3b-q4_K_M`); any
 OpenAI-compatible endpoint uses the same path. There is no runtime mock.
@@ -14,10 +14,12 @@ OpenAI-compatible endpoint uses the same path. There is no runtime mock.
 The end-to-end pass scores the 120-question `final_v3` set (read four times
 across baseline, S3 gate, held-out, and E2E passes):
 **F1 0.9091, precision 0.9524, faithfulness 0.8717, 1 of 120 answers
-keeping an unsupported claim**. The earlier 65-question tuning and 55-question held-out numbers below
-are prior baselines. The current production configuration adds the
-grounding-hardening verify loop and a bounded agent loop; earlier stress and
-independent-set results are reported separately below.
+keeping an unsupported claim**. The F1 caveat comes from `final_v4_rerun`:
+the same 120 questions with fresh answers scored 0.8466. The earlier
+65-question tuning and 55-question held-out numbers below are prior baselines.
+The current production configuration adds the grounding-hardening verify loop
+and a bounded agent loop; earlier stress and independent-set results are
+reported separately below.
 
 - Design record and history: [DESIGN.md](DESIGN.md)
 - Evidence: `reports/metrics.json`, `reports/cost_telemetry.json`,
@@ -37,10 +39,14 @@ uv run python -m rag_agent.cli chat             # interactive demo
 # retrieval-only CI path, with no LLM calls
 uv run python -m rag_agent.cli evaluate --offline
 
-# or use the DVC pipeline
-uv run dvc repro
+# inspect the DVC stages (corpus, index, and provider-backed evaluation)
+uv run dvc dag
 uv run dvc metrics show
 ```
+
+DVC does not cover the `final_v3` end-to-end pass or the `final_v4_rerun`;
+there is no single `dvc repro` command for the full reported pipeline. Those
+runs use the committed scripts under `scripts/` and the provider setup below.
 
 The agent, judge, and RAGAS evaluator need Ollama or an OpenAI-compatible
 endpoint configured through `LLM_BASE_URL` and `LLM_API_KEY` in `.env`. The
@@ -71,11 +77,12 @@ The verify loop checks each drafted claim against its full cited chunks. It
 repairs or drops unsupported claims and abstains when surviving support falls
 below 0.6. The rebuilt judge_v2 calibration supersedes the earlier miss
 rates: the owner labelled a 30-claim sample blind to the model's labels
-(11 supported, 19 unsupported), and agreement with the
-`kimi-for-coding` labels is 30/30, Wilson 95% [0.8865, 1.0], clearing the
-0.85 gate (`reports/judge_calibration_v2/owner_sample_validated.json`).
-The owner also re-checked 7 claims against the
-cited passage text and accepted the corrections. The
+(11 supported, 19 unsupported). An audit then re-checked seven owner labels
+against the cited passage text and the owner accepted the corrections;
+post-correction agreement with the `kimi-for-coding` labels is 30/30,
+Wilson 95% [0.8865, 1.0], clearing the 0.85 gate
+(`reports/judge_calibration_v2/owner_sample_validated.json`). The
+pre-correction labels are not committed. The
 earlier hosted calibration accepted 39.7% of unsupported claims (69/174) and
 stays in [DESIGN.md](DESIGN.md) as history. Provider selection, verification, and
 judging follow DESIGN.md and ADR-0004.
@@ -90,23 +97,26 @@ requests, 16 tool calls, 200,000 input tokens, with a soft in-tool ceiling).
 It is checkpointed under `reports/runs/final_v3-432d6b705715/`.
 Disclosure: final_v3 retrieval results were read more than once (R0 baseline,
 S3 promotion gate, held-out validation, and this pass) and the S3 promotion
-was confirmed on this set, so the set is **consumed**: any future retrieval
-or agent change must be measured on a newly sealed set (`final_v4`).
+was confirmed on this set, so the set is **consumed**. The committed
+`data/golden_final_v4.json` is a byte-identical copy of those same 120
+questions, not a fresh split; any future retrieval or agent change requires a
+newly sealed set.
 
 | metric | final_v3 result |
 |---|---:|
-| F1 / precision / recall | **0.9091 / 0.9524 / 0.8696** |
+| F1 / precision / recall | **0.9091 / 0.9524 / 0.8696** (`final_v4_rerun`: same 120 questions, fresh answers, F1 0.8466) |
 | overall accuracy (95% CI) | **0.8667 [0.7944, 0.9162]** |
 | faithfulness (95% CI) | **0.8717 [0.8092, 0.9304]** |
 | failure taxonomy | 104 correct / 1 unsupported-claim / 10 empty-answer / 1 retrieval-miss / 4 budget-terminated |
 | single_hop / multi_hop / unanswerable correct | 60/68 / 20/24 / 24/28 |
-| judge sample agreement (hand-labelled, blind to model labels) | 30/30 [0.8865, 1.0] |
+| judge sample agreement (hand-labelled blind, then seven audit corrections; pre-correction labels not committed) | 30/30 [0.8865, 1.0] |
 | final pass meter (answer path / incl. judging) | $1.014 ($0.0084/q) / $1.458 ($0.0121/q) |
 
 ### Tuning baseline (65 questions, prior)
 
 Retrieval is provider-independent. On the 65-question tuning set, recall@5 is
-**0.831 versus 0.031 for the random floor**. The selected provider is hosted
+**0.831 (54/65, all questions; unanswerables counted as misses) versus 0.031
+for the random floor**. The selected provider is hosted
 **`kimi-for-coding`**: 46 answers are correct, but 17 retain unsupported claims,
 so citations make answers auditable but not safe for unattended use.
 
@@ -239,6 +249,7 @@ Exact telemetry is in `reports/metrics.json → detail.heldout.meter`.
 | per-query latency | [reports/figures/latency_histogram.html](reports/figures/latency_histogram.html) |
 | selected-provider comparison | [reports/figures/kimi_generation_comparison.html](reports/figures/kimi_generation_comparison.html) |
 | failure taxonomy | [reports/figures/failure_taxonomy.html](reports/figures/failure_taxonomy.html) |
+| v3 vs fresh-answer rerun | [reports/figures/rerun_comparison.html](reports/figures/rerun_comparison.html) |
 | dense / BM25 / RRF comparison | [reports/figures/fusion_arm_comparison.html](reports/figures/fusion_arm_comparison.html) |
 | full report | [reports/report.html](reports/report.html) |
 
@@ -253,18 +264,18 @@ upper-bound estimate. Generation, verification, and judging all use
 the 30-claim owner-labelled audit is the current counter, and a cross-judge
 check from another model family (local `qwen2.5:3b`) agrees with 28/30
 hand-labelled claims and 95.9% of 147 committed claim labels (kappa 0.92,
-`reports/cross_family_judge_2026-11-26/`). A rerun of the same 120 questions
-with the answer texts persisted (`reports/final_v4_rerun/`) was re-graded
-twice: the same-family replication judge scored F1 0.8466 vs the committed
-0.9091 — a gap dominated by 24 agent runs hitting the 12-request loop rail
-(4 in the committed run), i.e. regeneration variance rather than judge
-disagreement — and the weak local-3B cross-family read scored 0.6626 with
-verdict agreement 78.3% / kappa 0.55 overall (0.09 on answered questions).
-The rerun does not confirm the headline within the pre-set 0.03 tolerance,
-so 0.9091 remains a single-family result.
-Broader corpus quality and
-always-on public chat remain unproven; `RAG_CHAT_ENABLED=1` stays opt-in and
-hosted calls require an explicit budget.
+`reports/cross_family_judge_2026-11-26/`). `final_v4_rerun` generated fresh
+answers to the same 120 questions and was re-graded twice: the same-family
+replication judge scored F1 0.8466 vs the committed 0.9091, with 24 agent runs
+hitting the 12-request loop rail (4 in the committed run). The refusal result
+did not reproduce: correct unanswerable refusals fell from 24/28 to 11/28, and
+17 unanswerable rows stopped at the budget. The weak local-3B cross-family read
+scored 0.6626 with verdict agreement 78.3% / kappa 0.55 overall (0.09 on
+answered questions). The rerun does not confirm the headline within the pre-set
+0.03 tolerance, so 0.9091 remains a single-family result. No published external
+comparison exists for this custom question set and agent configuration.
+Broader corpus quality and always-on public chat remain unproven;
+`RAG_CHAT_ENABLED=1` stays opt-in and hosted calls require an explicit budget.
 
 ## Client-corpus onboarding
 

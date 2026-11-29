@@ -19,6 +19,7 @@ def test_cli_help_lists_all_commands() -> None:
         "train-baselines",
         "train-nn",
         "evaluate",
+        "aligned-naive",
         "dashboard",
         "drift-check",
         "dq-report",

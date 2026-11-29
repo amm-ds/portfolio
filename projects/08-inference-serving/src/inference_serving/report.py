@@ -48,23 +48,18 @@ def electricity_cost_per_mtok(
 
 
 def cost_table(run: BenchRun, cfg: BenchConfig) -> str:
-    """Local electricity vs hypothetical cloud rate card, per 1M output tokens."""
+    """Local electricity estimate per 1M output tokens under declared assumptions."""
     lines = [
         "| model | best agg tok/s | electricity $/1M out "
-        f"(assumed {cfg.system_load_watts:.0f} W, ${cfg.usd_per_kwh:.2f}/kWh) "
-        "| cloud-equivalent $/1M out (hypothetical rate card) |",
-        "|---|---|---|---|",
+        f"(assumed {cfg.system_load_watts:.0f} W, ${cfg.usd_per_kwh:.2f}/kWh) |",
+        "|---|---|---|",
     ]
     for model in sorted({c.model for c in run.cells}):
         best = max((c.agg_tok_per_s or 0.0) for c in run.cells if c.model == model)
         elec = electricity_cost_per_mtok(
             best, usd_per_kwh=cfg.usd_per_kwh, system_load_watts=cfg.system_load_watts
         )
-        cloud = cfg.cloud_usd_per_mtok_output.get(model)
-        lines.append(
-            f"| {model} | {best:.1f} | ${elec:.4f} | "
-            f"{f'${cloud:.2f}' if cloud is not None else 'n/a'} |"
-        )
+        lines.append(f"| {model} | {best:.1f} | ${elec:.4f} |")
     return "\n".join(lines)
 
 
@@ -83,8 +78,8 @@ def build_report(run: BenchRun, cfg: BenchConfig) -> Path:
         headline_table(run.cells),
     )
     report.add_markdown_table(
-        "Cost per 1M output tokens — local electricity (measured tok/s, declared power "
-        "assumptions) vs hypothetical cloud rate card",
+        "Cost per 1M output tokens — local electricity "
+        "(measured tok/s, declared power assumptions)",
         cost_table(run, cfg),
     )
     if run.notes:

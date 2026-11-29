@@ -91,3 +91,14 @@ def test_committed_figure_titles_state_their_own_data() -> None:
         xs, ys = _decode(trace["x"]), _decode(trace["y"])
         final = next(y for x, y in zip(xs, ys, strict=True) if "final_v3" in str(x))
         assert f"{final:.3f}" == want and want in title
+    for trace in ladder["data"]:
+        if str(trace.get("name", "")).startswith(("S1 ", "S2 ")):
+            assert not any(trace["text"])
+    assert "<br>" in title
+
+    rerun = json.loads((figures / "rerun_comparison.json").read_text())
+    assert "<br>" in rerun["layout"]["title"]["text"]
+    assert [trace["y"][0] for trace in rerun["data"][:2]] == [0.9091, 0.8466]
+    assert [trace["y"][0] for trace in rerun["data"][2:4]] == [4, 24]
+    assert [trace["y"][0] for trace in rerun["data"][4:6]] == [24, 11]
+    assert [trace["text"][0] for trace in rerun["data"][4:6]] == ["24/28", "11/28"]

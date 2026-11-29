@@ -67,8 +67,8 @@ the registry offers no same-quant cross-runner pair for these models.
 - Electricity is amortized honestly: measured aggregate tok/s × declared
   system draw (100 W) × flat residential price ($0.30/kWh). These are
   declared assumptions, not measurements — labelled as such in the report.
-- Cloud equivalents use a **hypothetical, labelled rate card** ($/1M output
-  tokens) for context only; they are not quotes.
+- Hosted-price comparisons in the case study are dated and linked to opened
+  public pricing pages. No synthetic cloud rate card is kept in `params.yaml`.
 
 ## Changelog
 

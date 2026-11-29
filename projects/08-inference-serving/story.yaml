@@ -1,5 +1,5 @@
 project_id: 08-inference-serving
-short_version: One laptop, five LLM serving setups, 760 requests, zero failures. The 4-bit MoE records 0.81 s p95 latency
+short_version: One laptop, seven LLM serving setups, 760 requests, zero failures; the re-measurement gate returned STOP. The 4-bit MoE records 0.81 s p95 latency
   (0.63 s median) at about $0.12 per 1M output tokens (electricity only). Reuse the harness to re-measure target hardware.
 figure_captions:
   quality_quant: 'A compact pass/fail table for the bounded quality guardrail at concurrency 1 — a saturated smoke check:
@@ -26,7 +26,7 @@ roadmap:
   detail: Thinking hit the 128-token cap; reasoning is none/low by model.
 - status: shipped
   title: Re-derive every published value offline
-  detail: Percentiles recomputed from the raw record before publishing.
+  detail: A test rebuilds all 19 cells from the 760 raw records.
 - status: next
   title: Validate the choice on shipping hardware
   detail: 'Gate: quiet target hardware, matched-quant runners, and a graded task.'
@@ -44,8 +44,8 @@ key_concepts:
 sections:
 - id: background
   text_md: |
-    **One laptop, five local AI setups, `760` requests, zero failures.**
-    We benchmarked five local `LLM` serving setups on a quiet `128 GB` MacBook (`Ollama 0.40.4`) across `19` cells at concurrency rungs `1/2/4/8` (plus single-request packaging arms).
+    **One laptop, seven local AI setups, `760` requests, zero failures; the re-measurement gate returned `STOP`.**
+    We measured seven local `LLM` model builds on a quiet `128 GB` MacBook. The stack was `Ollama 0.40.4`. The `19` cells cover concurrency `1/2/4/8`, plus single-request packaging arms.
 
     ```diagram 08-serving-benchmark
     ```
@@ -79,8 +79,8 @@ sections:
     - **Quality and failures:** schema-valid answers follow the requested
       structure, keyword hits contain required terms, and every failure is
       counted.
-    - **Cost:** electricity only, under stated assumptions. The cloud rate
-      card is a labelled hypothetical, not a quote.
+    - **Cost:** electricity only, under stated assumptions. Hosted-price
+      comparisons are dated and linked to public pricing pages, not a made-up rate card.
 
     The comparison node also keeps runner and packaging together, and tests
     quantization on one runner against a quantized baseline. The final node
@@ -121,8 +121,9 @@ sections:
     All cells use these rules, so they can be compared. Timings still depend
     on the machine. The diagram's records map to `data/prompts.json`,
     `data/bench_run.json`, `reports/metrics.json`, `reports/report.html`, and
-    the figures. Published percentiles are recalculated offline from the raw
-    record. No new run is needed.
+    the figures. An offline test recalculates all 19 cells from the raw record
+    and checks them against the published cells. No new run is needed; `report`
+    itself reads the precomputed cells.
 
     The schema gives every setup the same task. The quality
     guardrail table makes timings comparable ([EDA →](#sec-eda)).
@@ -163,13 +164,15 @@ sections:
     No model is trained here. The method is the serving setup, and the
     findings are measurements.
 
-    Follow the serving-grid diagram from left to right. It combines five
-    setups: a 4-bit `MoE` with 3B active parameters, a 20B `MoE` in MXFP4, a dense 31B on MLX with unrecorded quantization,
-    a dense 32B with unrecorded quantization, and a
-    Q8_0/QAT-int4 pair on one runner. On that same runner, QAT-int4 reaches `9.83`
-    tok/s versus `6.43` for Q8_0, a `53%` throughput gain at concurrency 1. Here, 3B-active means about 3 billion
-    parameters participate per token. MXFP4 is a compact 4-bit floating-point format. No committed artifact
-    establishes precision for the plain gemma4:31b or qwen3:32b tags.
+    Follow the serving-grid diagram from left to right. It combines seven
+    model builds: `qwen3.6:35b-a3b-q4_K_M`, `gpt-oss:20b`, `gemma4:31b`,
+    `qwen3:32b`, `gemma4:31b-it-q8_0`, `gemma4:31b-it-qat`, and `gemma4:31b-mlx`.
+    On llama.cpp, QAT-int4 reaches `9.83` tok/s versus `6.43` for Q8_0, a `53%`
+    throughput gain at concurrency 1. Qwen3.6 is a 4-bit `MoE` with 3B active
+    parameters, meaning about 3 billion parameters participate per token.
+    MXFP4 is a compact 4-bit floating-point format. No committed artifact
+    establishes precision for the plain gemma4:31b or qwen3:32b tags, or for
+    the separate gemma4:31b-mlx build.
 
     The diagram shows `Ollama` routing each model artifact to llama.cpp or MLX,
     the two serving runners. Each then enters the measurement grid:
@@ -308,18 +311,41 @@ sections:
 
     ## Limits
 
-    - **Portability:** one machine, one `Ollama` build, and one author run support
-      only these absolute values. An uncommitted repeat observation under co-tenant
-      load is excluded from every numeric and causal claim.
+    - **Re-measurement stopped:** the hand-assembled `reports/remeasure_gate.json`
+      records `STOP`. Run 1 drifted `+20.5%`, beyond the `±10%` tolerance; run 2
+      passed at `+6.0%`. The host moved from `Ollama` 0.40.4 to 0.40.17 and
+      carried sustained co-tenant load. Per E10, the rest of the grid was not run.
+      The committed results therefore describe the original run, not a
+      successfully reproduced result on the re-measurement host. The gate file
+      labels the committed run 2026-11-16, but the raw record's `started_at` is
+      2026-10-15; the latter is the run date.
+    - **Outside placement:** [arXiv:2511.05502](https://arxiv.org/abs/2511.05502)
+      reports MLX's highest sustained throughput among five Apple-Silicon runtimes
+      under its settings, with Ollama behind. [vllm-metal v0.28](https://vllm.ai/blog/2026-09-22-vllm-metal-v0-28-0)
+      provides scheduled concurrent serving, and [SiliconBench](https://neurips.cc/virtual/2026/poster/139658)
+      tests nine engines through concurrency 16. Different hardware, models, and
+      tasks prevent a like-for-like comparison. Flat or falling throughput here
+      may be Ollama-specific; this run does not test a batching server.
     - **Cost completeness:** the $0.12-per-1M estimate is electricity only at
-      declared assumptions. Wall power was not measured because a meter was
-      unavailable. Hardware amortization, the purchase cost spread over its
-      useful life, is excluded. This is not total cost of ownership. Project 13 assumes 65 W for a lighter CPU load on the same class of laptop; neither wattage is measured.
+      declared assumptions; hardware and input tokens are excluded. Hosted output
+      prices checked 2026-11-29 start at `$0.40/1M` for Qwen3.6-35B-A3B in the
+      [LiteLLM catalog](https://models.litellm.ai/models/qwen3.6-35b-a3b), above
+      local electricity, and `$0.085/1M` for gpt-oss-20b on
+      [OpenRouter](https://openrouter.ai/openai/gpt-oss-20b/pricing), below the
+      local `$0.21` estimate. These are prices, not matched-task benchmarks.
+      Wall power was not measured; Project 13's separate 65 W assumption is also
+      unmeasured.
     - **Engine causality:** packaging and quantization confound engine
       differences. No same-quant cross-runner pair exists for these models; the
       missing MLX tag and failed conversion attempt were recorded rather than forced.
-    - **Quality generality:** perfect bounded-task scores do not show that
-      quantization never affects model quality.
+    - **Quality saturation and token accounting:** every cell scored `1.00` on
+      both bounded checks, and mean output length by cell was `34–45` tokens.
+      This saturated check does not compare answer quality. Output tok/s is not
+      like-for-like across tokenizers.
+    - **Unrecorded parallelism:** `OLLAMA_NUM_PARALLEL` was not recorded, so the
+      server-side parallel-request setting cannot be reconstructed.
+    - **Removed quality path:** the untested, unused GSM8K quality-eval and
+      quant-pair code was deleted; it produced none of this article's results.
     - **Unproven repeats:** re-measurement on quiet, dedicated hardware waits
       for access. Quantization-matched engine isolation waits for suitable
       builds.
@@ -382,10 +408,10 @@ sections:
       Aggregate tok/s uses total output over cell wall time. Schema-valid rate,
       keyword quality rate, and failures are recorded per cell.
     - **Cost estimate:** divide `1M` tokens by measured tok/s to obtain hours,
-      then multiply by declared `0.1 kW` draw and `$0.30/kWh`. The cloud rate card stays a labelled
-      hypothetical. The bounded default (3 models × 3 rungs) targets under 45
-      minutes; `--full` adds qwen3:32b, concurrency 2, and the quant/engine
-      cells.
+      then multiply by declared `0.1 kW` draw and `$0.30/kWh`. Hosted comparisons
+      use dated public prices, not a hypothetical rate card. The bounded default
+      (3 models × 3 rungs) targets under 45 minutes; `--full` adds qwen3:32b,
+      concurrency 2, and the quant/engine cells.
 
     **In plain terms:** Across 760 local requests with zero errors, the compact 4-bit model is the fastest option on this laptop with a tie on the saturated format-and-keyword check—wait times still grow under concurrency, and broader accuracy is unmeasured.
   figures: []

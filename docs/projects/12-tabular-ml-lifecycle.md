@@ -22,7 +22,7 @@ contract, a seeded five-model ladder, and a test window no choice touches.
 
 [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/12-tabular-ml-lifecycle)
 
-![The scored-once test window: one MAE per candidate against the seasonal-naive floor's dashed reference — the served LightGBM is the validation leader, never the test argmin.](../assets/projects/12-tabular-ml-lifecycle/model_comparison.png){ width="100%" }
+![The scored-once test window: one MAE per candidate with dashed lag 1 h, 24 h, and 168 h references — lag 24 h is the strongest naive baseline and the served LightGBM is the validation leader.](../assets/projects/12-tabular-ml-lifecycle/model_comparison.png){ width="100%" }
 
 Every stage follows one contract. The raw UCI zip passes a sha256 gate,
 then 26 DQ checks (nulls, ranges, grid gaps) before any model is fit. The
@@ -39,14 +39,14 @@ the complete-case drop — is training.
 
 Feature selection runs on evidence, not habit: mutual information on the
 training window ranks the three past-count lags first (MI 1.00 / 0.88 /
-0.78 nats), validation permutation importance agrees, and the
-correlated-pair rule keeps the higher-information member of the heatmap's
-near-duplicate pair — `atemp` over `temp` at |r| = 0.987. Fifteen features
-survive into a fully seeded ladder — seasonal naive, ridge, random forest,
-LightGBM under a time-budgeted Optuna study (50 trials, 240 s), and a PyTorch
-MLP with an hour embedding, Huber loss in standardized-y space, and early
-stopping — with loss curves, learning curves, and a 2x2x2 regularization
-ablation committed as overfitting evidence.
+0.78 nats), and validation permutation importance gives them the same order.
+Permutation does not arbitrate the near-duplicate temperature pair (`temp`
+2.75 versus `atemp` −0.08), so the higher-MI rule keeps `atemp` at |r| = 0.987.
+Fifteen features survive into a fully seeded ladder — seasonal naive, ridge,
+random forest, LightGBM under a time-budgeted Optuna study (50 trials, 240 s),
+and a PyTorch MLP with an hour embedding, Huber loss in standardized-y space,
+and early stopping — with loss curves, learning curves, and a 2x2x2
+regularization ablation committed as overfitting evidence.
 
 ## Key results (real run: UCI Bike Sharing, 17,379 rows → 1,344-row scored-once test window)
 
@@ -63,18 +63,37 @@ score:
 | LightGBM (Optuna HPO) ← served | 31.9 | 23.8 | 37.1 | 53.3 |
 | tabular MLP (PyTorch) | 35.1 | 27.2 | 40.4 | 47.7 |
 
+For outside context, [Grinsztajn et al. (NeurIPS 2022)](https://arxiv.org/abs/2207.08815)
+find tree-based models state of the art on medium-sized tabular data.
+[TabArena](https://arxiv.org/abs/2506.16791) finds GBDTs still strong,
+foundation models leading on small IID datasets, and cross-model ensembles
+advancing the state of the art. [TabPFN-TS](https://arxiv.org/abs/2501.02945)
+reports state-of-the-art covariate-informed forecasting on GIFT-Eval and
+fev-bench. No foundation-model or cross-model ensemble baseline was run here,
+so these references frame the method choice rather than supply a comparable
+score. The hand-written MLP losing to tuned LightGBM is consistent with that
+evidence, not a general verdict on deep learning.
+
+The seasonal-naive floor is the weakest of three naive baselines: persistence
+(lag 1 h) scores 65.5 test MAE and same-hour-yesterday (lag 24 h) scores 64.1,
+versus 73.0 for lag 168 h (`analysis.naive_baselines`). Against the strongest,
+lag 24 h, LightGBM's point gain is 40.30 rentals/hour; no paired interval is
+committed for that comparison.
+
 Served LightGBM vs floor: +49.2 rentals/hour point estimate over 2,000 paired
 bootstrap resamples. The hourly 95% CI is [44.4, 54.0]; day-block and
-week-block sensitivity intervals are [37.4, 61.2] and [33.0, 63.8]. All
-exclude zero, and the wider block intervals expose serial dependence rather
-than providing independent confirmation. The ladder is honest about its
-ordering: validation picked LightGBM (31.9 vs the MLP's 35.1) before the
-test confirmed it — the paired validation interval (MLP − LightGBM +3.2
-[CI +1.8, +4.5]) excludes zero, so there is no tie. The ablation is read at
-face value: every early-stopping-off row worsens validation MAE, while the
-dropout-off, weight-decay-off row reaches 29.5 — below the served LightGBM —
-but stays a post-freeze diagnostic, never a selection input. The residual
-slices say where the remaining error lives — late-December evenings
+week-block sensitivity intervals are [37.4, 61.2] and [33.0, 63.8]. The
+168-hour interval rests on 8 blocks. All exclude zero, and the wider block
+intervals expose serial dependence rather than providing independent
+confirmation. The ladder is honest about its ordering: validation picked
+LightGBM (31.9 vs the MLP's 35.1) before the test confirmed it — the paired
+validation interval (MLP − LightGBM +3.2 [CI +1.8, +4.5]) excludes zero, so
+there is no tie. The ablation shows that early stopping helps when dropout is
+off and hurts when dropout is on: with dropout on, turning it off improves
+validation MAE from 35.13 to 32.81 with weight decay and from 35.21 to 33.36
+without it. The dropout-off, weight-decay-off row reaches 29.5 — below the
+served LightGBM — but stays a post-freeze diagnostic, never a selection input.
+The residual slices say where the remaining error lives — late-December evenings
 over-forecast, winter mornings under-forecast — and the limits sit next to
 the numbers: one city over two years and four seasons, transfer plausible
 but not measured.

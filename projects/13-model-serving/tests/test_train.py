@@ -39,3 +39,11 @@ def test_split_drops_only_the_lag_warmup_head() -> None:
     # the synthetic twin has no missing hours, so timestamp lags are NaN only
     # in the warm-up head apply_split already cut
     assert not train_df["cnt_lag_168h"].isna().any()
+
+
+def test_permutation_importance_is_mae_increase() -> None:
+    from model_serving.features import select_features
+
+    cfg, train_df, val_df, _ = _toy_frame()
+    selection = select_features(cfg, train_df, val_df)
+    assert selection.perm_val_mae_increase["cnt_lag_1h"] > 0.0

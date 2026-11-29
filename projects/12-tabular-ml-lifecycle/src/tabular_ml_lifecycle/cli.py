@@ -98,6 +98,14 @@ def evaluate(
     evaluate_core(load_config(params_file, data_source, seed))
 
 
+@app.command("rebuild-model-comparison")
+def rebuild_model_comparison(params_file: OptParams = Path("params.yaml")) -> None:
+    """Rebuild only the model-comparison figure from committed metrics."""
+    from tabular_ml_lifecycle.stages import rebuild_model_comparison_core
+
+    rebuild_model_comparison_core(load_config(params_file))
+
+
 @app.command()
 def report(
     data_source: OptSource = None,

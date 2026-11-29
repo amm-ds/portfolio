@@ -16,6 +16,7 @@ event-aware range-F1.
 uv run python -m anomaly_detection.cli all          # synthetic pipeline
 uv run python -m anomaly_detection.cli nab          # NAB headline track
 uv run python -m anomaly_detection.cli nab-sweep    # detector × feature sweep + alert budgets
+uv run python -m anomaly_detection.nab_page_analysis # page shares from the committed sweep only
 uv run python -m anomaly_detection.cli nab-tune     # train-side operating-point selection
 uv run python -m anomaly_detection.cli nab-refine   # detector-layer refinement ablation
 uv run python -m anomaly_detection.cli nab-official # official NAB score (vendored scorer, 3 profiles)
@@ -58,10 +59,11 @@ the experiment history.
 ### NAB primary track
 
 The IsolationForest headline run scores **PR-AUC 0.527** and **range-F1
-0.157** on the evaluable test windows. It touches **16 of 17 incident windows**
-but emits **1,609 raw alerts**. Episode deduplication and the 24-hour cap cut
-that load to **80 pages** and raise range-F1 to **0.315**, with range recall
-moving from 0.729 to 0.562.
+0.157 averaged over all 12 series** (**0.210 over the nine with scored
+incidents**). It touches **16 of 17 incident windows** but emits **1,609 raw
+alerts across all 12 series** (1,545 on the nine scored series). Episode
+deduplication and the 24-hour cap cut that load to **80 pages** and raise
+range-F1 to **0.315**, with range recall moving from 0.729 to 0.562.
 
 A threshold sweep under the project's window matching puts the headline on a
 no-skill footing: the champion's **range-PR area is 0.804** against a 16-seed
@@ -84,26 +86,35 @@ scores deduplicated with a 24-hour cap):
 | metric | definition | configuration used for the headline row |
 |---|---|---|
 | range recall | fraction of labelled incident windows with ≥1 alert inside (lead-tolerant) | IsolationForest + rolling residual, raw stream |
-| precision | alerts inside windows ÷ all alerts (at the frozen 2% budget for the budgeted rows) | headline: macro mean over series at 2% budget |
+| precision | detected windows ÷ (detected windows + alerts outside windows); not the share of alerts inside windows | headline: macro mean over series at 2% budget |
 | range-F1 | harmonic mean of range precision and range recall, macro-averaged over series | raw (0.157) and budgeted (0.315) IF cells |
 | range-PR area | area under the range precision–recall sweep vs the 16-seed random band | champion mean curve, `range_pr` figure |
+
+Pooled page shares differ from macro range precision: the budgeted rolling
+streams put 47 of 66 IsolationForest pages and 19 of 35 ensemble pages outside
+labelled windows (`reports/nab_page_analysis.json → budgeted_page_shares`).
 
 The **official NAB score is 51.45 on the standard profile** (null 0,
 perfect 100), with 49.81 on `reward_low_FP_rate` and 62.46 on
 `reward_low_FN_rate`. It is computed with the official scorer vendored at a
 pinned upstream commit (MIT, [`src/anomaly_detection/vendor/`](src/anomaly_detection/vendor/))
 over the same nine post-training spans, with per-profile thresholds optimized
-by the scorer itself. Thresholds, per-series counts, and the sanity baselines
-are committed at [`reports/nab_official_score.json`](reports/nab_official_score.json);
-the score inputs are re-verifiable from
+by the scorer itself on those scored test spans. This 51.45 is not comparable
+to the NAB scoreboard because it covers nine series and 30% test spans; Wu and
+Keogh also document NAB label-quality problems
+([arXiv:2009.13807](https://arxiv.org/abs/2009.13807)). Thresholds, per-series
+counts, and the sanity baselines are committed at
+[`reports/nab_official_score.json`](reports/nab_official_score.json); the score
+inputs are re-verifiable from
 [`reports/nab_official_scores.json`](reports/nab_official_scores.json).
 
-The current rank-average ensemble uses rolling features and the frozen 2%
-budget with a 24-hour cap. Its like-for-like comparison is IsolationForest with
-rolling features on the same budgeted stream: pages fall 66 → 35, range-F1
-rises 0.388 → 0.533, and range recall stays 0.604. The separate 80-page cell
-uses rolling+residual features, and 1,609 is its raw—not budgeted—alert count.
-The frozen (2%, 24 h) operating point is not selected on the test window.
+The current rank-average ensemble, **chosen from the test-span sweep**, uses
+rolling features and the frozen 2% budget with a 24-hour cap. Its like-for-like
+comparison is IsolationForest with rolling features on the same budgeted
+stream: pages fall 66 → 35, range-F1 rises 0.388 → 0.533, and range recall
+stays 0.604. The separate 80-page cell uses rolling+residual features, and
+1,609 is its raw—not budgeted—alert count across all 12 series. Only the frozen
+(2%, 24 h) operating point, not the detector choice, is test-blind.
 
 | detector and stream | alerts | range recall | range-F1 |
 |---|---:|---:|---:|
@@ -112,9 +123,11 @@ The frozen (2%, 24 h) operating point is not selected on the test window.
 | IsolationForest + rolling, budgeted and train-tuned | 33 | 0.500 | 0.433 |
 | **rank-average ensemble + rolling, budgeted** | **35** | **0.604** | **0.533** |
 
-The ensemble's train-side validation surface does not clear the adoption
-margin for changing its default operating point. The default therefore remains
-(2%, 24 h). Full per-family and per-feature results are in
+Validation also favors the ensemble at the default point: range-F1 0.288 versus
+IsolationForest 0.237, LOF 0.196, and OCSVM 0.150. Tuned IsolationForest scores
+higher on validation (0.318). The ensemble's train-side validation surface does
+not clear the adoption margin for changing its default operating point, which
+therefore remains (2%, 24 h). Full per-family and per-feature results are in
 [`reports/nab_sweep.json`](reports/nab_sweep.json); tuning evidence is in
 [`reports/nab_tune.json`](reports/nab_tune.json).
 
@@ -151,6 +164,10 @@ and the tuning surface.
 
 ## Limits
 
+No comparison with current published detectors exists. The results cover only
+the in-project detector families and refinements; the scoped official score
+cannot provide a NAB-scoreboard placement.
+
 Raw range precision remains too low for unattended paging. The 24-hour cap is
 an operating assumption, and operating-point tuning sees only six validation
 windows. The synthetic track cannot rank detectors by real-world precision.
@@ -172,7 +189,6 @@ operating regime.
 |---|---|
 | eda signals overview | [reports/figures/eda_signals_overview.html](reports/figures/eda_signals_overview.html) |
 | hpo importance | [reports/figures/hpo_importance.html](reports/figures/hpo_importance.html) |
-| nab tune surface | [reports/figures/nab_tune_surface.html](reports/figures/nab_tune_surface.html) |
 | pr curves | [reports/figures/pr_curves.html](reports/figures/pr_curves.html) |
 | NAB range-PR and no-skill controls | [reports/figures/range_pr.json](reports/figures/range_pr.json) |
 | fixed versus adaptive stream | [reports/figures/adaptive_stream.html](reports/figures/adaptive_stream.html) |

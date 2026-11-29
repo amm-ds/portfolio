@@ -2,7 +2,7 @@
 
 ## Requirements
 
-1. Benchmark four engines — pandas 2.x, Polars (lazy), DuckDB (SQL), and
+1. Benchmark four engines — pandas 2.3.3, Polars (lazy), DuckDB (SQL), and
    sqlite3 (stdlib, the classical baseline) — on the same 10 tasks behind one
    task contract, each task returning a canonical, cross-engine comparable
    result (sqlite's single honest gap, parquet write, is n/a by design).
@@ -115,11 +115,11 @@ uv run pytest -q                                          # offline suite
   sqlite3 has no parquet writer (`tasks.NA_IMPLS`); the harness skips n/a
   pairs, metrics reports them as absent, and the report renders "n/a".
   Window functions (`row_number() OVER`) cover the top-N task on sqlite
-  3.25+; the parity and determinism gates apply to sqlite exactly like the
-  other engines.
+  3.25+; the post-run parity check and in-run determinism gate apply to
+  sqlite exactly like the other engines.
 - **Working schema 6 → 8 columns.** The projection gains `VendorID` and
   `payment_type`, cast to strings once in `fetch-data`, so both tracks carry
-  string categoricals. Two new compute tasks (both pass the parity gate):
+  string categoricals. Two new compute tasks (both pass the parity check):
   `strings_groupby` (per payment_type × vendor trips/fare — the
   string-heavy rollup pandas object columns are slow at) and `distinct_sort`
   (top-10 pickup zones by fare with fully deterministic tiebreaks — the

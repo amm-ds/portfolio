@@ -7,14 +7,11 @@
 [DESIGN.md](https://github.com/amm-ds/portfolio/tree/main/projects/06-routing-optimization/DESIGN.md) ·
 [Dataset card](https://amm-ds.github.io/portfolio/data-registry/cvrplib-solomon/)
 
-> Routing planner for 56 Solomon 100-customer problems with time windows. Hand-written search returns
-> feasible plans within 4.2% of best-known distance in ~1 second each, using about 3.7 more vehicles
-> on average; an exact solver certifies small cases only.
->
-> [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/06-routing-optimization)
+> Routing planner for 56 Solomon 100-customer problems with time windows. Hand-written search finds feasible plans with mean gap 4.2% above best-known distance in ~1 s each, averaging ~3.7 more vehicles; small cases solved optimally in local runs only.
 
-Best-known routes are published references, not proven optima. The exact mean
-gap is 4.23%, with a +3.73 vehicle delta and ~1.1 s mean runtime per instance.
+SINTEF best-known routes are published fleet-first references, not
+distance-only optimality certificates. The exact mean gap is 4.23%, with a
++3.73 vehicle delta and ~1.1 s mean runtime per instance.
 
 The task is to serve every customer exactly once, within vehicle capacity and
 each customer's arrival window. ALNS removes and reinserts stops, then accepts
@@ -44,7 +41,7 @@ hardware benchmark.
 |---|---|---|---|---|
 | randomized (feasible floor) | 316.95% | +11.09 | +245.31 pp | <10 ms/instance |
 | nearest_neighbor | 71.64% | +6.75 | — | <10 ms/instance |
-| clarke_wright | 18.31% | — | −53.33 pp | <10 ms/instance |
+| clarke_wright | 18.31% | +5.79 | −53.33 pp | <10 ms/instance |
 | two_opt_tuned (HPO) | 13.63% | +5.79 | −58.01 pp | <10 ms/instance |
 | **alns (HPO-tuned) ← best distance** | **4.23%** | **+3.73** | **−67.41 pp** | **~1.1 s/instance** |
 | alns_fleet (vehicles-first) | 4.30% | +3.66 | −67.34 pp | ~1.1 s/instance |
@@ -54,8 +51,9 @@ hardware benchmark.
 ALNS wins 52 of 56 intra-ladder distance comparisons; `alns_fleet` wins the
 other four. With fleet size ranked first, ALNS wins 38 of 56, `alns_fleet` five,
 and naive solvers 13 by using fewer vehicles at much worse distance. No solver
-beats the best-known fleet size. ALNS undercuts five published distances (three more are −0.00% rounding ties), always with more vehicles published distance
-references, with RC202 best at −3.85%; the worst residual is C203 at 19.48%.
+beats the best-known fleet size. ALNS undercuts five published distance references
+(three more are −0.00% rounding ties), always with more vehicles; RC202 is best
+at −3.85%, and the worst residual is C203 at 19.48%.
 The means therefore do not describe every instance.
 
 ### What the figures show
@@ -68,7 +66,8 @@ The means therefore do not describe every instance.
   This is one instance, not evidence that every plan improves by the same amount.
 - In `frontier_gap_time`, both solvers start from the same Clarke-Wright plan
   with a 30-second cap and one worker. ALNS's median gap improves from 6.6% to
-  best-known level by 10 seconds; cold-start CP-SAT stays near 17.6%. This is a
+  best-known distance level by 10 seconds (mean gap 0.89%); vehicles are not
+  tracked in this frontier. Cold-start CP-SAT stays near 17.6%. This is a
   measured cold-start trace, not a general exact-solver speedup claim.
 
 ![Mean distance gap and vehicle-count delta by Solomon family; C2 has the largest family mean gap at 6.50%](../assets/projects/06-routing-optimization/family_gap.png){ width="100%" }
@@ -84,16 +83,25 @@ runtime is 12.0 s versus ~1.1 s for ALNS. At the same 10-second budget without
 a hint or fallback, CP-SAT finds no feasible plan on any instance. Neither arm
 proves a full-scale optimum or a general runtime ordering.
 
-The exact solver does certify small cases: a 25-customer C101 prefix reaches a
-proven-optimal 191.8 in 2.9 s, and a five-customer case is certified in 0.1 s.
-Those proofs do not transfer to the 100-customer benchmark.
+Small cases were solved to optimality in local runs. These local results do
+not transfer to the 100-customer benchmark.
 
 ## Limits
 
 - The 56 deterministic instances have family and per-instance spread; there is
   no sampling-uncertainty claim about a broader population.
-- Best-known references are not proven optima; only the two small cases carry
-  certificates.
+- The [SINTEF table](https://www.sintef.no/projectweb/top/vrptw/100-customers/)
+  ranks fewest vehicles first, then distance. Separately,
+  [Pecin et al. (2017)](https://doi.org/10.1287/ijoc.2016.0744) proved optimal
+  total-distance solutions for all 56 Solomon 100-customer instances; those
+  distance-only optima are not directly comparable to the fleet-first table.
+- Hybrid genetic search (HGS) is the practical state of the art, and
+  [PyVRP](https://arxiv.org/abs/2403.13795) implements the algorithm that won
+  the 2021 DIMACS VRPTW challenge. Neither HGS nor PyVRP was run here; the
+  committed comparison is within the project's solver ladder and against the
+  published references.
+- Small cases were solved to optimality in local runs, but their statuses are
+  not committed.
 - Euclidean textbook routes omit street networks, traffic, and dynamic
   re-optimization. No fuel, emissions, or realized operating-cost effect is
   measured.

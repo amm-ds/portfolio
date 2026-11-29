@@ -762,7 +762,7 @@ def decile_figure(table: dict[str, list[float]], policy: str) -> go.Figure:
     apply_theme(fig)
     style_runs(fig)
     fig.update_layout(
-        title="Predicted uplift tracks the observed contrast in the top deciles only",
+        title="Predicted uplift ranks coarsely; the top decile over-predicts about 2.25x",
         xaxis_title="decile (1 = highest predicted uplift)",
         yaxis_title="uplift (conversion-rate difference)",
         barmode="group",

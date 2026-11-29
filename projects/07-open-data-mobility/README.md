@@ -12,7 +12,7 @@ instant. The primary evaluation is the October–December 2024 temporal holdout.
 
 ```bash
 cd projects/07-open-data-mobility
-uv run python -m mobility.cli all      # download → validate → join → features → train → evaluate
+uv run python -m mobility.cli all      # download → validate → join → features → train → evaluate → aligned baselines
 
 # individual stages
 uv run python -m mobility.cli download
@@ -26,6 +26,7 @@ uv run python -m mobility.cli train-nn
 uv run python -m mobility.cli transfer
 uv run python -m mobility.cli build-serving-artifact
 uv run python -m mobility.cli evaluate
+uv run python -m mobility.cli aligned-naive  # timestamp-corrected baseline analysis
 uv run python -m mobility.cli dq-report
 
 # DVC equivalent and offline tests
@@ -41,9 +42,10 @@ verifies them.
 ## Design
 
 The pipeline validates each monthly extract, aggregates trips to the complete
-zone-hour grid, joins weather, and builds lag and calendar features. Temporal
-validation uses an embargoed train-side window; the Q4 test window remains
-outside model and serving selection.
+zone-hour grid, joins weather, and builds lag and calendar features. Each
+forecast is issued one hour before its target hour begins; `lag_1` is the
+latest completed hour at issue time. Temporal validation uses an embargoed
+train-side window; the Q4 test window remains outside model and serving selection.
 
 The serving command writes the tuned yellow GBM and p90 model, a green-taxi
 bundle trained on green's own history, zone reference data, and a typed
@@ -54,11 +56,13 @@ scale decisions, alternatives, SLOs, and history.
 ## Results
 
 The holdout contains **584,855 zone-hours**. MAE and RMSE use pickups/hour;
-lower is better. The baseline is same-hour-yesterday persistence (`naive_lag24`).
+lower is better. The stored `naive_lag24` is a target−25 h lag, not
+same-hour-yesterday. The committed table retains its legacy MASE and ΔMAE values
+against that stored lag:
 
-| run | MAE | RMSE | MAPE | MASE | ΔMAE vs naive |
+| run | MAE | RMSE | MAPE | legacy MASE (25 h scale) | ΔMAE vs stored 25 h lag |
 |---|---:|---:|---:|---:|---:|
-| naive_lag24 | 6.517 | 23.367 | 89.4% | 1.063 | — |
+| naive_lag24 (stored target−25 h lag) | 6.517 | 23.367 | 89.4% | 1.063 | — |
 | gbm_mean | 4.667 | **15.096** | 62.0% | 0.761 | −28.4% |
 | **gbm_tuned (served)** | 4.676 | 15.189 | 61.6% | 0.763 | **−28.3%** |
 | gbm_xgb_tuned | 4.487 | 14.785 | 58.2% | 0.732 | −31.2% |
@@ -66,11 +70,32 @@ lower is better. The baseline is same-hour-yesterday persistence (`naive_lag24`)
 | temporal_net | 5.510 | 19.686 | **54.5%** | 0.899 | −15.5% |
 | temporal_net_tuned | **5.178** | 21.580 | 57.5% | 0.845 | −20.5% |
 
-The served model removes **28.3% of MAE** versus persistence. Its 90% upper
-band covers **90.8%** of holdout zone-hours. Coverage is 91.4% in Manhattan,
-89.6% in Queens, 88.6% in Brooklyn, and 91.4% in the Bronx. The N/A (no-borough)
-bucket under-covers at 84.7%; Staten Island over-covers at 98.5%. The no-borough
-bucket is distinct from the demand-sparse conformal tercile.
+The `analysis.aligned_seasonal_naive` reanalysis gives timestamp-aligned 24 h and
+168 h MAEs of **5.504** and **5.107** on 584,590 paired rows. The served model
+removes **8.4% of MAE** against the stronger aligned 168 h baseline and **15.0%**
+against aligned 24 h (4.676 MAE); xGB removes **12.2%** and **18.5%**,
+respectively. The served model has corrected MASE **0.892** using the aligned
+in-sample 24 h scale of 5.243 pickups/hour. The `gbm_tuned_vs_168h` and
+`gbm_xgb_tuned_vs_168h` keys record the 168 h comparisons directly.
+
+The aligned `paired_intervals` block applies the same 2,000-resample protocol to
+both models and both baselines. Deltas are challenger minus baseline MAE in
+pickups/hour; negative values favor the challenger.
+
+| comparison | point ΔMAE | seven-day block 95% CI | zone-cluster 95% CI |
+|---|---:|---:|---:|
+| served gbm_tuned versus aligned 24 h | −0.828 | [−1.259, −0.326] | [−1.216, −0.485] |
+| XGBoost versus aligned 24 h | −1.018 | [−1.424, −0.559] | [−1.425, −0.654] |
+| served gbm_tuned versus aligned 168 h | −0.431 | [−1.139, 0.192] | [−0.636, −0.244] |
+| XGBoost versus aligned 168 h | −0.621 | [−1.349, 0.022] | [−0.849, −0.409] |
+
+Both 24 h intervals exclude zero under both protocols. Both 168 h day-block
+intervals include zero, while their zone-cluster intervals exclude it. The
+original 20% accuracy gate is not met against the aligned 24 h baseline. The
+served model's 90% upper band covers **90.8%** of holdout zone-hours. Coverage is
+91.4% in Manhattan, 89.6% in Queens, 88.6% in Brooklyn, and 91.4% in the Bronx.
+The N/A (no-borough) bucket under-covers at 84.7%; Staten Island over-covers at
+98.5%. The no-borough bucket is distinct from the demand-sparse conformal tercile.
 
 The XGBoost and LightGBM challengers lose to the incumbent on validation MAE
 (3.182 and 3.173 versus 3.165), so serving stays with `gbm_tuned` even though
@@ -82,7 +107,7 @@ zero and low-demand zone-hours make percentage errors unstable.
 Predeclared post-freeze intervals use 2,000 paired resamples, seed 42, circular
 seven-day blocks, and whole-zone clusters. Deltas are challenger minus baseline
 MAE in pickups/hour; negative values favor the challenger and do not affect
-serving.
+serving. Here naive is the stored target−25 h lag, not the corrected baseline.
 
 | comparison | point ΔMAE | seven-day block 95% CI | zone-cluster 95% CI |
 |---|---:|---:|---:|
@@ -115,7 +140,7 @@ control model trains on green's own January–February history.
 
 Yellow-trained models lose MAE to green persistence but improve RMSE and MAPE.
 Retraining on green history improves all three metrics: MAE −15%, RMSE −37%,
-and MAPE −19% versus green persistence. The served green bundle applies this
+and MAPE −18.8% versus green persistence. The served green bundle applies this
 per-service recipe to all 534,240 curated green zone-hours.
 
 Example API contract:
@@ -150,7 +175,8 @@ invalid month. Without the flag, a regression still writes evidence and exits 0.
 | 2025-01 | **4.442** | **−5.0%, within tolerance** | 87.4% |
 
 The 2025-01 run also reports 59.6% MAPE and a 34.6% MAE improvement over
-same-month naive persistence. Three scored months remain within tolerance.
+same-month naive persistence (the stored 25 h lag). Three scored months remain
+within tolerance.
 
 ## Weather and artifacts
 
@@ -172,6 +198,19 @@ is separate from demand-sparse conformal strata. Weather contributes
 approximately zero to point MAE, and the rain/dry ratios do not support causal
 claims. Longer-horizon forecasts and causal weather estimates require different
 study contracts.
+
+[Chronos-2](https://arxiv.org/abs/2510.15821) (Ansari et al., 2025) supports
+zero-shot univariate, multivariate, and covariate-informed forecasting. Its
+covariate support makes a future same-holdout arm with the weather features a
+relevant comparison, but no Chronos-2 arm was run here.
+
+Published NYC-taxi graph models such as
+[Forecaster](https://arxiv.org/abs/1909.04019) and
+[DMVST-VGNN](https://arxiv.org/abs/2007.15189) use different spatial grids and
+experimental protocols. Without matching this study's 265-zone grid, one-hour
+horizon, Q4-2024 split, and paired-row MAE, their published errors are not
+comparable. This lag-and-weather GBM study establishes no ranking against either
+model family.
 
 ## Common errors
 

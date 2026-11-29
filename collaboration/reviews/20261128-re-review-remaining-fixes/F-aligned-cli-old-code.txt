@@ -1,0 +1,43 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___________ test_aligned_naive_cli_writes_key_from_fixture_parquets ____________
+
+cfg = MobilityConfig(months=['2024-01'], green_months=['2024-01', '2024-02', '2024-03'], tlc_base_url='https://d37ci6vzurych...als=15, max_fit_rows=500000, perm_importance_rows=200000), drift=DriftConfig(tolerance=0.15, month='2025-01'), seed=42)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x12edc8980>
+
+    def test_aligned_naive_cli_writes_key_from_fixture_parquets(
+        cfg: MobilityConfig, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The standalone command writes only the aligned analysis on tiny fixtures."""
+        frame, _ = _features()
+        frame.write_parquet(cfg.features_dir / "train.parquet")
+        frame.write_parquet(cfg.features_dir / "test.parquet")
+        predictions = frame.select("zone_id", "ts", "target").with_columns(
+            y_gbm_tuned=pl.col("target") * 0.5,
+            y_gbm_xgb_tuned=pl.col("target") * 0.75,
+        )
+        cfg.models_dir.mkdir(parents=True, exist_ok=True)
+        predictions.write_parquet(cfg.models_dir / "predictions.parquet")
+        cfg.reports_dir.mkdir(parents=True, exist_ok=True)
+        metrics_path = cfg.reports_dir / "metrics.json"
+        metrics_path.write_text(
+            json.dumps({"_meta": {"schema_version": 1}, "analysis": {"prior_key": "kept"}})
+        )
+        monkeypatch.setattr("mobility.cli._cfg", lambda: cfg)
+    
+        result = runner.invoke(app, ["aligned-naive"])
+    
+>       assert result.exit_code == 0, result.output
+E       AssertionError: Usage: root [OPTIONS] COMMAND [ARGS]...
+E         Try 'root --help' for help.
+E         ╭─ Error ──────────────────────────────────────────────────────────────────────╮
+E         │ No such command 'aligned-naive'.                                             │
+E         ╰──────────────────────────────────────────────────────────────────────────────╯
+E         
+E       assert 2 == 0
+E        +  where 2 = <Result SystemExit(2)>.exit_code
+
+tests/test_aligned_naive.py:80: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_aligned_naive.py::test_aligned_naive_cli_writes_key_from_fixture_parquets
+1 failed in 3.10s

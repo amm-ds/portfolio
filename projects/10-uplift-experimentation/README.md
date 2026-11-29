@@ -2,8 +2,8 @@
 
 Decision-science showcase: turn a randomized email campaign into an operating
 targeting policy. Everything runs on the canonical Hillstrom email benchmark —
-fetched checksum-pinned, gated, modeled, and evaluated end-to-end in minutes,
-fully offline in CI.
+fetched checksum-pinned, gated, modeled, and evaluated end-to-end, fully
+offline in CI.
 
 - **Problem:** who should get the next campaign email, and what is that worth?
 - **Why uplift > response modeling here:** a response model ranks *likely
@@ -28,7 +28,7 @@ evaluate  Qini coefficients, revenue-minus-send-cost frontier, CUPED, power anal
 ```
 
 ```bash
-uv run python -m uplift_experimentation.cli all     # minutes, end-to-end
+uv run python -m uplift_experimentation.cli all     # end-to-end
 uv run dvc repro                                      # the same, staged
 ```
 
@@ -44,14 +44,14 @@ pre-treatment): the adjusted ATE is unchanged by construction (+0.00680 vs
 none of conversion variance: **0.08% variance reduction**. On the secondary
 `visit` outcome, where history is informative, the same machinery removes
 **0.52%**. Adding `recency` as a second covariate (multivariate read,
-`_meta.cuped_multivariate`) moves conversion only to 0.12% and visit to
+`analysis.cuped_multivariate`) moves conversion only to 0.12% and visit to
 **0.95%**: recency roughly doubles the (still small) visit read. CUPED is
 exactly as good as its covariate; covariate selection is the design decision.
 
 **Power.** For the measured +0.68pp effect at α=0.05, power 0.8 (two-sided
-two-proportion, Fleiss variance form): **3,063 customers per arm required**;
+two-proportion, unpooled variance form): **3,063 customers per arm required**;
 21,306 available → the experiment is comfortably overpowered, and the formula
-tells you the smallest effect this audience could ever resolve (~±0.26pp).
+tells you the minimum detectable effect at 80% power, α = 0.05 (about 0.26 pp).
 
 **Uplift models** (out-of-fold Qini coefficient, area between the policy
 curve and the random line, in incremental conversions, with 95% CIs from a
@@ -82,7 +82,7 @@ to outright selection the moment sends get expensive: the value-maximizing
 fraction drops below full-mail by ≈$0.20 per email, and the top-25% policy
 **beats mail-everyone on revenue minus send cost above ≈$0.30 per email** (the
 analytic break-even `c* = revenue·(inc(1)−inc(0.25)) / (N·0.75)`; see the
-`cost_sensitivity` figure and `_meta.cost_sensitivity`). If the cost model
+`cost_sensitivity` figure and `analysis.cost_sensitivity`). If the cost model
 priced fatigue or list wear anywhere near that, targeting is the difference
 between a net gain and a net loss.
 
@@ -154,9 +154,9 @@ hold the cross-fitted models and rules fixed and omit model-refit uncertainty.
 
 **Model-estimated planning.** The original summed-predicted-uplift layer remains
 available for cost/fraction simulation; it is not observed revenue minus send
-cost. Predicted
-magnitudes run ~2× hot per the decile check. Recommended-arm shares are Mens
-76.0% / Womens 20.2% / none 3.8%.
+cost. Predicted spread is 3–4× too wide per the decile check; planning money
+is about 2× hot vs DR (best-arm $35.5k vs $18.0k at the 25% budget).
+Recommended-arm shares are Mens 76.0% / Womens 20.2% / none 3.8%.
 
 | policy | Qini (model-est.) | planning revenue minus send cost @25% [95% CI] |
 |---|---|---|
@@ -208,6 +208,14 @@ best-arm beats random on observed DR/IPW, but its advantage over single-arm Mens
 is inconclusive. Planning dollars remain model-estimated, and every row bootstrap
 omits model-refit uncertainty. One 2008 campaign still needs prospective validation.
 
+Literature placement: [UTBoost](https://arxiv.org/abs/2312.02573) evaluates
+the Womens-versus-control Hillstrom contrast (42,693 rows) with normalized
+Qini, so it is context rather than a like-for-like benchmark; no UTBoost arm
+was run here. [UpliftBench](https://arxiv.org/abs/2608.00915) finds no
+detectable Qini alignment with effect accuracy on IHDP, and its single-model
+SoloModel estimator leads on Hillstrom under its protocol. No S-learner arm
+was run here, and no UpliftBench score is claimed.
+
 ## Reproduce
 
 ```bash
@@ -215,8 +223,8 @@ uv sync --all-packages --dev
 uv run python -m uplift_experimentation.cli all
 ```
 
-Deterministic under `seed: 42`; tests are offline (fixture slices, no
-network).
+Seeded components have same-seed tests; end-to-end determinism under `seed: 42`
+is not tested. Tests are offline (fixture slices, no network).
 
 ## Common errors
 

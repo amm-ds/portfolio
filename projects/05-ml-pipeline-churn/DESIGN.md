@@ -7,7 +7,8 @@
 2. Preprocessing must live inside the fitted estimator — no leakage-prone
    steps outside the Pipeline, artifact deployable on raw data.
 3. Class imbalance handled explicitly (`class_weight="balanced"`).
-4. Model selection: small grid over the regularization strength C.
+4. Model selection: a small regularization grid for the logistic baseline;
+   the served XGBoost uses the fixed configuration recorded in `params.yaml`.
 5. Evaluation beyond accuracy: ROC-AUC, precision/recall/F1 via
    `portfolio_eval`, calibration curve, permutation importance, and a
    business-cost curve (FP=1, FN=5) that picks the operating threshold from
@@ -23,8 +24,8 @@
 | Outlier strategy | drop rows; log-transform; quantile clipping | quantile clipping (`OutlierCapper`, 1%/99%) | dropping loses data, log-transform distorts linear-model coefficients; caps are learned on train only and keep the model linear/interpretable |
 | Missing values | impute only; impute + indicator flags | impute + `MissingValueIndicator` flags | flags capture "missingness as signal" and are computed pre-imputation; cost is a few extra columns |
 | Handling imbalance | threshold tuning only; oversampling; `class_weight` | `class_weight="balanced"` + threshold tuning | class weights fix the model's ranking objective during fit; the cost curve then fixes the operating point — the two are complementary, not alternatives |
-| Model | logistic regression; gradient boosting | logistic regression | showcase target is *pipeline engineering*, not SOTA accuracy; LR is fast (<2 s end-to-end), regularized, and its coefficients/calibration are auditable — boosting is in the Roadmap |
-| Split | temporal; stratified random | stratified random 80/20 | synthetic data has no time axis (explicitly out of scope per spec); stratification preserves the 8.8% rate in both splits |
+| Model | logistic regression; gradient boosting | grid-searched logistic baseline plus fixed-config XGBoost, with the calibrated XGBoost served | the logistic row remains a fast, auditable comparator; the committed telco artifact uses the recorded XGBoost configuration without a new search |
+| Split | temporal; stratified random | stratified random 80/20 | the IBM telco snapshot has no time axis; stratification preserves its churn rate in training and holdout |
 | Threshold selection | default 0.5; Youden's J; business-cost minimum | business-cost minimum over a 41-point grid on stratified training OOF predictions | Youden optimizes ROC geometry, not money; OOF selection keeps the sealed holdout out of policy optimization |
 | Permutation importance labels | transformed feature names (`prep.get_feature_names_out`) | raw input column names (`feature_names_in_`) | `sklearn.inspection.permutation_importance` permutes *input* columns; labeling with transformed names mislabels bars (bug caught during the real run) |
 
@@ -32,16 +33,17 @@
 
 ```mermaid
 flowchart LR
-    A[churn.parquet<br/>5000 rows, messy] --> B[DQ gates<br/>DQReport, 6 checks]
-    B -->|raise_if_failed| C[stratified split<br/>4000 train / 1000 holdout]
-    C --> D[GridSearchCV<br/>C in 0.01..10, 3-fold, F1]
-    subgraph PIPE[one fitted sklearn Pipeline]
+    A[telco churn.parquet<br/>7043 rows] --> B[DQ gates<br/>DatasetContract]
+    B -->|raise_if_failed| C[stratified split<br/>5634 train / 1409 holdout]
+    C --> D[GridSearchCV<br/>logistic baseline C in 0.01..10]
+    C --> X[fixed-config XGBoost<br/>raw + isotonic twins]
+    subgraph PIPE[shared fitted sklearn preprocessing]
         N[num: cap 1/99% → was_missing flags → median impute → scale]
         G[cat: most_frequent impute → one-hot, ignore unknown]
-        L[LogisticRegression<br/>class_weight=balanced]
     end
     D --> PIPE
-    PIPE --> E[holdout metrics × 2 runs<br/>t=0.5 vs cost-optimal t]
+    X --> PIPE
+    PIPE --> E[training-side OOF thresholds<br/>then frozen holdout metrics]
     E --> F[calibration · permutation importance · cost curve]
     F --> G2[ReportBuilder → reports/<br/>metrics.json, report.html, figures/*.html+json]
 ```

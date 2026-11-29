@@ -16,11 +16,11 @@ stdlib sqlite as the honest classical baseline — where the answer depends on
 the task mix: Polars and DuckDB read warm parquet in single-digit
 milliseconds and sit up to 44x ahead of pandas on group-by and window work.
 The benchmark is a reusable harness — pinned data, one contract per task,
-equal results enforced before any timing counts.
+with cross-engine rows checked after the run, not gated before timing.
 
 [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/11-data-engineering)
 
-![Speedup over pandas and sqlite across all ten tasks: Polars x19.2 and DuckDB x14.9 on the geomean; sqlite answers every SQL task but its file-loading conversion dominates.](../assets/projects/11-data-engineering/speedup_overview.png){ width="100%" }
+![Speedup over pandas and sqlite across all ten tasks: Polars x19.2 and DuckDB x14.9 on the geomean; sqlite answers every SQL task, and its timed cells include file loading.](../assets/projects/11-data-engineering/speedup_overview.png){ width="100%" }
 
 The engine question comes up in every data platform engagement, and the
 public answers rarely survive scrutiny: different queries per engine, no
@@ -29,19 +29,23 @@ with a measured map over **2,964,624 real January-2024 yellow-taxi trips**:
 ten analytics-shaped tasks — parquet read, CSV read, per-day group-by, zone
 join, top-N-per-day window, filtered scan, string group-by, distinct sort,
 parquet write, and a 31-file partitioned read — each implemented on
-**pandas 2.x**, **Polars (lazy)**, **DuckDB (SQL)** and **stdlib sqlite**
-behind one contract: identical canonical results on every engine, enforced
-as a hard gate before any stopwatch starts. sqlite cannot read parquet or
-CSV itself, so each task loads the file into its in-memory database inside
-the timed cell — that conversion is the honest cost of the classical
-engine, not a fudged number.
+**pandas 2.3.3**, **Polars (lazy)**, **DuckDB (SQL)** and **stdlib sqlite**
+behind one contract: canonical results are normalized on every engine, with
+cross-engine rows checked after the run, not gated before the stopwatch
+starts. sqlite cannot read parquet or CSV itself, so each task loads the file
+into its in-memory database inside the timed cell — that conversion is the
+honest cost of the classical engine, not a fudged number.
+
+The engines do not perform identical physical reads: pandas reads all eight
+projected columns, while Polars, DuckDB, and sqlite prune to the columns each
+task needs. This asymmetry is part of the measured comparison.
 
 ## Key results (real run, seed 42, median of 5 untraced warm repeats)
 
 Median wall time per task, seconds; × = speedup vs pandas (bold: ladder
-total). Every measured cell passed the canonical-result gate (counts and
-keys exact, float sums within a 1e-5 band — parallel summation reorder is
-noise, not drift). write_parquet is honestly **n/a** for sqlite.
+total). Every measured cell passed the post-run canonical-result parity check
+(counts and keys exact, float sums within a 1e-5 band — parallel summation
+reorder is noise, not drift). write_parquet is honestly **n/a** for sqlite.
 
 | task | pandas | Polars | DuckDB | sqlite | Polars × | DuckDB × |
 |---|---|---|---|---|---|---|
@@ -60,10 +64,10 @@ noise, not drift). write_parquet is honestly **n/a** for sqlite.
 Fresh-process peak RSS: pandas 549–945 MB (945 MB on the join), Polars
 200–529 MB, DuckDB 178–633 MB, sqlite 396–1,520 MB (frame and database
 coexist). The map, not the mean, is the takeaway: parquet IO sits at
-11–18x (the page cache, not the engine, sets the price at this size),
-22–43x on joins, CSV and window work, and sqlite pays seconds per task in
-conversion. The gates earned their keep before the first figure shipped:
-the parity check caught pandas silently dropping every trip whose borough
+6.0–18.0x (the page cache, not the engine, sets the price at this size),
+15.2–43.5x on joins, CSV and window work, and sqlite's load-plus-query cells
+take seconds per task. The checks earned their keep before the first figure shipped:
+the post-run parity check caught pandas silently dropping every trip whose borough
 is the literal string "N/A" (the default CSV parser reads it as missing;
 1,658 trips), and the determinism gate caught parallel-float rounding
 cliffs — both now regression-tested.
@@ -82,3 +86,32 @@ fresh process), versions and hardware live in
 26 seconds — that is the CI path.
 
 ![Peak RSS per task from fresh-process probes: pandas reaches 945 MB on the join, sqlite peaks at 1.5 GB on CSV, while Polars and DuckDB stay lower on the heavy tasks.](../assets/projects/11-data-engineering/memory_lollipop.png){ width="100%" }
+
+## Limits
+
+- One month of one city's taxis shapes this map; deeper joins, wider rows,
+  other hardware, and different task mixes can move the numbers.
+- Wall-clock medians come from one shared laptop. Read their ordering and
+  magnitude, not the third decimal.
+- Cold reads start a fresh interpreter but do not drop the OS page cache.
+- sqlite measures the from-files workflow: load, then query. Loading is
+  included but not timed separately, so its share is unknown; a long-lived
+  database is a different benchmark.
+- The scalability tracks are seeded synthetic data and measure growth shape,
+  not real-trip behavior at 10M rows.
+- Public [Polars PDS-H results](https://www.pola.rs/posts/benchmarks/) also
+  place streaming Polars and DuckDB far ahead of pandas. That vendor benchmark
+  uses different decision-support queries, hardware, and data scale, so its
+  timings are not comparable to this task slice.
+
+## Reproduce
+
+```bash
+cd projects/11-data-engineering
+uv run python -m data_engineering.cli fetch-data                # real track (network, sha-pinned)
+uv run python -m data_engineering.cli evaluate                  # real benchmark (~8 min)
+uv run python -m data_engineering.cli evaluate --scalability    # + scalability study (~5 min)
+uv run python -m data_engineering.cli evaluate --synthetic      # CI fast path (~26 s)
+uv run python -m data_engineering.cli build-report              # offline from committed metrics
+uv run pytest -q                                                # offline tests
+```

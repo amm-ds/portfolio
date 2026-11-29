@@ -1,4 +1,4 @@
-"""Engine adapters: pandas 2.x, Polars (lazy), DuckDB (SQL), sqlite3 behind one contract.
+"""Engine adapters: pandas 2.3.3, Polars (lazy), DuckDB (SQL), sqlite3 behind one contract.
 
 Every adapter exposes its ``name``/``version`` and the frame normalizer that
 turns its native result into the polars interchange the canonical contract
@@ -29,7 +29,7 @@ sqlite3.register_adapter(np.float32, float)
 
 
 class PandasAdapter:
-    """pandas 2.x on the pyarrow parquet engine (the repo's default pairing)."""
+    """pandas 2.3.3 on the pyarrow parquet engine (the repo's default pairing)."""
 
     name = "pandas"
 

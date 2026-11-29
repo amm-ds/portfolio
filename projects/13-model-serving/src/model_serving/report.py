@@ -58,6 +58,8 @@ def assemble_metrics(cfg: ServingConfig) -> dict[str, Any]:
     train = _read_json(cfg.reports_dir / "train_run.json")
     bench = _read_json(cfg.data_dir / "bench_run.json")
     docker = _read_json(cfg.reports_dir / "docker_run.json")
+    slim_path = cfg.reports_dir / "docker_slim.json"
+    docker_slim = _read_json(slim_path) if slim_path.exists() else {"measured": False}
 
     serving: dict[str, Any] = {}
     for backend, block in bench["backends"].items():
@@ -108,6 +110,7 @@ def assemble_metrics(cfg: ServingConfig) -> dict[str, Any]:
         # reserved for the provenance stamp (scripts/stamp_metrics_meta.py
         # replaces it wholesale) — same convention as experiment 12 (D0).
         "analysis": {
+            "docker_slim": docker_slim,
             "limits": LIMITS,
             "stages": {
                 "train_runtime_s": train["train_runtime_s"],
@@ -208,6 +211,19 @@ def _batch_table(metrics: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _image_parts(docker: dict[str, Any]) -> str:
+    """Describe measured components without presenting unlike units as a sum."""
+    if docker.get("size_unit") == "MB":
+        return (
+            f"base {docker['base_python_slim_mb']:.0f} MB; venv {docker['venv_mb']:.0f} MB; "
+            f"model {docker['models_mb']:.1f} MB (all decimal MB)"
+        )
+    return (
+        f"base {docker['base_python_slim_mb']:.0f} MB; venv {docker['venv_mb']:.0f} MiB; "
+        f"model {docker['models_mb']:.1f} MiB (mixed units, not additive)"
+    )
+
+
 def _footprint_table(metrics: dict[str, Any]) -> str:
     docker = metrics["docker"]
     rss = {b: metrics["serving"][b]["rss_mb"] for b in ("native", "onnx")}
@@ -223,8 +239,7 @@ def _footprint_table(metrics: dict[str, Any]) -> str:
     if docker.get("measured"):
         lines.append(
             f"| docker image total (MB, measured) | {docker['total_mb']:.0f} | "
-            f"base {docker['base_python_slim_mb']:.0f} + venv {docker['venv_mb']:.0f} + "
-            f"model {docker['models_mb']:.1f} |"
+            f"{_image_parts(docker)} |"
         )
     else:
         lines.append("| docker image total (MB) | not measured (daemon unavailable) | — |")
@@ -297,8 +312,7 @@ def report_core(cfg: ServingConfig) -> Path:
     if docker.get("measured"):
         docker_line = (
             f"Image `{docker.get('image_ref', '?')}` total {docker['total_mb']:.0f} MB "
-            f"(base {docker['base_python_slim_mb']:.0f} + venv {docker['venv_mb']:.0f} + "
-            f"model {docker['models_mb']:.1f}); compose smoke passed: "
+            f"({_image_parts(docker)}); compose smoke passed: "
             f"{docker.get('compose_smoke', {}).get('passed')}."
         )
     else:

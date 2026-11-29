@@ -1,0 +1,173 @@
+# Grade update, all 14 projects (2026-11-27)
+
+**Status: approved and applied by the owner, 2026-11-27.**
+- Rounding rule: midpoints round down (04 = 8.6, consistent with the reviewer). Applied to every project.
+- Project 15 stays held at 9.0 in the record until the Opus re-review confirms it. Its 9.1 is not recorded.
+- Copy and evidence corrections are assigned in `collaboration/designs/20261127-grade-review-corrections/03-implementation-handoff.md`.
+
+Independent Opus review per project, read-only, against `RUBRIC.md`. Each review recomputed headline numbers from committed files, checked copy against artifacts, and searched current literature (dates in each review). Nothing was edited in this round. Overall = mean of the four record axes (Contents, Results, Technologies, Visualizations), each the mean of its sub-scores.
+
+Rounding: the overall shown is the reviewer's, rounded half-up unless stated. Two cases sit on a midpoint (04: 8.65; 15: 9.06). **Owner to choose one rule for all projects before the record changes.**
+
+## Post-correction status (2026-11-27)
+
+The correction round (`corrections-result.md`) changed copy, evidence labels, and
+some analysis keys. It did not re-run any reviewer. The scores below are the
+pre-correction reviewer scores. They are **not** re-graded. Each project needs
+an Opus re-check of the corrected copy before its grade can change.
+
+Corrections that change a reported number or claim (for the re-check):
+- **07:** headline 28.3% → 15.0% vs aligned same-hour-yesterday (MASE 0.892). The corrected gain fails the original 20% accuracy gate, which is disclosed. Site copy updated (`docs/index.md`, `docs/llms.txt`, `docs/projects/index.md`).
+- **08:** re-measure STOP disclosed; 8.8 is one-host only.
+- **12:** the false early-stopping claim is removed.
+- **01:** refusals 24/28 → 11/28 stated; "30/30" now carries the seven audit corrections.
+- **04:** the cascade adoption gates are stated; the replication reversal is disclosed.
+- **15:** the analysis moved to its own stage. The DVC lock has no entry for it yet, and that is an open question.
+- **11:** parity is not checked in the real run. Copy unchanged, so the parity gap remains.
+
+Grade record status: unchanged. Project 15 stays held at 9.0 (owner hold).
+
+### Opus re-review of the corrected copy (2026-11-27, read-only)
+
+Each project was re-reviewed against RUBRIC.md on the working tree. Scores are the re-review overall (mean of the four axes, rounded). Record grades are not changed by this table; the owner decides when to apply it.
+
+| Project | Pre-correction | Re-review | Change | Main reason |
+|---|---|---|---|---|
+| 01 RAG | 8.5 | 8.5 | same | A copy line still says the 24/28 refusal result "holds steady"; the rerun gave 11/28 |
+| 02 Demand | 8.9 | 9.0 | up | M5-winner gap now stated with a checked number; a repro comment says UCI is covered when dvc.yaml is synthetic only |
+| 03 Anomaly | 8.6 | 8.6 | same | Short version says "9 series, 1,609 alerts" (1,609 is the total over 12 series); threshold-on-test caveat missing from docs |
+| 04 NLP | 8.6 | 8.7 | up | Adoption gates and replication reversal now match code and rows; interval attributed to the wrong run |
+| 05 Churn | 8.9 | 8.9 | same | README says selection re-runs under xgboost; the CLI runs it only for `auto` |
+| 06 Routing | 8.8 | 8.8 | same | "Within 4.23% … on all 56" is a mean (worst is 19.48%) |
+| 07 Mobility | 8.2 | 8.2 | same | 15.0% is against the aligned 24 h baseline; against the aligned 168 h baseline it is 8.4%, which the page does not state |
+| 08 Serving | 8.4 | 8.3 | down | STOP verdict missing from public docs; "12.7%" disagreement not derivable from committed numbers |
+| 09 Agentic | 9.0 | 9.0 | same | Docs say "all 12 hosted held-out tasks" (10 exist); broken "Repeat stability below" link |
+| 10 Uplift | 8.9 | 8.8 | down | "3–4× hot" wrong for planning magnitudes (about 1.4–2.0×) in MODEL_CARD and README |
+| 11 Data eng | 8.8 | 8.7 | down | Parity copy describes a cross-engine gate that the code does not have |
+| 12 Tabular | 8.8 | 8.8 | same | Permutation importance sign bug (features.py ~231–235) makes the "orders lag_24 and lag_168 differently" claim false |
+| 13 Serving | 8.7 | 8.5 | down | Hero latency chart draws lines in dict-key order (figures.py:34), zigzagging |
+| 15 RL | 9.1 | 9.1 | same | Record held at 9.0; "statistically tied" should read "not distinguishable from zero"; README omits gap_by_slice.json |
+
+Code defects found (not copy):
+- 12: permutation sign in `features.py` ~231–235 (stored values have the wrong sign).
+- 13: latency figure line order in `figures.py:34`.
+- 03: `nab_page_analysis.py` rewrites `nab_sweep.json` with no DVC stage; re-running `cli nab-sweep` drops the analysis key.
+- 15: `analyse_gap_by_slice` has no `dvc.lock` entry (open question).
+
+Copy defects to fix before commit: the items listed per project above.
+
+## Scores
+
+| Project | Record before | Review overall | Direction | Axes (Contents / Results / Tech / Viz) | Main reason |
+|---|---|---|---|---|---|
+| 01 RAG agent | 8.8 | 8.5 | down | 8.70 / 8.15 / 8.35 / 8.8 | Refusals collapsed in the replication (24/28 → 11/28), not disclosed; "30/30 blind" headline omits seven post-review label corrections |
+| 02 Demand forecasting | 9.0 | 8.9 | down | 9.15 / 8.75 / 8.95 / 8.9 | No number for the gap to the M5 winner (≈0.520 WRMSSE vs 0.621); a dvc repro command that doesn't rebuild the headline |
+| 03 Anomaly detection | 9.0 | 8.6 | down | 8.90 / 7.80 / 9.15 / 8.5 | Precision defined wrongly in copy; "half of pages false" is 1 − macro precision, not a page share; no benchmark context |
+| 04 NLP classification | 9.0 | 8.6 (8.65) | down | 8.75 / 8.05 / 9.0 / 8.8 | Cascade gate uses test and fresh labels, but copy says neither tunes the router; replication reverses the selection |
+| 05 Churn pipeline | 9.0 | 8.9 | down | 9.15 / 8.6 / 9.1 / 8.9 | Docs claim a 25-trial Optuna search the record shows never ran; untraceable logistic CI; simple contract rule omitted |
+| 06 Routing | 9.0 | 8.8 | down | 8.9 / 8.4 / 9.05 / 8.8 | No strong VRPTW baseline (PyVRP/HGS, OR-Tools GLS); "best-known by 10 s" ignores extra trucks; certificates in prose only |
+| 07 Mobility | 9.0 | 8.2 | down | 8.55 / 7.25 / 8.85 / 8.3 | "Same hour yesterday" baseline is really a 25 h lag; true gain ≈15%, not 28%; no external comparison |
+| 08 Inference serving | 8.8 | 8.4 | down | 8.8 / 8.15 / 8.0 / 8.8 | Re-measure gate returned STOP; article reports only "an uncommitted repeat"; ~500 lines of untested quality code |
+| 09 Agentic workflows | 9.0 | 9.0 | same | 9.1 / 8.75 / 9.2 / 8.9 | Repeat-stability claim has no committed records; "within budget" headline misreads two budget misses; no single-prompt baseline |
+| 10 Uplift | 9.0 | 8.9 | down | 9.0 / 8.75 / 9.0 / 8.9 | "2× too wide" understates measured miscalibration (≈3–4×); no S-learner or literature placement; wrong metric paths |
+| 11 Data engineering | 9.0 | 8.8 | down | 8.9 / 8.45 / 8.85 / 9.0 | Parity gate "before timing" possibly not enforced across engines (reviewer's reading, not yet traced); pandas handicapped by column pruning |
+| 12 Tabular lifecycle | 9.0 | 8.8 | down | 8.85 / 8.5 / 9.05 / 8.8 | "Every early-stopping-off row worsens validation MAE" is false (confirmed: dropout-on pairs improve); seasonal-naive floor is the weakest naive |
+| 13 Model serving | 9.0 | 8.7 | down | 8.95 / 8.5 / 8.9 / 8.6 | Missing slim image in footprint figure; "noise" wording contradicts figure; unequal threading in the native vs ONNX comparison |
+| 15 Dynamic pricing RL | 9.0 (held) | 9.1 | up | 9.25 / 9.0 / 9.1 / 8.9 | New gap-by-slice analysis; DVC lock stale for metrics.json (confirmed); slices not labelled post hoc |
+
+## Summary
+
+- Mean of the 14 reviewed overalls: about 8.7. Only project 09 holds at 9.0; project 15 reaches 9.1 but is held at 9.0 in the record.
+- **Nobody reached 9.5.** The main shortfall across the set is copy that claims more than the committed evidence supports.
+- The record's current table (12 of 14 at 9.0 or above) does not survive this review.
+
+## Priority corrections (highest first)
+
+Items that change a reported result, or that a reader would be misled by:
+
+1. **07: baseline mislabel.** The headline gain is overstated (≈28% → ≈15% against true same-hour-yesterday). Needs a corrected analysis and a restated headline. Reviewer's arithmetic on the 25 h offset not yet independently traced.
+2. **08: STOP not reported.** The committed gate verdict is STOP (+20.5% drift); the article omits it. Verified in `reports/remeasure_gate.json`.
+3. **12: false early-stopping claim.** Verified in `analysis.ablation_post_freeze_diagnostics`: with dropout on, early stopping off improves validation MAE. Live copy in ~6 places.
+4. **01: refusal collapse and label corrections.** Verified: `owner_sample_validated.json` records seven corrections after audit; the headline omits them.
+5. **04: cascade gate contradicts copy.** Verified in `llm_cascade.py:353-359`: the test and fresh sets decide adoption, but copy says they don't.
+6. **03: precision and false-page wording.** Metric definition and share figures don't match the code or counts.
+7. **05: phantom Optuna search.** Docs claim a 25-trial search; record shows zero trials. Confirmed.
+8. **06: anytime claim without vehicles.** "Best-known by 10 s" omits the extra trucks.
+9. **11: parity gate scope.** Needs tracing before any correction.
+10. **13: footprint figure and threading asymmetry.** Needs a rerun to settle the threading question.
+11. **15: stale DVC lock.** Confirmed. Fix with a separate analysis output and an updated lock.
+
+## Open decisions for the owner
+
+- **Rounding rule.** Two midpoint cases (04 at 8.65, 15 at 9.06).
+- **Whether to lower the record now.** The current 9.0 entries rest on agent self-assessment. Independent review is consistently lower.
+- **Which runs to fund.** Several reviews recommend new runs (07 Chronos-2 arm, 06 PyVRP arm, 10 S-learner, 09 baseline agent, 13 threading check, 01 fresh held-out set). Each has a cost estimate in its review.
+- **Deploy state.** Live `/health` still reported `f26bf9d9` when last checked, not `afe67bc8`. Not resolved.
+
+## Not done in this round
+
+- No article, code, or grade was changed.
+- No pipeline or paid run was executed; all checks were read-only recomputations.
+- Figures were checked from their JSON and captions, not rendered.
+
+## Fixed-copy re-review and record status (updated 2026-11-29)
+
+Source: `re-review-fixed/SUMMARY.md` (fourteen read-only Opus re-reviews, 2026-11-28, on the working tree after the fix wave). Overall = mean of four axes, rounded (midpoints down). The **Record** column is the grade currently recorded in the portfolio; the owner has not yet decided whether to lower it.
+
+| Project | Record | Re-review (fixed copy) | Main remaining reason |
+|---|---|---|---|
+| 01 RAG | 8.5 | 8.6 | Headline F1 0.9091 shown without rerun caveat; no published comparison; dvc.yaml output overlap |
+| 02 Demand | 8.9 | 9.0 | `llms.txt` stale 0.6161; "multi-day run" implies a wall-clock duration; no neural arm |
+| 03 Anomaly | 8.6 | 8.7 | Stale `nab_sweep.json` block; no comparison with current detectors |
+| 04 NLP | 8.6 | 8.7 | `story.yaml` still attributes the interval to the committed gain; fresh-split numbers only in gitignored files |
+| 05 Churn | 9.0 | 8.9 | Headline compares only against the weakest baseline; no literature placement |
+| 06 Routing | 9.0 | 8.8 | No strong VRPTW baseline; `llms.txt` and landing card still say "within 4.2%" |
+| 07 Mobility | 8.2 | 8.3 | xGB 168 h gain should be 12.2% (not 12.1%); aligned analysis has no pipeline stage |
+| 08 Serving | 8.8 | 8.5 | Hero "zero failures" without STOP; 12.7% not derivable; no outside comparison |
+| 09 Agentic | 9.0 | 9.0 | "Sealed" wording; no single-prompt baseline; τ-bench comparison missing |
+| 10 Uplift | 9.0 | 8.9 | No literature placement; dangling "interval below" reference |
+| 11 Data eng | 8.8 | 8.8 | Hero diagram shows a pre-timing gate; "pandas 2.x" remains; no public anchor |
+| 12 Tabular | 8.8 | 8.8 | `data/feature_selection.json` had negated values; no SOTA framing |
+| 13 Serving | 9.0 | 8.8 | Image breakdown does not sum; footprint subtitle clipped; threading unmeasured |
+| 15 RL | 9.0 (held) | 9.1 | Stage has no `dvc.lock` entry; restamp conflicts with the lock |
+
+**Count against the owner's rule ("send the orchestrator message when covered and graded 9 or more"):** at 9.0 or above, 3 of 14 (02, 09, 15). Below 9.0, 11 of 14.
+
+**Since the re-review (2026-11-28 remaining-fixes wave):** the copy and code fixes listed in each re-review were applied (`collaboration/reviews/20261128-re-review-remaining-fixes/00-consolidated-result.md`). Nothing was committed. The fixed-copy scores above have **not** been re-reviewed against the post-wave tree, so they describe the state before that wave. A test-fixture correction in `ForecastWorkbench.test.tsx` (0.6161 → 0.6211) followed, and Kimi reports the suite green.
+
+**Open decisions:**
+- Whether "graded 9 or more" means these re-review scores or the recorded grades.
+- Whether to lower the recorded grades to the re-review scores now.
+- Project 15: restamp vs `dvc.lock` conflict, and the missing lock entry for `analyse_gap_by_slice`.
+- Project 07: confirm the 12.2% correction (applied in the wave; the record entry still needs the owner's sign-off).
+- Live `/health` deploy sha vs HEAD: unresolved.
+
+No grade in the **Record** column has been changed by this update.
+
+## Post-wave re-review scores (updated 2026-11-29)
+
+Source: `../20261128-post-wave-rereview/SUMMARY.md` (fourteen read-only Opus re-reviews on the working tree after the 2026-11-28 remaining-fixes wave and the gap-plan work). Overall = mean of four axes, midpoints rounded down. The **Record** column above is unchanged: the owner has not yet decided whether to lower recorded grades.
+
+| Project | Record | Post-wave re-review | Change vs fixed-copy re-review | At 9.0? |
+|---|---|---|---|---|
+| 01 RAG | 8.5 | 8.4 | 8.6 → 8.4 | no |
+| 02 Demand | 8.9 | 8.8 | 9.0 → 8.8 | no |
+| 03 Anomaly | 8.6 | 8.6 | 8.7 → 8.6 | no |
+| 04 NLP | 8.6 | 8.4 | 8.7 → 8.4 | no |
+| 05 Churn | 9.0 | 8.7 | 8.9 → 8.7 | no |
+| 06 Routing | 9.0 | 8.8 | 8.8 → 8.8 | no |
+| 07 Mobility | 8.2 | 8.4 | 8.3 → 8.4 | no |
+| 08 Serving | 8.8 | 8.5 | 8.5 → 8.5 | no |
+| 09 Agentic | 9.0 | 9.0 | 9.0 → 9.0 | yes |
+| 10 Uplift | 9.0 | 8.9 | 8.9 → 8.9 | no |
+| 11 Data eng | 8.8 | 8.6 | 8.8 → 8.6 | no |
+| 12 Tabular | 8.8 | 8.7 | 8.8 → 8.7 | no |
+| 13 Serving | 9.0 | 8.7 | 8.8 → 8.7 | no |
+| 15 RL | 9.0 (held) | 9.0 | 9.1 → 9.0 | yes |
+
+**Count against the owner's rule:** at 9.0 or above, 2 of 14 (09, 15). The rule "send the orchestrator message when covered and graded 9 or more" is not met, so the orchestrator push message was not sent. Projects 05, 06, and 13 are recorded at 9.0 but score below it after the post-wave re-review, and project 02 (recorded 8.9, fixed-copy 9.0) now scores 8.8. The owner needs to decide on these.
+
+**Caveats:**
+- Project 10's score is from its single re-review; its agent's final report reached the same 8.9.
+- The post-wave scores describe the uncommitted working tree after the gap work. Nothing is committed or pushed.
+- Open decisions unchanged: what "graded 9 or more" means (re-review or recorded grade), whether to lower the recorded grades, project 15's restamp-vs-lock conflict, and the live `/health` sha mismatch.

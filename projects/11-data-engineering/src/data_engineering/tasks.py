@@ -29,8 +29,8 @@ Impl = Callable[[Any, DataBundle, Path], TaskResult]
 
 #: Task/engine pairs with no honest implementation. sqlite cannot write
 #: parquet (stdlib sqlite3 has no parquet encoder), so the write task is
-#: "n/a" by design — the parity gate compares results, and there is no
-#: sqlite result to compare.
+#: "n/a" by design — the post-run parity check compares results, and there
+#: is no sqlite result to compare.
 NA_IMPLS: dict[str, tuple[str, ...]] = {"write_parquet": ("sqlite",)}
 
 

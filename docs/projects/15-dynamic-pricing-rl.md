@@ -38,9 +38,12 @@ custom encoder combines two convolution layers over 14 days of price/demand
 history with current inventory and time features. Seed 1 wins validation at
 0.514370 mean normalised profit; only that checkpoint is retained. B1 was tuned
 on 2,000 train episodes and locked as comparator on 300 validation episodes
-before PPO selection. B1 also beat the learner on validation (0.5225 against
-seed 1's 0.5144, from `reports/baselines_val.json` and `reports/ppo_val.json`),
-so the test loss was visible before the sealed read. The story quotes the
+before PPO selection. B1's train grid rises at every step and 1.30× is the top
+ladder price, so the cap binds. UB sits only 1.42% above B1 (0.5291 versus
+0.5217), so P1's +1.0% bar required RL to capture about 70% of the remaining
+headroom. B1 also beat the learner on validation (0.5225 against seed 1's
+0.5144, from `reports/baselines_val.json` and `reports/ppo_val.json`), so the
+test loss was visible before the sealed read. The story quotes the
 action-mask implementation from `src/dynamic_pricing/env.py:183-197`.
 
 ## Sealed results
@@ -68,16 +71,20 @@ All executable policies have zero test violations, so **P2 passes**. RL beats
 B0 by 24.72%, B2 by 28.69%, and B3 by 1.82%, but those secondary comparisons
 do not change the primary verdict.
 
-The paired gap breaks down by demand sensitivity (`analysis.gap_by_slice` in
-`reports/metrics.json`, computed by `src/dynamic_pricing/analyse_gap_by_slice.py`).
-From least to most price-sensitive (|epsilon| terciles, cuts 2.178 and 2.878),
-the mean RL - B1 gap is -0.0174 [-0.0205, -0.0143], -0.0105 [-0.0138, -0.0073],
-and -0.0012 [-0.0033, +0.0010]: the fixed markup hurts most where shoppers are
-least price-sensitive, and the learner closes the gap as sensitivity rises.
+The paired gap breaks down by demand sensitivity (`gap_by_slice` in
+`reports/gap_by_slice.json`, computed by `src/dynamic_pricing/analyse_gap_by_slice.py`).
+This slice analysis was computed after the sealed read, is post-hoc, and its
+intervals are uncorrected for multiple comparisons. From least to most
+price-sensitive (|epsilon| terciles, cuts 2.178 and 2.878), the mean RL - B1
+gap is -0.0174 [-0.0205, -0.0143], -0.0105 [-0.0138, -0.0073], and -0.0012
+[-0.0033, +0.0010]. The RL - B1 gap is **not distinguishable from zero in the
+most-sensitive third** because that CI includes zero; the other two intervals
+are negative.
 RL wins 35.1% of the 1,000 paired episodes. By stock pressure rho, the mean gap
-is -0.0082 at 0.7, -0.0107 at 1.0, and -0.0102 at 1.3. Resampling the paired
-episodes keeps the learner behind in all 2,000 resamples (seed 42), so the gap
-is not luck in this test.
+is -0.0082 [-0.0107, -0.0055] at 0.7, -0.0107 [-0.0137, -0.0080] at 1.0, and
+-0.0102 [-0.0139, -0.0070] at 1.3. Resampling the primary
+paired contrast keeps the learner behind in all 2,000 resamples (seed 42),
+separately from these post-hoc slices.
 
 ![B1 and RL price paths for three fixed-seed sealed test episodes, each covering 91 days.](../assets/projects/15-dynamic-pricing-rl/price_traces.png){ width="100%" }
 
@@ -93,8 +100,12 @@ bound share are P3 context only.
 The learned policy should not be deployed from this evidence. B1 climbs from
 1.10× to 1.30× over the first 14 days, then holds 1.30× for the rest of the
 episode, capturing margin under the assumed demand response, while PPO's
-adaptive paths do not outperform it. Results cover only this simulator: elasticity is not
+adaptive paths do not outperform it. Gallego and van Ryzin
+([1994](https://doi.org/10.1287/mnsc.40.8.999)) establish conditions where a
+fixed price is asymptotically optimal under known stochastic demand and finite
+inventory, explaining why this strong fixed rule is hard to beat. Results cover only this simulator: elasticity is not
 causal M5 elasticity, no real prices changed, and customer memory and product
-substitution are absent. Only seed 1's checkpoint was retained, and B1 also
-beat RL on validation, so seed-level variance is not measured. Future mechanisms need development-split work followed
+substitution are absent. Test-set seed variance is not measured; on validation
+the three seeds span 0.5125–0.5144, all below B1's 0.5225, and only seed 1's
+checkpoint was retained. Future mechanisms need development-split work followed
 by a fresh sealed protocol; the consumed test sets cannot become tuning data.

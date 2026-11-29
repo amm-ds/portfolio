@@ -35,6 +35,12 @@ class RequestRecord(PortfolioBaseModel):
     model: str
     prompt_id: str
     repeat: int = Field(ge=0)
+    engine: str | None = Field(
+        default=None, description="Runner recorded for new runs; absent in legacy records."
+    )
+    concurrency: int | None = Field(
+        default=None, ge=1, description="Cell concurrency recorded for new runs."
+    )
     ttft_s: float | None = Field(default=None, ge=0)
     latency_s: float | None = Field(default=None, ge=0)
     output_tokens: int = Field(default=0, ge=0)

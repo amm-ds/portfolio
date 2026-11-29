@@ -84,6 +84,7 @@ def build_image(cfg: ServingConfig) -> str:
 
 def image_size_mb(image_ref: str) -> float:
     r = _docker("image", "inspect", "-f", "{{.Size}}", image_ref)
+    # Docker reports bytes; every image-size field uses decimal MB.
     return int(r.stdout.strip()) / 1e6
 
 
@@ -92,17 +93,19 @@ def image_footprint(image_ref: str) -> dict[str, Any]:
     if _docker("image", "inspect", BASE_IMAGE, check=False).returncode != 0:
         _docker("pull", "-q", BASE_IMAGE)
     r = _docker(
-        "run", "--rm", "--entrypoint", "/bin/sh", image_ref, "-c", "du -sm /app/.venv /app/models"
+        "run", "--rm", "--entrypoint", "/bin/sh", image_ref, "-c", "du -sk /app/.venv /app/models"
     )
     sizes: dict[str, float] = {}
     for line in r.stdout.strip().splitlines():
         size, path = line.split("\t")
-        sizes[path] = float(size)
+        # GNU du -k reports KiB; convert to the same decimal MB as inspect.
+        sizes[path] = float(size) * 1024 / 1e6
     return {
         "base_python_slim_mb": image_size_mb(BASE_IMAGE),
         "venv_mb": sizes.get("/app/.venv"),
         "models_mb": sizes.get("/app/models"),
         "total_mb": image_size_mb(image_ref),
+        "size_unit": "MB",
     }
 
 

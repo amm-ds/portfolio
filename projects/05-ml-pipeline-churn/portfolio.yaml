@@ -3,7 +3,7 @@ title: ML Pipeline Churn
 domain: Classical ML
 techniques:
 - sklearn Pipelines
-- cost-aware HPO
+- cost-priced OOF thresholds
 - calibration
 - bootstrap CIs
 - threshold tuning

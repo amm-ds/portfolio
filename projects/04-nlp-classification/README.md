@@ -59,34 +59,39 @@ platform's `classification_metrics` + weighted F1. Full numbers in
 | 6 | `distilbert_tuned` | **0.9010** | **0.9011** | validation-selected HPO-retrained artifact (see below) |
 | 7 | `distilbert_full_120k` | **0.9460** | **0.9460** | full 120k fine-tune on Apple-Silicon MPS |
 
-### Final selected policy: transformer + selective LLM cascade
+### Committed selected policy: transformer + selective LLM cascade
 
-The selected serving policy keeps the full-data transformer prediction at
+The committed reference keeps the full-data transformer prediction at
 confidence **τ=0.6** and sends only lower-confidence rows to `kimi-for-coding`
 in **8-row batches**. It does not send every item to an LLM. Exact results from
 [`reports/llm_cascade.json`](reports/llm_cascade.json):
 
 | split | transformer macro-F1 → cascade | accuracy → cascade | reviews |
 |---|---:|---:|---:|
-| validation | 0.9601531 → 0.9602051 | 0.960 → 0.960 | 6 |
+| validation (89% in-sample) | 0.9601531 → 0.9602051 | 0.960 → 0.960 | 6 |
 | bounded test | 0.9460236 → 0.9490153 | 0.946 → 0.949 | 16 |
 | fresh 1,000, disjoint | 0.9529432 → 0.9539265 | 0.953 → 0.954 | 22 |
 
 The 44 reviews across validation, test, and fresh holdout take **96.933 s** total
 review latency and an estimated **$0.023671 cloud-equivalent**. The threshold is
-fitted on validation only; test and fresh are each scored once, and the 1,000
-fresh items are disjoint from the bounded test split by construction. No test or
-fresh labels or examples tune the router.
+fitted on the bounded 400-row validation split, but **356 of those rows (89%)
+are in the full-data model's training set**; the validation row is therefore
+mostly in-sample, not a held-out threshold-fit estimate. Test and fresh are each
+scored once, and the 1,000 fresh items are disjoint from the bounded test split
+by construction. Test and fresh labels do not tune the router: bounded-test
+improvement and fresh-holdout non-regression gate cascade adoption instead.
 
-The earlier keyword-first router remains the cheaper, lower-quality baseline:
-0.9061 fresh macro-F1 with 75.4% of items on the keyword path. The full-data
-transformer reaches 0.9529432 fresh; the selected cascade moves it by +0.001
-macro-F1 with 22 reviews, no measurable change. A per-row replication run
+The full-data transformer reaches 0.9529432 fresh; the committed cascade moves
+it by +0.001 macro-F1 with 22 reviews, no measurable change. A per-row
+replication run
 ([`reports/llm_cascade_rows_20261126.jsonl`](reports/llm_cascade_rows_20261126.jsonl))
-puts the paired 95% interval for the fresh gain at **[−0.0081, +0.0060]** with
-McNemar p = 1.000 ([`reports/llm_cascade_paired_ci.json`](reports/llm_cascade_paired_ci.json)),
-so the gain is not distinguishable from zero and the point deltas are
-descriptive rather than established superiority.
+instead has a fresh delta of **−0.0011** macro-F1, with paired 95% interval
+**[−0.0081, +0.0060]** and McNemar b = 6, c = 7, p = 1.000
+([`reports/llm_cascade_paired_ci.json`](reports/llm_cascade_paired_ci.json)),
+so the replication delta is not distinguishable from zero and the point deltas
+are descriptive rather than established superiority. The replication reverses the
+selection to **transformer**: validation macro-F1 moves **0.9602 → 0.9577** and
+fresh macro-F1 **0.9529 → 0.9519**.
 
 Macro-F1 ladder vs. the better naive floor (`random_uniform`): TF-IDF **+61.8
 pp.**, encoder_b **+64.5 pp.**, bounded DistilBERT family **+64.9 pp.**, full-data
@@ -110,36 +115,38 @@ sklearn pipeline, serialized `state_dict` for torch. Accuracy/F1 in the
 first table are the committed 1000-row test-split numbers (no
 re-evaluation). The int8 row's quality is measured on a 2,000-row *train*
 sample, a different split, so it is reported separately below rather than
-mixed into the test-split table (fp32 on the same sample: macro-F1 0.9627 →
-int8 0.9637, Δ +0.0010 —
-no drop). Cost is cloud-equivalent at a declared rate card ($1 / 1M input
-tokens, $4 / 1M output tokens) with measured token counts (~51.5 input +
-~3.5 output tokens per prediction; classification output ≈ the tokenized
-class name). Full data: [`reports/latency_probe.json`](reports/latency_probe.json),
-reproduce with `uv run python -m nlp_classification.latency_probe --n 200`.
+mixed into the test-split table (fp32 on the same in-sample rows: macro-F1
+0.9627 → int8 0.9637, Δ +0.0010). The dollar column is a **hypothetical
+API-equivalent rate-card calculation** ($1 / 1M input tokens, $4 / 1M output
+tokens) using tokenizer counts (~51.5 input + ~3.5 output tokens per
+prediction; classification output ≈ the tokenized class name). These local
+models incur no per-token API bill. Full data:
+[`reports/latency_probe.json`](reports/latency_probe.json), reproduce with
+`uv run python -m nlp_classification.latency_probe --n 200`.
 
-| Variant | Size (MB) | p50 latency (ms) | Throughput (pred/s) | Cost ($/1k preds) | Accuracy | F1 macro |
+| Variant | Size (MB) | p50 latency (ms) | Throughput (pred/s) | Hypothetical API-equivalent $/1k | Accuracy | F1 macro |
 |---|---|---|---|---|---|---|
 | `tfidf_logreg` | 0.5 | 0.2 | 4477.8 | 0.0000 | 0.8720 | 0.8714 |
 | `distilbert_tuned` fp32 (bounded) | 255.5 | 9.0 | 110.7 | 0.0656 | 0.9010 | 0.9011 |
 | `distilbert_full_120k` fp32 | 255.5 | 8.7 | 112.5 | 0.0654 | 0.9460 | 0.9460 |
 
-**Train-sample quality check (int8, separate from the test-split rows
+**In-sample train-quality check (int8, separate from the test-split rows
 above).** The int8 quality numbers come from a 2,000-row *train* sample, not
 the committed 1,000-row test split, so they are not comparable with the
 Accuracy/F1 columns above:
 
-| Variant | Size (MB) | p50 latency (ms) | Throughput (pred/s) | Cost ($/1k preds) | Accuracy (2,000-row train sample) | F1 macro (2,000-row train sample) |
+| Variant | Size (MB) | p50 latency (ms) | Throughput (pred/s) | Hypothetical API-equivalent $/1k | Accuracy (in-sample train) | F1 macro (in-sample train) |
 |---|---|---|---|---|---|---|
 | `distilbert_full_120k` int8 (dynamic) | 132.3 | 13.2 | 77.6 | 0.0654 | 0.9635 | 0.9637 |
 
 Read the table as a routing decision: TF-IDF is ~40x faster and free of
 token-metered cost, at −7.4 pp. macro-F1; the full DistilBERT buys that back
-for ~$0.065 per 1k items at ~110 pred/s on a laptop CPU. Dynamic int8
+at ~110 pred/s on a laptop CPU, with a hypothetical API-equivalent rate-card
+value of ~$0.065 per 1k items. Dynamic int8
 (`torch.quantization.quantize_dynamic`, qnnpack on arm64) halves model size
-with zero measured quality loss but is **slower** here (13.2 vs 8.7 ms
-p50), on Apple Silicon the int8 kernels lose to fp32 Accelerate at
-batch=1, so quantization buys memory and transfer, not speed.
+with zero measured quality loss on the in-sample train rows but is **slower**
+here (13.2 vs 8.7 ms p50), on Apple Silicon the int8 kernels lose to fp32
+Accelerate at batch=1, so quantization buys memory and transfer, not speed.
 
 ### Full-data path
 
@@ -189,27 +196,24 @@ and marks the headline endpoint with a star.
 Scaling evidence uses a controlled data-scale ladder:
 all rungs use the same seeded stratified protocol and identical hypers; the
 MPS rungs vary **data size only**, and the 3.6k rung exists on both devices
-(same rows by construction) to separate the device component. Every rung is
-scored on the shared 1,000-row test split *and* the same 1,000-row fresh
-holdout; per-rung wall-clock and device provenance live in
-`reports/scale_meta_<N>.json`.
+(same rows by construction) to separate the device component. The committed
+comparison uses the shared 1,000-row test split; per-rung wall-clock and device
+provenance live in `reports/scale_meta_<N>.json`.
 
-| Train rows | Run | Device | Val F1 | Test macro-F1 | Δ vs 3.6k (same device) | Fresh macro-F1 |
-|---|---|---|---|---|---|---|
-| 3.6k | `distilbert` (legacy bounded) | CPU | 0.8880 | 0.9021 | — | 0.8962 |
-| 3.6k | `distilbert_scale_4000` | MPS | 0.8849 | 0.9019 | — | 0.9067 |
-| 10.8k | `distilbert_scale_12000` | MPS | 0.9120 | 0.9170 | +1.5 pp. | 0.9219 |
-| 36k | `distilbert_scale_40000` | MPS | 0.9320 | 0.9331 | +3.1 pp. | 0.9428 |
-| 108k | `distilbert_full_120k` | MPS | 0.9464 | **0.9460** | +4.4 pp. | 0.9529 |
+| Train rows | Run | Device | Val F1 | Test macro-F1 | Δ vs 3.6k (same device) |
+|---|---|---|---|---|---|
+| 3.6k | `distilbert` (legacy bounded) | CPU | 0.8880 | 0.9021 | — |
+| 3.6k | `distilbert_scale_4000` | MPS | 0.8849 | 0.9019 | — |
+| 10.8k | `distilbert_scale_12000` | MPS | 0.9120 | 0.9170 | +1.5 pp. |
+| 36k | `distilbert_scale_40000` | MPS | 0.9320 | 0.9331 | +3.1 pp. |
+| 108k | `distilbert_full_120k` | MPS | 0.9464 | **0.9460** | +4.4 pp. |
 
 - **Device component measured, not assumed:** the same-rows twins differ by
-  0.0002 macro-F1 on the test split and 0.0105 on the fresh holdout (the MPS
-  twin's best-restored epoch is 2, the CPU twin's is 1, depth + fp noise,
-  still inside the ±1.9 pp. CI). The bounded↔full gap is **not** a device
-  artifact.
+  0.0002 macro-F1 on the test split (the MPS twin's best-restored epoch is 2,
+  the CPU twin's is 1, depth + fp noise, still inside the ±1.9 pp. CI). The
+  bounded↔full gap is **not** a device artifact.
 - **Data component measured:** at fixed device each 3× step buys +1.5 / +1.6 /
-  +1.3 pp. on the test split, a monotone, decelerating curve that reproduces
-  on the fresh holdout (+1.5 / +2.1 / +1.0 pp.).
+  +1.3 pp. on the test split, a monotone, decelerating curve.
 - MPS rung wall-clock measured end-to-end on this machine: 84 s / 292 s /
   995 s for the 3.6k / 10.8k / 36k rungs (batch 32, 2 epochs, shared-machine
   load inflates the largest, epoch time tracks load, as the full run did).
@@ -239,9 +243,10 @@ Validation-only selection chooses the **HPO-retrained artifact**: +0.0073
 macro-F1 over the default, with a paired 2,000-resample bootstrap 95% CI of
 **[−0.0048, +0.0204]**. The interval crosses zero, so the selection is
 **inconclusive**, not a demonstrated tuning win
-([`reports/selection.json`](reports/selection.json)). After freezing that
+(`reports/selection.json`, local, not committed). After freezing that
 choice, test macro-F1 is **0.9011** for HPO versus **0.9021** for the default.
-Test labels do not enter selection; the fresh split remains diagnostic only.
+Test labels do not enter bounded-model selection; for the cascade, bounded-test
+improvement and fresh-holdout non-regression gate adoption.
 
 **Seed variance: is the HPO gain even real?** The `hpo-seeds` stage re-ran
 the study under 3 fixed sampler seeds (6 trials each, epochs 2–3 budget):
@@ -250,15 +255,14 @@ best val macro-F1 0.8953 (seed 42), 0.8852 (seed 43), 0.8926 (seed 44) —
 ~+0.3 pp., i.e. **smaller than the seed standard deviation**: at 400 validation
 rows, run-to-run HPO variance exceeds the effect being chased. (Seed 42's best
 matches the 12-trial study bit-for-bit, same RNG stream, determinism
-re-confirmed.) Full data in `reports/hpo_seeds.json` and
-`metrics.json → _meta.hpo_seeds`.
+re-confirmed.) Full data in `reports/hpo_seeds.json` (local, not committed).
 
 **Calibration.** Temperature scaling fitted on the 400-row validation split
 (T = 0.927, the selected model is mildly *under*-confident) cuts test
 calibration error without changing predictions (argmax is
 temperature-invariant), so calibration is a free reliability upgrade for any
-confidence-thresholded routing; numbers in `metrics.json → _meta.calibration`
-and the before/after pair in `DESIGN.md`.
+confidence-thresholded routing; the temperature and before/after ECE pair are
+recorded in [`DESIGN.md`](DESIGN.md), not in `metrics.json`.
 
 Hand-written loop history for the default run (validation macro-F1 drives
 early stopping):
@@ -277,12 +281,12 @@ the **same pair (14 of 250)**, e.g. *"Amazon Snaps Up China's Largest Web
 Retailer…"* and *"PeopleSoft customers reassured…"*, stories about
 technology companies that are legitimately business news. The original
 default-artifact scaling curve moves 24 → 15 → 14 of 250; only its frequency
-shrinks with data. Full table in [`reports/error_analysis.md`](reports/error_analysis.md);
+shrinks with data. Full table in `reports/error_analysis.md` (local, not committed);
 per-class comparison vs the TF-IDF baseline in
 `reports/figures/per_class_f1_comparison.*`.
 
 **Misclassified examples**: selected bounded transformer (`distilbert_tuned`,
-HPO-retrained artifact per `reports/selection.json`) on the shared 1,000-row
+HPO-retrained artifact per `reports/selection.json`, local, not committed) on the shared 1,000-row
 bounded test split; reproduced by running the committed artifact on the committed
 test split, the reproduced predictions bit-match `reports/metrics.json`
 (accuracy 0.9010, macro-F1 0.9010575861537158). Full list with all 8
@@ -310,15 +314,17 @@ cannot express.
 test stratified subsample for the bounded ladder, ≤4 epochs, max_length 128.
 The HPO studies (12-trial main + 3×6 seed variance) are small-budget
 demonstrations whose gains sit within seed noise. Validation selects
-`distilbert_tuned`, but its paired interval crosses zero. The fixed fresh
-holdout (`reports/fresh_holdout.json`) is diagnostic, not another selection:
-HPO minus default is +0.0069 with 95% CI [−0.0025, +0.0161], also inconclusive.
-The full-data model's fresh point score is 0.9529 versus 0.9460 on bounded test.
-The controlled scale ladder removes the last confound, same-rows CPU/MPS twins
-at 3.6k bracket the device effect at ≤0.011 macro-F1, and the same-device rungs
-isolate a data-scale slope of +1.3–1.6 pp. per 3× step on both the test split
-and the fresh holdout. Temperature scaling cuts ECE by 37% on the shared test
-split. Full-data and rung MPS timings are machine-specific.
+`distilbert_tuned`, but its paired interval crosses zero. For the cascade,
+bounded-test improvement and fresh-holdout non-regression gate adoption, while
+356 of the 400 threshold-fit rows (89%) overlap full-model training. The
+full-data model's fresh point score is 0.9529 versus 0.9460 on bounded test.
+The controlled scale ladder removes the last confound on test: same-rows CPU/MPS
+twins at 3.6k differ by 0.0002 macro-F1, and the same-device rungs isolate a
+data-scale slope of +1.3–1.6 pp. per 3× step. Temperature scaling cuts ECE by
+37% on the shared test split. Published
+[XLNet results](https://arxiv.org/abs/1906.08237) report about **95.5% accuracy**
+on the full AG News test set; this project's bounded and fresh subset scores are
+not comparable. Full-data and rung MPS timings are machine-specific.
 
 Figures (interactive HTML + showcase-API JSON in `reports/figures/`):
 
@@ -355,10 +361,10 @@ uv run python -m nlp_classification.cli train-tuned      # retrains with HPO bes
 uv run python -m nlp_classification.cli train-encoder-b  # roberta-base candidate
 uv run python -m nlp_classification.cli evaluate         # full ladder (incl. scale rungs when trained) + selection + calibration
 
-# fresh-holdout diagnostics + confidence-routed serving (no retraining/reselection):
+# fresh-holdout diagnostics (no retraining or bounded-model reselection):
 uv run python -m nlp_classification.cli fresh-holdout      # -> reports/fresh_holdout.json (~1 min)
 
-# selected selective-review cascade (provider-backed; not run by the offline gates):
+# selective-review cascade; test/fresh gate adoption (provider-backed; not run by offline gates):
 uv run python -m nlp_classification.cli llm-cascade       # -> reports/llm_cascade.json
 
 # full-data path (accelerator-gated; auto = CUDA → MPS → CPU):

@@ -59,7 +59,7 @@ const POOLED = {
   lgbm_pool_store: { wape: 0.7641, wrmsse: 0.6217, bias: 0.0265, zero_day_accuracy: 0.5812, zero_day_accuracy_intermittent: 0.5969 },
   lgbm_pool_storecat: { wape: 0.7674, wrmsse: 0.6575, bias: 0.0482, zero_day_accuracy: 0.5708, zero_day_accuracy_intermittent: 0.5862 },
   lgbm_pool_dept: { wape: 0.7608, wrmsse: 0.6313, bias: 0.0041, zero_day_accuracy: 0.5802, zero_day_accuracy_intermittent: 0.596 },
-  convex_ensemble: { wape: 0.7633, wrmsse: 0.6161, bias: 0.0328, zero_day_accuracy: 0.5734, zero_day_accuracy_intermittent: 0.589 },
+  convex_ensemble: { wape: 0.7633, wrmsse: 0.6211, bias: 0.0328, zero_day_accuracy: 0.5734, zero_day_accuracy_intermittent: 0.589 },
 };
 
 /** 4-series fixture: 2 stores × (top-units + hardest-intermittent), one
@@ -73,11 +73,11 @@ const PAYLOAD: ForecastWorkbenchPayload = {
     headline: {
       metric: "official_wrmsse",
       champion: "convex_ensemble",
-      champion_wrmsse: 0.6161,
-      wrmsse_champion: { candidate: "convex_ensemble", wrmsse: 0.6161 },
-      absolute_ensemble_wrmsse: 0.6161,
+      champion_wrmsse: 0.6211,
+      wrmsse_champion: { candidate: "convex_ensemble", wrmsse: 0.6211 },
+      absolute_ensemble_wrmsse: 0.6211,
       convex_ensemble_vs_naive: {
-        wrmsse: { diff: -0.2768, rel: -0.31, ci95: null, spans_zero: null, note: "fixture" },
+        wrmsse: { diff: -0.2718, rel: -0.304, ci95: null, spans_zero: null, note: "fixture" },
       },
     },
     test_pooled: POOLED,
@@ -286,12 +286,12 @@ describe("ForecastWorkbench", () => {
     expect(wapeTile.textContent).toMatch(/champion blend vs naive [\d.]+%/);
     // the committed pooled chip is quoted at the full scored horizon (the
     // fixture's per-series winner is the ensemble → its committed pooled gap)
-    expect(wapeTile.textContent).toMatch(/committed pooled WRMSSE −0\.2768/);
+    expect(wapeTile.textContent).toMatch(/committed pooled WRMSSE −0\.2718/);
     fireEvent.click(screen.getByRole("button", { name: "7d" }));
     expect(screen.getByText("WAPE @ 7d").closest(".wb-kpi")!.textContent).not.toMatch(/committed/);
     // the headline tile distinguishes the historical payload from the current champion
     const wrmsseTile = screen.getByText("champion blend · official WRMSSE").closest(".wb-kpi")!;
-    expect(wrmsseTile.textContent).toContain("0.6161");
+    expect(wrmsseTile.textContent).toContain("0.6211");
     expect(wrmsseTile.textContent).toContain("0.8929");
     expect(wrmsseTile.textContent).toContain("0.95/0.05");
     const zeroTile = screen.getByText("champion blend · zero-day accuracy").closest(".wb-kpi")!;
@@ -623,7 +623,7 @@ describe("ForecastWorkbench", () => {
 
     const evidence = document.querySelector(".wb-evidence")!;
     expect(evidence.textContent).toContain(
-      "the committed 0.95/0.05 champion blend: official WRMSSE 0.6161 vs the seasonal-naive floor 0.8929 (gap −31.0%)",
+      "the committed 0.95/0.05 champion blend: official WRMSSE 0.6211 vs the seasonal-naive floor 0.8929 (gap −30.4%)",
     );
     expect(evidence.textContent).toContain(
       "An earlier 0.60/0.10/0.30 blend (selected on 2 origins) scored 0.6161",

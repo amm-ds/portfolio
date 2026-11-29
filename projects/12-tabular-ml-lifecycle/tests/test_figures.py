@@ -76,9 +76,16 @@ def test_evaluation_figures_build(small_frame: pd.DataFrame) -> None:
         "ridge": {"mae": 70.0, "rmse": 95.0, "mape": 22.0},
         "mlp": {"mae": 60.0, "rmse": 85.0, "mape": 18.0},
     }
-    comparison = figures.model_comparison_figure(runs)
+    comparison = figures.model_comparison_figure(runs, {"1": 80.0, "24": 75.0, "168": 90.0})
     assert comparison.layout.title.text
-    assert comparison.layout.showlegend is False
+    assert comparison.layout.showlegend is True
+    references = [trace for trace in comparison.data if trace.mode == "lines"]
+    assert len(references) == 3
+    assert {trace.name.split(" baseline")[0] for trace in references} == {
+        "lag 1 h",
+        "lag 24 h",
+        "lag 168 h",
+    }
     heatmap = figures.residual_heatmap_figure(
         small_frame.iloc[: 24 * 14].copy(), pd.Series(0.0, index=range(24 * 14)).to_numpy()
     )

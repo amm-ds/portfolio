@@ -4,7 +4,7 @@
 Benchmark (12 series; seeded synthetic telemetry as the labelled CI fast path;
 NSL-KDD transfer probe) · **Status:** working showcase
 
-> On 9 NAB series, IsolationForest touches 16 of 17 incidents but fires 1,609 alerts. Merging bursts and a per-series daily page cap cut it to 80 pages. Averaging three detectors halves 66 pages to 35 at equal recall (0.604). NAB standard-profile score 51.45 (null 0, perfect 100).
+> Across 12 NAB series (9 with scored incidents), IsolationForest touches 16 of 17 incidents and fires 1,609 alerts. Burst-merging and daily caps cut that to 80 pages. Detector averaging halves 66 pages to 35 at equal recall (0.604). NAB standard score 51.45 (null 0, perfect 100).
 >
 > [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/03-anomaly-detection)
 
@@ -40,7 +40,14 @@ headline's range precision 0.107 or twelve-series range recall 0.729.
 The official NAB score (vendored scorer, pinned upstream commit) is **51.45 on
 the standard profile** (null 0, perfect 100), 49.81 on `reward_low_FP_rate`,
 and 62.46 on `reward_low_FN_rate`, scored on the same nine post-training spans
-(`reports/nab_official_score.json`).
+(`reports/nab_official_score.json`). Unlike the frozen sweep operating point,
+the official scorer chooses each profile's threshold on the scored test spans.
+This 51.45 is not comparable to the NAB scoreboard because it covers nine
+series and 30% test spans; Wu and Keogh also document NAB label-quality
+problems ([arXiv:2009.13807](https://arxiv.org/abs/2009.13807)). No comparison
+with current published detectors exists: the results cover only the in-project
+detector families and refinements, not an external detector on a shared
+full-benchmark protocol.
 
 ## Alert budgeting and the recommended detector
 
@@ -56,16 +63,22 @@ each row, not across different feature sets:
 | rank-average ensemble + rolling+residual | 1,003 → 45 | 0.729 → 0.562 | 0.316 → 0.365 |
 
 The recommended detector is the ensemble on rolling features at the frozen (2%,
-24 h) default. Against IsolationForest on that same budgeted rolling stream,
-it cuts 66 pages to 35, raises range-F1 0.388 → 0.533 and range precision
-0.347 → 0.553, and holds range recall at 0.604. Nearly half of its pages still
-fall outside incidents. The 1,609 → 80 headline is a different feature cell
-and compares raw with budgeted load; it is not a 1,609 → 35 ensemble claim.
+24 h) default, **chosen from the test-span sweep**. Against IsolationForest on
+that same budgeted rolling stream, it cuts 66 pages to 35, raises range-F1
+0.388 → 0.533 and range precision 0.347 → 0.553, and holds range recall at
+0.604. These are macro-averaged range metrics, not page shares. Pooled counts
+put 47 of 66 IsolationForest pages and 19 of 35 ensemble pages outside labelled
+windows (`reports/nab_page_analysis.json → budgeted_page_shares`). The 1,609 →
+80 headline is a different feature cell and compares raw with budgeted load; it
+is not a 1,609 → 35 ensemble claim.
 
-Train-side tuning adopts (0.5%, 24 h) for IsolationForest, reducing its rolling
-and rolling+residual cells to 33 and 46 pages. The ensemble's best validation
-gain is only +0.010, below the +0.05 adoption margin, so it keeps its default.
-Six validation windows cannot certify OCSVM's fragile peak.
+Validation also favors the ensemble at the default point: range-F1 0.288 versus
+IsolationForest 0.237, LOF 0.196, and OCSVM 0.150. Tuned IsolationForest scores
+higher on validation (0.318). Train-side tuning adopts (0.5%, 24 h) for
+IsolationForest, reducing its rolling and rolling+residual cells to 33 and 46
+pages, and (0.5%, 72 h) for OCSVM with validation gain +0.056, above the +0.05
+margin. Only IsolationForest improves test range-F1 in both feature sets. The
+ensemble's best validation gain is only +0.010, so it keeps its default.
 
 ## Non-headline datasets and rejected refinements
 

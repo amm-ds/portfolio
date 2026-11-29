@@ -1,0 +1,3 @@
+# Open questions
+
+- **Group D / 01 DVC DAG verification:** `projects/01-rag-agent/dvc.yaml` no longer overlaps `reports/figures` with `kimi_generation_comparison.json`. However, `cd projects/01-rag-agent && uv run dvc dag` still exits 255 because DVC loads the workspace-wide graph and finds the separate overlap `projects/04-nlp-classification/reports/figures` (`evaluate`) versus `reports/figures/llm_cascade_comparison.json` (`llm_cascade`). Project 04 is outside group D's file ownership. Re-run the DAG check after the project-04 owner resolves that overlap. No lockfile was edited and no `dvc repro` was run.

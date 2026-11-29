@@ -1,6 +1,6 @@
 project_id: 06-routing-optimization
 short_version: |
-  Routing planner for 56 Solomon 100-customer problems with time windows. Hand-written search returns feasible plans within 4.2% of best-known distance in ~1 second each, using about 3.7 more vehicles on average; an exact solver certifies small cases only.
+  Routing planner for 56 Solomon 100-customer problems with time windows. Hand-written search finds feasible plans with mean gap 4.2% above best-known distance in ~1 s each, averaging ~3.7 more vehicles; small cases solved optimally in local runs only.
 sections:
 - id: background
   text_md: |
@@ -18,7 +18,7 @@ sections:
 
     Next, the acceptance contract behind the scores ([Objectives →](#sec-objectives)).
 
-    **In plain terms:** Across 56 standard delivery days, our fast route finder gets within 4.2% of the best published travel distance in about 1 second per day, using roughly 4 extra trucks on average.
+    **In plain terms:** Across 56 standard delivery days, our fast route finder's mean travel distance is 4.2% above the best published result in about 1 second per day, using 3.73 extra trucks on average.
   figures: []
 - id: objectives
   text_md: |
@@ -138,9 +138,10 @@ sections:
     valid, reach `18.31`%. Tuned `2-opt`, a move that replaces two route edges
     to shorten a tour, reaches `13.63`%. `ALNS` reaches **`4.23%`** (95 %
     bootstrap `CI` [`3.22%`, `5.28%`] over the 56 instances) in roughly one
-    second per instance. Every rung is feasible and machine-checked; the
-    route-map figure shows the resulting C101 plan, not an invalid
-    shortcut.
+    second per instance. Every rung is capacity- and time-window-feasible and
+    machine-checked, but the 25-vehicle limit is not enforced: randomized uses
+    27 vehicles on C101 and Clarke-Wright uses 31 on R101. The route-map figure
+    shows the resulting C101 plan, not an invalid shortcut.
 
     - **Distance wins:** compare the solver distributions in the gap figure;
       the per-instance record shows `ALNS` leads on 52 of 56 and its fleet-first
@@ -168,8 +169,7 @@ sections:
       summarize their distances.
       Unhinted at the same ten-second budget, CP-SAT finds no
       feasible plan on any instance. These probes establish no general solver
-      speedup. Only small cases carry proofs: a 25-customer C101 case is
-      certified optimal in `2.9 s`, and a 5-customer case in 0.1 s.
+      speedup. Small cases were solved to optimality in local runs.
     - **Tuning limits:** the tuned `2-opt` result in the gap figure reflects a
       gain of only `13.75%` → `13.63%`. Randomized restarts never pay, so `ALNS`
       keeps `k=1`, one start. Move budgets saturate near twenty accepted
@@ -234,15 +234,14 @@ sections:
       and inspect it.
     - The scoring output places runtime beside quality. A gap without its
       runtime would omit the cost of obtaining it.
-    - The separate exact-solver branch certifies small cases rather than
-      competing at full scale. The hinted probe ties `ALNS` on gap at about ten
-      times the runtime; the 25-customer proof supports its certification
-      role.
+    - The separate exact-solver branch handles small cases rather than competing
+      at full scale. The hinted probe ties `ALNS` on gap at about ten times the
+      runtime; small-case optimality results remain local evidence.
 
     The guarantees frame the measured results. The three figures
     show spread, runtime, and limits ([Results →](#sec-results)).
 
-    **In plain terms:** Use our fast route finder for a valid, 1-second schedule with clear distance and truck counts; save the slow exact solver for small problems that need mathematical proof.
+    **In plain terms:** Use our fast route finder for a valid, 1-second schedule with clear distance and truck counts; small-case optimality results are local.
   figures: []
 - id: results
   text_md: |
@@ -255,8 +254,8 @@ sections:
     - In the family-gap figure, `4.23%` and `+3.73` trucks are means over 56
       instances, not results for every problem. The spread reaches `19.48%` on
       C203. Compare the family bars before using the overall mean.
-    - The zero reference in these gap plots is best-known, not a proven
-      optimum. Only the certified small cases support an optimality claim.
+    - The zero reference in these gap plots is the SINTEF fleet-first
+      best-known, not a distance-only optimum.
     - All three figures use Euclidean distance, meaning straight-line distance
       between coordinates. These textbook routes omit street networks,
       traffic, and dynamic re-optimization, which means revising routes as
@@ -268,8 +267,9 @@ sections:
     - In the anytime frontier, both solvers receive the same `Clarke-Wright`
       construction, a capacity-aware savings start, and a 30-second wall-clock
       cap with one worker each. The median is the middle result across the
-      instances. `ALNS` improves from a `6.6%` median gap to best-known level by
-      10 seconds. Single-worker CP-SAT stays near its `17.6%` starting gap for
+      instances. `ALNS` improves from a `6.6%` median gap to best-known distance
+      level by 10 seconds (mean gap `0.89%`); vehicles are not tracked in this
+      frontier. Single-worker CP-SAT stays near its `17.6%` starting gap for
       the full window. This cold-start comparison differs from the headline
       hinted arm, where CP-SAT starts from the `ALNS` plan.
 
@@ -294,7 +294,9 @@ sections:
     ## What the results show
 
     - The diagram's search path cuts mean gap from `316.95%` to `4.23%`; every rung
-      is feasible and checked.
+      is capacity- and time-window-feasible and checked, but the 25-vehicle limit
+      is not enforced: randomized uses 27 on C101 and Clarke-Wright uses 31 on
+      R101.
     - Its fleet-first branch saves `0.07` vehicles for `+0.07` points of gap, a
       measured choice.
     - Its tuning path keeps negatives: restarts never pay; `2-opt` HPO moves mean
@@ -308,8 +310,15 @@ sections:
 
     - Means over 56 instances hide per-instance spread (worst C203: `19.48%`) and
       vehicle trade-offs.
-    - Best-known references are not proven optima; only two certified small
-      cases support an optimality statement.
+    - The [SINTEF table](https://www.sintef.no/projectweb/top/vrptw/100-customers/)
+      ranks fewest vehicles first, then distance. [Pecin et al. (2017)](https://doi.org/10.1287/ijoc.2016.0744)
+      separately proved optimal total-distance solutions for all 56 instances;
+      those distance-only optima are not directly comparable to this table.
+    - Hybrid genetic search (HGS) is the practical state of the art, and
+      [PyVRP](https://arxiv.org/abs/2403.13795) implements the algorithm that
+      won the 2021 DIMACS VRPTW challenge. Neither HGS nor PyVRP was run here.
+    - Small cases were solved to optimality in local runs; statuses are not
+      committed.
     - Euclidean textbook routes omit street networks, traffic and dynamic
       re-optimization.
     - Runtimes from one shared, load-sensitive machine are context, not stable
@@ -319,15 +328,15 @@ sections:
       and unproven here.
 
     **What to do with this:** ship the seeded `ALNS` plan when a one-second,
-    machine-checked answer is enough; commission the exact solver only to
-    certify small cases; re-check the fleet-first variant before committing
-    a truck count.
+    machine-checked answer is enough; treat small-case optimality runs as local
+    evidence; re-check the fleet-first variant before committing a truck count.
 
     ## Exact numbers
 
     These tables quantify the diagram's paths. A **time window** is the allowed
-    arrival clock time. **Best-known solutions** are the shortest published
-    plans, not proven optima.
+    arrival clock time. **Best-known solutions** are published plans ranked
+    fewest vehicles first, then distance under the SINTEF convention, not the
+    shortest possible distance.
 
     **Ladder definition** (seeded, deterministic):
 
@@ -365,7 +374,7 @@ sections:
     | distance | ALNS wins 52/56 within the ladder; `alns_fleet` wins the other 4. Fleet-first reaches different, occasionally shorter-distance local optima (best within a search neighborhood). |
     | vehicles first | fleet-first ranking: ALNS wins 38/56, `alns_fleet` 5/56, naive solvers 13 using fewer vehicles at far worse distance; no solver beats best-known fleet size (+3.73 mean, +3.66 fleet-first) |
     | negative gaps | ALNS undercuts 5 of 56 references, excluding three −0.00% rounding ties (C108, C109, C207), 6 counting `alns_fleet` (RC202: ALNS −3.85%, alns_fleet −5.79%); residual gaps include C2 6.50%, C203 19.48% and C103 11.67% |
-    | exact solver | hinted CP-SAT: UNKNOWN (no optimality proof) on all 56 at 100 customers, incumbents unchanged; mean runtime 12.0 s versus ~1.1 s for ALNS; unhinted at equal 10 s budget: no feasible plan or incumbent; certified optimal only in small cases: 25-customer C101 prefix at 191.8 in 2.9 s (2-opt hint 286.3 → 191.8, −33%) and a 5-customer case in 0.1 s |
+    | exact solver | hinted CP-SAT: UNKNOWN (no optimality proof) on all 56 at 100 customers, incumbents unchanged; mean runtime 12.0 s versus ~1.1 s for ALNS; unhinted at equal 10 s budget: no feasible plan or incumbent; small cases solved to optimality in local runs |
 
     ## Protocol
 
@@ -382,7 +391,7 @@ sections:
       uniform initial weights. Destroy size 10 and 120 iterations are fixed in
       `params.yaml`, not selected by HPO; the selected settings persist there.
 
-    **In plain terms:** Our fast solver lands within 4.2% of the best published delivery distance in about 1 second per day (using ~3.7 extra trucks on average) and beats published references on 5 of 56 days.
+    **In plain terms:** Our fast solver's mean distance is 4.2% above the best published delivery distance in about 1 second per day (using ~3.7 extra trucks on average) and beats published references on 5 of 56 days.
   figures: []
   metrics_keys: []
 roadmap:
@@ -403,7 +412,7 @@ roadmap:
   detail: 'Gate: pin one instance size, then re-run validity, gap, and runtime checks.'
 key_concepts:
 - '**Optimality gap:** the percentage by which a plan''s distance exceeds the best-known published distance.'
-- '**Best-known solutions:** the shortest published plans. They are references, not proven optima.'
+- '**Best-known solutions:** published plans ranked fewest vehicles first, then distance under the SINTEF convention; not the shortest possible distance.'
 - '**ALNS:** adaptive large-neighborhood search removes and reinserts stops, then adapts operator weights over search segments.'
 - '**Fleet-first ranking:** a smaller fleet ranks ahead of a shorter distance. Always read distance and truck count together.'
 figure_captions:

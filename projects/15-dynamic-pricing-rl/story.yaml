@@ -72,7 +72,7 @@ sections:
 
     `HistoryEncoder` reads `14` days of price and demand. Two one-dimensional convolution layers use `16` channels and kernel `3`. Their features join the current scalars. `MaskablePPO` then uses separate `[64, 64]` policy and value networks. `SubprocVecEnv(8)` reached `57,543` steps/s in a `10,000`-step test; `DummyVecEnv(8)` reached `47,352`.
 
-    Seeds `0`, `1`, and `2` each request `3,000,000` steps. Their validation means over `300` episodes are `0.512536`, `0.514370`, and `0.514288`. Seed `1` wins, and only its checkpoint stays. All seeds have `0` validation violations. A separate `2,000` train episodes tune the rules: `B1` picks `1.30×`; `B2` picks `20%` behind and `5%` ahead thresholds. B1 also beat the learner on validation: `0.5225` against seed `1`'s `0.5144` (`reports/baselines_val.json`, `reports/ppo_val.json`), so the test loss was visible before the sealed read.
+    Seeds `0`, `1`, and `2` each request `3,000,000` steps. Their validation means over `300` episodes are `0.512536`, `0.514370`, and `0.514288`. Seed `1` wins, and only its checkpoint stays. All seeds have `0` validation violations. A separate `2,000` train episodes tune the rules: `B1` picks `1.30×`; `B2` picks `20%` behind and `5%` ahead thresholds. B1's train grid rises at every step and `1.30×` is the top ladder price, so the cap binds. `UB` sits only `1.42%` above B1 (`0.5291` versus `0.5217`), so P1's `+1.0%` bar required RL to capture about `70%` of the remaining headroom. B1 also beat the learner on validation: `0.5225` against seed `1`'s `0.5144` (`reports/baselines_val.json`, `reports/ppo_val.json`), so the test loss was visible before the sealed read.
 
     The mask that makes P2 measurable is short. From `src/dynamic_pricing/env.py:183-197`:
 
@@ -116,14 +116,14 @@ sections:
 
     Every executable policy has `0` test violations: **P2 passes**. `reports/test_episodes.json` (`1.2 MiB`) retains per-episode results and the fixed-seed traces. Next, we examine where RL helps and where static margin wins ([Results →](#sec-results)).
 
-    **In plain terms:** The learner scored 0.5120 against 0.5217 for the fixed-price rule, about 1.86% less. All 2,000 resamples of the paired episode gaps stay negative, so the loss is not luck in this test, and every method followed every pricing rule.
+    **In plain terms:** The learner scored 0.5120 against 0.5217 for the fixed-price rule, about 1.86% less. Resampling the primary paired contrast keeps the learner behind in all 2,000 resamples on this fixed test set, and every method followed every pricing rule.
   figures: [profit_vs_baselines]
 - id: results
   text_md: |
     **The learned policy beats three baselines, but not the one that matters.**
     Against `B0`, `B2`, and `B3`, RL's relative gains are `24.72%`, `28.69%`, and `1.82%`. These secondary wins do not satisfy P1. The static `B1` policy captures margin under the assumed elasticity prior; adaptive pricing does not recover its `0.009696` mean advantage.
 
-    The paired gap breaks down by demand sensitivity (`reports/metrics.json` `analysis.gap_by_slice`, computed by `src/dynamic_pricing/analyse_gap_by_slice.py`). From least to most price-sensitive (`|epsilon|` terciles, cuts `2.178` and `2.878`), the mean `RL - B1` gap is `-0.0174` [`-0.0205`, `-0.0143`], `-0.0105` [`-0.0138`, `-0.0073`], and `-0.0012` [`-0.0033`, `+0.0010`]: the fixed markup hurts most where shoppers are least price-sensitive, and the learner closes the gap as sensitivity rises. RL wins `35.1%` of the `1,000` paired episodes. By stock pressure `rho`, the mean gap is `-0.0082` at `0.7`, `-0.0107` at `1.0`, and `-0.0102` at `1.3`. Resampling the paired episodes keeps the learner behind in all `2,000` resamples (seed `42`), so the gap is not luck in this test.
+    The paired gap breaks down by demand sensitivity (`reports/gap_by_slice.json` `gap_by_slice`, computed by `src/dynamic_pricing/analyse_gap_by_slice.py`). This slice analysis was computed after the sealed read, is post-hoc, and its intervals are uncorrected for multiple comparisons. From least to most price-sensitive (`|epsilon|` terciles, cuts `2.178` and `2.878`), the mean `RL - B1` gap is `-0.0174` [`-0.0205`, `-0.0143`], `-0.0105` [`-0.0138`, `-0.0073`], and `-0.0012` [`-0.0033`, `+0.0010`]. The `RL - B1` gap is **not distinguishable from zero in the most-sensitive third** because that CI includes zero; the other two intervals are negative. RL wins `35.1%` of the `1,000` paired episodes. By stock pressure `rho`, the mean gap is `-0.0082` [`-0.0107`, `-0.0055`] at `0.7`, `-0.0107` [`-0.0137`, `-0.0080`] at `1.0`, and `-0.0102` [`-0.0139`, `-0.0070`] at `1.3`. Resampling the primary paired contrast keeps the learner behind in all `2,000` resamples (`reports/gap_by_slice.json` `resamples_below_zero`, seed `42`), separately from these post-hoc slices.
 
     `price_traces` shows fixed-seed test episodes `89`, `654`, and `773`, each with `91` days for `B1` and `RL`. The episodes were selected by seed before outcomes were inspected and captured during the single sealed pass. `bound_share_by_rho` shows RL attaining `97.36%`, `96.90%`, and `95.74%` of the relaxed ceiling at `rho` `0.7`, `1.0`, and `1.3`; overall shares are `96.76%` for RL and `98.60%` for B1.
 
@@ -139,7 +139,7 @@ sections:
     The result supports disciplined comparison more than learned deployment. Next come the limits and reusable lessons ([Conclusions →](#sec-conclusions)).
 
     **In plain terms:** The learner beat three other methods by up to 29%, but still lost to the simple fixed price. It stayed close to the theoretical ceiling and never broke a rule, including when shopper reactions changed.
-  figures: [price_traces, bound_share_by_rho]
+  figures: [price_traces, bound_share_by_rho, gap_by_slice]
 - id: conclusions
   text_md: |
     **A negative primary result is still a useful engineering result.**
@@ -154,14 +154,15 @@ sections:
 
     ## What the experiment taught
 
-    - **A tuned static rule is a hard comparator:** under the assumed elasticity prior, `B1` keeps a `0.009696` mean advantage that adaptive pricing does not recover.
+    - **A tuned static rule is a hard comparator:** under the assumed elasticity prior, `B1` keeps a `0.009696` mean advantage that adaptive pricing does not recover. Gallego and van Ryzin ([1994](https://doi.org/10.1287/mnsc.40.8.999)) establish conditions where a fixed price is asymptotically optimal under known stochastic demand and finite inventory, explaining why a strong fixed rule can leave little headroom.
     - **Masks make safety measurable:** every executable policy finished the sealed test with `0` violations, and P2 is scored separately from reward.
     - **The protocol is reusable:** the calibrated environment, common-random-number pairing, action masks, fluid ceiling, baseline tournament, and one-read audit trail carry over. Future work should test richer demand mechanisms or different training objectives on development splits, then create a fresh sealed protocol. This consumed test set must not become a tuning loop.
 
     ## Limits
 
     - **Simulator results only:** no real prices were changed and no actual revenue was measured.
-    - **One retained seed:** only seed `1`'s checkpoint was kept, and `B1` also beat RL on validation (`0.5225` vs `0.5144`); seed-level variance is not measured.
+    - **One retained seed:** test-set seed variance is not measured. On validation the three seeds span `0.5125–0.5144`, all below B1's `0.5225`; only seed `1`'s checkpoint was kept.
+    - **No matched external benchmark:** published RL-pricing studies compare PPO mainly with dynamic programming or heuristic policies (for example [Nomura et al., 2025](https://www.mdpi.com/2076-3417/15/5/2421) and [Ren et al., 2024](https://arxiv.org/abs/2403.00318)), not with a tuned static price under matched constraints. No external number is directly comparable to this PPO-versus-tuned-static result.
     - Elasticity is an assumption anchored to Bijmolt et al. (`2005`), not causal M5 elasticity.
     - The simulator omits reference-price and substitution effects; shoppers neither remember earlier prices nor switch products.
     - `UB` is a relaxed known-elasticity ceiling, not an achievable service level.
@@ -189,7 +190,7 @@ sections:
     - **Sealed read:** one `seal-read` invocation scores `1,000` test and `2 × 500` stress specs; `reports/sealed_access.json` records three ordered reads.
     - **Uncertainty:** the primary interval resamples paired `RL - B1` episode differences `2,000` times with seed `42`; per-policy mean intervals use an episode bootstrap.
 
-    Full evidence lives in `reports/metrics.json`, `reports/test_episodes.json`, `reports/sealed_access.json`, and the [standalone report](reports/report.html). Rebuild the presentation without another policy evaluation ([Reproduce →](README.md#reproduce)).
+    Full evidence lives in `reports/metrics.json`, `reports/gap_by_slice.json`, `reports/test_episodes.json`, `reports/sealed_access.json`, and the [standalone report](reports/report.html). Rebuild the presentation without another policy evaluation ([Reproduce →](README.md#reproduce)).
 
     **In plain terms:** A simple fixed price won this simulation, so we would not deploy the learner. The useful result is a fair testing setup that shows zero rule breaks in every simulated test and makes the loss clear instead of hiding it.
   figures: []
@@ -223,3 +224,4 @@ figure_captions:
   profit_vs_baselines: "Mean normalised profit on 1,000 sealed test episodes with per-policy episode-bootstrap 95% intervals. RL reaches 0.5120 and trails locked B1 at 0.5217; UB is a relaxed ceiling."
   price_traces: "B1 and RL price multipliers over 91 days for fixed-seed test episodes 89, 654, and 773. Episodes were selected before outcomes were inspected and traced during the single sealed pass."
   bound_share_by_rho: "Ratio of mean policy profit to mean relaxed fluid upper bound by inventory pressure rho. RL reaches 96.76% overall versus 98.60% for B1; UB is not executable."
+  gap_by_slice: "Post-hoc paired RL − B1 normalised-profit gaps by elasticity tercile and stock pressure rho, with uncorrected episode-bootstrap 95% intervals. The most-sensitive tercile interval crosses zero; all other slice intervals are negative."

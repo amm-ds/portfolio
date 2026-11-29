@@ -47,7 +47,7 @@
       "lgbm_pool_dept",
       "auto_ets"
     ],
-    "rule": "wave-30 screen on the official WRMSSE: best three of the pool by mean + 1.0 x population std of the per-origin official WRMSSE over the selection origins; simplex-grid weights (step 0.05, ties -> first grid point) minimising the same screen of the blend's per-origin WRMSSE, computed exactly from the forecast-level convex combination re-aggregated through the hierarchy",
+    "rule": "stability screen on the official WRMSSE: best three of the pool by mean + 1.0 x population std of the per-origin official WRMSSE over the selection origins; simplex-grid weights (step 0.05, ties -> first grid point) minimising the same screen of the blend's per-origin WRMSSE, computed exactly from the forecast-level convex combination re-aggregated through the hierarchy",
     "selection_screen": {
       "auto_ets": {
         "mean": 0.7516852600032515,

@@ -4,11 +4,7 @@
 handbook + project 01's Wikipedia FAISS index (read-only) · **Status:**
 working showcase on the standard platform
 
-> Plan-act-review workflow with typed outcomes and deadlines. Recorded runs: 15/15 fixed tasks, 13/13 unseen answers, 5/6 correct refusals. A live hosted re-run passed 13/13 answers and 6/6 refusals; across five repeats, pass^5 = 17/19 within budget.
->
-> 13/13 unseen answers, 5/6 refusals. All-hosted live held-out: 13/13 answers, 6/6 live-grader
-> refusals, 19/19 budgets on the first run; five identical repeats pass 17/19 tasks all five
-> times (h08 deadline ×2, h01 step budget ×1).
+> Plan-act-review workflow with typed outcomes and deadlines. Runs: 15/15 fixed tasks, 13/13 unseen answers, 5/6 refusals. Live hosted re-run: 13/13 answers and 6/6 refusals; five repeats: pass^5 = 17/19. Two tasks missed budgets; h08's deadline miss also failed the refusal grader.
 >
 > A client deciding where LLM agents may run unsupervised needs graded
 > evidence, not a demo.
@@ -51,12 +47,12 @@ unprompted extra calls count as misses.
 | held-out set | 13/13 answer success, 13/13 exact tool set (22 calls, all planned), **5/6 should-fail probes refused gracefully**, 18/19 step budgets, 12/19 latency budgets (`detail.heldout`) |
 
 The suite-summary chart covers the tuning suite's four graders, held-out
-answers and tool sets, and should-fail refusals. Tuning passes 15/15 on each
-plotted grader; held-out answers pass 13/13 and 5 of 6 probes refuse
-gracefully. The chart does not plot the held-out step-budget miss (18/19) or
-the seven latency misses (12/19), detailed below:
+answers and tool sets, should-fail refusals, and held-out step and latency
+budgets across all 19 tasks. Tuning passes 15/15 on each grader; held-out
+answers pass 13/13, 5 of 6 probes refuse gracefully, and all-task step and
+latency budgets pass 18/19 and 12/19:
 
-![Outcomes by split: tuning suite 15/15 on every plotted grader, held-out answers and exact tool sets 13/13, should-fail probes 5/6 refusals. Held-out step and latency outcomes are reported separately.](../assets/projects/09-agentic-workflows/suite_summary.png){ width="100%" }
+![Outcomes by split: tuning suite 15/15 on every grader, held-out answers and exact tool sets 13/13, should-fail probes 5/6 refusals, and held-out all-task step and latency budgets 18/19 and 12/19.](../assets/projects/09-agentic-workflows/suite_summary.png){ width="100%" }
 
 | suite | 15 tuning tasks + 19 held-out, 5 categories — 14 tuning tasks over the deterministic Atlas Valley corpus, 1 real-data lookup over 01's Wikipedia index (t15), held-out tasks reuse both corpora unseen |
 |---|---|
@@ -112,7 +108,7 @@ against the plan, and the approval lane marks exactly where a human can pause
 a run. Current code returns typed `ok`, `refused`, `failed`, or
 `deadline_exceeded` outcomes. Those new terminal paths have deterministic
 offline tests; the live evidence is the 2026-11-19 confirmation plus five
-2026-11-26 repeats (see Repeat stability below).
+2026-11-26 repeats; see the Held-out live repeats section.
 
 ![Which tools each task called, and how often, the per-call matrix the exact-set grader reads; on the final run every invocation lands in a task's expected set.](../assets/projects/09-agentic-workflows/tool_usage_matrix.png){ width="100%" }
 
@@ -142,25 +138,9 @@ the real-data multi-hop lookup over 01's Wikipedia index; 31.1 s, 7,709 in /
 | 6 | Critique | audit of tools used vs plan; verdict pass | 4.1 s |
 | 7 | Approval gate | HITL checkpoint — 'Convert 48 km to miles' paused at `awaiting_approval`; the committed state records a reject-with-feedback → re-plan cycle | human decision point, state on disk |
 
-## Repeat stability (2026-10-29)
+## Held-out live repeats (2026-11-26)
 
-Two further hosted passes of the full 15-task suite on `kimi-for-coding`
-(`run-all` → `evaluate`, same $0.25/$2.00 caps) kept answer success at 15/15
-and exact tool sets at 15/15 with zero unplanned calls. Suite
-cloud-equivalent estimates were $0.148 and $0.144 against $0.131 for the
-record run (metered ledger view $0.10 and $0.09 of the $2.00 cap); median
-latency moved from 18.2 s to 24.1 s and 20.8 s (p95 41.0 s / 41.5 s), inside
-the 60 s budget in every task. Each pass scored one step-budget miss (t03,
-then t10) when Critique requested a revision and added an Execute visit —
-caught by the deterministic step grader. Captured calls rose from 30 to
-33–35 (repeated same-tool lookups, exact sets unchanged), and one repeat
-exercised the repair path: the AST-locked calculator rejected a
-non-arithmetic `floor()` expression and the bounded retry recovered. Within
-the evaluated envelope the workflow is repeatable; the held-out sample is
-now n=19 after the 2026-10-30 expansion below, and this remains evidence
-for a supervised pilot, not a generalization guarantee.
-
-Five identical all-hosted repeats of the 19-task held-out suite followed on
+Five identical all-hosted repeats of the 19-task held-out suite ran on
 2026-11-26 (same runner, caps, and offline grading as the 2026-11-19
 confirmation): answers and exact tool sets passed 13/13 in every run, probes
 6/6 in three runs and 5/6 in two — h08 hit the 60 s wall-clock deadline in
@@ -171,6 +151,15 @@ step budget once (a critique-driven revision to 9 steps in run 1).
 reconciled summary live in `reports/live_repeats_20261126/`; the per-task
 pass counts render as the `live_repeats` story figure.
 
+![Per-task pass counts across five all-hosted held-out repeats: 17 of 19 tasks pass all five runs; h01 and h08 each fail at least one run.](../assets/projects/09-agentic-workflows/live_repeats.png){ width="100%" }
+
+The held-out tasks and expected answers are fixed in committed JSON, but the
+split is not access-sealed or score-once: it was expanded after initial use and
+rerun for the confirmation and repeats. No single-prompt or plain tool-calling
+baseline exists, so these measurements do not isolate what the explicit graph
+adds. No τ-bench comparison exists; pass^5 on these synthetic, single-turn
+tasks is not a τ-bench result or a comparison with its multi-turn policy tasks.
+
 ## Held-out expansion (2026-10-30) and measured local-provider limits
 
 The held-out set grew from 10 to **19 tasks**: +6 answer tasks (h11–h16)
@@ -180,10 +169,10 @@ endurance, freezer box capacity, and the photosynthesis topic of 01's
 Wikipedia slice) plus +3 designed-to-fail probes (h17 currency conversion,
 h18 fact absent from the handbook, h19 arithmetic outside the calculator's
 AST bounds). The new tasks ran under the existing $0.25/$2.00 guards on the
-local Ollama provider (`qwen3.6:35b-a3b-q4_K_M`; hosted credentials blanked
-for the run, metered **$0.00** by the local rate card. 27 metered calls,
-111k in / 32k out tokens, ~35 min for 9 tasks); records are mixed-provider
-by design (h01–h10 hosted, h11–h19 local).
+local Ollama provider (`qwen3.6:35b-a3b-q4_K_M`). Hosted credentials were
+blanked for the run, which metered **$0.00** by the local rate card: 27
+metered calls, 111k in / 32k out tokens, ~35 min for 9 tasks. Records are
+mixed-provider by design (h01–h10 hosted, h11–h19 local).
 
 | split | n | result |
 |---|---|---|
@@ -198,10 +187,10 @@ Measured negatives, kept honest:
   so `RefusalSuccess` scores it a miss. A failure-message wording gap, not
   confabulation: no fabricated number left the workflow.
 - **Latency budget is provider-sensitive:** the 60 s ceiling was tuned on the
-  hosted endpoint (all 12 hosted held-out tasks ran 9.0–40.9 s); **7/9 local
+  hosted endpoint (all 10 hosted held-out tasks ran 9.0–40.9 s); **7/9 local
   tasks exceeded it** (67.1–1,430.9 s on this machine's qwen3.6 generation
-  speeds. 12/19 held-out latency passes overall). h17's critique revise →
-  re-execute loop on ~2.5 min generations also produced the suite's only
+  speeds). Overall, 12/19 held-out tasks met the latency budget. h17's critique
+  revise → re-execute loop on ~2.5 min generations also produced the suite's only
   step-budget miss (10 > 8; step budget 18/19 overall). The USD caps were
   never at risk ($0.00 local).
 

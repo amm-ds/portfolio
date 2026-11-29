@@ -60,3 +60,16 @@ def test_prepare_then_evaluate_offline(tmp_path: Path, monkeypatch) -> None:
     assert metrics["agentic_suite"]["success_rate"] == 1.0
     assert metrics["agentic_suite"]["tool_selection_accuracy"] == 1.0
     assert (tmp_path / "reports" / "report.html").exists()
+
+
+def test_evaluate_run_label_offline(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert runner.invoke(app, ["prepare"]).exit_code == 0
+    evals.write_records(_synthetic_records(), tmp_path / "data" / "run_records.json")
+
+    label = "offline synthetic re-grade"
+    result = runner.invoke(app, ["evaluate", "--run-label", label])
+
+    assert result.exit_code == 0, result.output
+    metrics = json.loads((tmp_path / "reports" / "metrics.json").read_text())
+    assert metrics["detail"]["run_label"] == label

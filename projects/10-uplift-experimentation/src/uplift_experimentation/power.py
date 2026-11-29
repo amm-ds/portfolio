@@ -5,9 +5,8 @@ Formula (standard normal approximation, two-sided test):
     n_per_arm = (z_{1-alpha/2} + z_{power})^2
                 * [p1(1-p1) + p0(1-p0)] / (p1 - p0)^2
 
-with p1, p0 the treated/control rates. This is the Fleiss-style variance form
-(per-arm variance under each arm's own rate), conservative relative to the
-pooled-rate form when rates are far from 0.5.
+with p1, p0 the treated/control rates. This is the unpooled variance form:
+each arm contributes the variance at its own rate.
 """
 
 from statistics import NormalDist

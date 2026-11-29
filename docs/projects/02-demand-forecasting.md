@@ -16,8 +16,9 @@ and per department), a
 Tweedie-loss variant for skewed intermittent demand, per-series AutoETS, and a
 seasonal-naive floor, combined by a stability-screened convex ensemble and
 scored through the full 12-level, 42,840-node hierarchy with revenue weights.
-Everything is reproducible from sha-pinned data: one command, deterministic;
-the committed 10-origin run logged about 1.35M seconds.
+Everything is reproducible from sha-pinned data and deterministic; the
+committed 10-origin evaluation logs 1,348,530.6 seconds of summed compute, not
+wall-clock time.
 
 ## Protocol (`m5_full_v1`, committed `reports_m5_full/`)
 
@@ -51,20 +52,31 @@ Ensemble composition (selection screen, test never consulted): lgbm_pool_storeca
 
 - **The internal baseline is the supported comparison** — the ensemble improves
   −30.4% over the seasonal-naive floor on the same full hierarchy and scored-once
-  window. No competition-winner or leaderboard equivalence is claimed.
-- **Pooling wins at full scale** — all three pooled fits beat the single global
-  model (0.6219–0.6459 vs 0.6601) in this committed run; the 600-series subset
-  measured the opposite, which is why the conclusion is stated at full scale only.
+  window. The M5 winner used the same final window but a different training
+  protocol; [Nixtla's M5 evaluation](https://nixtlaverse.nixtla.io/datasetsforecast/m5.html.md)
+  reports about 0.520 WRMSSE against 0.621 here, roughly 19% worse for this
+  project. No leaderboard equivalence is claimed.
+- **Pooled direct fits beat the recursive global fit at full scale** — all three
+  pooled fits beat the single global model (0.6219–0.6459 vs 0.6601) in this
+  committed run. Because the pooled arms are direct and the global arm recursive,
+  this does not isolate pooling as the cause; the 600-series subset measured the
+  opposite, which is why the conclusion is stated at full scale only.
 - **The hierarchy is the hard part** — the ensemble's biggest edge sits at the
   aggregate levels (total 0.314 vs floor 0.560; store level 0.461 vs 0.718);
-  at the item×store leaves every learned candidate lands at 1.04–1.15 while the
-  floor scores 1.38–1.39: intermittent leaves stay noisy for everyone.
+  at the item×store leaves every learned candidate lands at 1.041–1.074 while the
+  floor scores 1.383: intermittent leaves stay noisy for everyone. The wider
+  1.04–1.15 range across item-grain levels is driven by AutoETS's 1.15 at item
+  level, not by the item×store candidates.
 - **91% of the panel is intermittent** (27,736 of 30,490 series by ADI/CV²) —
   on zero-actual days the naive floor still wins (66.6% vs 57.2% accuracy);
   full scale prices that in instead of solving it.
+- **Two erratic-series challengers were rejected** — spike-capture routing on
+  the test window (+0.0025 WRMSSE, CI [0.0018, 0.0031]; a disclosed second use
+  of the window) and a Huber arm stopped at the first selection origin
+  (0.8683 vs 0.7409). Neither replaced the champion.
 - **Stated limits** — the selection screen runs on nine origins; the headline
   level carries a seeded node-bootstrap interval [0.5588, 0.6974] over the
-  42,840 nodes (2,000 resamples; the vs-floor gap has no paired interval).
+  41,957 valid nodes (2,000 resamples; the vs-floor gap has no paired interval).
   The demo envelope is member spread, not
   a calibrated interval; neural global models (N-HiTS/TFT/foundation) are not
   benchmarked, and stockouts, promotions, and returns remain unmodeled.

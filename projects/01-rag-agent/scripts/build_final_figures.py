@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rebuild the final_v3 figure set from committed artifacts (no LLM calls).
 
-Writes four figures to ``reports/figures/``:
+Writes five figures to ``reports/figures/``:
 
 - ``failure_taxonomy``  from ``reports/final_v3_e2e/question_traces_heldout.json``
   (the 120-question final pass verdict classes),
@@ -9,6 +9,8 @@ Writes four figures to ``reports/figures/``:
   ``reports/retrieval_sweeps/*.json`` (R0-S3 arms across frozen splits),
 - ``final_outcome``      from ``reports/final_v3_e2e/f1_summary.json`` (TP/FP/TN/FN)
   plus per-slice correctness recomputed from the committed traces,
+- ``rerun_comparison``   from ``final_v3_e2e/f1_summary.json`` and
+  ``final_v4_rerun/judge_replication.json`` (same questions, fresh answers),
 - ``verify_funnel``      from ``final_v3_e2e/metrics.json``
   (``detail.final_v3.verify`` claim-loop accounting).
 
@@ -28,6 +30,7 @@ from typing import Any
 from portfolio_core.plotting import save_html, save_json
 from rag_agent.figures import (
     final_outcome_figure,
+    rerun_comparison_figure,
     retrieval_ladder_figure,
     taxonomy_figure,
     verify_funnel_figure,
@@ -138,6 +141,19 @@ def build_final_outcome(traces: list[QuestionTrace]) -> None:
     print("wrote final_outcome (TP 80 / FP 4 / TN 24 / FN 12; 60/68, 20/24, 24/28)")
 
 
+def build_rerun_comparison() -> None:
+    committed = _load(REPORTS / "final_v3_e2e" / "f1_summary.json")
+    rerun = _load(REPORTS / "final_v4_rerun" / "judge_replication.json")["f1"]
+    _expect(committed["n_questions"] == rerun["n_questions"] == 120, "question count drifted")
+    _expect(committed["errors"]["budget_terminated"] == 4, "v3 budget count drifted")
+    _expect(rerun["errors"]["budget_terminated"] == 24, "rerun budget count drifted")
+    _expect((committed["tn"], rerun["tn"]) == (24, 11), "unanswerable counts drifted")
+    fig = rerun_comparison_figure(committed, rerun)
+    save_json(fig, FIGURES / "rerun_comparison.json")
+    save_html(fig, FIGURES / "rerun_comparison.html", title="rerun_comparison")
+    print("wrote rerun_comparison (F1 0.9091/0.8466; budget 4/24; refusals 24/11)")
+
+
 def build_verify_funnel() -> None:
     verify = _load(REPORTS / "final_v3_e2e" / "metrics.json")["detail"]["final_v3"]["verify"]
     expected = {
@@ -166,6 +182,7 @@ def main() -> None:
     build_failure_taxonomy(traces)
     build_retrieval_ladder()
     build_final_outcome(traces)
+    build_rerun_comparison()
     build_verify_funnel()
 
 

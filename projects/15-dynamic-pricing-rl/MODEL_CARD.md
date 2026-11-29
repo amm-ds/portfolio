@@ -29,9 +29,11 @@ reaches 0.5120 mean normalised profit against tuned static B1 at 0.5217:
 relative lift −1.86%, paired difference −0.009696 with 95% CI
 [−0.011437, −0.007998]. All executable policies have zero violations.
 
-By slice, from `analysis.gap_by_slice` (computed by
+By slice, from `reports/gap_by_slice.json` `gap_by_slice` (computed by
 `src/dynamic_pricing/analyse_gap_by_slice.py`, episode-unit percentile
-bootstrap, 2,000 resamples, seed 42):
+bootstrap, 2,000 resamples, seed 42). This analysis was computed after the
+sealed read, is post-hoc, and its intervals are uncorrected for multiple
+comparisons:
 
 | Slice | RL − B1 mean gap | 95% CI | n |
 |---|---:|---:|---:|
@@ -42,10 +44,12 @@ bootstrap, 2,000 resamples, seed 42):
 | rho = 1.0 | −0.0107 | [−0.0137, −0.0080] | 333 |
 | rho = 1.3 | −0.0102 | [−0.0139, −0.0070] | 333 |
 
-RL wins 35.1% of paired episodes; all 2,000 resamples keep the learner
-behind, so the gap is not luck in this test. The fixed markup hurts most
-where shoppers are least price-sensitive, and the learner closes the gap as
-sensitivity rises.
+The RL − B1 gap is **not distinguishable from zero in the most-sensitive
+third**: its CI includes zero. RL wins 35.1% of paired episodes; all 2,000
+resamples of the separate primary paired contrast keep the learner behind. Gallego and van Ryzin
+([1994](https://doi.org/10.1287/mnsc.40.8.999)) establish conditions where a
+fixed price is asymptotically optimal under known stochastic demand and finite
+inventory, explaining why the strong fixed rule is hard to beat.
 
 ## Limits
 
@@ -53,7 +57,8 @@ sensitivity rises.
   0.512536 / 0.514370 / 0.514288 for seeds 0/1/2). B1 also beat RL on
   validation (0.5225 vs 0.5144, `reports/baselines_val.json` and
   `reports/ppo_val.json`), so the test loss was visible before the sealed
-  read. Seed-level variance is not measured.
+  read. Test-set seed variance is not measured; on validation the three seeds
+  span 0.5125–0.5144, all below B1's 0.5225.
 - **Simulator only:** elasticity is an assumption, not causal M5 elasticity;
   reference-price and substitution effects are absent — shoppers neither
   remember earlier prices nor switch products. UB is a relaxed

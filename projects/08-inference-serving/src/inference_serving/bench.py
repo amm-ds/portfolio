@@ -342,7 +342,10 @@ async def run_cell(
             )
 
     start = time.perf_counter()
-    records = list(await asyncio.gather(*(guarded(p, rep) for p, rep in jobs)))
+    records = [
+        record.model_copy(update={"engine": engine, "concurrency": concurrency})
+        for record in await asyncio.gather(*(guarded(p, rep) for p, rep in jobs))
+    ]
     wall_time_s = time.perf_counter() - start
     cell = build_cell(
         records, model=model, engine=engine, concurrency=concurrency, wall_time_s=wall_time_s

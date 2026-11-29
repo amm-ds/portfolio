@@ -3,7 +3,7 @@
 The agent's dependencies are a :class:`~rag_agent.index.Retriever`; its two
 tools (``search_documents`` / ``read_excerpt``) are the *only* way it can
 access the corpus, and its output is the structured :class:`AnalysisResult` —
-a grounded summary with per-claim citations and a calibrated confidence.
+a grounded summary with per-claim citations and a self-reported, uncalibrated confidence.
 
 Provider behaviour follows ADR-0004 (amended wave 10): a live model comes from
 the platform factory — env-configured OpenAI-compatible endpoint first, local

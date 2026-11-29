@@ -2,8 +2,8 @@
 
 Grade pass 6 (option B). Reads only ``reports/test_episodes.json`` and
 ``reports/sealed_access.json`` (read-count guard; the log itself is never
-modified). Writes the computed block into ``reports/metrics.json`` under the
-top-level ``analysis`` key. Every copied number traces to this module.
+modified). Writes the post-hoc, multiple-comparison-uncorrected block to
+``reports/gap_by_slice.json``. Every copied number traces to this module.
 
 Run: ``uv run python -m dynamic_pricing.analyse_gap_by_slice``
 """
@@ -89,7 +89,7 @@ def analyse() -> dict[str, Any]:
 
 
 def main() -> None:
-    """Compute the block and merge it into reports/metrics.json."""
+    """Compute the standalone post-hoc block without touching sealed metrics."""
     block = analyse()
     script = Path(__file__).resolve()
     analysis = {
@@ -97,6 +97,8 @@ def main() -> None:
             "source": "reports/test_episodes.json",
             "script": str(script.relative_to(PROJECT)),
             "script_sha256": hashlib.sha256(script.read_bytes()).hexdigest(),
+            "status": "post-hoc, computed after sealed read",
+            "multiple_comparison_correction": "none",
             "method": (
                 "per-episode paired RL \u2212 B1 normalised-profit difference; "
                 "episode-unit percentile bootstrap, 2,000 resamples, seed 42"
@@ -104,11 +106,8 @@ def main() -> None:
             **block,
         }
     }
-    metrics_path = REPORTS / "metrics.json"
-    metrics = json.loads(metrics_path.read_text())
-    # Merge, not replace: any other analysis keys are preserved.
-    metrics.setdefault("analysis", {})["gap_by_slice"] = analysis["gap_by_slice"]
-    metrics_path.write_text(json.dumps(metrics, indent=2, ensure_ascii=False) + "\n")
+    output_path = REPORTS / "gap_by_slice.json"
+    output_path.write_text(json.dumps(analysis, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(analysis, indent=2))
 
 

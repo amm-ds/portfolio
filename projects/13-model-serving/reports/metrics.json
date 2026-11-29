@@ -9,6 +9,26 @@
     "uv_lock_sha256": "addd27c801e092deeda02188b81dcd8d92748bdfbfa3af6e8f5aa64ad4ee0f90"
   },
   "analysis": {
+    "docker_slim": {
+      "base_python_slim_mb": 144.562658,
+      "build_context": "repository root (explicit minimal pin set; no workspace sync)",
+      "daemon_available": true,
+      "docker_runtime_s": 9.885,
+      "dockerfile": "Dockerfile.slim",
+      "full_image": 1059.660335,
+      "image_id": "sha256:001433b5f4baf01a1270b37a6bd9bd6b96219294c50c08b158e9114174748044",
+      "image_ref": "portfolio-model-serving:13-slim",
+      "measured": true,
+      "models_mb": 2.0,
+      "note": "SERVING_BACKEND is fixed to onnx; requesting native fails loudly with ImportError by design (the full image keeps both backends).",
+      "reduction_x": 3.62,
+      "smoke": {
+        "passed": true,
+        "prediction": 232.83779907226562
+      },
+      "total_mb": 292.417088,
+      "venv_mb": 149.0
+    },
     "limits": [
       "Single laptop, no GPU, one uvicorn worker, one model: absolute numbers, paired native-vs-ONNX deltas, and curve shapes are host-specific observations, not demonstrated transfer; re-measure with the paired harness.",
       "The load driver runs on the same machine as the service — localhost latency has no network term, and the CPU is shared between driver and service under high concurrency.",

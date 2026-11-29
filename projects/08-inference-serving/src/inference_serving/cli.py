@@ -13,17 +13,14 @@ from __future__ import annotations
 import asyncio
 import json
 import subprocess
-import time
 from pathlib import Path
 from typing import Annotated
 
-import httpx
 import typer
 
 from inference_serving import bench as bench_mod
-from inference_serving import quality as quality_mod
 from inference_serving import report as report_mod
-from inference_serving.config import BenchConfig, ModelSpec, load_config
+from inference_serving.config import ModelSpec, load_config
 from inference_serving.schemas import BenchRun, CellResult
 
 app = typer.Typer(help=__doc__, add_completion=False)
@@ -81,9 +78,6 @@ def report(config: str = "params.yaml") -> None:
     typer.echo(f"report written: {out}")
 
 
-# --- pass-4 E10: exact-match quality eval + quantization-matched pair ---------
-
-
 def _git_sha() -> str:
     try:
         return subprocess.run(
@@ -94,98 +88,6 @@ def _git_sha() -> str:
         ).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         return ""
-
-
-def _arm_specs(cfg: BenchConfig) -> list[ModelSpec]:
-    """Every committed serving arm, in committed grid order."""
-    return [*cfg.models, *cfg.full_models, *cfg.quality_models, *cfg.engine_models]
-
-
-def _ollama_version(cfg: BenchConfig) -> str:
-    try:
-        r = httpx.get(f"{cfg.base_url.rstrip('/')}/api/version", timeout=10.0)
-        return str(r.json().get("version", ""))
-    except (httpx.HTTPError, ValueError):
-        return ""
-
-
-@app.command(name="quality-subset")
-def quality_subset(
-    raw: Annotated[
-        Path, typer.Option(help="Pinned GSM8K test JSONL; downloaded when absent.")
-    ] = Path("data/gsm8k_test.jsonl"),
-    out: Path = quality_mod.SUBSET_PATH,
-) -> None:
-    """Materialize the pinned 300-item GSM8K subset (seed 42) at data/quality_subset.jsonl."""
-    if not raw.exists():
-        typer.echo(f"downloading pinned GSM8K test split → {raw}")
-        quality_mod.download_gsm8k(raw)
-    subset = quality_mod.build_subset(raw, out)
-    typer.echo(
-        f"subset ready: {len(subset)} items (seed {quality_mod.SUBSET_SEED}) at {out} "
-        f"sha256={quality_mod.sha256_file(out)[:12]}…"
-    )
-
-
-@app.command(name="quality-eval")
-def quality_eval(
-    config: str = "params.yaml",
-    models: Annotated[
-        str, typer.Option(help="Comma-separated arm filter; default = every committed arm.")
-    ] = "",
-    limit: Annotated[int, typer.Option(help="Cap items per arm (0 = full subset).")] = 0,
-    out: Annotated[Path, typer.Option(help="Artifact path (merged across invocations).")] = Path(
-        "reports/quality_eval.json"
-    ),
-) -> None:
-    """Run the pinned exact-match subset through serving arms → reports/quality_eval.json."""
-    cfg = load_config(Path(config))
-    if not quality_mod.SUBSET_PATH.exists():
-        raise typer.BadParameter(f"no subset at {quality_mod.SUBSET_PATH}; run `quality-subset`")
-    items = quality_mod.load_subset()
-    if limit:
-        items = items[:limit]
-    wanted = {m.strip() for m in models.split(",") if m.strip()}
-    specs = [s for s in _arm_specs(cfg) if not wanted or s.name in wanted]
-    if not specs:
-        raise typer.BadParameter("no arms selected")
-
-    async def _run() -> list[quality_mod.QualityArmResult]:
-        results: list[quality_mod.QualityArmResult] = []
-        async with (
-            httpx.AsyncClient(
-                base_url=f"{cfg.base_url.rstrip('/')}/v1", timeout=cfg.request_timeout_s
-            ) as client,
-            httpx.AsyncClient(base_url=cfg.base_url.rstrip("/"), timeout=10.0) as root,
-        ):
-            for spec in specs:
-                quant, evidence, _ = quality_mod.inspect_local_quantization(spec.name)
-                typer.echo(f"arm {spec.name}: quant={quant} ({evidence}) — {len(items)} items")
-                results.append(
-                    await quality_mod.run_quality_arm(
-                        client, root, cfg, spec, items, quantization=quant
-                    )
-                )
-        return results
-
-    new_arms = asyncio.run(_run())
-    arms: dict[str, quality_mod.QualityArmResult] = {}
-    if out.exists():
-        prior = quality_mod.QualityEvalArtifact.model_validate_json(out.read_text(encoding="utf-8"))
-        arms = {a.model: a for a in prior.arms}
-    for arm in new_arms:
-        arms[arm.model] = arm
-    ordered = [arms[s.name] for s in _arm_specs(cfg) if s.name in arms]
-    ordered += [a for m, a in arms.items() if m not in {s.name for s in _arm_specs(cfg)}]
-    artifact = quality_mod.build_artifact(
-        ordered, git_sha=_git_sha(), ollama_version=_ollama_version(cfg)
-    )
-    out.write_text(artifact.model_dump_json(indent=2), encoding="utf-8")
-    for arm in ordered:
-        typer.echo(
-            f"  {arm.model} ({arm.engine}): {arm.n_correct}/{arm.n_items} = {arm.accuracy:.3f}"
-        )
-    typer.echo(f"quality eval written: {out}")
 
 
 @app.command()
@@ -241,94 +143,6 @@ def remeasure(
     )
     if not payload["passed"]:
         raise typer.Exit(code=1)
-
-
-@app.command(name="quant-pair")
-def quant_pair(
-    config: str = "params.yaml",
-    gguf: str = "gemma4:31b-it-q4_K_M",
-    mlx: str = "gemma4:31b-mlx",
-    out: Annotated[Path, typer.Option(help="Pair artifact path.")] = Path(
-        "reports/quant_pair.json"
-    ),
-) -> None:
-    """Quantization-matched cross-runner pair: committed-harness speed cells + the subset."""
-    cfg = load_config(Path(config))
-    if not quality_mod.SUBSET_PATH.exists():
-        raise typer.BadParameter(f"no subset at {quality_mod.SUBSET_PATH}; run `quality-subset`")
-    items = quality_mod.load_subset()
-    specs = [ModelSpec(name=gguf, runner="llamacpp"), ModelSpec(name=mlx, runner="mlx")]
-    pair_cfg = cfg.model_copy(
-        update={
-            "models": specs,
-            "full_models": [],
-            "quality_models": [],
-            "engine_models": [],
-            "concurrency_default": [1],
-        }
-    )
-    speed_run = asyncio.run(bench_mod.run_bench(pair_cfg, full=False))
-
-    async def _quality() -> list[quality_mod.QualityArmResult]:
-        results: list[quality_mod.QualityArmResult] = []
-        async with (
-            httpx.AsyncClient(
-                base_url=f"{cfg.base_url.rstrip('/')}/v1", timeout=cfg.request_timeout_s
-            ) as client,
-            httpx.AsyncClient(base_url=cfg.base_url.rstrip("/"), timeout=10.0) as root,
-        ):
-            for spec in specs:
-                quant, evidence, _ = quality_mod.inspect_local_quantization(spec.name)
-                typer.echo(f"pair arm {spec.name}: quant={quant} ({evidence})")
-                results.append(
-                    await quality_mod.run_quality_arm(
-                        client, root, cfg, spec, items, quantization=quant
-                    )
-                )
-        return results
-
-    quality_arms = asyncio.run(_quality())
-    sides = []
-    for spec, arm in zip(specs, quality_arms, strict=True):
-        quant, evidence, config_sha = quality_mod.inspect_local_quantization(spec.name)
-        sides.append(
-            quality_mod.PairSide(
-                label=f"{arm.engine}-{quant}",
-                model=spec.name,
-                engine=arm.engine,
-                quantization=quant,
-                quantization_evidence=evidence,
-                artifact_config_sha256=config_sha,
-            )
-        )
-    artifact = quality_mod.QuantPairArtifact(
-        created_at=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-        git_sha=_git_sha(),
-        ollama_version=speed_run.ollama_version,
-        platform=speed_run.platform,
-        family="gemma4:31b",
-        pairing="quantization-matched cross-runner (same model family, matched 4-bit quant)",
-        sides=sides,
-        speed_protocol=(
-            "committed harness cell per side: 8 fixed prompts x 5 repeats at concurrency 1 "
-            "(same protocol as the committed engine-panel cells)"
-        ),
-        speed_cells=speed_run.cells,
-        quality_subset_sha256=quality_mod.sha256_file(quality_mod.SUBSET_PATH),
-        quality_n_items=len(items),
-        quality_seed=quality_mod.SUBSET_SEED,
-        quality_arms=quality_arms,
-        notes=sorted(set(speed_run.notes)),
-    )
-    out.write_text(artifact.model_dump_json(indent=2), encoding="utf-8")
-    for cell in speed_run.cells:
-        typer.echo(
-            f"  {cell.model} ({cell.engine}): {cell.agg_tok_per_s or -1:.2f} tok/s, "
-            f"p95={cell.p95_latency_s or -1:.2f}s"
-        )
-    for arm in quality_arms:
-        typer.echo(f"  {arm.model}: exact-match {arm.n_correct}/{arm.n_items} = {arm.accuracy:.3f}")
-    typer.echo(f"quant pair written: {out}")
 
 
 if __name__ == "__main__":

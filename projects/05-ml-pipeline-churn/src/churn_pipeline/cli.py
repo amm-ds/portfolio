@@ -443,6 +443,40 @@ def evaluate_core(cfg: ChurnConfig) -> Path:
     return cfg.reports_dir / "report.html"
 
 
+def rebuild_figures_core(cfg: ChurnConfig, names: tuple[str, ...]) -> list[Path]:
+    """Rebuild selected figures from the persisted holdout and models without fitting."""
+    paths = artifact_paths(cfg)
+    models = {}
+    for key in ("logreg", "selected", "selected_calibrated"):
+        with paths[key].open("rb") as fh:
+            models[key] = pickle.load(fh)  # noqa: S301 - serving artifact persisted by this pipeline
+    holdout = pd.read_parquet(paths["holdout"])
+    X_test = holdout[list(dict.fromkeys(feature_cols(cfg) + slice_cols(cfg)))]
+    y_test = holdout[TARGET_COL].astype(int)
+    meta = json.loads((cfg.data_dir / "model_meta.json").read_text())
+    policy = json.loads(paths["operating_policy"].read_text())
+    _runs, figures, _summary = evaluate_holdout(
+        cfg,
+        models,
+        X_test,
+        y_test,
+        train_base_rate=float(meta["train_churn_rate"]),
+        thresholds={k: float(v) for k, v in policy["thresholds"].items()},
+        split_deltas=load_repeated_split_deltas(cfg.reports_dir),
+    )
+    unknown = set(names) - figures.keys()
+    if unknown:
+        raise ValueError(f"unknown figures: {sorted(unknown)}")
+    written = []
+    for name in names:
+        html_path = cfg.reports_dir / "figures" / f"{name}.html"
+        json_path = cfg.reports_dir / "figures" / f"{name}.json"
+        save_html(figures[name], html_path)
+        save_json(figures[name], json_path)
+        written.extend([html_path, json_path])
+    return written
+
+
 def sensitivity_core(cfg: ChurnConfig, fn_costs: list[float]) -> Path:
     """What-if FN-cost sensitivity of the persisted pipeline (baseline untouched).
 
@@ -586,6 +620,21 @@ def evaluate(
 ) -> None:
     """Score the holdout: metrics, calibration, importance, cost curve."""
     evaluate_core(load_config(params_file, n, seed))
+
+
+@app.command("rebuild-figures")
+def rebuild_figures(
+    n: OptN = None,
+    seed: OptSeed = None,
+    params_file: OptParams = Path("params.yaml"),
+) -> None:
+    """Rebuild cost and PR figures from persisted artifacts without fitting models."""
+    written = rebuild_figures_core(
+        load_config(params_file, n, seed),
+        ("business_cost_curve", "precision_recall_curve"),
+    )
+    for path in written:
+        typer.echo(f"rebuilt {path}")
 
 
 @app.command()

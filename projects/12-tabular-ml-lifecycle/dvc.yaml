@@ -80,6 +80,7 @@ stages:
       - src/tabular_ml_lifecycle/
       - params.yaml
       - data/models/
+      - data/feature_selection.json
       - data/features_train.parquet
       - data/features_val.parquet
       - data/features_test.parquet

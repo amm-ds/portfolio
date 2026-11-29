@@ -68,9 +68,11 @@ def test_refuses_when_sealed_log_has_more_than_three_reads(
 
 
 def test_committed_analysis_key_recomputes_identically() -> None:
-    """The committed metrics.json analysis block must equal a fresh recompute
+    """The standalone analysis block must equal a fresh recompute
     (outside the script's provenance fields)."""
-    committed = json.loads((mod.REPORTS / "metrics.json").read_text())["analysis"]["gap_by_slice"]
+    committed = json.loads((mod.REPORTS / "gap_by_slice.json").read_text())["gap_by_slice"]
+    assert committed["status"] == "post-hoc, computed after sealed read"
+    assert committed["multiple_comparison_correction"] == "none"
     fresh = mod.analyse()
     assert fresh["rl_win_share"] == committed["rl_win_share"]
     assert fresh["resamples_below_zero"] == committed["resamples_below_zero"]

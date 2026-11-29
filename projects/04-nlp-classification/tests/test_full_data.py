@@ -48,6 +48,14 @@ def test_load_full_train_no_subset_uses_all_rows() -> None:
     assert len(train_part) + len(val_part) == 400
 
 
+def test_full_train_validation_is_disjoint_for_future_cascade_fit() -> None:
+    """The future cascade-fit split must not contain full-model training rows."""
+    cfg = NLPConfig()
+    train_part, val_part = load_full_train(cfg, subset=None, loader=_full_loader())
+
+    assert set(val_part[TEXT_COLUMN]).isdisjoint(train_part[TEXT_COLUMN])
+
+
 def test_resolve_device_bounded_path_is_cpu(monkeypatch: pytest.MonkeyPatch) -> None:
     """Bounded showcase stays CPU-first even when an accelerator exists."""
     monkeypatch.setattr(torch.backends.mps, "is_available", lambda: True)

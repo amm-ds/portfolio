@@ -521,7 +521,13 @@ def retrieval_ladder_figure(rows: list[dict[str, Any]]) -> go.Figure:
                 name=arm_names[arm],
                 x=[split_labels[s] for s in splits if s in by_split],
                 y=[by_split[s]["recall_at_5"] for s in splits if s in by_split],
-                text=[f"{by_split[s]['recall_at_5']:.3f}" for s in splits if s in by_split],
+                # Four labels per split collide in the narrow panel. Keep the
+                # baseline/promoted comparison visible; all arms remain in hover.
+                text=[
+                    f"{by_split[s]['recall_at_5']:.3f}" if arm in {"R0", "S3"} else ""
+                    for s in splits
+                    if s in by_split
+                ],
                 textposition="outside",
                 marker_color=arm_colors[arm],
                 textfont={"size": 11},
@@ -554,7 +560,11 @@ def retrieval_ladder_figure(rows: list[dict[str, Any]]) -> go.Figure:
                     x=[split_labels[s] for s in splits if s in aa_by_split],
                     y=[aa_by_split[s]["all_articles_at_5"] for s in splits if s in aa_by_split],
                     text=[
-                        f"{aa_by_split[s]['all_articles_at_5']:.3f}"
+                        (
+                            f"{aa_by_split[s]['all_articles_at_5']:.3f}"
+                            if arm in {"R0", "S3"}
+                            else ""
+                        )
                         for s in splits
                         if s in aa_by_split
                     ],
@@ -575,14 +585,15 @@ def retrieval_ladder_figure(rows: list[dict[str, Any]]) -> go.Figure:
         # headroom for the outside value labels at 1.000.
         yaxis={"title": "recall@5", "range": [0, 1.1]},
         yaxis2={"title": "all_articles@5", "range": [0, 1.1]},
+        margin={"t": 190},
     )
     return _finish_themed(
         fig,
         takeaway=(
-            "retrieval-only, no LLM calls; final_v3 measured for R0 and S3 only "
-            "(set consumed). recall@5 on final_v3 = chunk-exact hit rate; on the "
-            "development splits = article-level hit rate. Same fixed colour per "
-            "arm in both panels. Sources: reports/retrieval_baseline + retrieval_sweeps"
+            "retrieval-only; final_v3 has R0 and S3 only (set consumed).<br>"
+            "final_v3 = chunk-exact recall@5; development = article-level. "
+            "Labels shown for R0/S3; all arms in hover.<br>"
+            "Sources: reports/retrieval_baseline + retrieval_sweeps"
         ),
     )
 
@@ -652,16 +663,69 @@ def final_outcome_figure(summary: dict[str, Any], slices: dict[str, tuple[int, i
         title="Final pass (final_v3): outcome counts and slice correctness",
         yaxis={"title": f"questions (n = {n})", "range": [0, n * 0.72]},
         yaxis2={"title": "questions", "range": [0, 80]},
+        margin={"t": 190},
     )
     return _finish_themed(
         fig,
         takeaway=(
-            f"final_v3 run, {n} questions — F1 {summary['f1']:.4f} "
-            f"(precision {summary['precision']:.4f}, recall {summary['recall']:.4f}); "
-            "all 4 FPs are unanswerable rows that hit the tool budget before "
-            "refusing, not wrong answers; "
-            "slices: single-hop 60/68, multi-hop 20/24, unanswerable 24/28 correct. "
-            "Source: reports/final_v3_e2e/f1_summary.json + question_traces_heldout.json"
+            f"final_v3, {n} questions — F1 {summary['f1']:.4f}; "
+            "all 4 FPs are unanswerable budget stops.<br>"
+            "Slices: single-hop 60/68, multi-hop 20/24, unanswerable 24/28.<br>"
+            "Sources: final_v3_e2e/f1_summary.json + question_traces_heldout.json"
+        ),
+    )
+
+
+def rerun_comparison_figure(committed: dict[str, Any], rerun: dict[str, Any]) -> go.Figure:
+    """Compare the original v3 outcomes with fresh answers on the same questions."""
+    from plotly.subplots import make_subplots
+
+    fig = make_subplots(
+        rows=1,
+        cols=3,
+        subplot_titles=("F1", "budget stops", "correct unanswerable"),
+        horizontal_spacing=0.1,
+    )
+    run_names = ["v3 original", "v4 rerun"]
+    colors = ["#94a3b8", "#2dd4bf"]
+    panels = [
+        ([committed["f1"], rerun["f1"]], [f"{committed['f1']:.4f}", f"{rerun['f1']:.4f}"]),
+        (
+            [committed["errors"]["budget_terminated"], rerun["errors"]["budget_terminated"]],
+            [
+                str(committed["errors"]["budget_terminated"]),
+                str(rerun["errors"]["budget_terminated"]),
+            ],
+        ),
+        ([committed["tn"], rerun["tn"]], [f"{committed['tn']}/28", f"{rerun['tn']}/28"]),
+    ]
+    for col, (values, labels) in enumerate(panels, start=1):
+        for run_name, color, value, label in zip(run_names, colors, values, labels, strict=True):
+            fig.add_trace(
+                go.Bar(
+                    name=run_name,
+                    x=[run_name],
+                    y=[value],
+                    text=[label],
+                    textposition="outside",
+                    marker_color=color,
+                    showlegend=col == 1,
+                ),
+                row=1,
+                col=col,
+            )
+    fig.update_layout(
+        title="Fresh answers did not reproduce the v3 refusal result",
+        yaxis={"range": [0, 1.08]},
+        yaxis2={"title": "questions", "range": [0, 30]},
+        yaxis3={"title": "questions (of 28)", "range": [0, 30]},
+        margin={"t": 130},
+    )
+    return _finish_themed(
+        fig,
+        takeaway=(
+            "same 120 questions; v4 generated fresh answers.<br>"
+            "Sources: final_v3_e2e/f1_summary.json + final_v4_rerun/judge_replication.json"
         ),
     )
 

@@ -221,11 +221,26 @@ def ablation_dotplot_figure(rows: list[dict[str, Any]]) -> go.Figure:
     return fig
 
 
-def model_comparison_figure(runs: dict[str, dict[str, float]]) -> go.Figure:
-    """Test-window MAE per candidate; the naive floor renders grey dashed."""
+def model_comparison_figure(
+    runs: dict[str, dict[str, float]], naive_mae_by_lag: dict[str, float] | None = None
+) -> go.Figure:
+    """Test-window MAE per candidate with all measured naive references."""
     order = [m for m in MODEL_LABELS if m in runs]
     best = min(order, key=lambda m: runs[m]["mae"])
+    references = naive_mae_by_lag or {"168": runs["seasonal_naive"]["mae"]}
     fig = go.Figure()
+    for lag, color in (("168", "#64748b"), ("1", "#fbbf24"), ("24", "#38bdf8")):
+        if lag not in references:
+            continue
+        value = references[lag]
+        fig.add_scatter(
+            x=[value, value],
+            y=[-0.5, len(order) - 0.5],
+            mode="lines",
+            name=f"lag {lag} h baseline (MAE {value:.1f})",
+            line={"color": color, "dash": "dash", "width": 1.5},
+            hovertemplate=f"lag {lag} h: MAE {value:.4f}<extra></extra>",
+        )
     for i, name in enumerate(order):
         fig.add_scatter(
             x=[runs[name]["mae"]],
@@ -234,19 +249,11 @@ def model_comparison_figure(runs: dict[str, dict[str, float]]) -> go.Figure:
             name=MODEL_LABELS[name],
             marker={"color": "#64748b" if name == "seasonal_naive" else "#2dd4bf", "size": 11},
         )
-    fig.add_shape(
-        type="line",
-        x0=runs["seasonal_naive"]["mae"],
-        x1=runs["seasonal_naive"]["mae"],
-        y0=-0.5,
-        y1=len(order) - 0.5,
-        line={"color": "#64748b", "dash": "dash", "width": 1.5},
-    )
     apply_theme(fig, height=540)
     fig.update_layout(
-        title="Frozen test window — one MAE score per candidate",
+        title="Frozen test window — candidate MAE and naive baselines",
         xaxis_title="test MAE (rentals)",
-        showlegend=False,
+        showlegend=True,
         margin={"l": 220, "r": 140, "t": 110, "b": 70},
     )
     fig.update_yaxes(
@@ -258,8 +265,8 @@ def model_comparison_figure(runs: dict[str, dict[str, float]]) -> go.Figure:
     add_takeaway(
         fig,
         f"Best on the frozen test window: {MODEL_LABELS[best]} "
-        f"(MAE {runs[best]['mae']:.1f}) against the seasonal-naive floor "
-        f"{runs['seasonal_naive']['mae']:.1f} — every candidate, one score each.",
+        f"(MAE {runs[best]['mae']:.1f}). Dashed lines score lag 1 h, 24 h, and "
+        "168 h on the same rows; lag 24 h is the strongest naive reference.",
     )
     return fig
 

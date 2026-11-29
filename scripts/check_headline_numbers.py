@@ -89,7 +89,7 @@ def _m02_origins() -> list[str]:
     blend = sel["convex_ensemble"]["official_wrmsse_per_origin"]
     floor = sel["seasonal_naive"]["official_wrmsse_per_origin"]
     red = [(f - b) / f * 100 for b, f in zip(blend, floor, strict=True)]
-    return [f"`{min(red):.0f}%` to `{max(red):.0f}%`"]
+    return [f"`{min(red):.1f}%` to `{max(red):.1f}%`"]
 
 
 def _m02_headline_interval() -> list[str]:

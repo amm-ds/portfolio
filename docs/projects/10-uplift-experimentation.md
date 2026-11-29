@@ -13,7 +13,9 @@
 > and wastes the budget that persuadables would repay.
 > Headline: on the canonical Hillstrom benchmark, the recommended top-25%
 > T-learner targeting beats random by **+$2,812 (+70%)** at equal budget,
-> the gain over random is established by a paired bootstrap; the ranking against a plain response model is not.
+> the gain over random is established by a paired bootstrap. Its value advantage
+> over a plain response model is also established (paired CI [−$3,617, −$48]
+> for response − T); only the Qini-area ranking is not.
 >
 > [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/10-uplift-experimentation)
 
@@ -24,7 +26,7 @@ question (who buys *because of us*?) that conversion scorers cannot
 answer. This project runs the full experimentation stack that turns a
 randomized campaign into an operating targeting policy. On the canonical
 Hillstrom benchmark (Mens E-Mail arm vs no-email control, 42,613 customers):
-DQ gates and balance checks on the pinned snapshot; the honest difference-in-means read (conversion +0.68pp,
+data-quality validation and balance checks on the pinned snapshot; the honest difference-in-means read (conversion +0.68pp,
 SE 0.09pp); **CUPED** variance reduction with a strictly pre-period covariate
 (measured, not assumed: 0.08% on conversion, 0.52% on visit, covariate
 quality is the whole game); an **analytic power analysis** (3,063 per arm
@@ -62,8 +64,10 @@ CIs from a paired row bootstrap.
 The table's Qini intervals are the primary two-arm Mens-versus-control
 analysis. The separate per-arm AUUC read is Mens 12.03 [−0.47, 24.21] and
 Womens 3.37 [−6.78, 13.75]; both intervals span zero, so neither per-arm
-ranking is established. These are different contrasts from the primary
-policy-value interval below, not interchangeable evidence.
+ranking is established. The primary T-learner-minus-random policy-value
+interval at the 25% budget is [+$718, +$4,767]
+(`analysis.ci.t_learner_vs_random.profit_at_budget_diff_ci`), reported with the
+headline economics below; it is not interchangeable with these AUUC intervals.
 
 - Headline economics: at $0.01/email, **mail-everyone maximizes revenue
   minus send cost ($16,103)**. The recommended top-25% T-learner policy's value is
@@ -71,6 +75,8 @@ policy-value interval below, not interchangeable evidence.
   ~145 incremental conversions from 10,653 emails).
 
 ![Top-25% T-learner targeting beats random by +$2,812 (+70%) at equal budget while mail-everyone still maximizes revenue minus send cost at $0.01/email.](../assets/projects/10-uplift-experimentation/profit_frontier.png){ width="100%" }
+
+![Predicted versus empirical uplift by decile: the ordering is coarse and the top decile over-predicts by about 2.25×.](../assets/projects/10-uplift-experimentation/uplift_by_decile.png){ width="100%" }
 
 - Ranking verdict, with intervals: the response model posts the highest Qini
   area but the lowest budget value; the paired Qini-difference CI
@@ -91,12 +97,38 @@ policy-value interval below, not interchangeable evidence.
   conversion variance reduction is only 0.08% because prior spend barely
   predicts a ~1% event. Predicting conversions ≠ changing them, the same
   lesson as Project 05's fairness finding.
-- 14/14 DQ checks on the pinned snapshot; full pipeline ~30 s, deterministic.
+
+Literature placement: [UTBoost](https://arxiv.org/abs/2312.02573) evaluates
+the Womens-versus-control Hillstrom contrast (42,693 rows) with normalized
+Qini, so it is context rather than a like-for-like benchmark; no UTBoost arm
+was run here. [UpliftBench](https://arxiv.org/abs/2608.00915) finds no
+detectable Qini alignment with effect accuracy on IHDP, and its single-model
+SoloModel estimator leads on Hillstrom under its protocol. No S-learner arm
+was run here, and no UpliftBench score is claimed.
+
+## Limits
+
+This is one 2008 campaign. The $114 conversion value is revenue, not margin.
+Bootstrap intervals hold the fitted models and rules fixed, omitting model-refit
+uncertainty. The planning layer's predicted spread is 3–4× too wide, and its
+dollars are model-estimated rather than observed. Best-arm targeting beats
+random, but its advantage over single-arm Mens is not established.
+
+## Reproduce
+
+```bash
+uv sync --all-packages --dev
+cd projects/10-uplift-experimentation
+uv run python -m uplift_experimentation.cli all
+```
+
+The initial preparation fetches the checksum-pinned Hillstrom CSV; tests and
+the committed-artifact decile rebuild run offline.
 
 ## Artifacts
 
 - Figures: one `.html` + `.json` per figure id in `reports/figures/` (served
-  to the showcase app; ids referenced from `story.yaml`)
+  to the showcase app; ids referenced from `story.yaml`).
 - Metrics: `reports/metrics.json` (policy ladder, `analysis.ci` with the
   two-arm paired bootstrap intervals, `multi_arm` block with its
   own `ci`; `_meta` is the provenance stamp)

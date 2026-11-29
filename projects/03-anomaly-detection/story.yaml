@@ -1,10 +1,10 @@
 project_id: 03-anomaly-detection
-short_version: On 9 NAB series, IsolationForest touches 16 of 17 incidents but fires 1,609 alerts. Merging bursts and a per-series daily page cap cut it to 80 pages. Averaging three detectors halves 66 pages to 35 at equal recall (0.604). NAB standard-profile score 51.45 (null 0, perfect 100).
+short_version: Across 12 NAB series (9 with scored incidents), IsolationForest touches 16 of 17 incidents and fires 1,609 alerts. Burst-merging and daily caps cut that to 80 pages. Detector averaging halves 66 pages to 35 at equal recall (0.604). NAB standard score 51.45 (null 0, perfect 100).
 sections:
 - id: background
   text_md: |
     **How do you page on alerts without drowning on-call in false alarms?**
-    On nine `NAB` series, `IsolationForest` hits `16/17` events yet fires `1,609` raw alerts. Minute-level `PR-AUC` (`0.527`; not the per-series range precision in Conclusions) hides alert storms that whole-event `range-F1` (`0.157`) exposes.
+    Across `12` `NAB` series (nine scored), `IsolationForest` hits `16/17` events yet fires `1,609` raw alerts, `1,545` on scored series. Minute-level `PR-AUC` (`0.527`) hides alert storms that whole-event `range-F1` exposes: `0.157` over all `12` series and `0.210` over nine.
 
     ```diagram 03-detection-pipeline
     ```
@@ -18,7 +18,7 @@ sections:
 
     Next, four rules keep the test fair ([Objectives →](#sec-objectives)).
 
-    **In plain terms:** Combining three detectors cuts on-call pages nearly in half (from 66 to 35) while catching the same share of real incidents, though almost half of alerts are still false alarms.
+    **In plain terms:** Combining three detectors cuts on-call pages nearly in half (from 66 to 35) while catching the same share of real incidents; 19 of the ensemble's 35 pages fall outside labelled windows (`reports/nab_page_analysis.json → budgeted_page_shares`).
   figures: []
 - id: objectives
   text_md: |
@@ -62,7 +62,7 @@ sections:
     - **The synthetic stream checks mechanics.** It has `20,000` seeded one-minute rows. Injected anomalies make up `2%` across `cpu`, `mem`, and `latency_ms`. They are easy to separate, so this stream cannot prove real-world precision.
     - **`NSL-KDD` is only a contract probe.** This pinned network-flow dataset has `56.9%` anomalies. That is far above rare telemetry rates, so it cannot support a transfer claim.
 
-    Train-side labels guide tuning and selection; test labels are reserved for final scoring. See the [NAB dataset card](https://amm-ds.github.io/portfolio/data-registry/nab/).
+    Tuning uses training labels. Test labels are for scoring. The recommended NAB detector is an exception: it was chosen on test spans. See the [NAB dataset card](https://amm-ds.github.io/portfolio/data-registry/nab/).
 
     Next, we use the synthetic and real-score figures to motivate three measured alert streams ([EDA →](#sec-eda)).
 
@@ -139,22 +139,22 @@ sections:
 
     `nab_alert_budget` contains only `IsolationForest`, grouped by `NAB` family. It is an alert-budget dial, not a detector ranking.
 
-    **Those single-family panels do not draw the recommended rank ensemble.** On the same rolling budgeted cell, its range precision is `0.553` versus `IsolationForest` `0.347`. Thus the share of pages outside incidents falls from `65.3%` to `44.7%`, a relative reduction of about `32%`, while pages fall `66` to `35` at equal `0.604` recall. This is fewer false alarms, not a halving of missed incidents.
+    **Those single-family panels do not draw the recommended rank ensemble.** On the same rolling budgeted cell, its range precision is `0.553` versus `IsolationForest` `0.347`. The corresponding macro `1 − range precision` values are `44.7%` and `65.3%`, respectively; they are not page shares. Pooled counts put `47` of `66` IsolationForest pages and `19` of `35` ensemble pages outside labelled windows (`reports/nab_page_analysis.json → budgeted_page_shares`), while recall stays at `0.604`. This is fewer false-alarm pages, not a halving of missed incidents.
 
     Production readiness remains unresolved: adaptive thresholds are too twitchy, `NSL-KDD` does not establish transfer, and synthetic data cannot show real precision. Context calibration and fusion also fail their respective precision and coverage gates.
 
     Next, we give the exact tables and the decision path that these panels cannot show ([Conclusions →](#sec-conclusions)).
 
-    **In plain terms:** The ensemble cuts false-alarm pages from about 65% to 45% of all pages and halves page volume at equal recall. Human review is still required.
+    **In plain terms:** The ensemble reduces pages outside labelled windows from 47 of 66 to 19 of 35 and halves page volume at equal recall (`reports/nab_page_analysis.json → budgeted_page_shares`). Human review is still required.
   figures: [nab_timelines, nab_alert_budget]
   metrics_keys: [random, isolation_forest, lof, ocsvm, isolation_forest_tuned, lof_tuned, ocsvm_tuned]
 - id: conclusions
   text_md: |
     ## What the experiment taught
 
-    The exact tables below support the final recommendation. At a fixed `2%` alert budget on `9` of `NAB`'s `12` series, `IsolationForest` with `rolling+residual` features touches `16/17` labelled windows and fires `1,609` alerts (`PR-AUC 0.527`, `range-F1 0.157`). Episode deduplication plus a `1`-page-per-series-per-`24 h` cap cuts load to `80` pages (`range-F1 0.315`, range recall `0.729 -> 0.562`). Tuned `IsolationForest` reduces this to `46` pages (`range-F1 0.382`).
+    The exact tables below support the final recommendation. At a fixed `2%` alert budget across all `12` `NAB` series (nine with scored incidents), `IsolationForest` with `rolling+residual` features touches `16/17` labelled windows and fires `1,609` alerts, of which `1,545` are on the nine scored series (`PR-AUC 0.527`, `range-F1 0.157` over all `12` and `0.210` over nine). Episode deduplication plus a `1`-page-per-series-per-`24 h` cap cuts load to `80` pages (`range-F1 0.315`, range recall `0.729 -> 0.562`). Tuned `IsolationForest` reduces this to `46` pages (`range-F1 0.382`).
 
-    The sweep table shows the rank-average `ensemble` beating every single-family point at the frozen default: `35` pages at `range-F1 0.533` and recall `0.604`. Across `6` validation windows on `5` series, its best gain of `+0.010` stays below the `+0.05` adoption margin, so the default remains. The ablation table also shows that `if_calibrated`, `fusion_if_lof`, and `fusion_if_lof_norm` all fail at least one adoption condition, so the original detector remains the baseline. See the [full evaluation report](https://amm-ds.github.io/portfolio/projects/03-anomaly-detection/).
+    The rank-average `ensemble` was **chosen from the test-span sweep**, where it beats every single-family point at the frozen default: `35` pages at `range-F1 0.533` and recall `0.604`. Validation also favors it at the default point (`range-F1 0.288` versus IsolationForest `0.237`, LOF `0.196`, and OCSVM `0.150`), although tuned IsolationForest reaches `0.318` on validation. Across `6` validation windows on `5` series, the ensemble's best operating-point gain of `+0.010` stays below the `+0.05` adoption margin, so the default remains. The ablation table also shows that `if_calibrated`, `fusion_if_lof`, and `fusion_if_lof_norm` all fail at least one adoption condition, so the original detector remains the baseline. See the [full evaluation report](https://amm-ds.github.io/portfolio/projects/03-anomaly-detection/).
 
     - **Combine families on identical cells.** The rolling ensemble records `35` pages and `range-F1` `0.533`, versus `66` pages and `0.388` for rolling `IsolationForest`; both hold recall at `0.604`.
     - **Budget the page stream.** The `24 h` cap cuts pages `20–33×` and raises `range-F1` in every sweep cell, while reducing range recall by `0.13`–`0.25`.
@@ -163,14 +163,18 @@ sections:
     - **Name the failed gate.** Calibration fails precision and `range-F1`. Both fusions pass precision but fail the `16/17` coverage requirement, at `14/17` and `15/17`.
     - **Keep precision in the decision.** Averaged per series, range precision at the `2%` budget (point-adjusted, `k = 2`) is `0.527`, `95%` `CI` `[0.230, 0.811]` over `9` series (`2,000` resamples, seed `42`). This is a different metric from the minute-level `PR-AUC` (also `0.527` by coincidence). The interval sits above the no-skill band `[0.063, 0.105]` but is wide. It supports an alert-budget dial, not unattended paging. The official `NAB` score, computed with the vendored scorer at a pinned upstream commit on the same nine scored spans, is `51.45` on the standard profile (null `0`, perfect `100`), `49.81` on `reward_low_FP_rate`, and `62.46` on `reward_low_FN_rate`.
 
+    Unlike the frozen sweep operating point, the official scorer chooses each profile's threshold on the scored test spans. The `51.45` score is not comparable to the NAB scoreboard because it covers nine series and 30% test spans; Wu and Keogh also document NAB label-quality problems ([arXiv:2009.13807](https://arxiv.org/abs/2009.13807)).
+
     ## Limits
 
+    - No comparison with current published detectors exists. The results cover only the in-project detector families and refinements; the scoped official score cannot provide a NAB-scoreboard placement.
     - Range precision remains the limiting factor: `0.107` at fixed budget,
       `0.306` budgeted for headline `IsolationForest`, and `0.553` for the rank
-      ensemble on the rolling cell. Even the rank ensemble fires roughly half its
-      pages outside incidents. This supports alert-budget design, not
-      unattended paging or adaptive-threshold rollout, until real-data
-      precision and drift calibration improve.
+      ensemble on the rolling cell. The rank ensemble fires `19` of `35` pages
+      outside labelled windows (`reports/nab_page_analysis.json → budgeted_page_shares`).
+      This supports alert-budget design, not unattended paging or
+      adaptive-threshold rollout, until real-data precision and drift calibration
+      improve.
     - Synthetic anomalies are easy to separate. The residual fix's large
       synthetic gain does not transfer to `NAB`, and the synthetic stream
       cannot show real precision.
@@ -221,7 +225,7 @@ sections:
     | ensemble + rolling_residual | 1,003 → 45 | 0.729 → 0.562 | 0.316 → 0.365 |
     | lof + rolling_residual | 3,586 → 122 | 0.750 → 0.542 | 0.088 → 0.200 |
 
-    Budgeted stream, default → tuned: `isolation_forest + rolling` moves `66` → `33` pages, `range-F1` `0.388` → `0.433`, and recall `0.604` → `0.500`; `isolation_forest + rolling_residual` moves `80` → `46` pages, `range-F1` `0.315` → `0.382`, and recall `0.562` → `0.479`. Tuned `ocsvm` cuts rolling/rolling+residual pages from `87/91` to `35/35`, with recall losses of `0.229/0.125`. The ensemble, `lof`, and `ocsvm` cells keep their defaults.
+    Budgeted stream, default → tuned: `isolation_forest + rolling` moves `66` → `33` pages, `range-F1` `0.388` → `0.433`, and recall `0.604` → `0.500`; `isolation_forest + rolling_residual` moves `80` → `46` pages, `range-F1` `0.315` → `0.382`, and recall `0.562` → `0.479`. Tuned `ocsvm` adopts `(0.5%, 72 h)` with validation gain `+0.056` over the `+0.05` margin and cuts rolling/rolling+residual pages from `87/91` to `35/35`, with recall losses of `0.229/0.125`. The `ensemble` and `lof` cells keep their defaults.
 
     Detector-layer ablation, identical windows (raw stream at the `2%` budget;
     pages = deduped + `24 h` cap; artifact `reports/nab_refinement.json`).
@@ -254,10 +258,12 @@ sections:
       scores before scoring. This is the assumed contamination budget, with
       no label tuning.
     - **Event rule:** A labelled window counts as detected when at least one
-      alert lands inside it. Range precision divides alerts inside windows by
-      all alerts. Range recall is the mean over all `12` series, with the three
-      train-only series counting as zero. The raw detected fraction is reported
-      separately as windows touched.
+      alert lands inside it. Range precision is detected windows ÷ (detected
+      windows + alerts outside windows), computed per series before
+      macro-averaging; it is not alerts inside windows divided by all alerts.
+      Range recall is the mean over all `12` series, with the three train-only
+      series counting as zero. The raw detected fraction is reported separately
+      as windows touched.
     - **Streams:** Raw pages every above-threshold minute. Deduped pages each
       contiguous run once at its maximum-score minute. Budgeted adds at most
       one page per series per 24 h.
@@ -280,7 +286,7 @@ sections:
     ```diagram auto-03-anomaly-detection-3
     ```
 
-    **In plain terms:** Blend all three detectors and cap alerts at one per series per day—this cuts on-call load to 35 pages with no extra tuning, though human review is still needed because nearly half of alerts are false alarms.
+    **In plain terms:** Blend all three detectors and cap alerts at one per series per day—this cuts on-call load to 35 pages with no extra tuning, though human review is still needed because 19 of those 35 pages fall outside labelled windows (`reports/nab_page_analysis.json → budgeted_page_shares`).
 
   figures: [threshold_sweep]
 roadmap:
@@ -303,7 +309,7 @@ key_concepts:
 - '**Alert-budget stream:** Deduplicated alert episodes capped at one page per series per 24 h, turning 1,609 raw IsolationForest rolling+residual alerts into 80 pages.'
 - '**Rank-average ensemble:** The mean of each minute''s normalized ranks under IsolationForest, LOF, and OCSVM; it wins the budgeted rolling comparison at the frozen default.'
 - '**Event-aware range-F1:** A balance of event precision and recall that counts a labelled window as detected once one alert lands inside it.'
-- '**Past-only splits:** Each series trains on its first 70% and scores a later span once, so no test incident leaks into fitting, tuning, or champion selection.'
+- '**Past-only splits:** Each series trains on its first 70% and scores a later span once, so no test incident leaks into fitting, hyperparameter tuning, operating-point selection, or synthetic champion selection; the NAB ensemble itself is chosen from the test-span sweep.'
 - '**Windows touched:** The raw share of labelled windows hit, reported apart from range recall''s mean over all 12 series, including zeros for train-only series.'
 - '**Synthetic ladder:** A seeded stream that checks pipeline mechanics; its large residual-feature gains never appeared on NAB.'
 - '**Operating point:** The threshold-budget and cooldown pair chosen on training data alone; adoption needs +0.05 on validation and exactly one test evaluation, with transfer checked rather than assumed.'
@@ -335,5 +341,5 @@ figure_captions:
     the curve exposes the trade-off between event detection and false-alert load, not a cross-detector ranking.
   nab_tune_surface: 'Train-side operating-point selection surfaces: validation range-F1 of the budgeted alert stream vs per-series
     cooldown, one line per threshold budget, per detector family (four panels). The ring is the documented (2%, 24 h) default.
-    Only IsolationForest''s (0.5%, 24 h) adoption clears the 0.05 margin and transfers to test; the ensemble''s flat surface
-    (+0.010 at best) keeps the default, so the winning candidate needs no tuning.'
+    IsolationForest (0.5%, 24 h, +0.081) and OCSVM (0.5%, 72 h, +0.056) clear the 0.05 margin; only IsolationForest
+    improves test range-F1 in both feature sets. The ensemble''s flat surface (+0.010 at best) keeps the default.'

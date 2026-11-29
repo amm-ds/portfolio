@@ -20,10 +20,10 @@ Every data platform eventually weighs migrating from pandas. Public
 benchmarks rarely survive scrutiny: different queries per engine, no
 correctness check, no pinned data, numbers from an unknown machine. This
 project answers with a measured map, ten analytics-shaped tasks run on
-**pandas 2.x**, **Polars (lazy)**, **DuckDB (SQL)**, and **sqlite3** (Python
+**pandas 2.3.3**, **Polars (lazy)**, **DuckDB (SQL)**, and **sqlite3** (Python
 stdlib, the engine every install already has) behind one contract: every
-task must return the same canonical result on every engine before any
-timing counts. sqlite has one honest gap, stdlib sqlite3 cannot write
+task returns canonical rows, with cross-engine rows checked after the run,
+not gated before timing. sqlite has one honest gap, stdlib sqlite3 cannot write
 parquet, so `write_parquet` is n/a there rather than faked.
 
 ## Design summary
@@ -67,6 +67,10 @@ See [DESIGN.md](DESIGN.md) for the full requirements/options/decision record.
   `--scalability` for the size study), `build-report` (offline rebuild from
   committed artifacts).
 
+The engines do not perform identical physical reads: pandas reads all eight
+projected columns, while Polars, DuckDB, and sqlite prune to the columns each
+task needs. This asymmetry is part of the measured comparison.
+
 ## Results (real run: NYC TLC 2024-01, 2,964,624 rows, seed 42)
 
 Median wall time per task (seconds; × = speedup vs pandas; the bold row is
@@ -98,32 +102,33 @@ is drawn as whiskers on `task_times_dotplot`.
 sqlite's per-task numbers are the honest cost of doing analytics with the
 classical engine on file-shaped data: it cannot read parquet or CSV itself,
 so every task first loads the file into its in-memory database (timed, by
-design). That conversion dominates: sqlite totals 40.55 s for the same
-results pandas produces in 2.99 s (geomean ×0.035, about 29× slower than
-pandas), and it peaks at 1.5 GB of RSS on the CSV cell (the frame and the
-database coexist). Its one unimplementable task, the parquet write, is
+design). That conversion is inside every sqlite cell: sqlite totals 40.55 s
+for the same results pandas produces in 2.99 s (geomean ×0.035, about 29×
+slower than pandas), and it peaks at 1.5 GB of RSS on the CSV cell (the frame
+and the database coexist). Loading is not timed separately, so its share is
+unknown. Its one unimplementable task, the parquet write, is
 reported as n/a, not faked.
 
 Fresh-process peak RSS per task: pandas 549–945 MB (join worst), Polars
 200–529 MB, DuckDB 178–633 MB, sqlite 396–1520 MB (read_csv worst). On the
 write task all three applicable engines land within 529–633 MB, the frame
 has to exist somewhere. Cold reads (fresh interpreter; the OS page cache is
-not dropped): pandas's CSV read is 1.23 s cold vs 1.17 s warm; sqlite's
-cold tracks its warm almost exactly (5.82 vs 5.75 s) because the conversion,
-not the interpreter startup, is its cost.
+not dropped): pandas's CSV read is 1.23 s cold vs 1.16 s warm; sqlite's
+cold tracks its warm almost exactly (5.82 vs 5.75 s). Interpreter startup and
+file loading are not isolated in these cells.
 
 Key findings:
 
 - **The map matters more than the mean.** Per-task speedups run from 6–18×
-  (parquet IO, where the page cache sets much of the price) to 29–44× on
-  CSV, group-by, and window work, one number never answers the engine
-  question.
+  (parquet IO, where the page cache sets much of the price) to 29.4–43.5× for
+  Polars and 15.2–38.4× for DuckDB on CSV, group-by, and window work; one
+  number never answers the engine question.
 - **Untraced timing changed the record, the tracer was the distortion.**
   With tracemalloc inside the timed region (the first protocol), pandas's
   group-by read 1.52 s; without it, 0.37 s. The wall-time protocol now runs
   repeats untraced and measures the Python-side allocation peak in one
   dedicated untimed pass, so no engine is timed through a profiler.
-- **CSV parsing is still pandas's heaviest tax:** 1.17 s of its 2.99 s
+- **CSV parsing is still pandas's heaviest tax:** 1.16 s of its 2.99 s
   ladder, the single strongest task-level case for Polars (×29).
 - **sqlite is the honest classical baseline, not a competitor:** correct on
   every SQL task (window functions included) but linear in the data with a
@@ -134,11 +139,11 @@ Key findings:
   0.98–1.09 on every task); Polars (0.44–0.76) and DuckDB (0.31–0.65) grow
   sub-linearly, at 10M rows the group-by costs pandas 1.15 s, Polars
   0.031 s, DuckDB 0.020 s, sqlite 26.4 s.
-- **The parity gate earned its keep.** pandas's default CSV parsing reads
-  the zone lookup's literal `"N/A"` borough as missing, and `groupby` then
-  silently drops those rows. 1,658 trips hidden until the cross-engine
-  comparison failed the cell. Fixed with `keep_default_na=False`; a
-  regression test pins it.
+- **The post-run parity check earned its keep.** pandas's default CSV parsing
+  reads the zone lookup's literal `"N/A"` borough as missing, and `groupby`
+  then silently drops those rows. Cross-engine rows are checked after the run,
+  not gated; the comparison caught 1,658 hidden trips. Fixed with
+  `keep_default_na=False`; a regression test pins it.
 - **Fastest per task:** Polars takes 9 of 10; DuckDB takes the sorted
   distinct rollup.
 
@@ -157,10 +162,16 @@ Figures (`reports/figures/`, JSON + HTML for the showcase API):
 ## Limits
 
 sqlite is the honest classical baseline, not a competitor, correct on every
-SQL task but ~29× slower than pandas end-to-end because the file→database
-conversion is timed, not hidden. Speedups are this machine's map, not a
-universal constant; the out-of-core cold-cache track and further engines are
-deferred (roadmap below).
+SQL task but ~29× slower than pandas on the from-files workflow. Every timed
+cell includes the file→database load, which is not timed separately, so its
+share is unknown. Speedups are this machine's map, not a universal constant;
+the out-of-core cold-cache track and further engines are deferred (roadmap
+below).
+
+Public [Polars PDS-H results](https://www.pola.rs/posts/benchmarks/) also
+place streaming Polars and DuckDB far ahead of pandas. That vendor benchmark
+uses different decision-support queries, hardware, and data scale, so its
+timings are not comparable to this single-machine taxi-task slice.
 
 ## Reproduce
 
@@ -170,7 +181,7 @@ uv run python -m data_engineering.cli fetch-data                # real track (ne
 uv run python -m data_engineering.cli evaluate                  # real benchmark -> reports/ (~8 min)
 uv run python -m data_engineering.cli evaluate --scalability    # + 1M/3M/10M study (~5 min)
 uv run python -m data_engineering.cli evaluate --synthetic      # CI fast path (~26 s)
-uv run python -m data_engineering.cli build-report              # rebuild report.html offline
+uv run python -m data_engineering.cli build-report              # rebuild figures + reports offline
 ```
 
 Tests (offline, synthetic track only):
@@ -188,12 +199,11 @@ uv run pytest -q            # or with the CI flags: -n 2 --timeout=900
 ## What this demonstrates for a client
 
 - **Decisions on measured maps, not slogans:** engine choice depends on the
-  task mix, the same four engines tie on one task and sit 44× apart on
-  another, and the classical engine's conversion tax is quantified, not
-  assumed.
-- **Correctness before performance:** a timing comparison is only real if
-  the engines return the same answer; the parity gate is a hard failure,
-  and it caught a genuine data-loss footgun.
+  task mix. Polars and DuckDB tie on `strings_groupby` (25.1× vs 25.0×) yet
+  sit 4.1× to 43.5× ahead of pandas across tasks; the classical engine's
+  conversion tax is quantified, not assumed.
+- **Correctness alongside performance:** cross-engine rows are checked after
+  the run, not gated; the parity check caught a genuine data-loss footgun.
 - **Honest measurement:** untraced wall-time medians, a separate allocation
   diagnostic, fresh-process memory probes (no cross-task charging),
   hardware and versions recorded next to every number.
@@ -202,8 +212,8 @@ uv run pytest -q            # or with the CI flags: -n 2 --timeout=900
 
 ## Current capabilities
 
-- Ten-task contract on pandas / Polars / DuckDB / sqlite3 with
-  canonical-result parity as a hard gate (geomean ×19.2 / ×14.9 vs pandas).
+- Ten-task contract on pandas / Polars / DuckDB / sqlite3 with cross-engine
+  rows checked after the run, not gated (geomean ×19.2 / ×14.9 vs pandas).
 - Pinned real track (NYC TLC 2024-01, sha256) + derived CSV and partitioned
   layout; seeded synthetic CI + scalability tracks (1M / 3M / 10M).
 - sqlite3 as the stdlib baseline: every SQL task parity-checked, the parquet

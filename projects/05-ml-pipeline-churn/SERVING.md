@@ -25,8 +25,9 @@ predictions to minimize FP·1 + FN·5 over params.yaml `threshold_grid`, then
 persists `data/operating_policy.json` before holdout scoring. Both `evaluate`
 and `build-serving` load that frozen policy. The current threshold is **0.175**;
 its holdout cost is 601 and its training OOF cost is 2,425. The model itself is
-the already-fitted `data/selected_model_calibrated.pkl` (XGBoost arm,
-cost-aware Optuna selection).
+the already-fitted `data/selected_model_calibrated.pkl` (XGBoost arm from the
+committed configuration). The committed run did not run the Optuna search;
+`data/model_selection.json` records `n_trials: 0`.
 
 API: `POST /projects/05-ml-pipeline-churn/score`
 body `{"features": {name: float|str, ...}}`

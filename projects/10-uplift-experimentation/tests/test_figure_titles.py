@@ -34,10 +34,12 @@ def test_committed_figure_titles_state_their_own_data() -> None:
 
     decile = _load("uplift_by_decile")
     dtitle = decile["layout"]["title"]["text"]
-    assert dtitle.startswith("Predicted uplift tracks the observed contrast")
+    assert dtitle.startswith("Predicted uplift ranks coarsely")
     predicted = next(t for t in decile["data"] if "predicted" in t["name"])
     empirical = next(t for t in decile["data"] if t["name"] == "empirical uplift")
     assert _top_two(predicted["y"]) == _top_two(empirical["y"]) == {0, 1}
+    ratio = predicted["y"][0] / empirical["y"][0]
+    assert "2.25x" in dtitle and round(ratio, 2) == 2.25
 
     cuped = _load("cuped_variance")
     ctitle = cuped["layout"]["title"]["text"]

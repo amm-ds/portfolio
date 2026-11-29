@@ -20,9 +20,9 @@ exactly once within its time window `[ready, due]`, respects vehicle capacity,
 and returns to the depot. Objective: minimize total travel distance. Solomon's
 instances are the canonical VRPTW benchmark; each 100-customer file pins the
 coordinates, demand, time window and service time of every customer plus the
-fleet capacity, and published best-known solutions provide the reference for
-distance and vehicle-count gaps. Except for the explicitly certified small
-cases below, these references are not claimed to be proven optima.
+fleet capacity, and published best-known solutions provide fleet-first
+references for distance and vehicle-count gaps. Small cases were solved to
+optimality in local runs.
 
 This project answers a question every optimization engagement starts with:
 *how close do classical construction + improvement heuristics get to the best
@@ -37,7 +37,7 @@ See [DESIGN.md](DESIGN.md) for the full requirements/options/decision record.
   `RoutePlan.validate_against` hard-gates exactly-once service and capacity.
 - `parser.py`: Solomon `.txt` parser (4 header lines + `id x y demand ready
   due service` rows), tolerant of blank lines and split headers.
-- `solver.py`: five deterministic solvers, Euclidean distances:
+- `solver.py`: six deterministic solvers, Euclidean distances:
   1. `randomized`: seeded shuffle of customers packed into feasible routes
      with a return-leg repair pass; no local search. The flat feasible
      reference that makes the other solvers' improvement legible.
@@ -110,10 +110,9 @@ vehicles-first `alns_fleet` objective trims the delta only from **+3.73** to
 | ortools_cp (ALNS-hinted, 10 s/instance) | 4.23 % | 1062.02 | 11.0 | +3.73 | 12.0 s |
 | ortools_cp_unhinted (10 s/instance) | no feasible plan on any of the 56 | — | — | — | 13.1 s |
 
-Runtimes are wall-clock on a shared machine (the heuristics are normally
-sub-10 ms; ALNS here ran on a quieter machine than the committed run, the
-load-insensitive statement is the ordering, not the seconds). Distances and
-gaps are seeded and deterministic. The `ortools_cp` arm is **ALNS-hinted; not
+Runtimes are wall-clock on a shared, load-sensitive machine, so the seconds
+are context rather than a stable hardware benchmark. Distances and gaps are
+seeded and deterministic. The `ortools_cp` arm is **ALNS-hinted; not
 independent of ALNS**, it starts from the ALNS plan and returns it unchanged
 on timeout, so it cannot rank ALNS against a from-scratch solver (the unhinted
 arm below is that test). The unhinted arm's verdict is a status,
@@ -174,13 +173,10 @@ Verdict, honestly stated:
   with no feasible plan. The hinted tie therefore depends on its head start;
   the cold-start arm does not establish a general solver ordering beyond these
   instances and budgets.
-- **CP-SAT certifies small problems.** On a 25-customer prefix of C101 it proves
-  the optimum, improving the 2-opt hint 286.3 → 191.8 (−33 %) in 2.9 s; on the
-  5-customer test instance it proves optimality in 0.1 s. Those certificates do
-  not extend to the 100-customer cases.
-- The model itself is verified sound: with the hinted arcs fixed, CP-SAT
-  proves the incumbent's feasibility in 1.4 s on C101, and every returned
-  plan re-passes the `RoutePlan` hard gate (`_finish`).
+- **CP-SAT small-case results are local.** Small cases were solved to
+  optimality in local runs; these results do not extend to the 100-customer
+  cases.
+- Every returned plan re-passes the `RoutePlan` hard gate (`_finish`).
 
 Key findings:
 
@@ -223,10 +219,10 @@ Why the improvement happens, in measured deltas:
   relatedness removal) + regret-2 repair re-sequences customers *across*
   routes, exactly the neighborhood the gap lived in.
 
-Honest caveats: `nearest_neighbor`, `randomized` and occasionally
-`clarke_wright` exceed the stated 25-vehicle fleet on tight R1/RC1 instances
-(e.g. CW needs 31 on R101). Distance stays valid, and the vehicle count flags
-where a construction heuristic fragments.
+Honest caveats: the 25-vehicle fleet limit is not enforced. Some baseline plans
+exceed it (randomized uses 27 on C101; Clarke-Wright uses 31 on R101). Capacity
+and time-window feasibility still hold, and the vehicle count flags where a
+construction heuristic fragments.
 
 Figures (`reports/figures/`, HTML + JSON for the showcase API):
 
@@ -260,11 +256,22 @@ Figures (`reports/figures/`, HTML + JSON for the showcase API):
 
 ## Limits
 
-Best-known references are not proven optima (except the explicitly certified
-small cases), and the search trades fleet for distance: +3.73 mean vehicles
-vs best-known. The hinted CP-SAT cross-check could not improve any incumbent,
-so the ladder is honest about what it certifies (feasibility) and what it
-does not (optimality).
+The [SINTEF references](https://www.sintef.no/projectweb/top/vrptw/100-customers/)
+rank fewest vehicles first, then distance. Separately,
+[Pecin et al. (2017)](https://doi.org/10.1287/ijoc.2016.0744) proved optimal
+total-distance solutions for all 56 instances; the two objectives are not
+directly comparable. The search trades fleet for distance: +3.73 mean vehicles
+vs best-known.
+
+Hybrid genetic search (HGS) is the practical state of the art, and
+[PyVRP](https://arxiv.org/abs/2403.13795) implements the algorithm that won the
+2021 DIMACS VRPTW challenge. Neither HGS nor PyVRP was run here.
+
+Small cases were solved to optimality in local runs, but their statuses are
+not committed. The hinted CP-SAT cross-check could not improve any incumbent,
+so the ladder is honest about what it checks (capacity and time-window
+feasibility, not the 25-vehicle limit) and what it does not establish
+(committed optimality proofs).
 
 ## Reproduce
 

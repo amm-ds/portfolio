@@ -68,9 +68,10 @@ _NAIVE_SCALE: float | None = None
 
 
 def naive_scale(cfg: MobilityConfig) -> float | None:
-    """In-sample seasonal-naive-24 error: mean |y_t - y_{t-24}| over train.
+    """Legacy in-sample stored-lag-24 error (target minus 25 hours) over train.
 
-    MASE denominator; None when the train matrix is unavailable (unit tests).
+    Legacy MASE denominator; None when the train matrix is unavailable (unit
+    tests). See ``mobility.aligned_naive`` for the corrected 24 h scale.
     """
     global _NAIVE_SCALE
     if _NAIVE_SCALE is not None:
@@ -153,15 +154,16 @@ def _paired_interval(
     }
 
 
-def paired_mae_intervals(
+def paired_prediction_intervals(
     preds: pl.DataFrame,
+    comparisons: tuple[tuple[str, str, str], ...],
     *,
     n_resamples: int = PAIRED_BOOTSTRAP_RESAMPLES,
     confidence_level: float = 0.95,
     day_block_length: int = PAIRED_DAY_BLOCK_LENGTH,
     seed: int = PAIRED_BOOTSTRAP_SEED,
 ) -> dict[str, Any]:
-    """Paired challenger-minus-baseline MAE intervals from frozen predictions.
+    """Bootstrap named (challenger column, baseline column) MAE comparisons.
 
     The protocol is fixed independently of the observed intervals: 2,000
     percentile-bootstrap resamples, circular seven-day moving blocks for
@@ -170,9 +172,8 @@ def paired_mae_intervals(
     deltas favor the challenger; these intervals quantify holdout uncertainty,
     not validation-based model selection.
     """
-    pred_cols = dict(MODEL_PREDS)
     required = {"y_true", "ts", "zone_id"} | {
-        pred_cols[name] for pair in PAIRED_INTERVAL_COMPARISONS for name in pair
+        column for _, challenger, baseline in comparisons for column in (challenger, baseline)
     }
     missing = sorted(required - set(preds.columns))
     if missing:
@@ -191,16 +192,19 @@ def paired_mae_intervals(
     ] % n_days
     zone_indices = rng.integers(0, n_zones, size=(n_resamples, n_zones))
 
-    comparisons: dict[str, Any] = {}
-    for challenger, baseline in PAIRED_INTERVAL_COMPARISONS:
-        challenger_col, baseline_col = pred_cols[challenger], pred_cols[baseline]
+    results: dict[str, Any] = {}
+    for name, challenger_col, baseline_col in comparisons:
         paired = prepared.with_columns(
             abs_error_delta=(
                 (pl.col(challenger_col) - pl.col("y_true")).abs()
                 - (pl.col(baseline_col) - pl.col("y_true")).abs()
             )
         )
-        result: dict[str, Any] = {"challenger": challenger, "baseline": baseline}
+        result: dict[str, Any] = {
+            "challenger": challenger_col,
+            "baseline": baseline_col,
+            "n_rows": paired.height,
+        }
         for protocol, group, indices in (
             ("day_block", "day", day_indices),
             ("zone_cluster", "zone_id", zone_indices),
@@ -223,7 +227,7 @@ def paired_mae_intervals(
             else:
                 block["n_zones"] = n_zones
             result[protocol] = block
-        comparisons[f"{challenger}_vs_{baseline}"] = result
+        results[name] = result
 
     return {
         "method": "paired percentile bootstrap of challenger-minus-baseline MAE deltas; "
@@ -232,8 +236,40 @@ def paired_mae_intervals(
         "n_resamples": n_resamples,
         "seed": seed,
         "day_block_length": day_block_length,
-        "comparisons": comparisons,
+        "comparisons": results,
     }
+
+
+def paired_mae_intervals(
+    preds: pl.DataFrame,
+    *,
+    n_resamples: int = PAIRED_BOOTSTRAP_RESAMPLES,
+    confidence_level: float = 0.95,
+    day_block_length: int = PAIRED_DAY_BLOCK_LENGTH,
+    seed: int = PAIRED_BOOTSTRAP_SEED,
+) -> dict[str, Any]:
+    """Predeclared paired intervals for the stored target-minus-25 h baseline."""
+    pred_cols = dict(MODEL_PREDS)
+    comparisons = tuple(
+        (f"{challenger}_vs_{baseline}", pred_cols[challenger], pred_cols[baseline])
+        for challenger, baseline in PAIRED_INTERVAL_COMPARISONS
+    )
+    result = paired_prediction_intervals(
+        preds,
+        comparisons,
+        n_resamples=n_resamples,
+        confidence_level=confidence_level,
+        day_block_length=day_block_length,
+        seed=seed,
+    )
+    for (challenger, baseline), (name, _, _) in zip(
+        PAIRED_INTERVAL_COMPARISONS, comparisons, strict=True
+    ):
+        comparison = result["comparisons"][name]
+        comparison["challenger"] = challenger
+        comparison["baseline"] = baseline
+        comparison.pop("n_rows")
+    return result
 
 
 def per_borough_mae(preds: pl.DataFrame, col: str = "y_gbm") -> pl.DataFrame:
@@ -317,6 +353,7 @@ def fig_hour_borough_heatmap(demand: pl.DataFrame) -> go.Figure:
         bronx = z[boroughs.index("Bronx")]
         peak_hour = max(range(len(hours)), key=lambda h: manhattan[h])
         title = (
+            "Same hourly borough means as eda_trips_profile: "
             f"Manhattan peaks at {manhattan[peak_hour]:.1f} pickups/zone-hour "
             f"at {peak_hour:02d}:00; the Bronx tops out at {max(bronx):.2f}"
         )
@@ -465,27 +502,32 @@ def fig_borough_mae(preds: pl.DataFrame) -> go.Figure:
             .sort("borough")
         )
         fig.add_bar(name=name, x=mae["borough"].to_list(), y=mae["abs_err"].to_list())
-    takeaway = "persistence (naive_lag24) is the grey reference across boroughs"
+    takeaway = "stored target-25 h lag (naive_lag24) is the grey reference across boroughs"
     title = "Test MAE by borough and run"
-    if "y_naive" in preds.columns and "y_gbm" in preds.columns:
+    served_col = "y_gbm_tuned" if "y_gbm_tuned" in preds.columns else "y_gbm"
+    if "y_naive" in preds.columns and served_col in preds.columns:
         bronx = preds.filter(pl.col("borough") == "Bronx").select(
             [
                 (pl.col("y_naive") - pl.col("y_true")).abs().mean().alias("naive_mae"),
-                (pl.col("y_gbm") - pl.col("y_true")).abs().mean().alias("gbm_mae"),
+                (pl.col(served_col) - pl.col("y_true")).abs().mean().alias("gbm_mae"),
             ]
         )
         if bronx.height > 0:
             row = bronx.row(0, named=True)
             if row["naive_mae"] is not None and row["gbm_mae"] is not None:
                 winner, w_mae, l_mae = (
-                    ("persistence", row["naive_mae"], row["gbm_mae"])
+                    ("stored 25 h lag", row["naive_mae"], row["gbm_mae"])
                     if row["naive_mae"] < row["gbm_mae"]
-                    else ("the GBM", row["gbm_mae"], row["naive_mae"])
+                    else ("served GBM", row["gbm_mae"], row["naive_mae"])
                 )
-                takeaway = f"naive_lag24 in grey; Bronx — {winner} {w_mae:.2f} vs {l_mae:.2f} MAE"
-                if winner == "persistence":
+                takeaway = (
+                    f"naive_lag24 (stored target-25 h lag) in grey; Bronx — "
+                    f"{winner} {w_mae:.2f} vs {l_mae:.2f} MAE"
+                )
+                if winner == "stored 25 h lag":
                     title = (
-                        f"Persistence beats the GBM in the Bronx ({w_mae:.2f} vs {l_mae:.2f} MAE)"
+                        "Stored 25 h lag beats served GBM in the Bronx "
+                        f"({w_mae:.2f} vs {l_mae:.2f} MAE)"
                     )
     fig.update_layout(
         barmode="group",
@@ -537,13 +579,14 @@ def fig_weather_elasticity(by_borough: pl.DataFrame) -> go.Figure:
     obs = by_borough.drop_nulls("rain_vs_dry_ratio")
     title = "Rain vs dry demand ratio by borough"
     below = obs.filter(pl.col("rain_vs_dry_ratio") < 1.0)
-    if {"Manhattan", "Queens", "Staten Island"} <= set(below["borough"].to_list()):
-        drops = (1.0 - below["rain_vs_dry_ratio"]) * 100.0
-        lo = math.floor(cast(float, drops.min()))
-        hi = math.ceil(cast(float, drops.max()))
+    selected = ("Manhattan", "Queens", "Staten Island")
+    if set(selected) <= set(below["borough"].to_list()):
+        drops = (1.0 - below.filter(pl.col("borough").is_in(selected))["rain_vs_dry_ratio"]) * 100.0
+        lo = cast(float, drops.min())
+        hi = cast(float, drops.max())
         title = (
-            f"Rainy hours average {lo}\u2013{hi}% fewer pickups "
-            "in Manhattan, Queens and Staten Island"
+            f"Raw rainy-hour means are {lo:.1f}\u2013{hi:.1f}% lower "
+            "in Manhattan, Queens and Staten Island (association, not causation)"
         )
     fig.update_layout(
         title=title,
@@ -764,12 +807,12 @@ def fig_gbm_feature_importance(
     )
 
 
-def fig_gbm_vs_nn(runs: list[RunResult]) -> go.Figure:
-    """Two-panel run ladder: (a) MAE + MASE (1.0 = lag-24 parity line),
-    (b) MAPE on its own % axis.
+def fig_gbm_vs_nn(runs: list[RunResult], aligned: dict[str, Any] | None = None) -> go.Figure:
+    """Run ladder with MAE and MAPE panels plus aligned MAE references.
 
     MAPE is unit-incompatible with pickup-scale errors, so it gets a separate
-    panel instead of sharing an axis with MAE.
+    panel instead of sharing an axis with MAE. Aligned seasonal-naive references
+    stay on the MAE axis; the legacy MASE twin axis is intentionally omitted.
     """
     names = [r.name for r in runs]
 
@@ -778,37 +821,57 @@ def fig_gbm_vs_nn(runs: list[RunResult]) -> go.Figure:
         return m.value if m is not None else float("nan")
 
     mae = [_value(r, "mae") for r in runs]
-    mase = [_value(r, "mase") for r in runs]
     mape = [_value(r, "mape_pct") for r in runs]
 
     fig = make_subplots(
         rows=1,
         cols=2,
-        specs=[[{"secondary_y": True}, {}]],
-        subplot_titles=("MAE (pickups) bars + MASE line", "MAPE (%)"),
+        subplot_titles=("MAE (pickups) + aligned seasonal baselines", "MAPE (%)"),
     )
-    base_grey, accent = "#64748b", "#38bdf8"
+    base_grey, accent, served = "#64748b", "#38bdf8", "#2dd4bf"
     fig.add_bar(
         x=names,
         y=mae,
         name="mae",
         row=1,
         col=1,
-        marker_color=[base_grey if "naive" in n else accent for n in names],
+        showlegend=False,
+        marker_color=[
+            base_grey if "naive" in n else served if n == "gbm_tuned" else accent for n in names
+        ],
     )
-    # MASE on the secondary axis as a line: bars on different y-axes do not
-    # group in plotly and would paint over each other
-    fig.add_scatter(
-        x=names,
-        y=mase,
-        name="mase",
-        row=1,
-        col=1,
-        secondary_y=True,
-        mode="lines+markers",
-        line={"color": "#a78bfa", "width": 2.5},
-        marker={"size": 9},
-    )
+    if aligned is not None:
+        references = (
+            ("test_seasonal_naive_24h", "aligned 24 h", "#2dd4bf", "dash", "bottom"),
+            ("test_seasonal_naive_168h", "aligned 168 h", "#fbbf24", "dashdot", "top"),
+        )
+        for key, label, color, dash, yanchor in references:
+            baseline = aligned.get(key)
+            if not isinstance(baseline, dict) or not isinstance(baseline.get("mae"), int | float):
+                continue
+            value = float(baseline["mae"])
+            fig.add_shape(
+                type="line",
+                xref="x domain",
+                x0=0,
+                x1=1,
+                yref="y",
+                y0=value,
+                y1=value,
+                line={"dash": dash, "color": color, "width": 2},
+            )
+            fig.add_annotation(
+                text=f"{label}: {value:.3f} MAE",
+                xref="x domain",
+                x=0.02,
+                xanchor="left",
+                yref="y",
+                y=value,
+                yanchor=yanchor,
+                showarrow=False,
+                font={"size": 12, "color": color},
+                bgcolor="#0f172a",
+            )
     fig.add_bar(
         x=names,
         y=mape,
@@ -818,47 +881,15 @@ def fig_gbm_vs_nn(runs: list[RunResult]) -> go.Figure:
         showlegend=False,
         marker_color=[base_grey if "naive" in n else "#f472b6" for n in names],
     )
-    fig.add_shape(
-        type="line",
-        xref="x domain",
-        x0=0,
-        x1=1,
-        yref="y2",
-        y0=1.0,
-        y1=1.0,
-        line={"dash": "dot", "color": "#fbbf24"},
-    )
-    fig.add_annotation(
-        text="1.0 = 'same hour yesterday' parity",
-        xref="x domain",
-        x=1.0,
-        xanchor="right",
-        yref="y2",
-        y=1.0,
-        yanchor="bottom",
-        showarrow=False,
-        font={"size": 12, "color": "#fbbf24"},
-    )
-    title = "Run ladder: MAE + MASE (left), MAPE (right)"
-    leader = min(runs, key=lambda r: _value(r, "mae"))
-    learned = [r for r in runs if "naive" not in r.name]
-    if (
-        "gbm" in leader.name
-        and "tuned" in leader.name
-        and learned
-        and all(_value(r, "mase") < 1.0 for r in learned)
-    ):
-        title = (
-            "The tuned GBM leads the run ladder; every learned model beats persistence (MASE < 1)"
-        )
     fig.update_layout(
-        title=title,
+        title="Run ladder: xGB has the lowest test MAE; validation-selected GBM is served",
         yaxis_title="MAE (pickups)",
-        yaxis2_title="MASE",
-        yaxis3_title="MAPE (%)",
+        yaxis2_title="MAPE (%)",
     )
-    fig.update_xaxes(tickangle=-30)
-    return apply_theme(fig)
+    fig = apply_theme(fig)
+    fig.update_layout(margin={"b": 120})
+    fig.update_xaxes(tickangle=-30, tickfont={"size": 11}, automargin=True)
+    return fig
 
 
 # --------------------------------------------------------------------------
@@ -920,6 +951,13 @@ def build_report(cfg: MobilityConfig | None = None) -> Path:
     test_path = cfg.features_dir / "test.parquet"
     if has_gbm_model and test_path.exists():
         importance_fig = fig_gbm_feature_importance(cfg, pl.read_parquet(test_path))
+    metrics_path = cfg.reports_dir / "metrics.json"
+    prior_analysis: dict[str, Any] = {}
+    if metrics_path.exists():
+        prior = json.loads(metrics_path.read_text()).get("analysis")
+        if isinstance(prior, dict):
+            prior_analysis = prior
+    aligned = prior_analysis.get("aligned_seasonal_naive")
     figures = {
         "hour_borough_heatmap": fig_hour_borough_heatmap(demand),
         "eda_trips_profile": fig_eda_trips_profile(demand),
@@ -931,8 +969,8 @@ def build_report(cfg: MobilityConfig | None = None) -> Path:
         "p90_calibration": fig_p90_calibration(coverage_borough),
         "conformal_coverage": fig_conformal_coverage(conformal),
         "gbm_vs_nn": add_takeaway(
-            fig_gbm_vs_nn(runs),
-            f"MASE 1.0 = persistence parity (dotted); grey = naive_lag24; "
+            fig_gbm_vs_nn(runs, aligned if isinstance(aligned, dict) else None),
+            "dashed = aligned 24 h/168 h MAE; grey = stored target - 25 h lag; "
             f"{preds.height:,} zone-hour holdout",
         ),
     }
@@ -954,15 +992,9 @@ def build_report(cfg: MobilityConfig | None = None) -> Path:
         save_json(fig, figures_dir / f"{name}.json")
 
     metrics: dict[str, Any] = {r.name: {m.name: m.value for m in r.metrics} for r in runs}
-    metrics_path = cfg.reports_dir / "metrics.json"
     # Analysis lives under top-level ``analysis`` (read-modify-write, so keys
     # this stage does not own survive); ``_meta`` is the provenance stamper's
     # key (scripts/stamp_metrics_meta.py replaces it wholesale).
-    prior_analysis: dict[str, Any] = {}
-    if metrics_path.exists():
-        prior = json.loads(metrics_path.read_text()).get("analysis")
-        if isinstance(prior, dict):
-            prior_analysis = prior
     metrics["analysis"] = prior_analysis | {
         "split": f"temporal holdout from {cfg.train_cutoff.isoformat()}",
         "p90_coverage": coverage,

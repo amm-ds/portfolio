@@ -83,11 +83,10 @@ hypers — subset 4,000 reproduces the bounded 3.6k rows exactly (same seeded
 draw), giving same-rows CPU/MPS twins. Per-rung artifacts:
 `reports/models/distilbert_scale_<N>.pt` + `reports/history_scale_<N>.json`
 + `reports/scale_meta_<N>.json` (device, row counts, wall-clock); subset runs
-no longer clobber `distilbert_fulldata.pt`. Measured on the shared test split
-and the fresh holdout: device effect ≤0.011 macro-F1 (twins at 3.6k: 0.9021
-CPU vs 0.9019 MPS test; 0.8962 vs 0.9067 fresh — depth + fp noise, inside the
-±1.9 pp CI); data effect at fixed device +1.5/+1.6/+1.3 pp per 3× step (test)
-and +1.5/+2.1/+1.0 pp (fresh). Figure: `reports/figures/scale_ladder.*`.
+no longer clobber `distilbert_fulldata.pt`. On the shared test split, same-rows
+twins at 3.6k score 0.9021 CPU versus 0.9019 MPS (Δ 0.0002), and the fixed-device
+data effect is +1.5/+1.6/+1.3 pp per 3× step. Figure:
+`reports/figures/scale_ladder.*`.
 
 Full-data path: `train-nn --full-data [--device auto|mps|cpu]` — auto picks
 CUDA → Apple MPS → CPU, and on CPU (or `--force-cpu`) it warns with an honest
@@ -114,7 +113,8 @@ study bit-for-bit (same RNG stream → determinism re-confirmed across studies).
 Calibration (temperature scaling on the 400-row val split, ECE on test):
 T = 0.927 (mildly under-confident selected model), ECE **0.0360 → 0.0227**
 (−37 % relative). Argmax unchanged — a free reliability upgrade for
-confidence-thresholded routing. Stored in `metrics.json → _meta`.
+confidence-thresholded routing. Recorded here; not duplicated in
+`reports/metrics.json`.
 
 HPO (Optuna, 12 trials, seeded TPE + median pruning between epochs): best
 validation macro-F1 0.8953 (lr 3.82e-5, warmup 0.042, wd 0.018, epochs 2;
@@ -130,18 +130,13 @@ Error analysis: dominant confusion Business → Sci/Tech (25/250 for the selecte
 HPO artifact); examples and per-class comparison in `reports/error_analysis.md`
 and `reports/figures/per_class_f1_comparison.*`.
 
-Fresh-holdout diagnostics (`cli fresh-holdout`, no retraining or fresh
-selection): 1,000-row stratified holdout drawn from the 6,600-row complement
-of the bounded test split (seeds 43/45, disjoint by construction). Macro-F1:
-TF-IDF 0.8785, wave-2 artifact 0.8962, HPO-retrained 0.9031, encoder_b 0.9074,
-full-data model 0.9529. Fresh HPO-minus-wave2 is +0.0069 with paired 95% CI
-[−0.0025, +0.0161], also inconclusive; validation selection remains frozen.
-Controlled-ladder rungs on the same holdout: 3.6k MPS twin 0.9067, 10.8k
-0.9219, 36k 0.9428 — the same-device data-scale slope as the test split.
-Confidence-routed serving (TF-IDF max-proba router, escalate below τ to the
-validation-selected transformer): τ=0.50 escalates 24.6% and reaches 0.9061
-macro-F1, above either constituent's point score. Full table:
-`reports/fresh_holdout.json`.
+Fresh-holdout implementation (`cli fresh-holdout`, no retraining or bounded-model
+reselection): a 1,000-row stratified holdout drawn from the 6,600-row complement
+of the bounded test split (seeds 43/45, disjoint by construction). The committed
+cascade reference records the full-data model at 0.9529 fresh macro-F1. Other
+values in the local, gitignored `reports/fresh_holdout.json`, including the
+keyword-routing sweep and fresh scale rungs, are omitted here because they are
+not committed evidence.
 
 ## Changelog
 
@@ -156,30 +151,22 @@ macro-F1, above either constituent's point score. Full table:
   (`distilbert_scale_<N>.pt`, `history_scale_<N>.json`, `scale_meta_<N>.json`
   provenance sidecar) instead of overwriting `distilbert_fulldata.pt`; new
   `scale_ladder` config block declares the rungs. Measured on MPS (seed 42,
-  identical hypers): 3.6k twin rung val F1 0.8849 / test 0.9019 / fresh
-  0.9067 (84 s), 10.8k rung 0.9120 / 0.9170 / 0.9219 (292 s), 36k rung
-  0.9320 / 0.9331 / 0.9428 (995 s). Same-rows twins at 3.6k bracket the
-  device effect (Δ 0.0002 test / 0.0105 fresh); the same-device slope is
-  +1.3–1.6 pp per 3× step on both splits. `evaluate` scores persisted rungs
-  into `metrics.json` and renders `reports/figures/scale_ladder.*`;
-  `fresh-holdout` scores them on the fresh holdout. Tests:
-  `tests/test_scale_ladder.py`.
+  identical hypers): 3.6k twin rung val F1 0.8849 / test 0.9019 (84 s), 10.8k
+  rung 0.9120 / 0.9170 (292 s), 36k rung 0.9320 / 0.9331 (995 s). Same-rows
+  twins at 3.6k differ by 0.0002 test macro-F1; the same-device test slope is
+  +1.3–1.6 pp per 3× step. `evaluate` scores persisted rungs into
+  `metrics.json` and renders `reports/figures/scale_ladder.*`; `fresh-holdout`
+  also scores them locally. Tests: `tests/test_scale_ladder.py`.
 - 2026-10-29 · v0.6.0 — Fresh-holdout + routing roadmap experiments (no
   retraining): `stratified_subsample_indices` exposes the seeded draw so
   `fresh_holdout.py` can take the exact complement of the bounded test split
   in the full AG News test partition; the new `fresh-holdout` CLI stage
   (manual DVC stage `fresh_holdout`) draws a 1,000-row stratified fresh
-  holdout (seed 45) and scores every persisted artifact. Measured: fresh
-  data flips the tuned selection — HPO-retrained 0.9031 vs wave-2 artifact
-  0.8962 macro-F1 (+0.0069; the test split had it the other way by +0.0010:
-  both margins inside noise, the candidates are tied), encoder_b 0.9074,
-  full-data model 0.9529 (vs 0.9460 bounded). The same run delivers
-  cost-sensitive routing: TF-IDF max-probability router with escalation to
-  the served transformer, swept over τ ∈ {0.5 … 1.0}; at τ=0.50, 24.6%
-  escalation reaches 0.9020 macro-F1 — above either constituent (0.8785 /
-  0.8962). Artifact: `reports/fresh_holdout.json`; config keys
-  `fresh_holdout_samples`, `cascade_taus`; tests in
-  `tests/test_fresh_holdout.py`.
+  holdout (seed 45) and scores every persisted artifact. Its candidate and
+  routing measurements remain local-only and are not repeated here. The
+  separately committed cascade reference records the full-data model at 0.9529
+  fresh macro-F1. Config keys: `fresh_holdout_samples`, `cascade_taus`; tests
+  in `tests/test_fresh_holdout.py`.
 - 2026-10-16 · v0.5.0 — Full 120k fine-tune delivered: `--device
   auto|mps|cpu` on `train-nn` (auto = CUDA → MPS → CPU; bounded path stays
   CPU-first), up-front MPS batch memory probe (`mps_safe_batch_size`), the

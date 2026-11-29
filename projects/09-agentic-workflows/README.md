@@ -113,21 +113,6 @@ behavior; it does not re-estimate the headline rates. Conversion docstrings
 forbid invented factors, and the local records preserve the legacy terminal
 refusal miss. Details are in `metrics.json detail.heldout`.
 
-### Repeat stability (2026-10-29)
-
-Two further hosted passes of the 15-task tuning suite on `kimi-for-coding`
-(`run-all` → `evaluate`, same $0.25/$2.00 caps) kept **answer success 15/15**
-and **exact tool sets 15/15** in both passes, with zero unplanned calls and
-every task inside the 60 s latency budget. Suite cloud-equivalent estimates
-were $0.148 / $0.144 (metrics basis) against $0.131 for the record run; the
-metered ledger view was $0.10 / $0.09 of the $2.00 cap. Median task latency
-moved from 18.2 s (record run) to 24.1 s / 20.8 s. Each pass scored one
-step-budget miss — t03 in the first pass, t10 in the second — when Critique
-requested a revision and added an Execute visit; the deterministic step
-grader caught both. Captured calls rose from 30 to 33–35 (repeated same-tool
-lookups, exact sets unchanged). Stability holds for answers and tool
-discipline; latency and step count vary run to run on a hosted endpoint.
-
 ### Held-out live repeats (2026-11-26)
 
 Five identical all-hosted runs of the 19-task held-out suite on
@@ -174,6 +159,14 @@ tasks exceed it. Terminal/deadline behavior has deterministic tests, one
 2026-11-19 all-hosted live confirmation, and five 2026-11-26 live repeats
 (pass^5 = 17/19: h08 missed two runs on the 60 s deadline, h01 one on the
 step budget). Suite costs are cloud-equivalent estimates, not invoices.
+
+No evaluation split is access-sealed or score-once: the held-out tasks and
+expected answers are fixed in committed JSON, but the set was expanded after
+its initial use and rerun for the live confirmation and repeats. No
+single-prompt or plain tool-calling baseline exists, so the results do not
+isolate what the explicit graph adds. The pass^5 result has no τ-bench
+comparison; these synthetic, single-turn tasks are not evidence of performance
+on τ-bench's multi-turn policy tasks.
 
 ## Reproduce
 

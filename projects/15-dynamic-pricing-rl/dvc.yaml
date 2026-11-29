@@ -50,6 +50,15 @@ stages:
           cache: false
       - reports/sealed_access.json:
           cache: false
+  analyse_gap_by_slice:
+    cmd: uv run python -m dynamic_pricing.analyse_gap_by_slice
+    deps:
+      - src/dynamic_pricing/analyse_gap_by_slice.py
+      - reports/test_episodes.json
+      - reports/sealed_access.json
+    outs:
+      - reports/gap_by_slice.json:
+          cache: false
   figures:
     cmd: uv run python -m dynamic_pricing.cli figures
     deps:
@@ -57,6 +66,7 @@ stages:
       - params.yaml
       - reports/metrics.json
       - reports/test_episodes.json
+      - reports/gap_by_slice.json
       - data/calibration.json
     outs:
       - reports/figures:

@@ -121,7 +121,7 @@ export const STATIC_PROJECTS: StaticProject[] = [
     "status": "working",
     "techniques": [
       "sklearn Pipelines",
-      "cost-aware HPO",
+      "cost-priced OOF thresholds",
       "calibration",
       "bootstrap CIs",
       "threshold tuning"
@@ -303,6 +303,7 @@ export const STATIC_STORIES: StaticStorySummary[] = [
       "failure_taxonomy",
       "final_outcome",
       "model_comparison",
+      "rerun_comparison",
       "retrieval_ladder",
       "verify_funnel"
     ],
@@ -654,6 +655,7 @@ export const STATIC_STORIES: StaticStorySummary[] = [
     "figure_names": [
       "bound_share_by_rho",
       "calibration_overview",
+      "gap_by_slice",
       "price_traces",
       "profit_vs_baselines"
     ],

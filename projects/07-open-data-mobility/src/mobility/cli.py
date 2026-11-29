@@ -6,6 +6,7 @@ import typer
 from portfolio_core.logging import get_logger, setup_logging
 
 from mobility import config as config_mod
+from mobility.aligned_naive import main as aligned_naive_main
 from mobility.config import MobilityConfig
 from mobility.download import download_all
 from mobility.drift import MonthUnavailableError, run_drift_check
@@ -110,6 +111,13 @@ def evaluate_cmd() -> None:
     typer.echo(f"report -> {path}")
 
 
+@app.command("aligned-naive")
+def aligned_naive_cmd() -> None:
+    """Write timestamp-aligned 24 h/168 h baselines from persisted parquets."""
+    aligned_naive_main(_cfg())
+    typer.echo("aligned seasonal-naive analysis -> reports/metrics.json")
+
+
 @app.command("dashboard")
 def dashboard_cmd() -> None:
     """Reassemble the HTML report/figures (dvc 'dashboard' stage)."""
@@ -190,6 +198,7 @@ def all_cmd() -> None:
     transfer_cmd()
     build_serving_artifact_cmd()
     evaluate_cmd()
+    aligned_naive_cmd()
 
 
 def main() -> None:
