@@ -1,8 +1,8 @@
 {
   "_meta": {
-    "created_at": "2026-11-16T06:32:28+01:00",
-    "data_contract_sha256": null,
-    "git_sha": "268730b1d38b23e78fe4b9671dc01f153b6c56e2",
+    "created_at": "2026-11-27T17:04:44+01:00",
+    "data_contract_sha256": "d23945881c3a91c14909e21ee8688a4f51a658b49434098a2dbae6249e0ca021",
+    "git_sha": "591a1e4fbdcf5e81625b8e035603f00d3c69222a",
     "params_sha256": "83d58de15cfcc969e66974d1e56da68a02a25c17088d0000769ff5cf3b830bce",
     "schema_version": 1,
     "seed": 42,

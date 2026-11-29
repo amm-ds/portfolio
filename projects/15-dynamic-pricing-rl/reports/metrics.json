@@ -1,12 +1,12 @@
 {
   "_meta": {
-    "created_at": null,
+    "created_at": "2026-11-29T18:10:27+01:00",
     "data_contract_sha256": null,
-    "git_sha": "b9d37131b07fa1dbc1eb20f3cab441d0e65ebab4",
+    "git_sha": "591a1e4fbdcf5e81625b8e035603f00d3c69222a",
     "params_sha256": "52cf069d1034626b639c05d03407bd545eda9fa0cd2147d4b48893711e852b07",
     "schema_version": 1,
     "seed": 42,
-    "uv_lock_sha256": "cfaed5eee2d80ad00be3ed47a3c1380280704fa96e3062541a1b2926765f750a"
+    "uv_lock_sha256": "addd27c801e092deeda02188b81dcd8d92748bdfbfa3af6e8f5aa64ad4ee0f90"
   },
   "bound_share_method": "ratio of mean normalised profits within each rho group",
   "constraint_gate": {

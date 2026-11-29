@@ -1,8 +1,8 @@
 {
   "_meta": {
-    "created_at": "2026-11-26T21:30:00+01:00",
-    "data_contract_sha256": null,
-    "git_sha": "268730b1d38b23e78fe4b9671dc01f153b6c56e2",
+    "created_at": "2026-11-29T18:10:27+01:00",
+    "data_contract_sha256": "d0dfc32bd8ed055f62da820ce77b1f02f1c2beb74a3a77846e56781278a7901b",
+    "git_sha": "591a1e4fbdcf5e81625b8e035603f00d3c69222a",
     "params_sha256": "0068be73cd3a3b5382d7d6a6e3cb855c59927d4a624c1993487d47ebe92b4f06",
     "schema_version": 1,
     "seed": 42,
@@ -133,22 +133,22 @@
       "source": "data/features_test.parquet"
     },
     "permutation_val_mae_increase": {
-      "temp": 2.752295899860266,
       "atemp": -0.08018334659508071,
-      "hum": 0.18496143764831885,
-      "windspeed": 0.12264188999868253,
-      "weathersit": 2.4179758896514345,
-      "hour_sin": 2.788285264073582,
-      "hour_cos": 0.9081522597106343,
-      "weekday_sin": 0.01830217697091996,
-      "weekday_cos": -0.00982722081155316,
-      "month_sin": -0.09592910128361894,
-      "month_cos": 0.12384547034406097,
-      "holiday": -0.03965309226363019,
-      "workingday": 0.07182079311342307,
+      "cnt_lag_168h": 80.69559148738091,
       "cnt_lag_1h": 56.358142970442444,
       "cnt_lag_24h": 24.204338589526355,
-      "cnt_lag_168h": 80.69559148738091
+      "holiday": -0.03965309226363019,
+      "hour_cos": 0.9081522597106343,
+      "hour_sin": 2.788285264073582,
+      "hum": 0.18496143764831885,
+      "month_cos": 0.12384547034406097,
+      "month_sin": -0.09592910128361894,
+      "temp": 2.752295899860266,
+      "weathersit": 2.4179758896514345,
+      "weekday_cos": -0.00982722081155316,
+      "weekday_sin": 0.01830217697091996,
+      "windspeed": 0.12264188999868253,
+      "workingday": 0.07182079311342307
     },
     "serial_dependence_sensitivity": {
       "day": {
