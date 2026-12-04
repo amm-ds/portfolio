@@ -122,6 +122,32 @@ def test_nab_command(tiny_config: AnomalyConfig, monkeypatch: pytest.MonkeyPatch
     assert "range-F1=0.300" in result.output
 
 
+def test_nab_page_analysis_command(
+    tiny_config: AnomalyConfig, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[str] = []
+
+    def stub_analysis() -> dict[str, object]:
+        calls.append("analysis")
+        return {"cells": {}}
+
+    def stub_figure(shares: dict[str, object]) -> None:
+        assert shares == {"cells": {}}
+        calls.append("figure")
+
+    def stub_bootstrap() -> None:
+        calls.append("bootstrap")
+
+    monkeypatch.setattr("anomaly_detection.nab_page_analysis.write_analysis", stub_analysis)
+    monkeypatch.setattr("anomaly_detection.nab_page_analysis.write_figure", stub_figure)
+    monkeypatch.setattr(
+        "anomaly_detection.nab_page_analysis.write_ensemble_bootstrap", stub_bootstrap
+    )
+    result = runner.invoke(cli.app, ["nab-page-analysis"])
+    assert result.exit_code == 0, result.output
+    assert calls == ["analysis", "figure", "bootstrap"]
+
+
 def test_evaluate_command(tiny_config: AnomalyConfig) -> None:
     assert runner.invoke(cli.app, ["prepare"]).exit_code == 0
     assert runner.invoke(cli.app, ["features"]).exit_code == 0

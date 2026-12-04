@@ -33,8 +33,8 @@ parquet write, and a 31-file partitioned read — each implemented on
 behind one contract: canonical results are normalized on every engine, with
 cross-engine rows checked after the run, not gated before the stopwatch
 starts. sqlite cannot read parquet or CSV itself, so each task loads the file
-into its in-memory database inside the timed cell — that conversion is the
-honest cost of the classical engine, not a fudged number.
+into its in-memory database inside the timed cell. Loading is included but not
+timed separately; the measurement covers the full load-plus-query workflow.
 
 The engines do not perform identical physical reads: pandas reads all eight
 projected columns, while Polars, DuckDB, and sqlite prune to the columns each
@@ -92,13 +92,15 @@ fresh process), versions and hardware live in
 - One month of one city's taxis shapes this map; deeper joins, wider rows,
   other hardware, and different task mixes can move the numbers.
 - Wall-clock medians come from one shared laptop. Read their ordering and
-  magnitude, not the third decimal.
+  magnitude, not the third decimal. The pinned `pandas` 2.3.3 is one major
+  version behind `pandas` 3.0 (released 2026-01-21).
 - Cold reads start a fresh interpreter but do not drop the OS page cache.
 - sqlite measures the from-files workflow: load, then query. Loading is
   included but not timed separately, so its share is unknown; a long-lived
   database is a different benchmark.
-- The scalability tracks are seeded synthetic data and measure growth shape,
-  not real-trip behavior at 10M rows.
+- The scalability tracks are seeded synthetic data (point estimates from
+  2 repeats × 3 sizes with no interval) and measure growth shape, not
+  real-trip behavior at 10M rows.
 - Public [Polars PDS-H results](https://www.pola.rs/posts/benchmarks/) also
   place streaming Polars and DuckDB far ahead of pandas. That vendor benchmark
   uses different decision-support queries, hardware, and data scale, so its

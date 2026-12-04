@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 from inference_serving.bench import build_cell, check_output, percentile
 from inference_serving.config import BenchConfig
@@ -120,3 +123,63 @@ def test_committed_cells_rebuild_from_all_raw_records() -> None:
         )
         assert rebuilt == expected
     assert offset == len(run.records)
+
+
+def test_latency_bootstrap_matches_committed_artifact() -> None:
+    import json
+    from pathlib import Path
+
+    from inference_serving.bench import bootstrap_run_latencies
+    from inference_serving.schemas import BenchRun
+
+    root = Path(__file__).parent.parent
+    run = BenchRun.model_validate_json((root / "data" / "bench_run.json").read_text("utf-8"))
+    committed = json.loads((root / "reports" / "latency_bootstrap.json").read_text("utf-8"))
+    rebuilt = bootstrap_run_latencies(run, n_boot=committed["n_boot"], seed=committed["seed"])
+    assert rebuilt == committed
+    assert committed["n_cells"] == 19
+    head = committed["cells"][0]
+    assert head["p95_ci95_s"][0] <= head["p95_latency_s"] <= head["p95_ci95_s"][1]
+
+
+def test_build_report_offline_matches_committed_metrics(tmp_path: object) -> None:
+    import json
+    from pathlib import Path
+
+    from inference_serving.report import build_report
+    from inference_serving.schemas import BenchRun
+
+    out_dir = Path(str(tmp_path))
+    root = Path(__file__).parent.parent
+    run_path = root / "data" / "bench_run.json"
+    run = BenchRun.model_validate_json(run_path.read_text("utf-8"))
+    committed_metrics = json.loads((root / "reports" / "metrics.json").read_text("utf-8"))
+    assert len(committed_metrics["cells"]) == len(run.cells)
+    for got, exp in zip(committed_metrics["cells"], run.cells, strict=True):
+        assert got == exp.model_dump()
+
+    out = build_report(run, BenchConfig(reports_dir=out_dir))
+    assert out.exists()
+    for name in ("latency_concurrency", "toks_per_s", "engine_panel", "quality_quant"):
+        assert (out_dir / "figures" / f"{name}.json").exists()
+
+
+def test_report_cli_rebuilds_committed_run_into_tmp_path(tmp_path: Path) -> None:
+    import yaml
+    from inference_serving.cli import app
+    from typer.testing import CliRunner
+
+    root = Path(__file__).parent.parent
+    params = yaml.safe_load((root / "params.yaml").read_text(encoding="utf-8"))
+    params["run_path"] = str(root / "data" / "bench_run.json")
+    params["reports_dir"] = str(tmp_path)
+    config_path = tmp_path / "params.yaml"
+    config_path.write_text(yaml.safe_dump(params), encoding="utf-8")
+
+    result = CliRunner().invoke(app, ["report", "--config", str(config_path)])
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "report.html").exists()
+    built = json.loads((tmp_path / "metrics.json").read_text(encoding="utf-8"))
+    committed = json.loads((root / "reports" / "metrics.json").read_text(encoding="utf-8"))
+    # The central provenance stamper owns _meta separately from report generation.
+    assert built == {key: value for key, value in committed.items() if key != "_meta"}

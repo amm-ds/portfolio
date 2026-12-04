@@ -168,15 +168,18 @@ def fig_green_transfer(result: dict[str, Any]) -> go.Figure:
     base = result["overall"].get("naive_lag24", {})
     tuned = result["overall"].get("gbm_tuned", {})
     if base and tuned:
-        mae_delta = (base["mae"] - tuned["mae"]) / base["mae"] * 100
-        rmse_delta = (base["rmse"] - tuned["rmse"]) / base["rmse"] * 100
+        # Negative = lower error than naive (consistent across MAE, RMSE, MAPE).
+        mae_delta = (tuned["mae"] - base["mae"]) / base["mae"] * 100
+        rmse_delta = (tuned["rmse"] - base["rmse"]) / base["rmse"] * 100
         takeaway = (
-            f"Mixed transfer: MAE {tuned['mae']:.2f} vs naive {base['mae']:.2f} "
-            f"({mae_delta:+.0f}%), but wins on RMSE ({rmse_delta:+.0f}%) and MAPE"
+            f"Mixed transfer (negative = lower error): "
+            f"MAE {tuned['mae']:.2f} vs naive {base['mae']:.2f} "
+            f"({mae_delta:+.0f}%), RMSE ({rmse_delta:+.0f}%), "
+            f"MAPE {tuned['mape_pct']:.1f}% vs naive {base['mape_pct']:.1f}%"
         )
         retrained = result["overall"].get("gbm_green_retrained")
         if retrained:
-            retrained_delta = (base["mae"] - retrained["mae"]) / base["mae"] * 100
+            retrained_delta = (retrained["mae"] - base["mae"]) / base["mae"] * 100
             takeaway += (
                 f"; green-trained control: MAE {retrained['mae']:.2f} "
                 f"({retrained_delta:+.0f}% vs naive)"

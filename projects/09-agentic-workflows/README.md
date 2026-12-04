@@ -211,7 +211,7 @@ network, no dependency on 01's data; one skip-marked integration test loads
 01's real index when present):
 
 ```bash
-uv run pytest projects/09-agentic-workflows/tests
+uv run pytest -o addopts="" projects/09-agentic-workflows/tests
 ```
 
 ## Common errors

@@ -4,10 +4,10 @@ domain: Time-series forecasting
 techniques:
 - time-series CV
 - GBM
-- PyTorch
-- Optuna
-- conformal bands
-- MinT
+- PyTorch (synthetic/UCI track)
+- Optuna (synthetic/UCI track)
+- conformal bands (synthetic/UCI track)
+- MinT (synthetic/UCI track)
 data: Walmart M5 full panel (real, sha256-pinned)
 status: working
 order: 2

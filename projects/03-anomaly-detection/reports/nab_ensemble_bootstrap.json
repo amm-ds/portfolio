@@ -1,0 +1,36 @@
+{
+  "source": "reports/nab_sweep.json",
+  "comparison": "ensemble+rolling minus isolation_forest+rolling (streams.budgeted)",
+  "method": "paired series-level nonparametric bootstrap (percentile 2.5/97.5)",
+  "n_boot": 2000,
+  "seed": 42,
+  "n_series_all": 12,
+  "n_series_scored": 9,
+  "delta_pages_12_series": {
+    "if_total": 66,
+    "ensemble_total": 35,
+    "point": -31,
+    "ci95": [
+      -72.0,
+      -5.0
+    ]
+  },
+  "delta_range_f1_12_series": {
+    "if_mean": 0.38780193236714977,
+    "ensemble_mean": 0.5333333333333333,
+    "point": 0.14553140096618356,
+    "ci95": [
+      0.008626639061421651,
+      0.29106280193236717
+    ]
+  },
+  "delta_range_f1_9_scored_series": {
+    "if_mean": 0.5170692431561997,
+    "ensemble_mean": 0.711111111111111,
+    "point": 0.1940418679549114,
+    "ci95": [
+      0.0018173452956061413,
+      0.37658155049459396
+    ]
+  }
+}

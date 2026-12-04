@@ -284,15 +284,21 @@ def select_features(
 
 
 def mi_lollipop_figure(selection: FeatureSelection) -> Any:
-    """MI ranking as a lollipop/dot plot (diverse chart types — no all-bar pages)."""
-    import plotly.graph_objects as go
+    """Training-window MI stems beside validation permutation-importance dots."""
+    from plotly.subplots import make_subplots
 
     ranked = sorted(selection.mi_scores.items(), key=lambda kv: kv[1])
     names = [k for k, _ in ranked]
     values = [v for _, v in ranked]
     pruned = {p["dropped"] for p in selection.pruned_pairs}
     colors = ["#64748b" if n in pruned else "#2dd4bf" for n in names]
-    fig = go.Figure()
+    fig = make_subplots(
+        rows=1,
+        cols=2,
+        shared_yaxes=True,
+        subplot_titles=("mutual information (train)", "permutation MAE increase (validation)"),
+        horizontal_spacing=0.12,
+    )
     for i, (_name, value) in enumerate(ranked):
         fig.add_scatter(
             x=[0, value, None] if i < len(ranked) - 1 else [0, value],
@@ -301,6 +307,8 @@ def mi_lollipop_figure(selection: FeatureSelection) -> Any:
             line={"color": colors[i], "width": 2},
             showlegend=False,
             hoverinfo="skip",
+            row=1,
+            col=1,
         )
     fig.add_scatter(
         x=values,
@@ -308,17 +316,32 @@ def mi_lollipop_figure(selection: FeatureSelection) -> Any:
         mode="markers",
         marker={"color": colors, "size": 11},
         name="mutual information",
+        row=1,
+        col=1,
     )
-    apply_theme(fig, height=620)
+    fig.add_scatter(
+        x=[selection.perm_val_mae_increase[name] for name in names],
+        y=list(range(len(names))),
+        mode="markers",
+        marker={"color": ["#64748b" if n in pruned else "#38bdf8" for n in names], "size": 10},
+        name="permutation importance",
+        row=1,
+        col=2,
+    )
+    fig.add_vline(x=0.0, line={"color": "#64748b", "dash": "dot"}, row=1, col=2)
+    apply_theme(fig, height=680)
     fig.update_layout(
-        title="Feature ranking — mutual information with hourly rentals",
-        xaxis_title="mutual information (nats, training window)",
+        title="Feature selection — mutual information and validation permutation",
         margin={"l": 140, "r": 140, "t": 110, "b": 70},
     )
+    fig.update_xaxes(title_text="mutual information (nats)", row=1, col=1)
+    fig.update_xaxes(title_text="validation MAE increase (rentals)", row=1, col=2)
     fig.update_yaxes(
         tickvals=list(range(len(names))),
         ticktext=names,
         autorange="reversed",
+        row=1,
+        col=1,
     )
     if "atemp" in pruned:
         pruning_note = "This run drops atemp despite its slightly higher MI"
@@ -328,8 +351,8 @@ def mi_lollipop_figure(selection: FeatureSelection) -> Any:
         pruning_note = "No temperature field was pruned"
     add_takeaway(
         fig,
-        f"Grey stems mark pruned fields (|r| > {selection.corr_threshold}). "
-        f"{pruning_note}; past-count lags dominate.",
+        f"Grey marks pruned fields (|r| > {selection.corr_threshold}). {pruning_note}; "
+        "permutation cannot arbitrate the collinear temperature pair, so higher MI decides it.",
     )
     return fig
 

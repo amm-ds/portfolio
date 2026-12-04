@@ -30,7 +30,7 @@ holds price and counts an invalid action; strict mode raises for development.
 The reward includes daily margin and terminal salvage, normalised by reference
 revenue so episodes with different demand scales remain comparable.
 
-## 3. Keep a relaxed ceiling and four honest baselines
+## 3. Keep a relaxed expected-profit bound and four honest baselines
 
 The fluid bound is a linear program with known elasticity. Daily price mixtures
 sum to at most one, allowing an idle/no-sales relaxation when remaining inventory

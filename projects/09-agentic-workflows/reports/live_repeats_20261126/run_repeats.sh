@@ -34,6 +34,7 @@ for i in $(seq 1 "$MAX_RUNS"); do
   cumulative=$(python3 -c "print(float('$cumulative') + float('${spend:-0}'))")
   echo "run $i estimated spend: \$${spend:-unknown} (cumulative \$$cumulative)"
   echo '{}' > "$OUT/run$i/metrics.json"
+  # The current --run-label flag was added later; labels came from an offline re-grade on 2026-11-29.
   uv run python -m agentic_workflows.cli evaluate --heldout \
     --records-path "$OUT/run$i/heldout_live_records.json" \
     --reports-dir "$OUT/run$i" \

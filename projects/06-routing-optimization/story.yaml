@@ -1,6 +1,6 @@
 project_id: 06-routing-optimization
 short_version: |
-  Routing planner for 56 Solomon 100-customer problems with time windows. Hand-written search finds feasible plans with mean gap 4.2% above best-known distance in ~1 s each, averaging ~3.7 more vehicles; small cases solved optimally in local runs only.
+  Routing planner for 56 Solomon 100-customer problems with time windows. Hand-written search finds feasible plans with mean gap 4.2% above best-known distance in ~1 s each, averaging ~3.7 more vehicles.
 sections:
 - id: background
   text_md: |
@@ -169,7 +169,7 @@ sections:
       summarize their distances.
       Unhinted at the same ten-second budget, CP-SAT finds no
       feasible plan on any instance. These probes establish no general solver
-      speedup. Small cases were solved to optimality in local runs.
+      speedup.
     - **Tuning limits:** the tuned `2-opt` result in the gap figure reflects a
       gain of only `13.75%` → `13.63%`. Randomized restarts never pay, so `ALNS`
       keeps `k=1`, one start. Move budgets saturate near twenty accepted
@@ -234,14 +234,14 @@ sections:
       and inspect it.
     - The scoring output places runtime beside quality. A gap without its
       runtime would omit the cost of obtaining it.
-    - The separate exact-solver branch handles small cases rather than competing
-      at full scale. The hinted probe ties `ALNS` on gap at about ten times the
-      runtime; small-case optimality results remain local evidence.
+    - The separate exact-solver branch checks whether a time-bounded solver
+      improves the heuristic plan at full scale. The hinted probe ties `ALNS`
+      on gap at about ten times the runtime.
 
     The guarantees frame the measured results. The three figures
     show spread, runtime, and limits ([Results →](#sec-results)).
 
-    **In plain terms:** Use our fast route finder for a valid, 1-second schedule with clear distance and truck counts; small-case optimality results are local.
+    **In plain terms:** Use our fast route finder for a valid, 1-second schedule with clear distance and truck counts.
   figures: []
 - id: results
   text_md: |
@@ -269,7 +269,9 @@ sections:
       cap with one worker each. The median is the middle result across the
       instances. `ALNS` improves from a `6.6%` median gap to best-known distance
       level by 10 seconds (mean gap `0.89%`); vehicles are not tracked in this
-      frontier. Single-worker CP-SAT stays near its `17.6%` starting gap for
+      frontier, so that 10 s distance-only gap is not a better headline than the
+      120-iteration budget (~`1.1 s`, `4.23%` with vehicle deltas tracked).
+      Single-worker CP-SAT stays near its `17.6%` starting gap for
       the full window. This cold-start comparison differs from the headline
       hinted arm, where CP-SAT starts from the `ALNS` plan.
 
@@ -287,7 +289,8 @@ sections:
     plans with a `4.23%` mean distance gap and `+3.73` vehicle delta. It wins
     distance on 52 of 56 at ~`1.1 s` per problem. These deterministic benchmark
     results include a `95%` bootstrap interval over the 56 instances. Seed 42
-    makes runs exactly repeatable. The documented heuristic run, including tuning,
+    makes runs exactly repeatable; `ALNS` variance across seeds is unmeasured,
+    so the bootstrap interval covers instance spread only. The documented heuristic run, including tuning,
     takes about `2 min`; the full stage with hinted CP-SAT takes about `15 min`.
     [Full evaluation report](https://amm-ds.github.io/portfolio/projects/06-routing-optimization/)
 
@@ -317,8 +320,8 @@ sections:
     - Hybrid genetic search (HGS) is the practical state of the art, and
       [PyVRP](https://arxiv.org/abs/2403.13795) implements the algorithm that
       won the 2021 DIMACS VRPTW challenge. Neither HGS nor PyVRP was run here.
-    - Small cases were solved to optimality in local runs; statuses are not
-      committed.
+    - Small-case CP-SAT optimality runs are not committed, so no small-case
+      optimality proof is claimed here.
     - Euclidean textbook routes omit street networks, traffic and dynamic
       re-optimization.
     - Runtimes from one shared, load-sensitive machine are context, not stable
@@ -328,8 +331,8 @@ sections:
       and unproven here.
 
     **What to do with this:** ship the seeded `ALNS` plan when a one-second,
-    machine-checked answer is enough; treat small-case optimality runs as local
-    evidence; re-check the fleet-first variant before committing a truck count.
+    machine-checked answer is enough; re-check the fleet-first variant before
+    committing a truck count.
 
     ## Exact numbers
 
@@ -374,7 +377,7 @@ sections:
     | distance | ALNS wins 52/56 within the ladder; `alns_fleet` wins the other 4. Fleet-first reaches different, occasionally shorter-distance local optima (best within a search neighborhood). |
     | vehicles first | fleet-first ranking: ALNS wins 38/56, `alns_fleet` 5/56, naive solvers 13 using fewer vehicles at far worse distance; no solver beats best-known fleet size (+3.73 mean, +3.66 fleet-first) |
     | negative gaps | ALNS undercuts 5 of 56 references, excluding three −0.00% rounding ties (C108, C109, C207), 6 counting `alns_fleet` (RC202: ALNS −3.85%, alns_fleet −5.79%); residual gaps include C2 6.50%, C203 19.48% and C103 11.67% |
-    | exact solver | hinted CP-SAT: UNKNOWN (no optimality proof) on all 56 at 100 customers, incumbents unchanged; mean runtime 12.0 s versus ~1.1 s for ALNS; unhinted at equal 10 s budget: no feasible plan or incumbent; small cases solved to optimality in local runs |
+    | exact solver | hinted CP-SAT: UNKNOWN (no optimality proof) on all 56 at 100 customers, incumbents unchanged; mean runtime 12.0 s versus ~1.1 s for ALNS; unhinted at equal 10 s budget: no feasible plan or incumbent |
 
     ## Protocol
 

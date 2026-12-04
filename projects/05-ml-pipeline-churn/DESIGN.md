@@ -58,9 +58,10 @@ flowchart LR
 - `evaluate` and `build-serving` load those thresholds; neither can re-optimize
   them from holdout labels. Contact-everyone and logistic-at-0.5 are fixed
   comparators, not additional optimized runs.
-- Paired holdout bootstraps (2,000 seeded row resamples) compare the exact
-  calibrated policy with contact-everyone and logistic-at-0.5. The point delta
-  equals the difference of the corresponding reported run costs by contract.
+- One paired holdout bootstrap (2,000 seeded row resamples) compares the exact
+  calibrated policy with contact-everyone. Logistic-at-0.5 remains a point-cost
+  comparator without a retained interval. The retained point delta equals the
+  difference of the corresponding reported run costs by contract.
 - Calibration uses a 10-bin reliability diagram; permutation importance uses
   holdout F1 decrease over five repeats. Fairness slices remain explicitly
   attached to the raw policy rather than the served calibrated policy.

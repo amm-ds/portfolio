@@ -48,7 +48,7 @@ DOCS_FIGURES: dict[str, tuple[str, ...]] = {
     "05-ml-pipeline-churn": ("business_cost_curve", "bootstrap_ci"),
     "06-routing-optimization": ("route_map_C101", "family_gap"),
     "07-open-data-mobility": ("zone_demand_map", "gbm_vs_nn", "weather_elasticity"),
-    "08-inference-serving": ("latency_concurrency", "engine_panel"),
+    "08-inference-serving": ("latency_concurrency", "toks_per_s", "engine_panel"),
     "09-agentic-workflows": (
         "suite_summary",
         "tool_usage_matrix",
@@ -61,12 +61,18 @@ DOCS_FIGURES: dict[str, tuple[str, ...]] = {
         "cost_sensitivity",
     ),
     "12-tabular-ml-lifecycle": ("model_comparison", "bootstrap_ci"),
-    "13-model-serving": ("latency_concurrency_lines", "footprint_cost_bars"),
+    "13-model-serving": (
+        "latency_concurrency_lines",
+        "backend_comparison_slope",
+        "batch_throughput_curve",
+        "footprint_cost_bars",
+    ),
     "15-dynamic-pricing-rl": (
         "profit_vs_baselines",
         "price_traces",
         "bound_share_by_rho",
         "calibration_overview",
+        "gap_by_slice",
     ),
 }
 

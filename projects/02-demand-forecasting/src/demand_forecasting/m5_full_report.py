@@ -168,8 +168,8 @@ def _per_level_table(metrics: dict[str, Any]) -> str:
 
 
 def _selection_screen_table(metrics: dict[str, Any]) -> str:
-    """The wave-30 screen over the 2 selection origins — stated with its
-    protocol limit (see the comparison box)."""
+    """The stability screen over the committed selection origins — stated with
+    its protocol limit (see the comparison box)."""
     screen = metrics["ensemble"]["selection_screen"]
     cols = ["pool candidate", "mean WRMSSE", "std", "screen (mean + 1.0 x std)"]
     lines = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
@@ -184,26 +184,28 @@ def _comparison_box(metrics: dict[str, Any]) -> str:
     naive = test[NAIVE]["official_wrmsse"]
     ens = test["convex_ensemble"]["official_wrmsse"]
     rel = (naive - ens) / naive if naive > 0 else float("nan")
+    n_sel = len(metrics["origins"]["selection"])
     members = metrics["ensemble"]["members"]
     weights = ", ".join(
         f"{m} x {w:.2f}" for m, w in zip(members, metrics["ensemble"]["weights"], strict=True)
     )
     return (
         "<div style='border:1px solid #334155; border-radius:8px; padding:1rem 1.25rem;'>"
-        "<p><b>The honest comparison box.</b> The M5 competition's own headline "
-        "axis is improvement over benchmark: the winner improved "
-        f"<b>{COMPETITION_WINNER_VS_BENCHMARK}</b> over the best benchmark "
-        f"({COMPETITION_CITATION}). On the SAME official scheme — the "
-        "revenue-weighted hierarchical WRMSSE over all 42,840 nodes, scored "
-        "once on the final 28 days — this run's convex ensemble lands at an "
-        f"absolute <b>{ens:.4f}</b>, a <b>-{100.0 * rel:.1f}%</b> cut over the "
-        f"seasonal-naive floor ({naive:.4f}): in the winning ballpark on the "
-        "competition's own metric, at full 30,490-series scale.</p>"
+        "<p><b>The honest comparison box.</b> On the official revenue-weighted "
+        "hierarchical WRMSSE over all 42,840 nodes, scored once on the final 28 "
+        f"days, this run's convex ensemble lands at <b>{ens:.4f}</b>, a "
+        f"<b>-{100.0 * rel:.1f}%</b> cut over the seasonal-naive floor "
+        f"({naive:.4f}). That cut is <b>not</b> like-for-like with the M5 "
+        f"winner's <b>{COMPETITION_WINNER_VS_BENCHMARK}</b> over the best "
+        f"competition benchmark ({COMPETITION_CITATION}): against the public "
+        "competition-winner score (~0.520), 0.6211 is roughly 19% worse — this "
+        "is a reproducible full-scale benchmark, not a leaderboard-equivalent "
+        "entry.</p>"
         "<p><b>Protocol limits, stated:</b> (1) the ensemble weights were "
-        "selected on a thin screen — only <b>2 selection origins</b> "
-        "(weekly spacing) separate the weight grid from the scored-once test "
-        "window; the screen is mean + 1.0 x std of the per-origin official "
-        "WRMSSE, chosen for stability, not for a tight selection bound. "
+        f"selected over <b>{n_sel} selection origins</b> (weekly spacing) "
+        "preceding the scored-once test window; the screen is mean + 1.0 x std "
+        "of the per-origin official WRMSSE, chosen for stability rather than a "
+        "tight selection bound. "
         "(2) The committed run's <code>auto_ets</code> arm fell back to the "
         "per-series loop at every origin after a batch IndexError — the same "
         "AutoETS values either way, and the bug (an off-by-one against "
@@ -219,7 +221,10 @@ def _protocol_html(metrics: dict[str, Any], meta: dict[str, Any]) -> str:
     defs = "".join(f"<li><code>{c}</code> — {CANDIDATE_DEFINITIONS[c]}</li>" for c in CANDIDATES)
     metric_defs = metrics.get("metric_definitions") or {}
     mdefs = "".join(f"<li><code>{k}</code>: {v}</li>" for k, v in metric_defs.items())
-    prov = meta["dataset"].get("provenance_ref", "data_m5/raw/PROVENANCE.md")
+    # Keep masking the committed metadata until the owner re-runs evaluate-m5-full (O1).
+    prov = str(meta["dataset"].get("provenance_ref", "data_m5/PROVENANCE.md")).replace(
+        "data_m5/raw/PROVENANCE.md", "data_m5/PROVENANCE.md"
+    )
     ens = metrics["ensemble"]
     return (
         "<p><b>Origins</b> (weekly, 7-day spacing; the last is scored once as TEST): "
@@ -260,7 +265,11 @@ def fig_wrmsse_bars(metrics: dict[str, Any]) -> go.Figure:
             ],
         )
     )
-    fig.update_layout(title="Test official WRMSSE by candidate (hierarchical, 42,840 nodes)")
+    fig.update_layout(
+        title="Test official WRMSSE by candidate (hierarchical, 42,840 nodes)",
+        xaxis_title="candidate",
+        yaxis_title="official WRMSSE (lower is better)",
+    )
     return add_takeaway(
         apply_theme(fig),
         f"scored once on the final 28 days; {best} leads at {test[best]['official_wrmsse']:.4f} "
@@ -296,6 +305,8 @@ def fig_per_level_bars(metrics: dict[str, Any]) -> go.Figure:
     fig.update_layout(
         barmode="group",
         title="Per-level official WRMSSE (test): ensemble vs floor vs best single",
+        xaxis_title="hierarchy level",
+        yaxis_title="official WRMSSE (lower is better)",
     )
     return add_takeaway(
         apply_theme(fig),
@@ -405,7 +416,7 @@ def build_report_full(reports_dir: Path) -> Path:
     if catalog is not None:
         frame, cat_meta = catalog
         report.add_figure(
-            "Figure: wave-32 catalog curves",
+            "Figure: E9 0.6211 blend and carried-over catalog members",
             fig_catalog_curves(frame, cat_meta),
             include_plotlyjs=first_plotly,
             caption="Persisted catalog curves at the test origin — no re-run involved.",

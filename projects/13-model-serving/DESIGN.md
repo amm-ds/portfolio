@@ -6,24 +6,29 @@ Decisions behind experiment 13, in the order the pipeline makes them.
 
 Workspace members are siblings, not dependencies: `13-model-serving` must not
 `import tabular_ml_lifecycle`. The served-model path (data → features → selection
-→ MLP loop) is re-implemented inside this package from experiment 12's
-committed params and feature contract, same seed. The payoff is a hard
-reproduction gate rather than a hope: same pinned zip (sha256), same recipe,
-same seed reproduce 12's committed test MAE **exactly** (25.43163249606178),
-and the prepared-frame checksum matches 12's committed dataset contract.
+→ LightGBM v2) is re-implemented inside this package from experiment 12's
+committed params and feature contract, same seed. The payoff is a reproduction
+gate rather than a hope: same pinned zip (sha256), same recipe, same seed
+reproduce 12's committed v2 test MAE (**23.7636**, observed `abs_diff = 0.0`
+inside `reproduction_tolerance = 0.05`; v1 MLP was 25.4316), and the
+prepared-frame checksum matches 12's committed dataset contract (computed in
+`artifacts.py` and verified against 12's contract; not asserted automatically
+by the train stage).
 
 ## 2. Two gates before anything serves
 
-- **Reproduction gate** — derived test MAE within `reproduction_tolerance` of
-  12's committed value, raised in the train stage.
-- **Parity gate** — ONNX Runtime vs native torch on a 512-row seeded probe
-  grid, max-abs on the raw network output. The tolerance is absolute (1e-4)
-  **plus a relative float32 term** (1e-5 × output scale): kernel-order noise
-  scales with output magnitude, so a purely absolute gate misfires on
-  ill-scaled models and is needlessly tight on healthy ones. On the served model
-  (outputs O(1)) the absolute term dominates; measured deviation 7.2e-07.
-  End-to-end deviations scale by `y_std` exactly (both predictions are the
-  same linear function of the raw output).
+- **Reproduction gate** — derived test MAE within `reproduction_tolerance`
+  (`0.05` in `params.yaml`) of 12's committed value (`23.7636`), raised in the
+  train stage.
+- **Parity gate** — ONNX Runtime vs native LightGBM on a 512-row seeded probe
+  grid (opset 15), max-abs on the predicted hourly rental count. The tolerance
+  is absolute (`1e-4`) **plus a relative float32 term** (`1e-5 × output scale`):
+  tree-threshold and float32 rounding noise scale with output magnitude, so a
+  purely absolute gate misfires on rental-scale outputs. On the committed v2
+  LightGBM run (`metrics.json` `parity`), the measured max-abs gap is
+  `2.65e-4` against a combined limit of `6.79e-3` (~26× inside the gate); it
+  fails the bare `1e-4` term alone and passes on the relative term. (On the
+  superseded v1 normalized-output MLP, native torch vs ONNX measured `7.2e-07`.)
 
 ## 3. One service, two backends, paired by construction
 
@@ -53,10 +58,11 @@ the alternative (in-process TestClient) would measure nothing real.
   stages `data/models/` into `image/serving/` and the Dockerfile copies that.
 - The venv is created **at its final path** (`/app/.venv`): venv console
   scripts embed absolute shebangs, so build-at-staging + copy breaks them.
-- Ownership is set with `COPY --chown`, not a later `chown -R`: the chown
-  would duplicate the whole 6.2 GB venv into a new layer and double the image
-  (measured: 12.8 GB vs 6.5 GB after the fix — kept as the report's evidence
-  for why the directive matters).
+- Ownership is set with `COPY --chown`, not a later `chown -R`: on the v1
+  MLP/torch image, a post-copy `chown` duplicated the 6.2 GB venv into a new
+  layer and doubled the image (v1 measured: 12.8 GB vs 6.5 GB after the fix —
+  kept as v1 evidence for why the directive matters; the v2 LightGBM full image
+  is 1,060 MB and the ONNX-only slim image is 292 MB).
 - The committed size record mixes units: Docker `image inspect` supplies decimal
   MB for the base (`145 MB`) and full total (`1,060 MB`), while `du -sm`
   supplies MiB for the venv (`983 MiB`) and model (`2 MiB`). On that mixed-unit
@@ -76,8 +82,8 @@ observed throughput knee near concurrency 4. The wattage is an assumption
 
 - TLS/auth, multi-worker/multi-replica, GPU serving — out of scope for one
   laptop study.
-- A torch-free native-backend image — the shipped ONNX-only slim image already
-  removes torch; the full image retains both backends for the paired harness.
+- A native-LightGBM slim image — the shipped slim image is ONNX-only; the full
+  image adds lightgbm for the paired native/ONNX harness.
 - Showcase-API integration — Agent C wave (the project-local service is the
   deliverable here).
 

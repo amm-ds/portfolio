@@ -51,7 +51,9 @@ exactly as good as its covariate; covariate selection is the design decision.
 **Power.** For the measured +0.68pp effect at α=0.05, power 0.8 (two-sided
 two-proportion, unpooled variance form): **3,063 customers per arm required**;
 21,306 available → the experiment is comfortably overpowered, and the formula
-tells you the minimum detectable effect at 80% power, α = 0.05 (about 0.26 pp).
+gives a minimum detectable effect at 80% power, α = 0.05 of about 0.26 pp
+(derived from `ate_se_naive × 2.80`; not stored as a separate key in
+`reports/metrics.json`).
 
 **Uplift models** (out-of-fold Qini coefficient, area between the policy
 curve and the random line, in incremental conversions, with 95% CIs from a
@@ -70,6 +72,7 @@ among converters, this is revenue, not margin: the snapshot exposes no COGS,
 so "revenue minus send cost" here means revenue minus the email send cost
 alone), $0.01 per email.
 `value(f) = inc(f)·revenue − mailed(f)·cost`.
+**Scale convention (`qini.py:6-18, :93`):** two-arm `inc(f) = n_t(f)·(rate_t − rate_c)` counts incremental conversions among the **treated half** of each slice (`≈ f·N/2`), while `mailed(f) = f·N` charges send cost across **all** rows in the slice. At $0.01/email the verdict (`mail-everyone` wins; top-25% T-learner beats random by +70%) holds on either scale. Public copy reports only two-arm sample-scale dollars; population-scale values and its cost grid were not computed. Do not compare two-arm mixed-scale dollars directly against multi-arm DR dollars below.
 
 **Headline, honestly stated.** At the current $0.01 send cost, **mailing
 everyone maximizes revenue minus send cost**, $16,103 per wave vs $6,838 for
@@ -127,7 +130,7 @@ arm-vs-control pairs; paired-bootstrap 95% CIs, n=1000):
 
 | arm | AUUC [95% CI] | incremental conversions @ full send |
 |---|---|---|
-| Mens (same score as the primary binary T-learner) | 12.03 [−0.47, 24.21] | 145.0 |
+| Mens (same score as primary binary T-learner; multi-arm 3-arm resample seed 2041 spans zero, whereas primary 2-arm seed 1041 gives [0.77, 24.39]) | 12.03 [−0.47, 24.21] | 145.0 |
 | Womens | 3.37 [−6.78, 13.75] — spans zero, not established | 66.5 |
 
 **Observed-outcome policy value.** Five-fold outcome nuisances and known 1/3
@@ -179,9 +182,10 @@ is noisy, and the X-learner's second stage adds variance without signal here
 
 ## Artifacts
 
-- Figures (`reports/figures/`, `.html` + `.json`): `eda_segment_profile`,
-  `qini_curves` (with 95% bootstrap bands), `uplift_by_decile`,
-  `profit_frontier`, `cost_sensitivity`, `cuped_variance`, plus the multi-arm
+- Figures (`reports/figures/`, committed `.json` specs; `.html` is gitignored): `eda_segment_profile`,
+  `qini_curves` (with 95% bootstrap bands), `uplift_by_decile` (point estimates; per-decile arm rates needed for binomial error bars are not persisted in `metrics.json`),
+  `profit_frontier` (carries the committed 95% bootstrap whisker at the 25% budget from `analysis.ci.policies`; full-curve bands require per-record `data/scores.parquet`),
+  `cost_sensitivity` (point estimates; per-cost bands require `data/scores.parquet`), `cuped_variance`, plus the multi-arm
   set: `qini_per_arm`, `profit_frontier_multi_arm`,
   `recommended_arm_distribution`
 - Metrics: `reports/metrics.json` (two-arm policy ladder; `analysis.ci` holds
@@ -192,7 +196,8 @@ is noisy, and the X-learner's second stage adds variance without signal here
 - Report: `reports/report.html` renders the two-arm paired bootstrap intervals
   (including the headline CI [+$718, +$4,767]), CUPED, power, deciles and the
   cost sweep; `scripts/check_headline_numbers.py` gates the headline intervals
-  from both files · Segment summary: `reports/segment_summary.json`
+  from both files · Segment summary: `reports/segment_summary.json` (local,
+  gitignored; arm-profile values are committed in `reports/figures/eda_segment_profile.json`)
 - Scores: `data/scores.parquet` (two-arm + per-arm uplift columns) ·
   `data/scores_multi.parquet` (three-arm scores + out-of-fold outcome nuisances)
 - Demo: `reports/demo_payload.json` (planning grids + observed DR/IPW scalars)

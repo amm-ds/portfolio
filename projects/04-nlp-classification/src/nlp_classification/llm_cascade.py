@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import time
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any, Protocol, cast
 
 import numpy as np
@@ -37,6 +38,7 @@ from sklearn import metrics as skm
 from nlp_classification.config import NLPConfig
 from nlp_classification.data import LABEL_COLUMN, TEXT_COLUMN, load_ag_news, tokenize_dataset
 from nlp_classification.evaluate import (
+    confusion_matrix_figure,
     load_tokenizer,
     mcnemar_exact,
     paired_accuracy_delta,
@@ -247,6 +249,36 @@ def _label_names(cfg: NLPConfig) -> list[str]:
     return cast(list[str], json.loads((cfg.data_dir / "label_names.json").read_text()))
 
 
+def full_data_confusion_figure(rows_path: Path) -> go.Figure:
+    """Plot the full-data model's bounded-test predictions from committed rows."""
+    labels = ["World", "Sports", "Business", "Sci/Tech"]
+    rows = [
+        json.loads(line)
+        for line in rows_path.read_text(encoding="utf-8").splitlines()
+        if line.strip() and json.loads(line)["split"] == "bounded test"
+    ]
+    if not rows:
+        raise ValueError(f"no bounded-test rows in {rows_path}")
+    y_true = [int(row["gold"]) for row in rows]
+    y_pred = [int(row["baseline_pred"]) for row in rows]
+    cm = skm.confusion_matrix(y_true, y_pred, labels=list(range(len(labels))))
+    errors = cm.copy()
+    np.fill_diagonal(errors, -1)
+    true_idx, pred_idx = np.unravel_index(errors.argmax(), errors.shape)
+    support = int(cm[true_idx].sum())
+    title = (
+        f"Full-data DistilBERT: {labels[true_idx]} read as {labels[pred_idx]} "
+        f"({cm[true_idx, pred_idx]} of {support})"
+    )
+    return confusion_matrix_figure(
+        y_true,
+        y_pred,
+        labels,
+        title,
+        f"full-data baseline_pred from {rows_path.name}; bounded test, {len(rows)} rows",
+    )
+
+
 def _comparison_figure(
     result: dict[str, Any], paired_ci: dict[str, Any] | None = None
 ) -> go.Figure:
@@ -340,6 +372,7 @@ def run_cascade(
     ``reports/llm_cascade_paired_ci.json`` as a replication published beside
     it. The comparison figure keeps the committed bars and plots each run's
     fresh delta separately, with the replication interval on a zoomed axis.
+    A second figure draws the full-data model's bounded-test confusion matrix.
     """
     labels = _label_names(cfg)
     val_ds = Dataset.load_from_disk(str(cfg.val_dir))
@@ -466,5 +499,9 @@ def run_cascade(
     save_json(
         _comparison_figure(figure_source, paired_ci=paired),
         cfg.reports_dir / "figures" / "llm_cascade_comparison.json",
+    )
+    save_json(
+        full_data_confusion_figure(rows_path),
+        cfg.reports_dir / "figures" / "confusion_matrix_full_data.json",
     )
     return result

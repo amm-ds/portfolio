@@ -158,8 +158,9 @@ sections:
     `temp` (`0.153`) drops.
 
     A second check, permutation importance, measures the validation `MAE`
-    increase after shuffling one feature. The ridge probe identifies the same
-    lag set and ranks `lag_168` ahead of `lag_1` and `lag_24`, matching `MI`.
+    increase after shuffling one feature. The right `mi_lollipop` panel plots
+    these values beside the training-window `MI` stems. The ridge probe identifies
+    the same lag set and ranks `lag_168` ahead of `lag_1` and `lag_24`, matching `MI`.
     It does not arbitrate the collinear temperature pair: `temp` scores `2.75`
     versus `atemp` at `−0.08` (`analysis.permutation_val_mae_increase`), so the
     higher-`MI` rule keeps `atemp`. Fifteen of 16 candidates enter the ladder.
@@ -248,9 +249,13 @@ sections:
     seasonal-naive floor is the weakest of three baselines: persistence
     (lag 1 h) scores `65.5` test `MAE` and same-hour-yesterday (lag 24 h)
     scores `64.1` (`analysis.naive_baselines`). Against lag 24 h, the strongest
-    naive baseline, LightGBM's point gain is `40.30` rentals/hour; no paired
-    interval is committed for that comparison. Against the floor, the average
-    gain is 49.2 rentals/hour. The hourly `95%` `CI` is [44.4, 54.0]; day-block
+    naive baseline, LightGBM's point gain is `40.30` rentals/hour with hourly
+    paired-bootstrap `95%` `CI` [`35.99`, `44.80`], day-block `CI`
+    [`29.70`, `52.29`], and week-block `CI` [`33.04`, `47.09`] (`2,000`
+    resamples each, seeds `46`/`47`/`48`; the week interval uses `8` blocks;
+    `naive-gain-interval` reads the local `lightgbm.pkl`, a gitignored DVC
+    output, and lag-24h values). These CLI intervals are not yet in committed
+    `metrics.json`. Against the floor, the average gain is 49.2 rentals/hour.
     and week-block sensitivity intervals are [37.4, 61.2] and [33.0, 63.8]. The
     168-hour interval rests on `8` blocks. All exclude zero. `MAPE` stays high
     for every candidate because hourly counts approach zero at 4h. The
@@ -348,12 +353,16 @@ sections:
       prices both defects per candidate.
     - On these tabular features under v2, the tuned boosted tree beats the
       hand-written `MLP` on validation (`31.9` vs `35.1`, interval excludes
-      zero) and on test (`23.8` vs `27.2`). The `MLP` stays in the ladder as a
-      candidate with its loop, controls, and per-epoch evidence explicit.
-    - The dropout-off, weight-decay-off ablation row reaches `29.5` validation —
-      below the served LightGBM's `31.9` — so it is a real next-round candidate,
-      but it is a post-freeze diagnostic: it was never a selection input, and its
-      `23.4` test score does not make it the served model.
+      zero) and on test (`23.8` vs `27.2`). That gap partly reflects unequal
+      tuning budgets: `LightGBM` got `50` Optuna trials (`240 s` cap) while the
+      `MLP` used one hand-fixed configuration (`params.yaml`). The `MLP` stays
+      in the ladder as a candidate with its loop, controls, and per-epoch
+      evidence explicit.
+    - Two post-freeze dropout-off ablation rows reach `29.52` and `29.64`
+      validation MAE — both below the served LightGBM's `31.94` — so an
+      equal-budget `MLP` HPO or a frozen-protocol run of the best ablation
+      variant is the next-round remedy; those rows stay post-freeze diagnostics
+      and their `23.4` and `23.6` test scores do not make them the served model.
 
     Outside evidence frames that result. [Grinsztajn et al. (NeurIPS 2022)](https://arxiv.org/abs/2207.08815)
     find tree-based models state of the art on medium-sized tabular data.
@@ -490,8 +499,8 @@ figure_captions:
     within a season's band, but the same temperature can map to different demand by season.
   correlation_heatmap: Correlation heatmap for numeric features and rentals. Stronger colors indicate closer movement together.
     temp and atemp are near-duplicates (r = 0.99), so pruning keeps atemp (the higher-MI member) and drops temp.
-  mi_lollipop: Mutual-information ranking of 16 candidate features on the training window. Longer stems mean more information.
-    Grey stems mark pruned fields; the v2 rule keeps atemp, the higher-MI member of the temp/atemp pair, and past-count lags dominate.
+  mi_lollipop: 'Two panels for 16 candidate features. Left: training-window mutual-information stems; longer stems mean more information.
+    Right: validation permutation MAE increase. Grey marks pruned fields. Permutation cannot arbitrate the collinear temp/atemp pair, so the v2 rule keeps atemp, the higher-MI member.'
   mlp_loss_curves: Per-epoch train and validation MAE for the PyTorch MLP, with the best epoch marked. Training falls early then plateaus near 21
     while validation stalls, exposing the gap that regularization controls address.
   learning_curves: Validation MAE versus training-set fraction for tuned LightGBM and the MLP. Both curves are non-monotone at the full fraction;

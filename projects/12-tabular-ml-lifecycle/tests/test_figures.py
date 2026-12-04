@@ -110,7 +110,13 @@ def test_evaluation_figures_build(small_frame: pd.DataFrame) -> None:
 def test_mi_lollipop_marks_pruned_grey() -> None:
     from tabular_ml_lifecycle.features import mi_lollipop_figure
 
-    fig = mi_lollipop_figure(_selection())
-    dots = [t for t in fig.data if t.mode == "markers"]
-    assert len(dots) == 1
-    assert list(dots[0].marker.color).count("#64748b") == 1  # exactly the pruned member
+    selection = _selection()
+    fig = mi_lollipop_figure(selection)
+    dots = {t.name: t for t in fig.data if t.mode == "markers"}
+    assert set(dots) == {"mutual information", "permutation importance"}
+    assert list(dots["mutual information"].marker.color).count("#64748b") == 1
+    assert list(dots["permutation importance"].x) == [
+        selection.perm_val_mae_increase[name]
+        for name in sorted(selection.mi_scores, key=lambda name: selection.mi_scores[name])
+    ]
+    assert fig.layout.xaxis2.title.text == "validation MAE increase (rentals)"

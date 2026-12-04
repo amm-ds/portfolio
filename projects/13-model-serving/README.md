@@ -2,10 +2,11 @@
 
 **Working showcase.** The portfolio's model-serving case study: experiment 12's
 served LightGBM (23.7636 test MAE on UCI Bike Sharing hourly, v2 recipe)
-re-derived bit-for-bit from its committed recipe, exported to ONNX under a hard
-parity gate, served behind a small FastAPI service with interchangeable
-native/ONNX backends, load-tested by a hand-written async harness, and baked
-into a measured multi-stage Docker image.
+re-derived from its committed recipe (observed MAE diff `0.0` within the `0.05`
+reproduction gate; frame checksum matches project 12's contract), exported to
+ONNX under a hard parity gate, served behind a small FastAPI service with
+interchangeable native/ONNX backends, load-tested by a hand-written async
+harness, and baked into a measured multi-stage Docker image.
 
 - Problem: what does serving a selected tabular model actually look like —
   latency percentiles, throughput, batch curves, memory, image size, cost?
@@ -81,7 +82,7 @@ and records its readiness/prediction smoke in `reports/docker_slim.json`.
 Author run, one laptop (no GPU, one uvicorn worker): the reproduction gate is
 exact (**23.7636 vs 23.7636**, experiment 12's committed v2 LightGBM MAE) and
 the ONNX parity max-abs is **2.65e-4 rentals** on 512 seeded probe rows
-(tolerance 1e-4 plus a float32 relative term, limit 6.8e-3; the measured gap
+(tolerance 1e-4 plus a float32 relative term, limit 6.79e-3; the measured gap
 is above the bare 1e-4 and would fail without the term). Single-request
 **p50 2.0 ms native** (ONNX 2.4 ms; native p95 **2.9 ms**; n = **300** requests
 per cell, nearest-rank) with a **~1,012 req/s** native knee near concurrency 4
@@ -130,9 +131,12 @@ as experiment 08.
 
 ## Figures
 
-| figure | file |
-|---|---|
-| backend comparison slope | [reports/figures/backend_comparison_slope.html](reports/figures/backend_comparison_slope.html) |
-| batch throughput curve | [reports/figures/batch_throughput_curve.html](reports/figures/batch_throughput_curve.html) |
-| footprint cost bars | [reports/figures/footprint_cost_bars.html](reports/figures/footprint_cost_bars.html) |
-| latency concurrency lines | [reports/figures/latency_concurrency_lines.html](reports/figures/latency_concurrency_lines.html) |
+See the [rendered documentation page](../../docs/projects/13-model-serving.md).
+PNG exports are primary; committed Plotly JSON specs remain secondary links.
+
+| figure | rendered PNG | JSON spec |
+|---|---|---|
+| backend comparison slope | [PNG](../../docs/assets/projects/13-model-serving/backend_comparison_slope.png) | [JSON](reports/figures/backend_comparison_slope.json) |
+| batch throughput curve | [PNG](../../docs/assets/projects/13-model-serving/batch_throughput_curve.png) | [JSON](reports/figures/batch_throughput_curve.json) |
+| footprint cost bars | [PNG](../../docs/assets/projects/13-model-serving/footprint_cost_bars.png) | [JSON](reports/figures/footprint_cost_bars.json) |
+| latency concurrency lines | [PNG](../../docs/assets/projects/13-model-serving/latency_concurrency_lines.png) | [JSON](reports/figures/latency_concurrency_lines.json) |

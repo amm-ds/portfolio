@@ -1,7 +1,6 @@
 project_id: 10-uplift-experimentation
-short_version: On 42,613 customers (Men's E-Mail vs No E-Mail) from the 64,000-row Hillstrom dataset, uplift targeting beat
-  random targeting by +$2,812 (+70%) at a 25% send budget, CI [+$718, +$4,767]; at $0.01 per email, mailing everyone still
-  wins. Targeting pays when sending is costly.
+short_version: On 42,613 Hillstrom customers, uplift targeting beat random by +$2,812 (+70%) at a 25% send budget, CI [+$718, +$4,767], on two-arm
+  sample scale. Mailing everyone wins at $0.01 per email; the population-scale cost grid was not computed.
 figure_captions:
   eda_segment_profile: >-
     On the checksum-pinned March 2008 snapshot (64,000 customers, three arms), compare arm sizes, visit
@@ -13,12 +12,13 @@ figure_captions:
   cost_sensitivity: Compare best targeting-fraction revenue minus send cost with mail-everyone on the two-arm frame as send
     cost sweeps $0.01–$0.50. Mail-everyone wins at $0.01. Top-25% beats mail-everyone above the analytic ≈$0.30 break-even;
     the grid's best share first drops below 100% at $0.20 (90%) and reaches 25% at $0.50, where top-25% scores $1,618 versus −$4,777.
+    All dollars and thresholds here are two-arm sample-scale; the population-scale grid was not computed.
   qini_curves: Read incremental conversions by targeted fraction on the two-arm frame, with 95% paired-bootstrap bands. The
     response-minus-T Qini difference CI [−8.18, 9.52] spans zero. The separate T-versus-random revenue-minus-send-cost-at-budget
     CI [+$718, +$4,767] is positive.
   profit_frontier: Read incremental revenue minus send cost by mailed share on the two-arm frame at $114 revenue per conversion
-    and $0.01 per email. Unconstrained mail-everyone maximizes raw revenue minus send cost at $16,103. Within a 25% budget,
-    T-learner beats random by +$2,812 (+70%).
+    and $0.01 per email. Unconstrained mail-everyone yields $16,103. Within a 25% budget, T-learner beats random by +$2,812 (+70%).
+    These are sample-scale values; population-scale values were not computed.
   cuped_variance: On the two-arm Mens-versus-control frame, CUPED with log prior-year spend leaves ATE unchanged and removes
     only 0.08% of conversion variance versus 0.52% for visit. Adding recency gives 0.12% / 0.95%. Prior spend has little signal
     for the rare conversion.
@@ -44,11 +44,11 @@ sections:
 
     - **Fair split:** Randomized `Mens`, `Womens`, and `control` arms isolate true campaign lift before any model runs.
     - **Policy race (`25%` budget):** Out-of-fold `T-learner` ranking beat random sends by `+$2,812` (`+70%`) in revenue minus send cost (`95% CI [+$718, +$4,767]`).
-    - **Cost test (`$0.01` / email):** Mailing all earns `$16,103` at one cent. Top-25% beats mail-everyone above the analytic `≈$0.30` break-even; the grid's best share first drops below `100%` at `$0.20` (`90%`) and reaches `25%` at `$0.50`.
+    - **Cost test:** On two-arm sample scale, mailing all earns `$16,103` at `$0.01`/email; top-25% beats it above `≈$0.30`. The grid drops to `90%` at `$0.20` and `25%` at `$0.50`. Population-scale values and its grid were not computed.
 
     Next, the judging rules behind each test ([Objectives →](#sec-objectives)).
 
-    **In plain terms:** Picking the top 25% of customers to email earned 70% more revenue after send costs (+$2,812) than picking at random, though when emails cost only 1 cent each, mailing everyone still makes more money.
+    **In plain terms:** On sample scale, top-25% targeting beat random by 70% (+$2,812) after send costs, but mailing everyone won at 1 cent per email.
   figures: []
 - id: objectives
   text_md: |
@@ -210,12 +210,13 @@ sections:
     `$0.50`, where top-25% reaches `$1,618` versus `−$4,777` for mail-everyone. This sweep
     matters because `$0.01` is one channel's 2008 price. The figure excludes
     contact fatigue and cost of goods sold (`COGS`), so real margins could be
-    thinner.
+    thinner. All dollar values and thresholds in this sweep are two-arm
+    sample-scale; the population-scale grid was not computed.
 
     The figures set the trust level. The measured wins and the
     unproven claims are weighed next ([Results →](#sec-results)).
 
-    **In plain terms:** The ranking is good enough to pick the best customers when your budget is capped or sending costs more than 30 cents per message; at 1 cent per email, mailing everyone still wins.
+    **In plain terms:** On two-arm sample scale, the ranking is good enough to pick the best customers when your budget is capped or sending costs more than 30 cents per message; at 1 cent per email, mailing everyone still wins.
   figures: [uplift_by_decile, cost_sensitivity]
 - id: results
   text_md: |
@@ -234,6 +235,7 @@ sections:
     budget, the `T-learner` curve beats random by `+$2,812` (`+70%`), with `CI`
     [`+$718,` `+$4,767`] entirely above zero. Against unconstrained full mail,
     the paired `T-learner` difference is `−$9,265` [`−$13,125,` `−$5,808`].
+    These two-arm dollars are sample-scale; population-scale values were not computed.
 
     The per-arm `AUUC` figure separates the email effects and omits the duplicate
     Mens/binary curve. Mens is `12.03` [`−0.47`, `24.21`]. Womens is `3.37`
@@ -265,7 +267,7 @@ sections:
 
     The claims are bounded; the exact two-arm table in Conclusions pairs with `qini_curves`, `profit_frontier`, and `qini_per_arm` before the full protocol ([Conclusions →](#sec-conclusions)).
 
-    **In plain terms:** The proven wins are that the Men's email lifts purchases and that targeting the top 25% beats random mailing by 70% (+$2,812); choosing between Men's and Women's emails per person is not yet proven better than sending the Men's email alone.
+    **In plain terms:** On two-arm sample scale, the proven wins are that the Men's email lifts purchases and that targeting the top 25% beats random mailing by 70% (+$2,812); choosing between Men's and Women's emails per person is not yet proven better than sending the Men's email alone.
   figures: [qini_curves, profit_frontier, qini_per_arm]
   metrics_keys: []
 - id: conclusions
@@ -275,7 +277,7 @@ sections:
     The closing diagram below connects the randomized evidence, model scores, and policy verdict. Read it with the exact tables. On the `42,613`-customer Mens-versus-control frame from `64,000` randomized
     customers (`Hillstrom`, March `2008`), the `T-learner` ranking beat `random` targeting by `+$2,812` (`+70%`) in revenue minus send cost at a `25%` send budget (`95% CI [+$718, +$4,767]`). The primary two-arm `Qini` is `12.03 [0.77, 24.39]`; the per-arm `Mens` interval
     `[−0.47, 24.21]` is another bootstrap protocol for the same score, with a lower
-    bound just below zero. `mail-everyone` earned `$16,103` at `$0.01` per send. The setup uses `5`-fold cross-fitting on pre-treatment features only and `1,000` paired bootstrap policy intervals (`value = incremental_conversions × $114 − mailed × send_cost`).
+    bound just below zero. `mail-everyone` earned `$16,103` at `$0.01` per send. These two-arm dollars are sample-scale; population-scale values were not computed. The setup uses `5`-fold cross-fitting on pre-treatment features only and `1,000` paired bootstrap policy intervals (`value = incremental_conversions × $114 − mailed × send_cost`).
     [Full evaluation report](https://amm-ds.github.io/portfolio/projects/10-uplift-experimentation/)
 
     ## What the experiment taught
@@ -284,7 +286,7 @@ sections:
 
     - Sound randomization, not complex modeling, anchors the policy race.
     - Revenue minus send cost at the stated budget can disagree with a ranking metric: `T-learner` nominally trails `response` on `Qini` (`12.03` vs `13.01`; difference CI spans zero) yet wins on revenue minus send cost at `25%` (`$6,838` vs `$4,881`).
-    - Send cost changes the verdict: `mail-everyone` wins at `$0.01`; top-25% beats it above the analytic `≈$0.30` break-even. The grid's best share first drops below `100%` at `$0.20` (`90%`) and reaches `25%` at `$0.50` (`$1,618` versus `−$4,777`).
+    - Send cost changes the verdict on two-arm sample scale: `mail-everyone` wins at `$0.01`; top-25% beats it above the analytic `≈$0.30` break-even. The grid's best share first drops below `100%` at `$0.20` (`90%`) and reaches `25%` at `$0.50` (`$1,618` versus `−$4,777`). Population-scale values and its grid were not computed.
     - `CUPED` left `ATE` unchanged (`+0.68 pp`) and cut only `0.08%` of conversion variance — a measured null result.
     - The predicted uplift spread is about `3–4×` too wide, so the ranking sorts a mailing list but cannot promise per-customer effects.
 
@@ -310,12 +312,16 @@ sections:
       detectable Qini alignment with effect accuracy on IHDP, and its single-model
       SoloModel estimator leads on Hillstrom under its protocol. No S-learner arm
       was run here, and no UpliftBench score is claimed.
-    - Prospective validation means testing the policy in a new live
-      campaign. That validation, measured margin and fatigue costs,
-      randomized multi-arm evaluation, and stronger `CUPED` covariates need a
-      new live campaign, per-order margin, contact-fatigue data, randomized
-      arm assignment, and richer pre-treatment covariates. The 2008 snapshot
-      does not carry them.
+    - Prospective validation means testing the policy in a new live campaign.
+      That validation, measured margin and fatigue costs, randomized multi-arm
+      evaluation, and stronger `CUPED` covariates need a new live campaign,
+      per-order margin, contact-fatigue data, randomized arm assignment, and
+      richer pre-treatment covariates. The 2008 snapshot does not carry them.
+    - `profit_frontier` carries the committed 95% bootstrap whisker at the `25%`
+      budget (`analysis.ci.policies`), whereas full-curve frontier bands,
+      per-decile binomial bars, and per-cost sweep bands are omitted because
+      per-record `data/scores.parquet` and per-decile arm rates are not persisted
+      in committed `metrics.json`.
 
     ```diagram auto-10-uplift-experimentation-4
     ```
@@ -326,7 +332,9 @@ sections:
     the original cross-fitting; arm outcome nuisances use seed 1042. Policy
     intervals use `1,000` paired row bootstraps with seed 1041 for two-arm, 2041
     for multi-arm planning, and 3041 for observed DR/IPW. Value = incremental
-    conversions × `$114` − mailed × send cost.
+    conversions × `$114` − mailed × send cost. All two-arm dollar values and
+    cost thresholds below are sample-scale; population-scale values and its
+    grid were not computed.
 
     | policy | Qini [95% CI] | revenue minus send cost @25% [95% CI] | Δ vs random |
     |---|---|---|---|
@@ -411,7 +419,7 @@ sections:
       multivariate version, meaning several covariates together, adds
       recency.
 
-    **In plain terms:** Target only the top customers when your budget is capped or emails are expensive (+$2,812, or +70% over random at a 25% budget); when sending costs just 1 cent per email, mailing everyone still earned the most ($16,103).
+    **In plain terms:** On two-arm sample scale, target only the top customers when your budget is capped or emails are expensive (+$2,812, or +70% over random at a 25% budget); when sending costs just 1 cent per email, mailing everyone still earned the most ($16,103).
   figures: []
 key_concepts:
 - '**Uplift versus response modeling:** Uplift scores the extra purchase an email causes. A response model predicts purchases,
@@ -426,7 +434,7 @@ key_concepts:
   probabilities, kept separate from summed-uplift planning.'
 - '**CUPED:** A method that uses pre-campaign information to reduce noise. Here it left the estimate unchanged and removed
   almost no conversion variance.'
-- '**Cost-sweep break-even:** Top-25% beats mail-everyone above the analytic ≈$0.30; the grid first drops below 100% at $0.20 (90%) and reaches 25% at $0.50.'
+- '**Cost-sweep break-even:** On two-arm sample scale, top-25% beats mail-everyone above the analytic ≈$0.30; the grid first drops below 100% at $0.20 (90%) and reaches 25% at $0.50. The population-scale grid was not computed.'
 roadmap:
 - status: shipped
   title: Validate randomization and size the read
@@ -439,7 +447,7 @@ roadmap:
   detail: Best-arm beats random on DR/IPW; not established over single-arm.
 - status: shipped
   title: Price the win against email costs
-  detail: Top-25% breaks even at ≈$0.30; grid shares drop at $0.20 and hit 25% at $0.50.
+  detail: 'Sample scale: break-even ≈$0.30; grid drops at $0.20, hits 25% at $0.50.'
 - status: next
   title: Run a prospective randomized holdout
   detail: 'Gate: pre-register margin, fatigue costs, arms, and the send budget.'

@@ -115,8 +115,8 @@ sklearn pipeline, serialized `state_dict` for torch. Accuracy/F1 in the
 first table are the committed 1000-row test-split numbers (no
 re-evaluation). The int8 row's quality is measured on a 2,000-row *train*
 sample, a different split, so it is reported separately below rather than
-mixed into the test-split table (fp32 on the same in-sample rows: macro-F1
-0.9627 → int8 0.9637, Δ +0.0010). The dollar column is a **hypothetical
+mixed into the test-split table: **int8 − fp32 = +0.0010 macro-F1 on the same
+in-sample rows**. The dollar column is a **hypothetical
 API-equivalent rate-card calculation** ($1 / 1M input tokens, $4 / 1M output
 tokens) using tokenizer counts (~51.5 input + ~3.5 output tokens per
 prediction; classification output ≈ the tokenized class name). These local
@@ -135,16 +135,16 @@ above).** The int8 quality numbers come from a 2,000-row *train* sample, not
 the committed 1,000-row test split, so they are not comparable with the
 Accuracy/F1 columns above:
 
-| Variant | Size (MB) | p50 latency (ms) | Throughput (pred/s) | Hypothetical API-equivalent $/1k | Accuracy (in-sample train) | F1 macro (in-sample train) |
+| Variant | Size (MB) | p50 latency (ms) | Throughput (pred/s) | Hypothetical API-equivalent $/1k | Accuracy (in-sample train) | F1 macro delta (in-sample train) |
 |---|---|---|---|---|---|---|
-| `distilbert_full_120k` int8 (dynamic) | 132.3 | 13.2 | 77.6 | 0.0654 | 0.9635 | 0.9637 |
+| `distilbert_full_120k` int8 (dynamic) | 132.3 | 13.2 | 77.6 | 0.0654 | — | int8 − fp32 = +0.0010 |
 
 Read the table as a routing decision: TF-IDF is ~40x faster and free of
 token-metered cost, at −7.4 pp. macro-F1; the full DistilBERT buys that back
 at ~110 pred/s on a laptop CPU, with a hypothetical API-equivalent rate-card
 value of ~$0.065 per 1k items. Dynamic int8
 (`torch.quantization.quantize_dynamic`, qnnpack on arm64) halves model size
-with zero measured quality loss on the in-sample train rows but is **slower**
+with no measured quality loss on the in-sample train rows but is **slower**
 here (13.2 vs 8.7 ms p50), on Apple Silicon the int8 kernels lose to fp32
 Accelerate at batch=1, so quantization buys memory and transfer, not speed.
 
@@ -219,7 +219,8 @@ provenance live in `reports/scale_meta_<N>.json`.
   load inflates the largest, epoch time tracks load, as the full run did).
 
 The dominant confusion pair is **stable across the measured runs**:
-Business → Sci/Tech, 24/250 at 3.6k → 15/250 at 20k → 14/250 at 120k, the
+Business → Sci/Tech, 25/250 for the selected bounded model → 14/250 for the
+full-data model, the
 same hybrid technology-business headlines (e.g. *"Amazon Snaps Up China's
 Largest Web Retailer…"*) still trip the model, just nearly half as often.
 That residual is a labeling-ambiguity floor, not a data-scale problem. Hybrid
@@ -255,14 +256,14 @@ best val macro-F1 0.8953 (seed 42), 0.8852 (seed 43), 0.8926 (seed 44) —
 ~+0.3 pp., i.e. **smaller than the seed standard deviation**: at 400 validation
 rows, run-to-run HPO variance exceeds the effect being chased. (Seed 42's best
 matches the 12-trial study bit-for-bit, same RNG stream, determinism
-re-confirmed.) Full data in `reports/hpo_seeds.json` (local, not committed).
+re-confirmed.) Summary committed in `reports/hpo_selection_summary.json`
+(full local file `reports/hpo_seeds.json`, gitignored).
 
-**Calibration.** Temperature scaling fitted on the 400-row validation split
-(T = 0.927, the selected model is mildly *under*-confident) cuts test
-calibration error without changing predictions (argmax is
-temperature-invariant), so calibration is a free reliability upgrade for any
-confidence-thresholded routing; the temperature and before/after ECE pair are
-recorded in [`DESIGN.md`](DESIGN.md), not in `metrics.json`.
+**Calibration.** The pipeline includes post-hoc temperature scaling
+(`calibrate.py`, fitting one temperature `T` on validation NLL without changing
+argmax predictions), though neither the fitted `T` nor the before/after test
+`ECE` is recorded in committed artifacts, and the full-data cascade gate uses
+raw softmax probabilities.
 
 Hand-written loop history for the default run (validation macro-F1 drives
 early stopping):
@@ -279,8 +280,8 @@ restored and saved to `reports/models/distilbert.pt`.
 **Business → Sci/Tech (25 of 250 Business rows)**; the full-data model shows
 the **same pair (14 of 250)**, e.g. *"Amazon Snaps Up China's Largest Web
 Retailer…"* and *"PeopleSoft customers reassured…"*, stories about
-technology companies that are legitimately business news. The original
-default-artifact scaling curve moves 24 → 15 → 14 of 250; only its frequency
+technology companies that are legitimately business news. The selected bounded
+model records 25 of 250 and the full-data model 14 of 250; only the frequency
 shrinks with data. Full table in `reports/error_analysis.md` (local, not committed);
 per-class comparison vs the TF-IDF baseline in
 `reports/figures/per_class_f1_comparison.*`.
@@ -320,11 +321,17 @@ bounded-test improvement and fresh-holdout non-regression gate adoption, while
 full-data model's fresh point score is 0.9529 versus 0.9460 on bounded test.
 The controlled scale ladder removes the last confound on test: same-rows CPU/MPS
 twins at 3.6k differ by 0.0002 macro-F1, and the same-device rungs isolate a
-data-scale slope of +1.3–1.6 pp. per 3× step. Temperature scaling cuts ECE by
-37% on the shared test split. Published
+data-scale slope of +1.3–1.6 pp. per 3× step. No calibration improvement is
+claimed because neither fitted temperatures nor before/after ECE values are
+committed. Published
 [XLNet results](https://arxiv.org/abs/1906.08237) report about **95.5% accuracy**
-on the full AG News test set; this project's bounded and fresh subset scores are
-not comparable. Full-data and rung MPS timings are machine-specific.
+on the full AG News test set. A public
+[DistilBERT AG News model](https://huggingface.co/Realgon/distilbert_agnews_padding70model)
+reports **94.39%** on the full test set, providing an architecture-matched
+reference. This project's bounded **94.6%** estimate has an approximately
+**±1.4 percentage-point** binomial 95% sampling interval at n = 1,000, so its
+subset scores cannot establish a like-for-like ranking. Full-data and rung MPS
+timings are machine-specific.
 
 Figures (interactive HTML + showcase-API JSON in `reports/figures/`):
 
@@ -334,6 +341,8 @@ Figures (interactive HTML + showcase-API JSON in `reports/figures/`):
 - `training_curve.{html,json}`: separate headline and four-epoch-probe panels: train/val loss + val macro-F1
 - `scale_ladder.{html,json}`: controlled data-scale ladder: test macro-F1 vs train rows, by device
 - `confusion_matrix_selected.{html,json}`: selected bounded transformer, counts
+- `confusion_matrix_full_data.json`: headline full-data transformer on the same bounded rows, from committed cascade predictions
+- `llm_cascade_comparison.{html,json}`: committed cascade scores plus separate committed/replication fresh deltas
 - `per_class_f1_comparison.{html,json}`: selected bounded transformer vs TF-IDF baseline, per class
 
 Human-readable report: [`reports/report.html`](reports/report.html).
@@ -366,6 +375,8 @@ uv run python -m nlp_classification.cli fresh-holdout      # -> reports/fresh_ho
 
 # selective-review cascade; test/fresh gate adoption (provider-backed; not run by offline gates):
 uv run python -m nlp_classification.cli llm-cascade       # -> reports/llm_cascade.json
+# offline figure rebuild from committed JSON/JSONL (no inference or provider calls):
+uv run python -m nlp_classification.cli cascade-figures   # full-data matrix + docs PNGs
 
 # full-data path (accelerator-gated; auto = CUDA → MPS → CPU):
 uv run python -m nlp_classification.cli train-nn --full-data            # full 120k on MPS (~47 min measured)
@@ -414,15 +425,17 @@ uv run pytest projects/04-nlp-classification -q
 - **Production-shaped reporting:** platform-standard metrics JSON, themed
   plotly figures, and an HTML report a stakeholder can open anywhere.
 
-## Figures
+## Figures (committed Plotly JSON specs)
 
 | figure | file |
 |---|---|
-| confusion matrix selected | [reports/figures/confusion_matrix_selected.html](reports/figures/confusion_matrix_selected.html) |
-| eda class balance | [reports/figures/eda_class_balance.html](reports/figures/eda_class_balance.html) |
-| hpo history | [reports/figures/hpo_history.html](reports/figures/hpo_history.html) |
-| hpo importance | [reports/figures/hpo_importance.html](reports/figures/hpo_importance.html) |
-| per class f1 comparison | [reports/figures/per_class_f1_comparison.html](reports/figures/per_class_f1_comparison.html) |
-| scale ladder | [reports/figures/scale_ladder.html](reports/figures/scale_ladder.html) |
-| training curve | [reports/figures/training_curve.html](reports/figures/training_curve.html) |
+| confusion matrix full data | [reports/figures/confusion_matrix_full_data.json](reports/figures/confusion_matrix_full_data.json) |
+| confusion matrix selected | [reports/figures/confusion_matrix_selected.json](reports/figures/confusion_matrix_selected.json) |
+| eda class balance | [reports/figures/eda_class_balance.json](reports/figures/eda_class_balance.json) |
+| hpo history | [reports/figures/hpo_history.json](reports/figures/hpo_history.json) |
+| hpo importance | [reports/figures/hpo_importance.json](reports/figures/hpo_importance.json) |
+| llm cascade comparison | [reports/figures/llm_cascade_comparison.json](reports/figures/llm_cascade_comparison.json) |
+| per class f1 comparison | [reports/figures/per_class_f1_comparison.json](reports/figures/per_class_f1_comparison.json) |
+| scale ladder | [reports/figures/scale_ladder.json](reports/figures/scale_ladder.json) |
+| training curve | [reports/figures/training_curve.json](reports/figures/training_curve.json) |
 

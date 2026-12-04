@@ -86,7 +86,12 @@ Key findings:
   three naive baselines: persistence (lag 1 h) scores 65.5 test MAE and
   same-hour-yesterday (lag 24 h) scores 64.1 (`analysis.naive_baselines`).
   Against lag 24 h, the strongest naive baseline, LightGBM's point gain is
-  40.30 rentals/hour; no paired interval is committed for that comparison.
+  40.30 rentals/hour with hourly paired-bootstrap 95% CI [35.99, 44.80],
+  day-block CI [29.70, 52.29], and week-block CI [33.04, 47.09]
+  (2,000 resamples each, seeds 46/47/48; the week interval uses 8 blocks;
+  `naive-gain-interval` reads the local `lightgbm.pkl`, a gitignored DVC
+  output, and lag-24h values). These CLI intervals are not yet in committed
+  `metrics.json`.
 - **v2 fixes two disclosed defects; v1 remains for comparison:** the v1
   pruning rule dropped `atemp` (the higher-MI member of the `temp`/`atemp`
   pair) and v1 lags shifted positionally across missing hours. The corrected
@@ -94,13 +99,17 @@ Key findings:
   25.37) and is now the served model. v1 is kept under `previous_runs.v1` in
   `reports/metrics.json`, and the paired v1→v2 comparison with block-bootstrap
   CIs stays in `reports/sensitivity_pruning_lags.json`.
-- **Read the ablation at face value:** the 2x2x2 grid is on `ablation_dotplot`.
-  Early stopping helps when dropout is off and hurts when dropout is on: with
-  dropout on, turning it off improves validation MAE from 35.13 to 32.81 with
-  weight decay and from 35.21 to 33.36 without it. The validation argmin is a
-  dropout-off, weight-decay-off row at 29.5 — below the served LightGBM's 31.9 —
-  but it is a post-freeze diagnostic, never a selection input; promoting it needs
-  its own frozen-protocol run. The configuration fixed in `params.yaml` before
+- **Read the ablation and tuning budget at face value:** LightGBM received 50
+  Optuna trials (or 240 s), whereas the MLP used one hand-fixed configuration
+  (`params.yaml:27-38`), so the LightGBM win partly reflects tuning effort. The
+  2x2x2 grid is on `ablation_dotplot`. Early stopping helps when dropout is off
+  and hurts when dropout is on: with dropout on, turning it off improves
+  validation MAE from 35.13 to 32.81 with weight decay and from 35.21 to 33.36
+  without it. Two dropout-off ablation rows reach 29.52 and 29.64 validation MAE
+  — both below the served LightGBM's 31.94 — but they are post-freeze
+  diagnostics, never selection inputs; an equal-budget MLP HPO or a
+  frozen-protocol run of the best ablation variant is the next-round remedy. The
+  configuration fixed in `params.yaml` before
   the ablation stands.
 - **The MLP-trees race is decided, not a tie:** validation MAE 31.9 (LightGBM)
   vs 35.1 (MLP); the paired bootstrap on the validation difference
@@ -137,6 +146,8 @@ uv run python -m tabular_ml_lifecycle.cli all   # prepare (UCI) → eda → feat
 dvc repro
 uv run dvc metrics show                          # run ladder from the lockfile
 uv run python -m tabular_ml_lifecycle.cli rebuild-model-comparison  # figure only, no fitting
+uv run python -m tabular_ml_lifecycle.cli rebuild-mi-lollipop       # both feature panels, no fitting
+uv run python -m tabular_ml_lifecycle.cli naive-gain-interval       # print the lag-24h paired CI
 ```
 
 Provenance note: `data/features_test.parquet` currently has MD5
@@ -206,5 +217,5 @@ uv run pytest projects/12-tabular-ml-lifecycle -q
 | rentals by hour season | [reports/figures/rentals_by_hour_season.html](reports/figures/rentals_by_hour_season.html) |
 | residual heatmap | [reports/figures/residual_heatmap.html](reports/figures/residual_heatmap.html) |
 | residual vs fitted | [reports/figures/residual_vs_fitted.html](reports/figures/residual_vs_fitted.html) |
-| sensitivity pruning lags | [reports/figures/sensitivity_pruning_lags.html](reports/figures/sensitivity_pruning_lags.html) |
+| sensitivity pruning lags | [reports/figures/sensitivity_pruning_lags.json](reports/figures/sensitivity_pruning_lags.json) ([metrics](reports/sensitivity_pruning_lags.json)) |
 | temp vs rentals | [reports/figures/temp_vs_rentals.html](reports/figures/temp_vs_rentals.html) |

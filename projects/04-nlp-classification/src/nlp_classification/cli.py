@@ -309,6 +309,41 @@ def llm_cascade_cmd() -> None:
     )
 
 
+@app.command(name="cascade-figures")
+def cascade_figures_cmd() -> None:
+    """Rebuild headline figures and docs PNGs from committed JSON/JSONL only."""
+    import kaleido  # type: ignore[import-untyped]
+    import plotly.io as pio
+    from portfolio_core.plotting import save_json
+
+    from nlp_classification.llm_cascade import full_data_confusion_figure
+
+    cfg = _cfg()
+    figures_dir = cfg.reports_dir / "figures"
+    save_path = figures_dir / "confusion_matrix_full_data.json"
+    save_json(
+        full_data_confusion_figure(cfg.reports_dir / "llm_cascade_rows_20261126.jsonl"), save_path
+    )
+
+    docs_dir = (
+        Path(__file__).resolve().parents[4]
+        / "docs"
+        / "assets"
+        / "projects"
+        / "04-nlp-classification"
+    )
+    docs_dir.mkdir(parents=True, exist_ok=True)
+    for stem in ("confusion_matrix_full_data", "scale_ladder", "llm_cascade_comparison"):
+        figure = pio.read_json(str(figures_dir / f"{stem}.json"))
+        png = kaleido.calc_fig_sync(
+            figure,
+            opts={"format": "png", "width": 1200, "height": 700, "scale": 2},
+            kopts={"timeout": 300},
+        )
+        (docs_dir / f"{stem}.png").write_bytes(png)
+        typer.echo(f"wrote {docs_dir / f'{stem}.png'}")
+
+
 @app.command(name="fresh-holdout")
 def fresh_holdout_cmd() -> None:
     """Score persisted artifacts on a fresh holdout; run the routing sweep.

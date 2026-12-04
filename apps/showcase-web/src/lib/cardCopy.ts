@@ -54,15 +54,15 @@ export const CARD_ACHIEVES: Record<string, string> = {
   "05-ml-pipeline-churn":
     "On the **1,409-customer holdout**, cutting decision cost **42%** vs contacting everyone (**601 vs 1,035**; 95% bootstrap CI −508 to −353); the cutoff must be re-derived when a missed churner's price changes.",
   "06-routing-optimization":
-    "Returns feasible plans with **mean 4.2% above best-known distance** in about a second each, using 3.7 more vehicles than best-known on average; small cases were solved to optimality in local runs (not committed).",
+    "Returns feasible plans with **mean 4.2% above best-known distance** in about a second each, using 3.7 more vehicles than best-known on average.",
   "07-open-data-mobility":
-    "On the strict Oct–Dec **test holdout** the served tuned GBM beats same-hour-yesterday by **28.3%** (**4.68 vs 6.52 MAE**); its 90% upper band reaches **91% coverage** (sparse zones excepted).",
+    "On the strict Oct–Dec **test holdout** the served tuned GBM beats the stored 25 h lag by **28.3%** (**4.68 vs 6.52 MAE**); its 90% upper band reaches **91% coverage** (sparse zones excepted).",
   "08-inference-serving":
     "A 4-bit mixture-of-experts model answers in **0.81 s per request** at about **$0.12 per 1M output tokens** (electricity only); the reusable asset is the harness for re-measuring any stack on target hardware.",
   "09-agentic-workflows":
     "Fixed tools and budgets pass **15/15 fixed tasks, 13/13 unseen answers and 5/6 should-fail probes** at about **$0.13 per suite** — ready for supervised pilots, not unattended use.",
   "10-uplift-experimentation":
-    "Beats random targeting by **+$2,812 (+70%; CI +$718 to +$4,767)**, though at $0.01 per email mailing everyone still wins.",
+    "On two-arm sample scale, beats random targeting by **+$2,812 (+70%; CI +$718 to +$4,767)**; at $0.01 per email mailing everyone wins, and the population-scale cost grid was not computed.",
   "11-data-engineering":
     "Polars runs **x19.2** and DuckDB **x14.9** over pandas on the geomean of 10 parity-checked tasks; sqlite answers every SQL task but its from-files workflow is **~29x slower**; seeded **1M-10M** tracks show the fast two scaling sub-linearly.",
   "12-tabular-ml-lifecycle":

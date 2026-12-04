@@ -7,7 +7,9 @@ import pytest
 from anomaly_detection.nab_page_analysis import (
     ANALYSIS_PATH,
     budgeted_page_shares,
+    page_share_figure,
     write_analysis,
+    write_figure,
 )
 
 
@@ -82,3 +84,35 @@ def test_committed_analysis_is_standalone() -> None:
             "outside_share": 19 / 35,
         },
     }
+
+
+def test_page_share_figure_compares_committed_cells(tmp_path: Path) -> None:
+    shares = json.loads(ANALYSIS_PATH.read_text())["budgeted_page_shares"]
+
+    figure = page_share_figure(shares)
+
+    assert [trace.name for trace in figure.data] == [
+        "Inside labelled windows",
+        "Outside labelled windows",
+    ]
+    assert list(figure.data[0].y) == [19, 16]
+    assert list(figure.data[1].y) == [47, 19]
+    assert list(figure.data[1].customdata) == [66, 35]
+
+    output_path = tmp_path / "nab_page_shares.json"
+    write_figure(shares, output_path)
+    assert json.loads(output_path.read_text())["data"]
+
+
+def test_committed_ensemble_bootstrap_reproduces() -> None:
+    from anomaly_detection.nab_page_analysis import (
+        BOOTSTRAP_PATH,
+        compute_ensemble_vs_if_bootstrap,
+    )
+
+    committed = json.loads(BOOTSTRAP_PATH.read_text())
+    rebuilt = compute_ensemble_vs_if_bootstrap(n_boot=committed["n_boot"], seed=committed["seed"])
+    assert rebuilt == committed
+    assert committed["delta_pages_12_series"]["point"] == -31
+    assert committed["delta_pages_12_series"]["ci95"][1] < 0
+    assert committed["delta_range_f1_12_series"]["ci95"][0] > 0

@@ -21,8 +21,7 @@ and returns to the depot. Objective: minimize total travel distance. Solomon's
 instances are the canonical VRPTW benchmark; each 100-customer file pins the
 coordinates, demand, time window and service time of every customer plus the
 fleet capacity, and published best-known solutions provide fleet-first
-references for distance and vehicle-count gaps. Small cases were solved to
-optimality in local runs.
+references for distance and vehicle-count gaps.
 
 This project answers a question every optimization engagement starts with:
 *how close do classical construction + improvement heuristics get to the best
@@ -173,9 +172,9 @@ Verdict, honestly stated:
   with no feasible plan. The hinted tie therefore depends on its head start;
   the cold-start arm does not establish a general solver ordering beyond these
   instances and budgets.
-- **CP-SAT small-case results are local.** Small cases were solved to
-  optimality in local runs; these results do not extend to the 100-customer
-  cases.
+- **CP-SAT probe is a cross-check, not an independent baseline.** Hinted
+  CP-SAT returns UNKNOWN (no optimality proof) on all 56 100-customer
+  instances; unhinted CP-SAT finds no feasible plan on any instance.
 - Every returned plan re-passes the `RoutePlan` hard gate (`_finish`).
 
 Key findings:
@@ -267,11 +266,13 @@ Hybrid genetic search (HGS) is the practical state of the art, and
 [PyVRP](https://arxiv.org/abs/2403.13795) implements the algorithm that won the
 2021 DIMACS VRPTW challenge. Neither HGS nor PyVRP was run here.
 
-Small cases were solved to optimality in local runs, but their statuses are
-not committed. The hinted CP-SAT cross-check could not improve any incumbent,
-so the ladder is honest about what it checks (capacity and time-window
-feasibility, not the 25-vehicle limit) and what it does not establish
-(committed optimality proofs).
+Small-case CP-SAT optimality statuses are not committed, so no small-case
+optimality proof is claimed here. The hinted CP-SAT cross-check could not
+improve any incumbent, so the ladder is honest about what it checks (capacity
+and time-window feasibility, not the 25-vehicle limit) and what it does not
+establish (committed optimality proofs). ALNS uses seed 42 only; seed-to-seed
+variance is unmeasured and the 95% bootstrap interval covers instance spread
+only.
 
 ## Reproduce
 

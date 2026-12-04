@@ -40,7 +40,7 @@ unprompted extra calls count as misses.
 |---|---|
 | tasks run | **15/15** ok, zero retries, every critique passed |
 | answer success | **15/15** |
-| tool-selection accuracy | **15/15** exact-set — up from 8/15; all 30 captured calls planned (call precision 100%, tool recall 100%), `detail.tooling` |
+| tool-selection accuracy | **15/15** exact-set — up from 8/15; all 30 captured calls planned (call precision 100%, tool recall 100%), `detail.tooling`; pre-pass source: commit `8f118ec1`, `reports/metrics.json:detail.tooling` |
 | step budget | 15/15 |
 | latency | median **18.2 s**, p95 31.1 s per task; 60 s budget held 15/15 |
 | tokens / cost | ~85k in + ~12k out; suite total **$0.13** cloud-equivalent of the $2.00 suite cap (~$0.0088/task mean) |
@@ -63,15 +63,18 @@ latency budgets pass 18/19 and 12/19:
 | model | hosted `kimi-for-coding` via the repo-root `.env` (ADR-0004); local Ollama or any OpenAI-compatible server (e.g. LM Studio: `http://localhost:1234/v1`) through the same branch |
 
 The tool-discipline pass is the story the traces tell: on the earlier run
-8 of 47 calls were unplanned (`note_store` ×4 as a scratchpad habit,
-`search_documents` ×2 as planner "supplements", `calculator` ×2 as duplicate
-verification). The fixes were wording, not model swaps, `note_store`'s
-docstring now says "use ONLY when the task explicitly asks to record", the
-planner may not add supplement steps, the executor must call only planned
-tools, and Critique audits TOOLS USED against the PLAN. Two tuning entries
-were re-scoped honestly: t15's expected set gained `calculator` (the
-119-year gap is arithmetic) and t05's prompt pins "before inverter losses".
-Result: 30/30 planned calls.
+(before the tool-discipline pass; pre-pass run, commit `8f118ec1`,
+`reports/metrics.json:detail.tooling`) unplanned calls (`note_store` as a
+scratchpad habit, `search_documents` as planner "supplements", `calculator` as
+duplicate verification) drove exact-set accuracy down to 8/15. That source
+records 47 calls, exact_set_rate 0.533, and extra calls `note_store` 4,
+`search_documents` 2, `calculator` 2. The fixes were wording,
+not model swaps: `note_store`'s docstring now says "use ONLY when the task
+explicitly asks to record", the planner may not add supplement steps, the
+executor must call only planned tools, and Critique audits TOOLS USED against
+the PLAN. Two tuning entries were re-scoped honestly: t15's expected set
+gained `calculator` (the 119-year gap is arithmetic) and t05's prompt pins
+"before inverter losses". Result: 30/30 planned calls.
 
 Every transition, retry bound, and critique loop-back in the graph is
 executable code, not prompt folklore:
@@ -114,10 +117,10 @@ offline tests; the live evidence is the 2026-11-19 confirmation plus five
 
 The tool matrix is the behavioral x-ray: each row is one task, so a bright
 cell under a tool no task planned for is an unplanned habit rather than a
-need. On the earlier hosted run `note_store` lit up on 4 tasks and
-`search_documents` on 2, the exact misses grading recorded; the final run
-shows zero unplanned calls, which is what 15/15 exact-set means in calls
-rather than in bars.
+need. On the earlier hosted run exact-set matching scored 8/15 (pre-pass run,
+commit `8f118ec1`, `reports/metrics.json:detail.tooling`); the final run shows
+zero unplanned calls, which is what 15/15 exact-set means in calls rather than
+in bars.
 
 ![Where the time goes per task: stacked plan/execute/critique visits, the slowest task finished in 32 s, far under the 60 s budget; a retry appears as an extra labelled segment, never as one stretched visit.](../assets/projects/09-agentic-workflows/node_waterfall.png){ width="100%" }
 
@@ -261,7 +264,7 @@ Aggregates in `reports/metrics.json` (key `agentic_suite`, plus
 - Code + design: [projects/09-agentic-workflows](https://github.com/amm-ds/portfolio/tree/main/projects/09-agentic-workflows) —
   CLI `prepare [--heldout] | run | run-all [--heldout] | evaluate [--heldout] | repeats | checkpoint request|approve|reject`, DVC stages in `dvc.yaml`
 - Options & rationale: [DESIGN.md](https://github.com/amm-ds/portfolio/tree/main/projects/09-agentic-workflows/DESIGN.md)
-- 107 offline tests cover the graph, HITL, tools, documents, budget wiring, tool capture, eval machinery, the held-out graders, and the live-repeat reconciliation.
+- 108 offline tests cover the graph, HITL, tools, documents, budget wiring, tool capture, eval machinery, the held-out graders, and the live-repeat reconciliation.
 
 ## Reproduce
 
@@ -282,4 +285,4 @@ local preset above. Tasks t15/h02 need 01's index materialized
 (`projects/01-rag-agent/data/index/chunks_200`).
 
 Tests are fully offline (scripted `FunctionModel`, fixture search index):
-`uv run pytest projects/09-agentic-workflows/tests`
+`uv run pytest -o addopts="" projects/09-agentic-workflows/tests`

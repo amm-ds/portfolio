@@ -55,6 +55,8 @@ from demand_forecasting.m5_full import (
     _package_versions,
     _panel_cache_key,
     _prepare_panel,
+    _seasonal_naive_forecast,
+    _wrmsse_delta_bootstrap,
     first_diff_scale,
     m5_full_origins,
     official_wrmsse,
@@ -87,7 +89,9 @@ REPRO_TOL = 1e-6
 #: erratic-refinement bootstraps at SEED+3301 / SEED+3401).
 HEADLINE_BOOT_REPS = 2000
 HEADLINE_BOOT_SEED_OFFSET = 3501
+PAIRED_FLOOR_BOOT_SEED_OFFSET = 3601
 HEADLINE_INTERVAL_NAME = "headline_interval.json"
+PAIRED_INTERVALS_NAME = "paired_intervals.json"
 #: evaluation_metadata.json block logging this refit.
 METADATA_BLOCK = "e9_blend_refit"
 
@@ -509,3 +513,126 @@ def run_m5_full_refit(
         "fit_seconds": fit_seconds,
         "runtime_seconds": runtime,
     }
+
+
+def compute_paired_vs_floor_interval(
+    raw_dir: Path,
+    reports_dir: Path,
+    *,
+    cache_dir: Path | None = None,
+    params_path: Path | None = None,
+    n_origins: int = N_ORIGINS,
+    min_train: int = MIN_TRAIN_DAYS,
+    seed: int = SEED,
+    n_boot: int = HEADLINE_BOOT_REPS,
+    tol: float = REPRO_TOL,
+) -> dict[str, Any]:
+    """Read-only paired node-bootstrap of ``convex_ensemble - seasonal_naive``.
+
+    Reads only the two cached E9 member forecast parquets at the test origin
+    (raises ``FileNotFoundError`` if absent; never fits any model) plus the
+    deterministic lag-7 seasonal-naive floor, verifies reproduction against
+    committed ``metrics.json`` within ``tol``, and writes
+    ``reports_m5_full/paired_intervals.json`` without touching ``metrics.json``.
+    """
+    raw_dir = Path(raw_dir)
+    reports_dir = Path(reports_dir)
+    metrics_path = reports_dir / "metrics.json"
+    committed = json.loads(metrics_path.read_text())
+    members, weights = load_committed_ensemble(metrics_path)
+    active = {m: w for m, w in zip(members, weights, strict=True) if w > 0}
+    if set(active) != set(REFIT_MEMBERS):
+        raise ValueError(f"unexpected positive-weight members: {sorted(active)}")
+
+    cache_root = Path(cache_dir) if cache_dir is not None else raw_dir / ".cache" / "full_forecasts"
+    panel_key = _panel_cache_key(raw_dir)
+    resolved_params = params_path if params_path is not None else reports_dir.parent / "params.yaml"
+    panel = _prepare_panel(
+        raw_dir, series_cap=None, seed=seed, params_path=resolved_params, n_estimators=None
+    )
+    origins = m5_full_origins(panel.n_dates, n_origins, HORIZON, min_train, ORIGIN_SPACING_DAYS)
+    o = origins[-1]
+    odate = pd.Timestamp(panel.dates[o])
+
+    def _no_fit(name: str) -> Any:
+        def _raise() -> np.ndarray:
+            raise FileNotFoundError(f"cached forecast required for {name}@{o} (no fitting)")
+
+        return _raise
+
+    preds: dict[str, np.ndarray] = {}
+    for name in REFIT_MEMBERS:
+        mat, hit = _cached_forecast(
+            cache_root,
+            panel_key,
+            name,
+            o,
+            panel.series_ids,
+            _no_fit(name),
+        )
+        if not hit:
+            raise FileNotFoundError(f"cached forecast required for {name}@{o}")
+        preds[name] = mat
+
+    blend = np.zeros_like(preds[REFIT_MEMBERS[0]])
+    for w, member in zip(weights, members, strict=True):
+        if w > 0:
+            blend += w * preds[member]
+    naive = _seasonal_naive_forecast(panel.y_wide[:, : o + 1], HORIZON)
+
+    a_all, y_wide, x_wide = panel.a_all, panel.y_wide, panel.x_wide
+    train_nodes = np.asarray(a_all @ y_wide[:, : o + 1])
+    actual_nodes = np.asarray(a_all @ y_wide[:, o + 1 : o + 1 + HORIZON])
+    scale = first_diff_scale(train_nodes)
+    node_w = revenue_weights(y_wide, x_wide, slice(o - HORIZON + 1, o + 1), a_all)
+
+    blend_score = float(official_wrmsse(blend, actual_nodes, scale, node_w, a_all)[0])
+    naive_score = float(official_wrmsse(naive, actual_nodes, scale, node_w, a_all)[0])
+    committed_blend = float(committed["test"]["convex_ensemble"]["official_wrmsse"])
+    committed_naive = float(committed["test"]["seasonal_naive"]["official_wrmsse"])
+    if abs(blend_score - committed_blend) > tol or abs(naive_score - committed_naive) > tol:
+        raise RefitReproductionError(
+            f"reproduction failed: blend {blend_score:.6f} vs {committed_blend:.6f}, "
+            f"naive {naive_score:.6f} vs {committed_naive:.6f}"
+        )
+
+    boot_seed = seed + PAIRED_FLOOR_BOOT_SEED_OFFSET
+    ctx = {"actual_nodes": actual_nodes, "scale": scale, "weights": node_w}
+    vs_floor = _wrmsse_delta_bootstrap(blend, naive, ctx, a_all, n_boot=n_boot, seed=boot_seed)
+    rel_pct = 100.0 * vs_floor["delta_point"] / naive_score
+    rel_ci95_pct = [100.0 * lo / naive_score for lo in vs_floor["ci95"]]
+
+    payload: dict[str, Any] = {
+        "protocol": PROTOCOL,
+        "origin": str(odate.date()),
+        "origin_index": int(o),
+        "method": (
+            "paired node-level bootstrap of official hierarchical WRMSSE difference "
+            "(candidate - comparator): paired (weight, rmsse_a, rmsse_b) triples across "
+            "all valid non-zero-revenue hierarchy nodes are resampled with replacement, "
+            "weights renormalized per draw, percentile 2.5/97.5 over resamples"
+        ),
+        "reproduction": {
+            "tolerance": tol,
+            "convex_ensemble_abs_delta": abs(blend_score - committed_blend),
+            "seasonal_naive_abs_delta": abs(naive_score - committed_naive),
+        },
+        "convex_ensemble_vs_seasonal_naive": {
+            **vs_floor,
+            "relative_delta_pct": float(rel_pct),
+            "relative_ci95_pct": [float(rel_ci95_pct[0]), float(rel_ci95_pct[1])],
+            "seed_rule": f"m5_track.SEED ({seed}) + {PAIRED_FLOOR_BOOT_SEED_OFFSET}",
+        },
+        "convex_ensemble_vs_lgbm_pool_store": {
+            "status": "not_computed",
+            "reason": (
+                "lgbm_pool_store@1940.parquet is not present in the local forecast cache; "
+                "computing it requires refitting lgbm_pool_store (~4-5 CPU-h), which is "
+                "deferred to OPEN_QUESTIONS.md"
+            ),
+        },
+    }
+    out_path = reports_dir / PAIRED_INTERVALS_NAME
+    out_path.write_text(json.dumps(payload, indent=2) + "\n")
+    logger.info("paired intervals -> %s", out_path)
+    return payload

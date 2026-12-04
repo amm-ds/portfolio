@@ -25,11 +25,12 @@ floor against global, pooled, and statistical models under that protocol.
 See [DESIGN.md](DESIGN.md) for the full requirements/options/decisions log.
 Summary:
 
-- **Data** (`m5_data.py`/`m5_full.py`, protocol `m5_full_v1`): the committed,
-  checksum-pinned Walmart M5 **full panel**. 30,490 daily store-item series
-  (10 stores × 3,049 items), 1,969 days, 59.5% zero-demand days, built offline
-  from the Nixtla `datasetsforecast` mirror of the competition archive (sha256
-  pins in `data_m5/`, provenance in `data_m5/PROVENANCE.md`). The hierarchy
+- **Data** (`m5_data.py`/`m5_full.py`, protocol `m5_full_v1`): the checksum-pinned
+  Walmart M5 **full panel** (sha256 pins and the 600-series subset are committed
+  in `data_m5/`; the full raw panel lives in gitignored `data_m5/raw/`). 30,490
+  daily store-item series (10 stores × 3,049 items), 1,969 days, 59.5%
+  zero-demand days, built offline from the Nixtla `datasetsforecast` mirror of
+  the competition archive (provenance in `data_m5/PROVENANCE.md`). The hierarchy
   aggregates the bottom series bottom-up through 12 levels (42,840 nodes).
 - **Features** (`m5_track.py`): the committed feature space, lags
   1/7/14/21/28, rolling means 7/28/56/84 and rolling stds 7/28 at lag 1,
@@ -106,10 +107,13 @@ origins):
 ¹ **One scored test origin.** 0.6211 is a single evaluation on the final 28
 days. A seeded node bootstrap over the 41,957 valid hierarchy nodes (2,000
 resamples, `reports_m5_full/headline_interval.json`) bounds the blend level
-at [0.5588, 0.6974]; the ensemble–floor gap itself still carries no paired
-uncertainty bound.
+at [0.5588, 0.6974]. A paired node bootstrap over the same 41,957 valid nodes
+(`reports_m5_full/paired_intervals.json`, 2,000 resamples, seed 3643) bounds
+the ensemble–floor gap at −0.2718 [−0.3000, −0.2461] (relative −30.4%
+[−33.6%, −27.6%]); the 0.0009 gap against `lgbm_pool_store` still carries no
+paired interval because `lgbm_pool_store`'s test-origin forecast is not cached.
 
-The demo curves show the scored 0.6211 blend (weights 0.95/0.00/0.05, chosen on 9 selection origins). They previously carried an earlier 0.6161 blend with weights 0.60/0.10/0.30 from a run whose weights were chosen on 2 selection origins; both were scored once on the same test origin, 2016-05-22, at 0.6161 and 0.6211 WRMSSE respectively. The pass-4 E9 refit regenerated the catalog, demo payload, and sample-series figure on the current champion, reproducing the committed member and blend scores to under 1e-6.
+The demo curves show the scored 0.6211 blend (weights 0.95/0.00/0.05, chosen on 9 selection origins); earlier blend history is recorded in [DESIGN.md](DESIGN.md).
 
 - **The committed comparison is the seasonal-naive floor**: the convex
   ensemble lands at **0.6211**, a **−30.4%** cut over the floor's 0.8929,
@@ -145,13 +149,15 @@ screen, computed exactly from the forecast-level blend re-aggregated through
 the hierarchy.
 
 Stated limits: the selection screen is thin (9 selection origins, a protocol
-limit, not a tight selection bound); the headline gap has no paired bootstrap
-CI (the blend level's node-bootstrap interval is footnoted above), although
+limit, not a tight selection bound); the vs-floor gap's paired interval is in
+`paired_intervals.json`; the edge over `lgbm_pool_store` has none, although
 the separate spike-capture regression does; the demo band is the per-day
 min/max envelope of the
 blend members, not a calibrated prediction interval; neural global models
-(N-HiTS, TFT, Chronos-class) are not benchmarked; stockouts, promotions, and
-returns are unmodeled, so no savings or safety-stock claim follows.
+(N-HiTS, TFT, Chronos-class) are not benchmarked; the M5 headline has no
+hierarchical reconciliation (MinT/ERM) arm and its forecasts aggregate
+bottom-up only; stockouts, promotions, and returns are unmodeled, so no savings
+or safety-stock claim follows.
 
 ### Related work: M5 and the forecasting stack
 
@@ -189,11 +195,14 @@ The full track writes `reports_m5_full/metrics.json` (per-candidate × origin:
 official WRMSSE, bottom WAPE, bias, stability, zero-day accuracy, per-level
 WRMSSE + the ensemble screen/members/weights), `evaluation_metadata.json`
 (protocol, checksums, seeds, package pins, runtime), `report.html`
-(self-contained interactive report), `figures/` (per-level, pooling-panel, and
-ranked-candidate charts), and the catalog pair
-(`catalog_forecasts.parquet` + `catalog_meta.json`: every candidate re-fit at
-the test origin for a deterministic 48-series curated catalog, feeding the
-`forecast-workbench` demo via `demo_payload.json`, schema v4). The subset-era
+(self-contained interactive report), `figures/` (per-level, pooling-panel,
+ranked-candidate, and nine-selection-origin charts), and the catalog artifacts
+(committed `catalog_meta.json` and `demo_payload.json`, schema v4, feeding the
+`forecast-workbench` demo for a deterministic 48-series curated catalog; the
+backing `catalog_forecasts.parquet` is local-only and gitignored under
+`*.parquet`, and per `catalog_meta.json` non-refit demo columns carry over from
+earlier recursive pooled fits while the active blend members are direct pooled
+refits). The subset-era
 `reports_m5/` artifacts stay on disk as CI anchors but are no longer the
 presented surface; the UCI/synthetic tracks' files likewise remain for the
 test-suite and regenerate with `cli all --data-source uci` / `cli all`.
@@ -231,7 +240,7 @@ uv run pytest projects/02-demand-forecasting -q
 
 | symptom | cause | fix |
 |---|---|---|
-| `evaluate-m5-full` runs for hours | the full-panel headline is a **extended** overnight run by design | scope a re-run with `--series-cap 2000` (~90 min catalog pass), or use the offline pytest suite above for a smoke check |
+| `evaluate-m5-full` runs for hours | the full-panel headline is an **extended** overnight run by design | scope a re-run with `--series-cap 2000` (~90 min catalog pass), or use the offline pytest suite above for a smoke check |
 
 ## What this demonstrates for a client
 

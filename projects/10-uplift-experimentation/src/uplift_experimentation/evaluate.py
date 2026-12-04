@@ -743,7 +743,7 @@ def qini_figure(
                 hoverinfo="skip",
             )
     fig.update_layout(
-        title="Qini curves by targeted fraction",
+        title="T-learner and response model beat random Qini; bands overlap between them",
         xaxis_title="fraction of customers targeted (top scores first)",
         yaxis_title="incremental conversions",
     )
@@ -792,6 +792,9 @@ def profit_figure(
     cfg: UpliftConfig,
     curves: dict[str, tuple[np.ndarray, np.ndarray]],
     n_total: int,
+    *,
+    budget_ci: dict[str, Any] | None = None,
+    budget_profits_override: dict[str, float] | None = None,
 ) -> go.Figure:
     """Incremental revenue minus send cost vs budget fraction for every policy."""
     fig = go.Figure()
@@ -800,18 +803,21 @@ def profit_figure(
     # display curves below are even-stride decimated (_fig_curve), whose grid
     # points fall elsewhere and drift the annotation away from the committed
     # metrics.json profit_at_budget (6838 vs 6698/6497 annotated).
-    budget_profits = {
-        policy: float(
-            profit_curve(
-                np.array([cfg.policy_budget]),
-                np.array([float(inc[int(np.argmin(np.abs(fr - cfg.policy_budget)))])]),
-                n_total,
-                cfg.revenue_per_conversion,
-                cfg.cost_per_email,
-            )[0]
-        )
-        for policy, (fr, inc) in curves.items()
-    }
+    if budget_profits_override is not None:
+        budget_profits = dict(budget_profits_override)
+    else:
+        budget_profits = {
+            policy: float(
+                profit_curve(
+                    np.array([cfg.policy_budget]),
+                    np.array([float(inc[int(np.argmin(np.abs(fr - cfg.policy_budget)))])]),
+                    n_total,
+                    cfg.revenue_per_conversion,
+                    cfg.cost_per_email,
+                )[0]
+            )
+            for policy, (fr, inc) in curves.items()
+        }
     curves = {policy: _fig_curve(fr, inc) for policy, (fr, inc) in curves.items()}
     for policy, (fr, inc) in curves.items():
         profit = profit_curve(fr, inc, n_total, cfg.revenue_per_conversion, cfg.cost_per_email)
@@ -831,18 +837,34 @@ def profit_figure(
     # was computed above from the full-resolution curves.
     recommended = select_recommended_policy(budget_profits)
     recommended_profit = budget_profits[recommended]
-    fig.add_scatter(
-        x=[cfg.policy_budget],
-        y=[recommended_profit],
-        mode="markers",
-        name=f"recommended top-{cfg.policy_budget:.0%} ({recommended})",
-        marker={
+    star_kwargs: dict[str, Any] = {
+        "x": [cfg.policy_budget],
+        "y": [recommended_profit],
+        "mode": "markers",
+        "name": f"recommended top-{cfg.policy_budget:.0%} ({recommended})",
+        "marker": {
             "symbol": "star",
             "size": 18,
             "color": "#fbbf24",
             "line": {"width": 1.5, "color": "#0f172a"},
         },
-    )
+    }
+    has_ci = False
+    if budget_ci is not None and recommended in budget_ci:
+        entry = budget_ci[recommended]
+        ci_pair = entry["profit_at_budget_ci"] if isinstance(entry, dict) else entry
+        ci_lo, ci_hi = float(ci_pair[0]), float(ci_pair[1])
+        star_kwargs["error_y"] = {
+            "type": "data",
+            "symmetric": False,
+            "array": [max(0.0, ci_hi - recommended_profit)],
+            "arrayminus": [max(0.0, recommended_profit - ci_lo)],
+            "color": "#fbbf24",
+            "thickness": 2.0,
+            "width": 8,
+        }
+        has_ci = True
+    fig.add_scatter(**star_kwargs)
     fig.add_annotation(
         x=cfg.policy_budget,
         y=recommended_profit,
@@ -856,8 +878,23 @@ def profit_figure(
         ay=55,
         font={"size": 13, "color": "#fbbf24"},
     )
+    full_mail = float(
+        profit_curve(
+            np.array([1.0]),
+            np.array([float(curves["treat-everyone"][1][-1])]),
+            n_total,
+            cfg.revenue_per_conversion,
+            cfg.cost_per_email,
+        )[0]
+    )
+    delta_vs_rand = recommended_profit - budget_profits["random"]
+    rec_label = "T-learner" if recommended == "t_learner" else recommended
     fig.update_layout(
-        title="Incremental revenue minus send cost vs budget fraction",
+        title=(
+            f"Mail-everyone reaches {full_mail / 1e3:.1f}k USD "
+            f"({cfg.cost_per_email:.2f} USD/send); "
+            f"{rec_label} leads at {cfg.policy_budget:.0%} budget (+{delta_vs_rand:,.0f} USD)"
+        ),
         xaxis_title="budget fraction (share of customers emailed)",
         yaxis_title=(
             f"revenue minus send cost (revenue {cfg.revenue_per_conversion:.0f} "
@@ -866,7 +903,12 @@ def profit_figure(
     )
     add_takeaway(
         fig,
-        "star = recommended policy at the 25% budget; dotted line = no campaign",
+        f"star = recommended policy at {cfg.policy_budget:.0%} budget"
+        + (
+            " (95% paired-bootstrap CI); dotted = no campaign"
+            if has_ci
+            else "; dotted = no campaign"
+        ),
     )
     return fig
 
@@ -1042,7 +1084,10 @@ def recommended_arm_figure(shares: dict[str, float]) -> go.Figure:
     apply_theme(fig)
     style_runs(fig)
     fig.update_layout(
-        title="Recommended arm per customer (argmax of per-arm uplift vs no send)",
+        title=(
+            f"{shares['mens']:.0%} of customers route to Mens, "
+            f"{shares['womens']:.0%} to Womens, and {shares['none']:.0%} to no send"
+        ),
         xaxis_title="recommended arm",
         yaxis_title="share of customers",
     )
@@ -1462,7 +1507,7 @@ def evaluate_core(cfg: UpliftConfig) -> Path:
     figures = {
         "qini_curves": qini_figure(curves, best, bands, band_grid),
         "uplift_by_decile": decile_figure(deciles, best),
-        "profit_frontier": profit_figure(cfg, curves, len(df)),
+        "profit_frontier": profit_figure(cfg, curves, len(df), budget_ci=ci_meta["policies"]),
         "cuped_variance": cuped_figure(cuped),
         "cost_sensitivity": cost_sensitivity_figure(cost_sens, cfg),
         "qini_per_arm": qini_per_arm_figure(multi_arm["per_arm"]),

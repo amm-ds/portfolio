@@ -776,7 +776,8 @@ pipeline build). The queue commands above are the exact ones to re-run once
   pooled accuracy, the same trade the multistep newsvendor layer measured).
   The planned q0.9 pinball amplitude member is skipped as overkill — the
   blocker is a pooled OVER-forecast, and a higher-quantile member attacks
-  the wrong side of it. The catalog/demo retains its earlier 0.6161 blend;
+  the wrong side of it. The catalog/demo retains its earlier 0.6161 blend
+  (weights 0.60/0.10/0.30, chosen on two selection origins);
   the current committed champion is 0.6211. Correction (Wave 8): the
   committed full-panel run's champion is convex_ensemble 0.62105 (−30.4% vs
   the floor); the earlier 0.6161 blend remains in the demo payload, labelled

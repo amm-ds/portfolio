@@ -6,14 +6,14 @@ returns structured, cited answers. The promoted retriever is S3: title-anchored
 chunks, dense FAISS fused with BM25 by reciprocal rank fusion, cross-encoder
 reranking, and a per-article diversity cap.
 
-Cited question answering over 593 Wikipedia articles. Hybrid search finds a correct passage in the top five 94.6% of the time (recall@5 0.946). Final 120-question test: F1 0.9091, precision 0.952, one unsupported answer. This F1 is the original `final_v3` result; `final_v4_rerun` generated fresh answers to the same 120 questions and scored F1 0.8466. The judge agreed with all 30 hand-labelled checks after seven audit corrections; pre-correction labels are not committed.
+Cited question answering over 593 Wikipedia articles. Hybrid search finds a correct passage in the top five 94.6% of the time (recall@5 0.946). Final 120-question test: F1 0.9091, precision 0.952 (answerable-positive; defined in Results), one unsupported answer. This F1 is the original `final_v3` result; `final_v4_rerun` generated fresh answers to the same 120 questions and scored F1 0.8466. The judge agreed with all 30 hand-labelled checks after seven audit corrections; pre-correction labels are not committed.
 
 The runtime default is local Ollama (`qwen3.6:35b-a3b-q4_K_M`); any
 OpenAI-compatible endpoint uses the same path. There is no runtime mock.
 **`kimi-for-coding` is the selected provider for the reported evaluation**.
 The end-to-end pass scores the 120-question `final_v3` set (read four times
 across baseline, S3 gate, held-out, and E2E passes):
-**F1 0.9091, precision 0.9524, faithfulness 0.8717, 1 of 120 answers
+**F1 0.9091, precision 0.9524 (answerable-positive; defined in Results), faithfulness 0.8717, 1 of 120 answers
 keeping an unsupported claim**. The F1 caveat comes from `final_v4_rerun`:
 the same 120 questions with fresh answers scored 0.8466. The earlier
 65-question tuning and 55-question held-out numbers below are prior baselines.
@@ -22,7 +22,7 @@ and a bounded agent loop; earlier stress and independent-set results are
 reported separately below.
 
 - Design record and history: [DESIGN.md](DESIGN.md)
-- Evidence: `reports/metrics.json`, `reports/cost_telemetry.json`,
+- Evidence: `reports/metrics.json`, `reports/final_v3_e2e/metrics.json` (`meter` block),
   `reports/report.html`, and `reports/figures/`
 - Data contract: `data/raw/dataset_contract.json` (sha256-pinned)
 
@@ -46,7 +46,9 @@ uv run dvc metrics show
 
 DVC does not cover the `final_v3` end-to-end pass or the `final_v4_rerun`;
 there is no single `dvc repro` command for the full reported pipeline. Those
-runs use the committed scripts under `scripts/` and the provider setup below.
+runs use the committed scripts under `scripts/` (`run_e2e_eval.py`,
+`grade_final_v4_rerun.py`, `cross_family_judge.py`, `build_final_figures.py`)
+and the provider setup below.
 
 The agent, judge, and RAGAS evaluator need Ollama or an OpenAI-compatible
 endpoint configured through `LLM_BASE_URL` and `LLM_API_KEY` in `.env`. The
@@ -111,6 +113,11 @@ newly sealed set.
 | single_hop / multi_hop / unanswerable correct | 60/68 / 20/24 / 24/28 |
 | judge sample agreement (hand-labelled blind, then seven audit corrections; pre-correction labels not committed) | 30/30 [0.8865, 1.0] |
 | final pass meter (answer path / incl. judging) | $1.014 ($0.0084/q) / $1.458 ($0.0121/q) |
+
+Precision uses *answerable* as the positive class: TP 80 and FN 12 give 92
+actual positives. TP 80 + FP 4 give 84 predicted positives and precision
+80/84 = 0.9524. The 4 false positives are 4 of the 84 rows the system treated
+as answerable, not the percentage of shipped answers that were correct.
 
 ### Tuning baseline (65 questions, prior)
 

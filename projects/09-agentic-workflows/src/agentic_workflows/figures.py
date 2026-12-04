@@ -13,10 +13,12 @@ diagram in the story/docs, not a plotly figure.
 
 from __future__ import annotations
 
-from typing import Any
+import json
+from typing import Any, cast
 
 import plotly.graph_objects as go
 from portfolio_core.plotting import add_takeaway, apply_theme
+from portfolio_eval.intervals import wilson_interval
 from pydantic_evals.reporting import EvaluationReport
 
 from agentic_workflows.config import EvalConfig
@@ -44,6 +46,40 @@ def _score(
         return 0.0
     value = result.value
     return float(value) if isinstance(value, int | float) else 0.0
+
+
+def _committed_pass_intervals(config: EvalConfig | None) -> dict[str, Any]:
+    if config is None:
+        return {}
+    metrics_path = config.reports_dir / "metrics.json"
+    if not metrics_path.exists():
+        return {}
+    return cast(
+        dict[str, Any],
+        json.loads(metrics_path.read_text(encoding="utf-8"))["detail"]["heldout"][
+            "pass_rate_intervals"
+        ],
+    )
+
+
+def _pass_interval(
+    split: str,
+    row: str,
+    passed: int,
+    total: int,
+    committed_intervals: dict[str, Any],
+) -> tuple[float, float]:
+    key = None
+    if split.startswith("held-out answers"):
+        key = {"answers": "answer_success", "exact tool set": "tool_selection"}.get(row)
+    elif split.startswith("should-fail probes") and row == "graceful refusals":
+        key = "should_fail_pass_rate"
+    elif split.startswith("held-out all tasks"):
+        key = {"step budget": "step_budget", "latency budget": "latency_budget"}.get(row)
+    committed = committed_intervals.get(key) if key else None
+    if committed and committed["n"] == total and committed["passed"] == passed:
+        return committed["wilson95"]["lo"], committed["wilson95"]["hi"]
+    return wilson_interval(passed, total)
 
 
 def _fig_suite_summary(
@@ -139,26 +175,54 @@ def _fig_suite_summary(
     # embedded size — teal/sky read as one.
     color_cycle = ["#2dd4bf", "#fbbf24", "#a78bfa", "#f472b6"]
 
+    committed_intervals = _committed_pass_intervals(config)
+
     fig = go.Figure()
     for index, split in enumerate(splits):
         by_row = {row: (passed, total) for s, row, passed, total in entries if s == split}
+        rates: list[float | None] = []
+        error_plus: list[float | None] = []
+        error_minus: list[float | None] = []
+        for row in rows:
+            if row not in by_row:
+                rates.append(None)
+                error_plus.append(None)
+                error_minus.append(None)
+                continue
+            passed, total = by_row[row]
+            rate = passed / total
+            lo, hi = _pass_interval(split, row, passed, total, committed_intervals)
+            rates.append(rate)
+            error_plus.append(hi - rate)
+            error_minus.append(rate - lo)
         fig.add_bar(
             name=split,
             y=rows,
-            x=[float(by_row[row][0]) if row in by_row else None for row in rows],
+            x=rates,
+            error_x={
+                "type": "data",
+                "symmetric": False,
+                "array": error_plus,
+                "arrayminus": error_minus,
+                "color": "#cbd5e1",
+                "thickness": 1.5,
+                "width": 5,
+            },
             text=[f"{by_row[row][0]}/{by_row[row][1]}" if row in by_row else "" for row in rows],
             orientation="h",
             marker={"color": color_cycle[index % len(color_cycle)]},
             textposition="inside",
-            textfont={"size": 14},
-            hovertemplate="%{y} — " + split + ": %{x:.0f} passed<extra></extra>",
+            insidetextanchor="start",
+            textfont={"size": 14, "color": "#ffffff"},
+            hovertemplate="%{y} — " + split + ": %{x:.1%} pass rate<extra></extra>",
         )
 
     fig.update_layout(
         barmode="group",
         xaxis={
-            "title": {"text": "tasks passed", "font": {"size": 15}},
-            "range": [0, max(t for _, _, _, t in entries) + 1],
+            "title": {"text": "pass rate (Wilson 95% whiskers)", "font": {"size": 15}},
+            "range": [0, 1.08],
+            "tickformat": ".0%",
             "tickfont": {"size": 14},
         },
         yaxis={
@@ -170,8 +234,7 @@ def _fig_suite_summary(
         bargap=0.3,
     )
     apply_theme(fig)
-    # Headline states the answer/refusal findings; the bars also expose the
-    # held-out step and latency failures (counts from the entries above).
+    # Headline states the answer/refusal and latency findings.
     answers_ok = all(p == t for _, row, p, t in entries if row == "answers")
     probes = [(p, t) for _, row, p, t in entries if row == "graceful refusals"]
     if answers_ok and probes:
@@ -182,6 +245,17 @@ def _fig_suite_summary(
         )
     else:
         title = "Graded outcomes by split and grader"
+    latency = next(
+        (
+            (p, t)
+            for split, row, p, t in entries
+            if split.startswith("held-out all tasks") and row == "latency budget"
+        ),
+        None,
+    )
+    if latency is not None:
+        passed, total = latency
+        title += f"; latency {passed}/{total} ({total - passed} misses)"
     fig.update_layout(
         title=title,
         # Margin exception (house standard l=70): the row labels ("graceful
@@ -190,8 +264,8 @@ def _fig_suite_summary(
     )
     add_takeaway(
         fig,
-        "legacy recorded run, each task once — held-out all-task bars grade "
-        "step and latency budgets alongside the answer and refusal splits",
+        "legacy recorded run, each task once — bars show pass rates with Wilson 95% "
+        "whiskers; text retains passed/total counts",
     )
     return fig
 

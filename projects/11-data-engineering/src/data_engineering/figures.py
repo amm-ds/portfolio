@@ -104,11 +104,29 @@ def task_times_dotplot(metrics: dict[str, Any]) -> go.Figure:
                 "width": 5,
             },
         )
-    fastest = metrics["summary"]["fastest_engine_by_task"]
-    counts: dict[str, int] = {}
-    for engine in fastest.values():
-        counts[engine] = counts.get(engine, 0) + 1
-    tally = ", ".join(f"{ENGINE_LABELS[e]} fastest on {n}" for e, n in sorted(counts.items()))
+    clear_labels: list[str] = []
+    overlap_labels: list[str] = []
+    for task in tasks:
+        engines = metrics["tasks"][task]["engines"]
+        ordered = sorted(engines, key=lambda e: engines[e]["time_median_s"])
+        if len(ordered) >= 2:
+            e0, e1 = engines[ordered[0]], engines[ordered[1]]
+            if e0["time_max_s"] < e1["time_min_s"]:
+                clear_labels.append(ENGINE_LABELS[ordered[0]])
+            else:
+                overlap_labels.extend(ENGINE_LABELS[e] for e in ordered[:2])
+        else:
+            clear_labels.append(ENGINE_LABELS[ordered[0]])
+    n_clear = len(clear_labels)
+    n_overlap = len(tasks) - n_clear
+    clear_text = " and ".join(dict.fromkeys(clear_labels)) if clear_labels else "No engine"
+    overlap_text = (
+        " and ".join(dict.fromkeys(overlap_labels)) if overlap_labels else "No engine pair"
+    )
+    tally = (
+        f"{clear_text} clearly fastest on {n_clear} of {len(tasks)} tasks; "
+        f"{overlap_text} overlap within repeat noise on {n_overlap}"
+    )
     apply_theme(fig)
     fig.update_layout(
         title="Task time by engine — median dot, whiskers = min/max repeats (log scale)",
@@ -177,7 +195,8 @@ def speedup_overview(metrics: dict[str, Any]) -> go.Figure:
         headline = "Speedup vs the classical baselines (median wall time, log scale)"
     fig.update_layout(
         title=headline,
-        xaxis_title="x faster than baseline",
+        xaxis_title="x faster than pandas",
+        xaxis2_title="x faster than sqlite",
         height=640,
         margin={"l": 150, "r": 140, "t": 110, "b": 70},
     )
@@ -188,7 +207,7 @@ def speedup_overview(metrics: dict[str, Any]) -> go.Figure:
         for e in ENGINE_ORDER
         if e in geo and geo[e]["geomean_speedup_vs_pandas"] is not None
     )
-    add_takeaway(fig, f"{note} — the reference engine sits at x1 by definition.")
+    add_takeaway(fig, f"left panel vs pandas: {note} — reference sits at x1 by definition.")
     return fig
 
 

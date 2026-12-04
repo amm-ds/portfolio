@@ -39,7 +39,8 @@ history with current inventory and time features. Seed 1 wins validation at
 0.514370 mean normalised profit; only that checkpoint is retained. B1 was tuned
 on 2,000 train episodes and locked as comparator on 300 validation episodes
 before PPO selection. B1's train grid rises at every step and 1.30× is the top
-ladder price, so the cap binds. UB sits only 1.42% above B1 (0.5291 versus
+ladder price, so the cap binds. B2's tuned optimum (20% behind, 5% ahead) also
+sits at a grid corner, so B2 may be under-tuned. UB sits only 1.42% above B1 (0.5291 versus
 0.5217), so P1's +1.0% bar required RL to capture about 70% of the remaining
 headroom. B1 also beat the learner on validation (0.5225 against seed 1's
 0.5144, from `reports/baselines_val.json` and `reports/ppo_val.json`), so the
@@ -60,7 +61,7 @@ second read. Verdicts are code-computed from the frozen pre-registration.
 | B2 markdown | 0.3978 | [0.3933, 0.4022] | 75.19% | 0 |
 | B3 Thompson | 0.5028 | [0.4970, 0.5090] | 95.03% | 0 |
 | RL masked PPO | 0.5120 | [0.5065, 0.5177] | 96.76% | 0 |
-| UB fluid ceiling | 0.5291 | [0.5237, 0.5348] | 100.00% | n/a |
+| UB — expected-profit bound | 0.5291 | [0.5237, 0.5348] | 100.00% | n/a |
 
 ![Sealed mean normalised profit with episode-bootstrap intervals; RL remains behind B1.](../assets/projects/15-dynamic-pricing-rl/profit_vs_baselines.png){ width="100%" }
 
@@ -86,10 +87,14 @@ is -0.0082 [-0.0107, -0.0055] at 0.7, -0.0107 [-0.0137, -0.0080] at 1.0, and
 paired contrast keeps the learner behind in all 2,000 resamples (seed 42),
 separately from these post-hoc slices.
 
+![Post-hoc paired RL minus B1 gap by elasticity tercile and stock-pressure bucket with 95% episode-bootstrap intervals.](../assets/projects/15-dynamic-pricing-rl/gap_by_slice.png){ width="100%" }
+
 ![B1 and RL price paths for three fixed-seed sealed test episodes, each covering 91 days.](../assets/projects/15-dynamic-pricing-rl/price_traces.png){ width="100%" }
 
 The bound view makes the remaining gap concrete: RL reaches 96.76% of the fluid
-ceiling overall and B1 reaches 98.60%. Under stress means -1.5 and -3.5, RL
+upper bound overall and B1 reaches 98.60%. UB bounds expected profit rather than
+individual stochastic episodes (B1 exceeds UB on 350 of 1,000 test episodes), so
+bound share is meaningful only as a ratio of means. Under stress means -1.5 and -3.5, RL
 trails B1 by 3.52% and 0.40%, while beating B3 by 1.75% and 1.34%. Stress and
 bound share are P3 context only.
 
@@ -107,5 +112,9 @@ inventory, explaining why this strong fixed rule is hard to beat. Results cover 
 causal M5 elasticity, no real prices changed, and customer memory and product
 substitution are absent. Test-set seed variance is not measured; on validation
 the three seeds span 0.5125–0.5144, all below B1's 0.5225, and only seed 1's
-checkpoint was retained. Future mechanisms need development-split work followed
+checkpoint was retained. No matched external benchmark exists: published
+RL-pricing studies compare PPO mainly with dynamic programming or heuristic
+policies ([Nomura et al., 2025](https://www.mdpi.com/2076-3417/15/5/2421);
+[Jiang et al., 2024](https://arxiv.org/abs/2403.00318)), not with a tuned static
+price under matched constraints. Future mechanisms need development-split work followed
 by a fresh sealed protocol; the consumed test sets cannot become tuning data.

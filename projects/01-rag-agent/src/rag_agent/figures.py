@@ -528,7 +528,8 @@ def retrieval_ladder_figure(rows: list[dict[str, Any]]) -> go.Figure:
                     for s in splits
                     if s in by_split
                 ],
-                textposition="outside",
+                # Inside labels stay clear of the Wilson error whiskers.
+                textposition="inside",
                 marker_color=arm_colors[arm],
                 textfont={"size": 11},
                 error_y={
@@ -568,7 +569,7 @@ def retrieval_ladder_figure(rows: list[dict[str, Any]]) -> go.Figure:
                         for s in splits
                         if s in aa_by_split
                     ],
-                    textposition="outside",
+                    textposition="inside",
                     marker_color=arm_colors[arm],
                     textfont={"size": 11},
                     showlegend=False,
@@ -578,7 +579,7 @@ def retrieval_ladder_figure(rows: list[dict[str, Any]]) -> go.Figure:
             )
     fig.update_layout(
         barmode="group",
-        title="Hybrid retrieval (S3) lifts recall@5 from 0.924 (R0) to 0.946 on the final set",
+        title="0.924 → 0.946 (85→87 of 92); Wilson intervals overlap",
         xaxis={"type": "category", "title": "frozen split (answerable n)"},
         xaxis2={"type": "category", "title": "frozen split (answerable n)"},
         # Bars pin the zero baseline (trimming would mislead); 1.1 leaves
@@ -621,7 +622,7 @@ def final_outcome_figure(summary: dict[str, Any], slices: dict[str, tuple[int, i
         "TP<br>answered",
         "FP<br>budget stop<br>(no answer)",
         "TN<br>abstained",
-        "FN<br>abstained",
+        "FN<br>not correct",
     ]
     fig.add_trace(
         go.Bar(
@@ -679,11 +680,12 @@ def final_outcome_figure(summary: dict[str, Any], slices: dict[str, tuple[int, i
 def rerun_comparison_figure(committed: dict[str, Any], rerun: dict[str, Any]) -> go.Figure:
     """Compare the original v3 outcomes with fresh answers on the same questions."""
     from plotly.subplots import make_subplots
+    from portfolio_eval.intervals import wilson_interval
 
     fig = make_subplots(
         rows=1,
         cols=3,
-        subplot_titles=("F1", "budget stops", "correct unanswerable"),
+        subplot_titles=("F1", "budget stops", "correct unanswerable (Wilson 95%)"),
         horizontal_spacing=0.1,
     )
     run_names = ["v3 original", "v4 rerun"]
@@ -701,6 +703,17 @@ def rerun_comparison_figure(committed: dict[str, Any], rerun: dict[str, Any]) ->
     ]
     for col, (values, labels) in enumerate(panels, start=1):
         for run_name, color, value, label in zip(run_names, colors, values, labels, strict=True):
+            error_y = None
+            if col == 3:
+                lo, hi = wilson_interval(int(value), 28)
+                error_y = {
+                    "type": "data",
+                    "array": [hi * 28 - value],
+                    "arrayminus": [value - lo * 28],
+                    "color": "#94a3b8",
+                    "thickness": 1.5,
+                    "width": 5,
+                }
             fig.add_trace(
                 go.Bar(
                     name=run_name,
@@ -709,6 +722,7 @@ def rerun_comparison_figure(committed: dict[str, Any], rerun: dict[str, Any]) ->
                     text=[label],
                     textposition="outside",
                     marker_color=color,
+                    error_y=error_y,
                     showlegend=col == 1,
                 ),
                 row=1,
@@ -725,6 +739,7 @@ def rerun_comparison_figure(committed: dict[str, Any], rerun: dict[str, Any]) ->
         fig,
         takeaway=(
             "same 120 questions; v4 generated fresh answers.<br>"
+            "Correct-unanswerable whiskers are Wilson 95% intervals over 28 questions.<br>"
             "Sources: final_v3_e2e/f1_summary.json + final_v4_rerun/judge_replication.json"
         ),
     )

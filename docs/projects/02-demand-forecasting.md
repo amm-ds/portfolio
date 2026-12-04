@@ -16,9 +16,9 @@ and per department), a
 Tweedie-loss variant for skewed intermittent demand, per-series AutoETS, and a
 seasonal-naive floor, combined by a stability-screened convex ensemble and
 scored through the full 12-level, 42,840-node hierarchy with revenue weights.
-Everything is reproducible from sha-pinned data and deterministic; the
-committed 10-origin evaluation logs 1,348,530.6 seconds of summed compute, not
-wall-clock time.
+Reproducible under pinned packages from sha-pinned data (cross-platform bit
+identity is not tested); the committed 10-origin evaluation logs 1,348,530.6
+seconds of summed compute, not wall-clock time.
 
 ## Protocol (`m5_full_v1`, committed `reports_m5_full/`)
 
@@ -76,24 +76,30 @@ Ensemble composition (selection screen, test never consulted): lgbm_pool_storeca
   (0.8683 vs 0.7409). Neither replaced the champion.
 - **Stated limits** — the selection screen runs on nine origins; the headline
   level carries a seeded node-bootstrap interval [0.5588, 0.6974] over the
-  41,957 valid nodes (2,000 resamples; the vs-floor gap has no paired interval).
+  41,957 valid nodes (2,000 resamples). The vs-floor gap's paired interval is
+  in `paired_intervals.json`; the edge over `lgbm_pool_store` has none.
   The demo envelope is member spread, not
   a calibrated interval; neural global models (N-HiTS/TFT/foundation) are not
-  benchmarked, and stockouts, promotions, and returns remain unmodeled.
+  benchmarked; the M5 headline has no hierarchical reconciliation (MinT/ERM)
+  arm and aggregates forecasts bottom-up only; stockouts, promotions, and
+  returns remain unmodeled.
 
 ## Artifacts
 
 - Metrics + protocol: `reports_m5_full/metrics.json` · `evaluation_metadata.json`
 - Headline node-bootstrap interval: `reports_m5_full/headline_interval.json`
+- Paired blend-vs-floor node-bootstrap interval: `reports_m5_full/paired_intervals.json` (−0.2718 [−0.3000, −0.2461], 41,957 valid nodes, 2,000 resamples; blend vs `lgbm_pool_store` uncomputed because its test forecast is not cached)
 - Full evaluation report (embedded interactive figures):
   `reports_m5_full/report.html` — also served by the showcase API at
   `/projects/02-demand-forecasting/report`
 - Interactive figure payloads: `reports_m5_full/figures/`
 - Live-demo payload: `reports_m5_full/demo_payload.json` (schema v4,
   forecast-workbench)
-- Demo catalog: `reports_m5_full/catalog_forecasts.parquet` (48 series — 24
-  top-volume + 24 hardest-intermittent, balanced across store/category cells)
-  with `catalog_meta.json`
+- Demo catalog: committed `reports_m5_full/catalog_meta.json` (48 series — 24
+  top-volume + 24 hardest-intermittent, balanced across store/category cells);
+  the backing `reports_m5_full/catalog_forecasts.parquet` is local-only and
+  gitignored (`*.parquet`), and non-refit demo columns carry over from earlier
+  recursive pooled fits per `catalog_meta.json`
 - Data: full panel sha-pinned in `data_m5/` (PROVENANCE.md, Nixtla
   `datasetsforecast` mirror); story: `story.yaml`
 
@@ -103,6 +109,6 @@ Ensemble composition (selection screen, test never consulted): lgbm_pool_storeca
   design summary, final numbers, reproduce commands
 - [DESIGN.md](https://github.com/amm-ds/portfolio/tree/main/projects/02-demand-forecasting/DESIGN.md) —
   requirements, options considered, protocol decisions, changelog
-- Dataset card: [Walmart M5 (Nixtla mirror)](../data-registry/m5-nixtla-mirror.md) — if absent, see PROVENANCE.md
+- Dataset card: [Walmart M5 (Nixtla mirror)](../data-registry/m5-nixtla-mirror.md)
 - Drift response runbook: [drift-response.md](../runbooks/drift-response.md)
 - Source: `projects/02-demand-forecasting/src/demand_forecasting/`

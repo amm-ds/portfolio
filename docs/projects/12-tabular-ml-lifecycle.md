@@ -77,22 +77,28 @@ evidence, not a general verdict on deep learning.
 The seasonal-naive floor is the weakest of three naive baselines: persistence
 (lag 1 h) scores 65.5 test MAE and same-hour-yesterday (lag 24 h) scores 64.1,
 versus 73.0 for lag 168 h (`analysis.naive_baselines`). Against the strongest,
-lag 24 h, LightGBM's point gain is 40.30 rentals/hour; no paired interval is
-committed for that comparison.
+lag 24 h, LightGBM's point gain is 40.30 rentals/hour with hourly paired-bootstrap
+95% CI [35.99, 44.80], day-block CI [29.70, 52.29], and week-block CI
+[33.04, 47.09] (2,000 resamples each, seeds 46/47/48; the week interval uses
+8 blocks; `naive-gain-interval` reads the local `lightgbm.pkl`, a gitignored
+DVC output, and lag-24h values). These CLI intervals are not yet in committed
+`metrics.json`.
 
 Served LightGBM vs floor: +49.2 rentals/hour point estimate over 2,000 paired
 bootstrap resamples. The hourly 95% CI is [44.4, 54.0]; day-block and
 week-block sensitivity intervals are [37.4, 61.2] and [33.0, 63.8]. The
 168-hour interval rests on 8 blocks. All exclude zero, and the wider block
 intervals expose serial dependence rather than providing independent
-confirmation. The ladder is honest about its ordering: validation picked
-LightGBM (31.9 vs the MLP's 35.1) before the test confirmed it — the paired
-validation interval (MLP − LightGBM +3.2 [CI +1.8, +4.5]) excludes zero, so
-there is no tie. The ablation shows that early stopping helps when dropout is
-off and hurts when dropout is on: with dropout on, turning it off improves
-validation MAE from 35.13 to 32.81 with weight decay and from 35.21 to 33.36
-without it. The dropout-off, weight-decay-off row reaches 29.5 — below the
-served LightGBM — but stays a post-freeze diagnostic, never a selection input.
+confirmation. The ladder is honest about its ordering and tuning budgets: LightGBM received
+50 Optuna trials (or 240 s) while the MLP used one hand-fixed configuration
+(`params.yaml`), so validation picking LightGBM (31.9 vs the MLP's 35.1; paired
+validation interval +3.2 [CI +1.8, +4.5]) partly reflects tuning effort. The
+ablation shows that early stopping helps when dropout is off and hurts when
+dropout is on: with dropout on, turning it off improves validation MAE from
+35.13 to 32.81 with weight decay and from 35.21 to 33.36 without it. Two
+dropout-off rows reach 29.52 and 29.64 validation MAE — both below the served
+LightGBM's 31.94 — and stay post-freeze diagnostics; an equal-budget MLP HPO or
+a frozen-protocol run of the best ablation variant is the next-round remedy.
 The residual slices say where the remaining error lives — late-December evenings
 over-forecast, winter mornings under-forecast — and the limits sit next to
 the numbers: one city over two years and four seasons, transfer plausible

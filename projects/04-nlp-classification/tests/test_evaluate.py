@@ -182,8 +182,15 @@ def test_committed_figure_titles_state_their_own_data() -> None:
     values = _decode(trials["y"])
     assert f"{len(trials['x'])} trials" in title
     assert f"best validation macro-F1 {max(_decode(best['y'])):.4f}" in title
-    seeds = json.loads((reports / "hpo_seeds.json").read_text())
-    assert seeds["std"] > max(values) - sorted(values)[-2]  # seed-noise clause
+    seeds_path = reports / "hpo_seeds.json"
+    summary_path = reports / "hpo_selection_summary.json"
+    if seeds_path.exists():
+        seeds = json.loads(seeds_path.read_text())
+        assert seeds["std"] > max(values) - sorted(values)[-2]  # seed-noise clause
+    else:
+        assert summary_path.exists(), "committed HPO seed summary is required on clean checkouts"
+        seeds = json.loads(summary_path.read_text())["hpo_seeds"]
+        assert seeds["std"] > max(values) - sorted(values)[-2]  # seed-noise clause
     assert "not separated from seed noise" in title
 
     eda = json.loads((figures / "eda_class_balance.json").read_text())

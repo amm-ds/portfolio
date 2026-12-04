@@ -63,10 +63,10 @@ const SECTION_TITLES = {
 // pins node kinds over keyword inference, and `offsets` records reviewed
 // perpendicular routes for reciprocal feedback edges.
 const SPEC_OVERRIDES = {
-  // Local small-case optimality runs have no committed solver statuses.
+  // Only committed solver statuses support this label.
   "auto-06-routing-optimization-4": {
     labels: {
-      "ship-cert": "exact solver: · small cases solved locally; statuses not committed",
+      "ship-cert": "exact solver: · hinted cross-check, UNKNOWN on 56/56",
     },
   },
   // Self-loop graph: reserve a taller canvas and separate both feedback pairs.

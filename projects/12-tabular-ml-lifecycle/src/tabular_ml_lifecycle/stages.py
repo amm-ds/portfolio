@@ -453,13 +453,46 @@ def evaluate_core(cfg: LifecycleConfig) -> Path:
     )
 
     naive_mae_by_lag: dict[str, float] = {}
+    naive_preds_by_lag: dict[int, np.ndarray] = {}
     for lag in (1, 24, 168):
         lag_pred = test_df[f"cnt_lag_{lag}h"].to_numpy(dtype=float)
         if np.isnan(lag_pred).any():
             raise ValueError(f"lag {lag} h contains unpredicted test rows")
         naive_mae_by_lag[str(lag)] = mae(y_test, lag_pred)
+        naive_preds_by_lag[lag] = lag_pred
     if not np.isclose(naive_mae_by_lag["168"], runs["seasonal_naive"]["mae"], rtol=0.0, atol=1e-12):
         raise ValueError("lag-168 MAE does not match the seasonal-naive score")
+
+    lag24_hourly_ci, _ = paired_bootstrap_deltas(
+        y_test, preds[champion], naive_preds_by_lag[24], cfg.bootstrap_resamples, cfg.seed + 4
+    )
+    lag24_day_ci, _ = paired_block_bootstrap_deltas(
+        y_test,
+        preds[champion],
+        naive_preds_by_lag[24],
+        cfg.bootstrap_resamples,
+        cfg.seed + 5,
+        block_size=24,
+    )
+    lag24_week_ci, _ = paired_block_bootstrap_deltas(
+        y_test,
+        preds[champion],
+        naive_preds_by_lag[24],
+        cfg.bootstrap_resamples,
+        cfg.seed + 6,
+        block_size=168,
+    )
+    lag24_gain_ci = {
+        "metric": f"lag_24h_mae_minus_{champion}_mae",
+        "hourly": {**lag24_hourly_ci.to_dict(), "seed": cfg.seed + 4},
+        "day": {**lag24_day_ci.to_dict(), "block_hours": 24, "seed": cfg.seed + 5},
+        "week": {
+            **lag24_week_ci.to_dict(),
+            "block_hours": 168,
+            "n_blocks": len(y_test) // 168,
+            "seed": cfg.seed + 6,
+        },
+    }
 
     comparison_fig = figures.model_comparison_figure(runs, naive_mae_by_lag)
     save_html(comparison_fig, cfg.reports_dir / "figures" / "model_comparison.html")
@@ -521,6 +554,7 @@ def evaluate_core(cfg: LifecycleConfig) -> Path:
                 "mae_improvement_vs_floor_ci": ci.to_dict(),
                 "naive_baselines": {
                     "mae_by_lag_hours": naive_mae_by_lag,
+                    "gain_vs_lag_24h_ci": lag24_gain_ci,
                     "metric": "MAE in rentals/hour on the frozen test window",
                     "n_rows": len(test_df),
                     "source": "data/features_test.parquet",
@@ -590,6 +624,70 @@ def rebuild_model_comparison_core(cfg: LifecycleConfig) -> Path:
     comparison_fig = figures.model_comparison_figure(runs, naive)
     save_html(comparison_fig, cfg.reports_dir / "figures" / "model_comparison.html")
     return save_json(comparison_fig, cfg.reports_dir / "figures" / "model_comparison.json")
+
+
+def rebuild_mi_lollipop_core(cfg: LifecycleConfig) -> Path:
+    """Rebuild both feature-selection panels from the committed contract only."""
+    from tabular_ml_lifecycle.features import FeatureSelection
+
+    contract = json.loads((cfg.data_dir / "feature_selection.json").read_text())
+    selection = FeatureSelection(
+        candidates=contract["candidates"],
+        selected=contract["selected"],
+        mi_scores=contract["mi_scores"],
+        perm_val_mae_increase=contract["permutation_val_mae_increase"],
+        pruned_pairs=contract["pruned_pairs"],
+        windows=contract["split"],
+        corr_threshold=contract["corr_threshold"],
+    )
+    fig = mi_lollipop_figure(selection)
+    save_html(fig, cfg.reports_dir / "figures" / "mi_lollipop.html")
+    return save_json(fig, cfg.reports_dir / "figures" / "mi_lollipop.json")
+
+
+def naive_gain_interval_core(cfg: LifecycleConfig) -> dict[str, Any]:
+    """Bootstrap lag-24h MAE minus LightGBM MAE without changing any artifact."""
+    test_df = _load_split(cfg, "test")
+    train_runs = json.loads((cfg.reports_dir / "train_runs.json").read_text())
+    selected = train_runs["selected_features"]
+    with (cfg.data_dir / "models" / "lightgbm.pkl").open("rb") as fh:
+        model = pickle.load(fh)  # noqa: S301 - committed pipeline artifact
+    lightgbm_pred = np.asarray(model.predict(test_df[selected]), dtype=float)
+    lag_24h_pred = test_df["cnt_lag_24h"].to_numpy(dtype=float)
+    if np.isnan(lag_24h_pred).any():
+        raise ValueError("lag 24 h contains unpredicted test rows")
+    y_test = test_df[TARGET_COL].astype(float).to_numpy()
+    hourly, _ = paired_bootstrap_deltas(
+        y_test, lightgbm_pred, lag_24h_pred, cfg.bootstrap_resamples, cfg.seed + 4
+    )
+    day, _ = paired_block_bootstrap_deltas(
+        y_test,
+        lightgbm_pred,
+        lag_24h_pred,
+        cfg.bootstrap_resamples,
+        cfg.seed + 5,
+        block_size=24,
+    )
+    week, _ = paired_block_bootstrap_deltas(
+        y_test,
+        lightgbm_pred,
+        lag_24h_pred,
+        cfg.bootstrap_resamples,
+        cfg.seed + 6,
+        block_size=168,
+    )
+    return {
+        "metric": "lag_24h_mae_minus_lightgbm_mae",
+        "hourly": {**hourly.to_dict(), "seed": cfg.seed + 4},
+        "day": {**day.to_dict(), "block_hours": 24, "seed": cfg.seed + 5},
+        "week": {
+            **week.to_dict(),
+            "block_hours": 168,
+            "n_blocks": len(y_test) // 168,
+            "seed": cfg.seed + 6,
+        },
+        "source": "data/models/lightgbm.pkl + data/features_test.parquet",
+    }
 
 
 def _versions() -> dict[str, str]:

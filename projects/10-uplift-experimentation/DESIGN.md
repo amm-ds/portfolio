@@ -46,6 +46,12 @@
    send cost alone (a true engagement would net out COGS and subtract
    fulfillment). `cost_per_email = $0.01` (marginal ESP send cost).
    `profit(f) = inc(f)·revenue − mailed(f)·cost`.
+   **Mixed-scale convention (`qini.py:6-18, :93`):** two-arm `inc(f)` counts
+   incremental conversions among the treated half of each slice (`≈ f·N/2`),
+   whereas `mailed(f) = f·N` charges send cost on all rows. The $0.01 verdict
+   holds on either scale. Population-scale values and its cost grid were not
+   computed, so two-arm sample-scale dollars are not directly comparable to
+   the multi-arm DR block.
 6. **Qini slice convention**: a top-f slice with no control rows counts its
    treated conversions as fully incremental; with no treated rows it
    contributes 0. At f=1 the curve ends at `n_t·(p_t − p_c)`.

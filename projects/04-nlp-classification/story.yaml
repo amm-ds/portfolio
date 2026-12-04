@@ -151,12 +151,13 @@ sections:
       has `95%` `CI` [`−0.0048`, `+0.0204`]: inconclusive. That margin is about
       `1.7` times the `0.0042` standard deviation across three seed reruns
       (mean `0.8910`), and the paired interval still crosses zero.
-    - **Temperature scaling improved confidence without changing predictions.**
-      This calibration method fits one temperature on validation data. Expected
-      calibration error (`ECE`) measures the gap between confidence and observed
-      accuracy. For the bounded selected model, it falls from `0.0360` to `0.0227` on test. Read this beside
-      `training_curve`: its `macro-F1` line tracks predictions, while calibration
-      changes only confidence.
+    - **Temperature scaling adjusts confidence without changing predictions.**
+      The pipeline includes a post-hoc temperature-scaling module that fits one
+      temperature on validation NLL and measures expected calibration error
+      (ECE). Neither the fitted temperature `T` nor the before/after test
+      ECE is recorded in committed artifacts, so no calibration gain is
+      claimed here. Read this beside `training_curve`: its `macro-F1` line
+      tracks predictions, while temperature scaling changes only confidence.
     - **Errors concentrate where topics blur.** The confusion matrix in
       Results shows Business predicted as Sci/Tech for 25 of 250 bounded test
       items. Hybrid headlines remain unsolved; the exact pre-ladder diagnostic is
@@ -207,9 +208,9 @@ sections:
   text_md: |
     The evaluation diagram turns the measurements into an operating policy.
     Follow an item from the full-data transformer to the confidence gate. The
-    gate uses the full-data model's raw softmax maximum probability. Temperature
-    `T=0.927` belongs to the bounded selected model and is not applied to this
-    gate. Confident predictions stay unchanged. Only rows below τ=0.6
+    gate uses the full-data model's raw softmax maximum probability. Post-hoc
+    temperature scaling is not applied to this gate (and no fitted `T` is
+    recorded in committed artifacts). Confident predictions stay unchanged. Only rows below τ=0.6
     go to `kimi-for-coding` in batches of eight. A cascade is a sequence of
     models with later stages handling selected cases. This cascade reviews
     selectively. It does not classify every item with an LLM.
@@ -266,16 +267,16 @@ sections:
       The confusion matrix uses the bounded transformer, not the final
       cascade. Business predicted as
       Sci/Tech dominates, with 25 of 250 bounded test items.
-    - In `per_class_f1_comparison`, compare the topic bars. The same Business
-      and Sci/Tech blur accounts for the residual per-class F1 gap.
+    - In `confusion_matrix_full_data`, compare the headline model on the same
+      bounded rows. Business predicted as Sci/Tech falls to 14 of 250.
     - In `scale_ladder`, follow the rising scores as training rows increase.
       Same-rows CPU and Apple-GPU (MPS) twins sit `0.0002` test `macro-F1`
       apart; the fixed-device ladder isolates the data-scale effect.
 
-    These figures diagnose the bounded models and scale ladder. They do not
-    depict the final cascade. Its measured `macro-F1` is `0.9490` on bounded
-    test and `0.9539` on fresh data. The fixed fresh data does not reselect the
-    bounded model; its non-regression gates cascade adoption.
+    The confusion matrices cover the bounded and full-data transformers. These
+    figures do not depict the final cascade. Its measured `macro-F1` is
+    `0.9490` on bounded test and `0.9539` on fresh data. The fixed fresh data
+    does not reselect the bounded model; its non-regression gates cascade adoption.
 
     The figures also bound what can be claimed:
 
@@ -293,7 +294,7 @@ sections:
     these visual summaries ([Conclusions →](#sec-conclusions)).
 
     **In plain terms:** The local model gets 95.3% of fresh articles right; checking 22 uncertain items per 1,000 changes that to 95.4%, but the evidence cannot show whether this tiny gain is real.
-  figures: [confusion_matrix_selected, per_class_f1_comparison, scale_ladder]
+  figures: [confusion_matrix_selected, confusion_matrix_full_data, scale_ladder]
 - id: conclusions
   text_md: |
     ## Results summary
@@ -328,8 +329,9 @@ sections:
       test/fresh labels out of those choices, but `356` of the `400`
       threshold-fit rows overlap full-model training. Bounded-test improvement
       and fresh-holdout non-regression gate cascade adoption.
-    - Temperature scaling cut test `ECE` from `0.0360` to `0.0227` without
-      changing a single prediction (`DESIGN.md`).
+    - Post-hoc temperature scaling is implemented in the pipeline (`calibrate.py`),
+      but neither the fitted temperature `T` nor test `ECE` is recorded in
+      committed artifacts.
 
     ## Limits
 
@@ -348,8 +350,12 @@ sections:
       replication does not justify sending every item to an `LLM` or establish
       production breadth or superiority.
     - Published [XLNet results](https://arxiv.org/abs/1906.08237) report about
-      `95.5%` accuracy on the full AG News test set. This project's bounded and
-      fresh subset scores are not comparable.
+      `95.5%` accuracy on the full AG News test set. A public
+      [DistilBERT AG News model](https://huggingface.co/Realgon/distilbert_agnews_padding70model)
+      reports `94.39%` on the full test set, providing an architecture-matched
+      reference. This project's bounded `94.6%` estimate has an approximately
+      `±1.4` percentage-point binomial `95%` sampling interval at `n = 1,000`,
+      so its subset scores cannot establish a like-for-like ranking.
     - All serving speeds come from one machine at batch size 1.
     - HPO's paired interval crosses zero at this scale. A larger budget might
       separate candidates, but this project neither proves nor disproves that
@@ -401,11 +407,10 @@ sections:
 
     At fixed device and hyperparameters, each `3×` data step buys +1.5, +1.6,
     and +1.3 `macro-F1` points on test. Scores rise at every step, while the
-    gains slow. Same-rows device twins differ by `0.0002` test `macro-F1`. A
-    separate pre-ladder diagnostic, not a controlled rung, tracks Business →
-    Sci/Tech confusion at `24/250` → `15/250` → `14/250` across the original
-    default 3.6k / 20k-subset (18k train / 2k validation) / full runs
-    (`DESIGN.md`).
+    gains slow. Same-rows device twins differ by `0.0002` test `macro-F1`.
+    Committed confusion matrices show Business → Sci/Tech errors dropping from
+    `25/250` on the bounded tuned model (`reports/figures/confusion_matrix_selected.json`)
+    to `14/250` on the 120k full-data model (`reports/figures/confusion_matrix_full_data.json`).
 
     Serving economics come from an Apple M4 Max probe with CPU batch=1 and
     n=200, meaning 200 measured items. The rate card is $1/M input + $4/M
@@ -442,18 +447,17 @@ sections:
       means 32 items per update. Early-stop patience 1 allows one non-improving
       check.
     - Metrics: accuracy and macro-F1. Temperature scaling fits one `T` on
-      validation; ECE measures the result. For the bounded selected model,
-      `T=0.927` (`DESIGN.md`). Seeded `Optuna` TPE, or
+      validation and measures `ECE` (`calibrate.py`), though neither `T` nor
+      `ECE` is recorded in committed artifacts. Seeded `Optuna` TPE, or
       Tree-structured Parzen Estimator, uses past trials to choose new ones.
       Median pruning stops unpromising trials. A separate 12-trial study peaks
       at `0.8953`; three 6-trial seed reruns give `0.8953` / `0.8852` / `0.8926`
       (mean `0.8910` ± `0.0042`).
     - Serving probe: Apple M4 Max, CPU batch=1, n=200; hypothetical
       API-equivalent rate card `$1` per 1M input + `$4` per 1M output tokens,
-      not a local inference bill. The router uses raw, uncalibrated `TF-IDF`
-      maximum class probability and escalates below τ; the confidence has not
-      received calibration adjustment. The transformer leg
-      is the validation-selected bounded model.
+      not a local inference bill. The selected cascade uses the full-data
+      transformer's raw, uncalibrated maximum softmax probability and escalates
+      rows below τ; the confidence has not received calibration adjustment.
     - Selected cascade: fit τ on the bounded 400-row validation split, where
       `356` rows (`89%`) overlap full-model training; review rows below τ=0.6
       in batches of eight, then score test and fresh once. Fresh is disjoint
@@ -461,7 +465,7 @@ sections:
       prompts. Bounded-test improvement and fresh-holdout non-regression gate
       adoption. Prompts are the text instructions sent to the LLM.
 
-    **In plain terms:** Use the keyword model for speed and zero token cost; use the local neural model for its 95.3% fresh score, knowing that reviewing 22 uncertain cases adds no proven advantage.
+    **In plain terms:** Use the full-data neural model for its 95.3% fresh score and send only uncertain cases for review; TF-IDF remains the cheaper baseline. Reviewing 22 fresh cases adds no proven advantage.
   figures: []
   metrics_keys: []
 roadmap:
@@ -487,12 +491,12 @@ key_concepts:
 - '**Scale ladder**: the identical seeded protocol repeated at 3.6k / 10.8k / 36k / 108k training rows, leaving data size as the only varying
   factor.'
 - '**Fresh holdout**: 1,000 disjoint articles excluded from fitting and bounded-model selection; fresh non-regression gates cascade adoption.'
-- '**Keyword-first router**: the cheaper baseline scores every item with keywords and escalates low-confidence rows to the
-  bounded transformer.'
+- '**Confidence-gated cascade**: the full-data transformer scores every item with raw maximum softmax confidence and escalates
+  low-confidence rows for LLM review; TF-IDF remains a separate cheaper baseline.'
 - '**Selective LLM cascade**: the full-data transformer keeps confident predictions. Only rows below bounded-validation-fitted τ=0.6
   receive batched LLM review; 356 of the 400 fit rows overlap full-model training.'
-- '**Calibration (ECE)**: expected calibration error measures the mismatch between confidence and observed accuracy. One temperature
-  fitted on validation cut this error without changing a prediction.'
+- '**Calibration (ECE)**: expected calibration error measures the mismatch between confidence and observed accuracy. Temperature scaling
+  is implemented, but no fitted temperature or before/after ECE pair is committed, so no calibration gain is claimed.'
 figure_captions:
   eda_class_balance: Each bounded split has 25% per class, and training texts cluster at 20–50 words. Topic frequencies and
     the 128-token cap do not explain the bounded differences.
@@ -509,8 +513,8 @@ figure_captions:
     include 356 full-model training rows (89%).
   confusion_matrix_selected: Actual versus predicted topics for the validation-selected bounded model on the 1,000-row test
     sample. Business → Sci/Tech remains the dominant off-diagonal pair.
-  per_class_f1_comparison: Topic-level F1 for the validation-selected bounded model and TF-IDF baseline. The residual gap
-    concentrates in Business/Sci-Tech.
+  confusion_matrix_full_data: Actual versus predicted topics for the headline full-data DistilBERT on the same 1,000 bounded-test
+    rows, using committed baseline_pred values from the per-row cascade replication. Business → Sci/Tech is 14 of 250 Business items.
   scale_ladder: Controlled data-scale ladder on the bounded 1,000-row test split. The MPS rungs (3.6k/10.8k/36k/108k train
     rows, identical hyperparameters) rise by +1.3–1.6 points per 3× step. The lone CPU marker is the bounded model, whose
     same-rows MPS twin sits 0.0002 test F1 away, so the fixed-device rungs carry the scale claim.

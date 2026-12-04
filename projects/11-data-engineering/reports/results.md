@@ -4,15 +4,15 @@
 
 | task | pandas | Polars | DuckDB | sqlite | Polars x | DuckDB x | sqlite x | fastest |
 |---|---|---|---|---|---|---|---|---|
-| read_parquet | 0.044 | 0.002 | 0.003 | 4.869 | x18.0 | x15.4 | x0.0 | Polars |
+| read_parquet | 0.044 | 0.002 | 0.003 | 4.869 | x18.0 | x15.4 | x0.0 | Polars / DuckDB (tie) |
 | read_csv | 1.165 | 0.040 | 0.077 | 5.753 | x29.4 | x15.2 | x0.2 | Polars |
-| groupby | 0.374 | 0.009 | 0.010 | 5.179 | x40.7 | x36.2 | x0.1 | Polars |
-| join | 0.242 | 0.010 | 0.010 | 3.650 | x25.3 | x23.8 | x0.1 | Polars |
-| window | 0.341 | 0.008 | 0.009 | 5.882 | x43.5 | x38.4 | x0.1 | Polars |
-| filter | 0.048 | 0.004 | 0.012 | 1.947 | x11.0 | x4.1 | x0.0 | Polars |
-| strings_groupby | 0.149 | 0.006 | 0.006 | 4.212 | x25.1 | x25.0 | x0.0 | Polars |
-| distinct_sort | 0.075 | 0.007 | 0.005 | 3.866 | x11.4 | x14.3 | x0.0 | DuckDB |
-| write_parquet | 0.500 | 0.074 | 0.083 | n/a | x6.7 | x6.0 | n/a | Polars |
+| groupby | 0.374 | 0.009 | 0.010 | 5.179 | x40.7 | x36.2 | x0.1 | Polars / DuckDB (tie) |
+| join | 0.242 | 0.010 | 0.010 | 3.650 | x25.3 | x23.8 | x0.1 | Polars / DuckDB (tie) |
+| window | 0.341 | 0.008 | 0.009 | 5.882 | x43.5 | x38.4 | x0.1 | Polars / DuckDB (tie) |
+| filter | 0.048 | 0.004 | 0.012 | 1.947 | x11.0 | x4.1 | x0.0 | Polars / DuckDB (tie) |
+| strings_groupby | 0.149 | 0.006 | 0.006 | 4.212 | x25.1 | x25.0 | x0.0 | Polars / DuckDB (tie) |
+| distinct_sort | 0.075 | 0.007 | 0.005 | 3.866 | x11.4 | x14.3 | x0.0 | DuckDB / Polars (tie) |
+| write_parquet | 0.500 | 0.074 | 0.083 | n/a | x6.7 | x6.0 | n/a | Polars / DuckDB (tie) |
 | partitioned_read | 0.048 | 0.004 | 0.006 | 5.190 | x13.3 | x7.9 | x0.0 | Polars |
 
 ## Memory — peak RSS per task (MB)

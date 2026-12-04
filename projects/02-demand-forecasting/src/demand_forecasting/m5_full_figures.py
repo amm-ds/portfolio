@@ -18,6 +18,8 @@ them through ``reports_m5_full/figures/`` first):
 - ``m5_full_candidate_ranking`` — all 8 candidates ranked by official WRMSSE.
 - ``m5_full_pooling_panel`` — full-panel bias and zero-day accuracy for all
   candidates, including the pooled fits and blend.
+- ``m5_full_selection_origins`` — official WRMSSE at each selection origin for
+  the blend, best single on test, and seasonal-naive floor.
 """
 
 import json
@@ -127,41 +129,88 @@ def fig_sample_series(
             f"Sample catalog series at {origin}: history, actuals, and the committed 0.6211 blend"
         )
     )
+    for row_idx in range(1, n + 1):
+        fig.update_yaxes(title_text="units / day", row=row_idx, col=1)
+    fig.update_xaxes(title_text="date (history d-55..d0 + 28-day test window)", row=n, col=1)
+    themed = apply_theme(fig, height=300 * n)
+    # Propagate the base-axis theme to every secondary row, including axis titles.
+    base_x = themed.layout.xaxis.to_plotly_json()
+    base_y = themed.layout.yaxis.to_plotly_json()
+    for row_idx in range(2, n + 1):
+        themed.update_xaxes(
+            gridcolor=base_x.get("gridcolor"),
+            linecolor=base_x.get("linecolor"),
+            tickfont=base_x.get("tickfont"),
+            title_font=base_x.get("titlefont"),
+            row=row_idx,
+            col=1,
+        )
+        themed.update_yaxes(
+            gridcolor=base_y.get("gridcolor"),
+            linecolor=base_y.get("linecolor"),
+            tickfont=base_y.get("tickfont"),
+            title_font=base_y.get("titlefont"),
+            row=row_idx,
+            col=1,
+        )
     return add_takeaway(
-        apply_theme(fig, height=300 * n),
+        themed,
         "the committed 0.6211 blend (weights 0.95 store-cat / 0.05 department) "
         "tracks the weekly shape on dense volume and stays near zero on the hardest "
         "intermittent series; the member envelope is not a calibrated interval",
     )
 
 
-def fig_candidate_ranking(metrics: dict[str, Any]) -> go.Figure:
+def fig_candidate_ranking(
+    metrics: dict[str, Any], headline_interval: dict[str, Any] | None = None
+) -> go.Figure:
     """All 8 candidates ranked by official WRMSSE on the test window."""
     test = metrics["test"]
     ranked = sorted(CANDIDATES, key=lambda c: test[c]["official_wrmsse"])
     vals = [test[c]["official_wrmsse"] for c in ranked]
     rel = [100.0 * (v / test[NAIVE]["official_wrmsse"] - 1.0) for v in vals]
-    fig = go.Figure(
-        data=go.Bar(
-            x=[DISPLAY[c] for c in ranked],
-            y=vals,
-            text=[f"{v:.4f} ({r:+.1f}%)" for v, r in zip(vals, rel, strict=True)],
-            textposition="outside",
-            marker_color=[
-                "#64748b" if c == NAIVE else "#fbbf24" if c == "convex_ensemble" else "#2dd4bf"
-                for c in ranked
-            ],
-        )
-    )
+    bar_kwargs: dict[str, Any] = {
+        "x": [DISPLAY[c] for c in ranked],
+        "y": vals,
+        "text": [f"{v:.4f} ({r:+.1f}%)" for v, r in zip(vals, rel, strict=True)],
+        "textposition": "outside",
+        "marker_color": [
+            "#64748b" if c == NAIVE else "#fbbf24" if c == "convex_ensemble" else "#2dd4bf"
+            for c in ranked
+        ],
+    }
+    if headline_interval is not None and "ci95" in headline_interval:
+        lo, hi = headline_interval["ci95"]
+        err_plus = [
+            max(0.0, float(hi) - v) if c == "convex_ensemble" else 0.0
+            for c, v in zip(ranked, vals, strict=True)
+        ]
+        err_minus = [
+            max(0.0, v - float(lo)) if c == "convex_ensemble" else 0.0
+            for c, v in zip(ranked, vals, strict=True)
+        ]
+        bar_kwargs["error_y"] = {
+            "type": "data",
+            "symmetric": False,
+            "array": err_plus,
+            "arrayminus": err_minus,
+            "color": "#e2e8f0",
+            "thickness": 1.5,
+            "width": 5,
+        }
+    fig = go.Figure(data=go.Bar(**bar_kwargs))
     fig.update_layout(
         title="Official WRMSSE on the competition window, ranked (42,840 nodes)",
+        xaxis_title="candidate",
+        yaxis_title="official WRMSSE (lower is better)",
         yaxis={"range": [0, max(vals) * 1.15]},
     )
     return add_takeaway(
         apply_theme(fig),
         f"the stability-screened convex ensemble leads at {vals[0]:.4f}, under "
         f"0.001 ahead of the best pooled arm; direct pooled and recursive global "
-        f"fits differ in both grouping and forecasting strategy",
+        f"fits differ in both grouping and forecasting strategy; whisker: "
+        f"node-bootstrap 95% CI of the blend level; other bars have none",
     )
 
 
@@ -205,8 +254,8 @@ def fig_pooling_panel(metrics: dict[str, Any]) -> go.Figure:
         col=2,
     )
     fig.add_hline(y=0.0, line={"dash": "dot", "color": "#64748b"}, row=1, col=1)
-    fig.update_xaxes(tickangle=-35)
-    fig.update_yaxes(title="mean(forecast - actual) / mean(actual)", row=1, col=1)
+    fig.update_xaxes(tickangle=-35, title_text="candidate")
+    fig.update_yaxes(title="signed bias (% of actual mean)", row=1, col=1)
     fig.update_yaxes(title="share correct", range=[0, 1], row=1, col=2)
     ens = test["convex_ensemble"]
     floor_zda = test[NAIVE]["zero_day_accuracy"]
@@ -225,10 +274,53 @@ def fig_pooling_panel(metrics: dict[str, Any]) -> go.Figure:
     )
     floor = test[NAIVE]["zero_day_accuracy"]
     blend = test["convex_ensemble"]["zero_day_accuracy"]
+    themed = apply_theme(fig)
+    base_x = themed.layout.xaxis.to_plotly_json()
+    themed.update_xaxes(
+        gridcolor=base_x.get("gridcolor"),
+        linecolor=base_x.get("linecolor"),
+        tickfont=base_x.get("tickfont"),
+        row=1,
+        col=2,
+    )
     return add_takeaway(
-        apply_theme(fig),
+        themed,
         f"30,490 bottom series; positive bias = over-forecast; zero-day accuracy = "
         f"forecast < 0.5 when actual = 0 — floor {floor:.1%} vs blend {blend:.1%}",
+    )
+
+
+def fig_selection_origins(metrics: dict[str, Any]) -> go.Figure:
+    """Official WRMSSE at each of the nine committed selection origins."""
+    origins = metrics["origins"]["selection"]
+    selection = metrics["selection"]
+    fig = go.Figure()
+    for candidate, color in (
+        (NAIVE, "#64748b"),
+        ("lgbm_pool_store", "#2dd4bf"),
+        ("convex_ensemble", "#fbbf24"),
+    ):
+        values = selection[candidate]["official_wrmsse_per_origin"]
+        if len(values) != len(origins):
+            raise ValueError(f"{candidate} has {len(values)} scores for {len(origins)} origins")
+        fig.add_scatter(
+            x=origins,
+            y=values,
+            mode="lines+markers",
+            name=DISPLAY[candidate],
+            line={"color": color, "width": 2.5 if candidate == "convex_ensemble" else 2},
+            marker={"size": 7},
+            hovertemplate="origin %{x}<br>WRMSSE %{y:.4f}<extra></extra>",
+        )
+    fig.update_layout(
+        title="Official WRMSSE across the nine selection origins",
+        xaxis_title="selection origin",
+        yaxis_title="official WRMSSE",
+    )
+    return add_takeaway(
+        apply_theme(fig),
+        "selection data, not independent tests: the blend and best single on test track "
+        "closely across origins, while the seasonal-naive floor scores higher",
     )
 
 
@@ -242,12 +334,15 @@ def build_figures_full(reports_dir: Path) -> Path:
     frame = pd.read_parquet(reports_dir / CATALOG_FORECASTS_NAME)
     cat_meta = json.loads((reports_dir / CATALOG_META_NAME).read_text())
     payload = json.loads((reports_dir / PAYLOAD_NAME).read_text())
+    interval_path = reports_dir / "headline_interval.json"
+    headline_interval = json.loads(interval_path.read_text()) if interval_path.exists() else None
 
     figures: dict[str, go.Figure] = {
         "m5_full_per_level_wrmsse": fig_per_level_bars(metrics),
         "m5_full_sample_series": fig_sample_series(frame, cat_meta, payload),
-        "m5_full_candidate_ranking": fig_candidate_ranking(metrics),
+        "m5_full_candidate_ranking": fig_candidate_ranking(metrics, headline_interval),
         "m5_full_pooling_panel": fig_pooling_panel(metrics),
+        "m5_full_selection_origins": fig_selection_origins(metrics),
     }
     figures_dir = reports_dir / "figures"
     for name, fig in figures.items():

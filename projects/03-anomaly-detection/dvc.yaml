@@ -88,3 +88,45 @@ stages:
     outs:
       - data/nab
       - reports/nab_metrics.json
+  nab_sweep:
+    cmd: uv run python -m anomaly_detection.cli nab-sweep
+    deps:
+      - src/anomaly_detection
+      - params.yaml
+      - data/nab
+    outs:
+      - reports/nab_sweep.json
+  nab_tune:
+    cmd: uv run python -m anomaly_detection.cli nab-tune
+    deps:
+      - src/anomaly_detection
+      - params.yaml
+      - data/nab
+      - reports/nab_sweep.json
+    outs:
+      - reports/nab_tune.json
+  nab_refine:
+    cmd: uv run python -m anomaly_detection.cli nab-refine
+    deps:
+      - src/anomaly_detection
+      - params.yaml
+      - data/nab
+    outs:
+      - reports/nab_refinement.json
+  nab_official:
+    cmd: uv run python -m anomaly_detection.cli nab-official
+    deps:
+      - src/anomaly_detection
+      - params.yaml
+      - data/nab
+      - reports/nab_metrics.json
+    outs:
+      - reports/nab_official_score.json
+      - reports/nab_official_scores.json
+  nab_page_analysis:
+    cmd: uv run python -m anomaly_detection.cli nab-page-analysis
+    deps:
+      - src/anomaly_detection/nab_page_analysis.py
+      - reports/nab_sweep.json
+    outs:
+      - reports/nab_page_analysis.json

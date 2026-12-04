@@ -13,20 +13,22 @@
 > rows/s batched; image 1,060 MB, 292 MB ONNX-only.
 >
 > The gate as it is: 1e-4 rentals plus a float32 term of 1e-5 times the
-> largest prediction, limit 6.8e-3. The measured max-abs is 2.6e-4, above the
+> largest prediction, limit 6.79e-3. The measured max-abs is 2.6e-4, above the
 > bare 1e-4, and would fail without the term.
 
 **TL;DR:** teams asking what serving a selected tabular model actually
 looks like — latency percentiles, a throughput knee, batch curves, memory,
 image size, and a cost line with its assumptions written down. Three gates
 stand before any benchmark number is trusted: the served artifact must be
-the selected model (re-derived from the committed v2 recipe, bit for bit),
-the export must compute the same function as the native model (parity gate),
-and the measurement must be paired, warmed, and seeded. The reusable asset
-is the protocol; absolute numbers, curve shapes, and paired deltas are all
-host-specific observations to re-measure on the target deployment.
+the selected model (re-derived from the committed v2 recipe; observed MAE diff
+`0.0` within the `0.05` gate tolerance, frame checksum matches project 12's
+contract), the export must compute the same function as the native model
+(parity gate), and the measurement must be paired, warmed, and seeded. The
+reusable asset is the protocol; absolute numbers, curve shapes, and paired
+deltas are all host-specific observations to re-measure on the target
+deployment.
 
-[Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/13-model-serving)
+[Case study source and figure specs on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/13-model-serving)
 
 ![Per-request latency vs concurrency for both backends on log-log scales — median of 3 repeats; single-request p50 is ~2 ms and the curve bends where shared-CPU saturation is likely, though CPU use was not measured.](../assets/projects/13-model-serving/latency_concurrency_lines.png){ width="100%" }
 
@@ -64,6 +66,8 @@ Latency percentiles, concurrency sweep at 300 requests per cell:
 | 16 | 26.5 | 35.6 | 34.2–45.6 | 468 | 317 |
 | 64 | 68.6 | 125.5 | 104.9–145.1 | 606 | 332 |
 
+![Native LightGBM versus ONNX p50 latency slopes at each measured concurrency; points use identical seeded request streams.](../assets/projects/13-model-serving/backend_comparison_slope.png){ width="100%" }
+
 Explicit batch endpoint, rows/s at sizes 1/8/32/128. Each cell sends all 60
 requests at once (`bench.py:287-288`), so per-request latency includes queueing
 under that saturated load. Latency stays comparatively flat; the figure does
@@ -75,6 +79,8 @@ not separate queueing from computation or test dynamic request batching:
 | 8 | 3,975 | 4,432 |
 | 32 | 13,645 | 19,209 |
 | 128 | 28,223 | 40,872 |
+
+![Batch throughput and per-request p50 latency for native LightGBM and ONNX at batch sizes 1, 8, 32, and 128.](../assets/projects/13-model-serving/batch_throughput_curve.png){ width="100%" }
 
 Native throughput climbs to a knee near 1,012 req/s around concurrency 4;
 past it the co-located driver likely contends for the same CPU and the curve

@@ -4,8 +4,9 @@ Five identical all-hosted live runs of the 19-task held-out suite against
 `kimi-for-coding` (hosted Kimi coding endpoint, OpenAI-compatible,
 membership-quota key), graded offline with no model calls — the repeat
 consistency measurement behind the article's `pass^5` line. Same runner,
-model, and grading as `reports/live_confirmation_20261119/` (which stays
-byte-untouched); this folder is the evidence for the repeated-run claims.
+model, and grading as `reports/live_confirmation_20261119/` (whose `run_label`
+was relabelled offline on 2026-11-29); this folder is the evidence for the
+repeated-run claims.
 
 | file | content |
 |---|---|
@@ -13,13 +14,14 @@ byte-untouched); this folder is the evidence for the repeated-run claims.
 | `run<i>/live_grading_metrics.json` | offline grading of those records (`detail.heldout`) |
 | `run<i>/run.log` | runner + grader log, including the metered-spend ledger line |
 | `repeats_summary.json` | derived aggregate: per-task pass^5 / pass@5, pooled p50/p95 latency, per-run spend |
-| `run_repeats.sh` | the driver that produced all five runs |
+| `run_repeats.sh` | the driver that produced all five runs; the labels came from an offline re-grade on 2026-11-29, not the current `--run-label` flag |
 
 Runs (each `uv run python -m agentic_workflows.cli run-all --heldout
 --records-path <records>`, then `cli evaluate --heldout --records-path
 <records> --reports-dir <dir>`; `LLM_MODEL=kimi-for-coding` from the repo-root
-`.env`; per-run suite cap lowered to `$0.40` as a hard stop for the
-experiment's total budget — an abort threshold, never approached):
+`.env`; per-run suite cap lowered to `$0.40` (`STOP_BEFORE_USD=1.10`) as a
+hard stop for the experiment's `$1.50` total cap — an abort threshold, never
+approached):
 
 | run | answer | exact tools | refusals | step budget | latency budget | tasks passed (all graders) | est. spend |
 |---|---|---|---|---|---|---|---|

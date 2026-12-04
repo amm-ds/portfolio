@@ -1,0 +1,33 @@
+{
+  "protocol": "m5_full_v1",
+  "origin": "2016-05-22",
+  "origin_index": 1940,
+  "method": "paired node-level bootstrap of official hierarchical WRMSSE difference (candidate - comparator): paired (weight, rmsse_a, rmsse_b) triples across all valid non-zero-revenue hierarchy nodes are resampled with replacement, weights renormalized per draw, percentile 2.5/97.5 over resamples",
+  "reproduction": {
+    "tolerance": 1e-06,
+    "convex_ensemble_abs_delta": 0.0,
+    "seasonal_naive_abs_delta": 0.0
+  },
+  "convex_ensemble_vs_seasonal_naive": {
+    "method": "paired node-level bootstrap of the official WRMSSE difference (valid nodes resampled with replacement, weights renormalized per draw)",
+    "n_valid_nodes": 41957,
+    "n_boot": 2000,
+    "seed": 3643,
+    "delta_point": -0.27184662016677497,
+    "ci95": [
+      -0.29995323637590837,
+      -0.24611263161868555
+    ],
+    "noise_tol": 0.026920302378611413,
+    "relative_delta_pct": -30.4454141581571,
+    "relative_ci95_pct": [
+      -33.59320967073866,
+      -27.563340660950487
+    ],
+    "seed_rule": "m5_track.SEED (42) + 3601"
+  },
+  "convex_ensemble_vs_lgbm_pool_store": {
+    "status": "not_computed",
+    "reason": "lgbm_pool_store@1940.parquet is not present in the local forecast cache; computing it requires refitting lgbm_pool_store (~4-5 CPU-h), which is deferred to OPEN_QUESTIONS.md"
+  }
+}

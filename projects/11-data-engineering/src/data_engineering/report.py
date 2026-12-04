@@ -42,7 +42,13 @@ def headline_table(metrics: dict[str, Any]) -> str:
         if block is None:
             continue
         engines = block["engines"]
-        fastest = min(engines, key=lambda e: engines[e]["time_median_s"])
+        ordered = sorted(engines, key=lambda e: engines[e]["time_median_s"])
+        fastest = ordered[0]
+        fastest_label = _LABELS[fastest]
+        if len(ordered) >= 2:
+            e0, e1 = engines[ordered[0]], engines[ordered[1]]
+            if e0["time_max_s"] >= e1["time_min_s"]:
+                fastest_label = f"{_LABELS[ordered[0]]} / {_LABELS[ordered[1]]} (tie)"
         cells = [_fmt_s(engines[e]["time_median_s"]) if e in engines else _NA for e in ENGINE_ORDER]
         speed = [
             _fmt_x(engines[e].get("speedup_vs_pandas")) if e in engines else _NA
@@ -50,7 +56,7 @@ def headline_table(metrics: dict[str, Any]) -> str:
         ]
         lines.append(
             f"| {task.name} | {cells[0]} | {cells[1]} | {cells[2]} | {cells[3]} "
-            f"| {speed[0]} | {speed[1]} | {speed[2]} | {_LABELS[fastest]} |"
+            f"| {speed[0]} | {speed[1]} | {speed[2]} | {fastest_label} |"
         )
     return "\n".join(lines)
 

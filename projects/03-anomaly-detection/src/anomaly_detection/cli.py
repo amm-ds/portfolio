@@ -1,7 +1,7 @@
 """Typer CLI for the anomaly-detection pipeline.
 
 Commands mirror the DVC stages: prepare → validate → features → train →
-tune → evaluate, plus ``dq-report`` (re-render the DQ report) and ``all``.
+tune → evaluate, plus the NAB analyses, ``dq-report``, and ``all``.
 """
 
 import polars as pl
@@ -220,6 +220,24 @@ def nab_refine() -> None:
             f"range-F1 {overall['range_f1']:.3f} ({detected}/{detected + missed} events)"
         )
     typer.echo(f"adoption: {result['adoption']['verdict']} (baseline: {BASELINE})")
+
+
+@app.command("nab-page-analysis")
+def nab_page_analysis() -> None:
+    """Derive pooled page shares and their figure from the committed NAB sweep."""
+    from anomaly_detection.nab_page_analysis import (
+        write_analysis,
+        write_ensemble_bootstrap,
+        write_figure,
+    )
+
+    shares = write_analysis()
+    write_figure(shares)
+    write_ensemble_bootstrap()
+    typer.echo(
+        "NAB page analysis: reports/nab_page_analysis.json + nab_page_shares figure "
+        "+ nab_ensemble_bootstrap.json"
+    )
 
 
 @app.command("nab-official")

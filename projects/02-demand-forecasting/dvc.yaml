@@ -61,3 +61,18 @@ stages:
       - data/features.parquet
     outs:
       - reports/models/serving
+
+  evaluate_m5_full:
+    cmd: uv run python -m demand_forecasting.cli evaluate-m5-full
+    frozen: true
+    deps:
+      - src/demand_forecasting
+      - params.yaml
+      - data_m5/raw/m5/datasets/m5.zip
+      - data_m5/raw/.cache/m5/m5/Y_df.parquet
+      - data_m5/raw/.cache/m5/m5/X_df.parquet
+      - data_m5/raw/.cache/m5/m5/S_df.parquet
+    outs:
+      - reports_m5_full/evaluation_metadata.json
+    metrics:
+      - reports_m5_full/metrics.json

@@ -39,8 +39,8 @@ See [DESIGN.md](DESIGN.md) for the full requirements/options/decision record.
   numpy generator, byte-stable to the checksum.
 - `engines.py`: the four adapters (pandas/pyarrow reads, Polars lazy
   scans, DuckDB SQL over `read_parquet`/`read_csv_auto`/`COPY`, sqlite3 SQL
-  over a per-call in-memory database loaded via pandas, the load is timed,
-  honestly, as the conversion tax).
+  over a per-call in-memory database loaded via pandas; loading is included
+  in each timed cell but not measured separately).
 - `tasks.py`: the registry: 10 tasks × 4 engines, from parquet read, CSV read,
   per-day group-by, zone join, top-N-per-day window, filtered scan
   (predicate pushdown), string-categorical rollup (payment_type × vendor),
@@ -131,26 +131,27 @@ Key findings:
 - **CSV parsing is still pandas's heaviest tax:** 1.16 s of its 2.99 s
   ladder, the single strongest task-level case for Polars (×29).
 - **sqlite is the honest classical baseline, not a competitor:** correct on
-  every SQL task (window functions included) but linear in the data with a
-  large conversion constant, at 10M rows it needs 19.4 s to read the CSV
-  where Polars needs 0.12 s.
+  every SQL task (window functions included) and linear in the data; its
+  from-files cells include loading, which is not timed separately. At 10M rows
+  it needs 19.4 s to read the CSV where Polars needs 0.12 s.
 - **Scalability curves separate the engines by shape, not just height** (see
-  `scalability_lines`): pandas and sqlite grow linearly (log-log slope
-  0.98–1.09 on every task); Polars (0.44–0.76) and DuckDB (0.31–0.65) grow
-  sub-linearly, at 10M rows the group-by costs pandas 1.15 s, Polars
-  0.031 s, DuckDB 0.020 s, sqlite 26.4 s.
+  `scalability_lines`, point estimates from 2 repeats × 3 sizes with no CI):
+  pandas and sqlite grow linearly (log-log slope 0.98–1.09 on every task);
+  Polars (0.44–0.76) and DuckDB (0.31–0.65) grow sub-linearly, at 10M rows the
+  group-by costs pandas 1.15 s, Polars 0.031 s, DuckDB 0.020 s, sqlite 26.4 s.
 - **The post-run parity check earned its keep.** pandas's default CSV parsing
   reads the zone lookup's literal `"N/A"` borough as missing, and `groupby`
   then silently drops those rows. Cross-engine rows are checked after the run,
   not gated; the comparison caught 1,658 hidden trips. Fixed with
   `keep_default_na=False`; a regression test pins it.
-- **Fastest per task:** Polars takes 9 of 10; DuckDB takes the sorted
-  distinct rollup.
+- **Fastest per task:** Polars is clearly fastest on `read_csv` and
+  `partitioned_read`; on the other 8 tasks Polars and DuckDB repeat ranges
+  overlap within repeat noise.
 
 Figures (`reports/figures/`, JSON + HTML for the showcase API):
 
 - `task_times_dotplot`: median dot with min/max whiskers per task × engine
-  (log scale): the map at a glance, including sqlite's conversion tax.
+  (log scale): the map at a glance, including sqlite's load-plus-query cells.
 - `speedup_overview`: dot chart vs the pandas baseline, and vs sqlite for
   the SQL tasks.
 - `scalability_lines`: log-log time-vs-size lines per engine on the five
@@ -165,8 +166,9 @@ sqlite is the honest classical baseline, not a competitor, correct on every
 SQL task but ~29× slower than pandas on the from-files workflow. Every timed
 cell includes the file→database load, which is not timed separately, so its
 share is unknown. Speedups are this machine's map, not a universal constant;
-the out-of-core cold-cache track and further engines are deferred (roadmap
-below).
+the pinned `pandas` 2.3.3 is one major version behind `pandas` 3.0 (released
+2026-01-21); the out-of-core cold-cache track and further engines are deferred
+(roadmap below).
 
 Public [Polars PDS-H results](https://www.pola.rs/posts/benchmarks/) also
 place streaming Polars and DuckDB far ahead of pandas. That vendor benchmark
@@ -200,8 +202,8 @@ uv run pytest -q            # or with the CI flags: -n 2 --timeout=900
 
 - **Decisions on measured maps, not slogans:** engine choice depends on the
   task mix. Polars and DuckDB tie on `strings_groupby` (25.1× vs 25.0×) yet
-  sit 4.1× to 43.5× ahead of pandas across tasks; the classical engine's
-  conversion tax is quantified, not assumed.
+  sit 4.1× to 43.5× ahead of pandas across tasks; sqlite's from-files
+  load-plus-query workflow is measured end to end.
 - **Correctness alongside performance:** cross-engine rows are checked after
   the run, not gated; the parity check caught a genuine data-loss footgun.
 - **Honest measurement:** untraced wall-time medians, a separate allocation

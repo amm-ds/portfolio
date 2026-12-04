@@ -48,7 +48,7 @@ export const ENGINE_BENCHMARK_SPEC = {
       label: "sqlite3 stdlib",
       kind: "tool",
       facts: [
-        "40.55 s total — the load-into-memory conversion tax, timed honestly.",
+        "40.55 s total — from-files load-plus-query cells; loading is not timed separately.",
         "Every SQL task parity-checked; write_parquet honestly n/a, not faked.",
       ],
     },

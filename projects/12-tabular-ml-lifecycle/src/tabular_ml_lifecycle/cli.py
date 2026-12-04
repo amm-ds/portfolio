@@ -106,6 +106,24 @@ def rebuild_model_comparison(params_file: OptParams = Path("params.yaml")) -> No
     rebuild_model_comparison_core(load_config(params_file))
 
 
+@app.command("rebuild-mi-lollipop")
+def rebuild_mi_lollipop(params_file: OptParams = Path("params.yaml")) -> None:
+    """Rebuild both feature-selection panels from the committed contract."""
+    from tabular_ml_lifecycle.stages import rebuild_mi_lollipop_core
+
+    rebuild_mi_lollipop_core(load_config(params_file))
+
+
+@app.command("naive-gain-interval")
+def naive_gain_interval(params_file: OptParams = Path("params.yaml")) -> None:
+    """Print the seeded lag-24h-versus-LightGBM paired bootstrap as JSON."""
+    import json
+
+    from tabular_ml_lifecycle.stages import naive_gain_interval_core
+
+    print(json.dumps(naive_gain_interval_core(load_config(params_file)), indent=2, sort_keys=True))
+
+
 @app.command()
 def report(
     data_source: OptSource = None,

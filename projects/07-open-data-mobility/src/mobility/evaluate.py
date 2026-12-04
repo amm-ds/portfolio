@@ -462,7 +462,7 @@ def fig_actual_vs_pred(preds: pl.DataFrame, top_n: int = 5, days: int = 14) -> g
             col=1,
         )
         fig.add_trace(
-            go.Scatter(x=zdf["ts"].to_list(), y=zdf[gbm_col].to_list(), name="gbm"),
+            go.Scatter(x=zdf["ts"].to_list(), y=zdf[gbm_col].to_list(), name="gbm_tuned"),
             row=i,
             col=1,
         )
@@ -480,10 +480,11 @@ def fig_actual_vs_pred(preds: pl.DataFrame, top_n: int = 5, days: int = 14) -> g
     gbm_mae, naive_mae = _mae(gbm_col), _mae("y_naive")
     if gbm_mae is not None and naive_mae is not None:
         takeaway = (
-            f"day over day on the {days}-day holdout — MAE {gbm_mae:.2f} vs naive {naive_mae:.2f}"
+            f"Full Q4 holdout: served GBM MAE {gbm_mae:.2f} vs stored 25 h lag "
+            f"{naive_mae:.2f}; panels show the first {days} days"
         )
     else:
-        takeaway = f"day over day on the {days}-day holdout window"
+        takeaway = f"Stored 25 h lag reference; panels show the first {days} days"
     fig.update_layout(
         title=f"Actual vs predicted demand, top {top_n} zones",
         hovermode="x unified",
@@ -814,7 +815,7 @@ def fig_gbm_vs_nn(runs: list[RunResult], aligned: dict[str, Any] | None = None) 
     panel instead of sharing an axis with MAE. Aligned seasonal-naive references
     stay on the MAE axis; the legacy MASE twin axis is intentionally omitted.
     """
-    names = [r.name for r in runs]
+    names = ["stored 25 h lag" if r.name == "naive_lag24" else r.name for r in runs]
 
     def _value(run: RunResult, metric: str) -> float:
         m = run.get(metric)
@@ -837,7 +838,12 @@ def fig_gbm_vs_nn(runs: list[RunResult], aligned: dict[str, Any] | None = None) 
         col=1,
         showlegend=False,
         marker_color=[
-            base_grey if "naive" in n else served if n == "gbm_tuned" else accent for n in names
+            base_grey
+            if ("naive" in n or "stored 25 h lag" in n)
+            else served
+            if n == "gbm_tuned"
+            else accent
+            for n in names
         ],
     )
     if aligned is not None:

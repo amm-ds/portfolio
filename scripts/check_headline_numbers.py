@@ -235,7 +235,7 @@ def _signed_money(text: str) -> str:
 def _m10() -> list[str]:
     m = _load("projects/10-uplift-experimentation/reports/metrics.json")
     delta = m["t_learner"]["profit_delta_vs_random"]
-    contract = _load("projects/10-uplift-experimentation/data/dataset_contract.json")
+    n_rows = int(m["multi_arm"]["per_arm"]["mens"]["n_rows"])
     # The paired T-learner-minus-baseline intervals are persisted in
     # metrics.json `analysis.ci` and rendered in report.html; this claim reads
     # the report source, `_m10_metrics_ci` gates the metrics.json source.
@@ -245,7 +245,7 @@ def _m10() -> list[str]:
     intervals = {match["arm"]: match for match in _M10_PAIRED_CI.finditer(report)}
     if set(intervals) != {"random", "mail-everyone"}:
         raise ValueError("report.html is missing a paired T-learner baseline interval")
-    values = [_thousands(delta), f"{contract['n_rows']:,}"]
+    values = [_thousands(delta), f"{n_rows:,}"]
     for arm in ("random", "mail-everyone"):
         values += [_signed_money(intervals[arm]["lo"]), _signed_money(intervals[arm]["hi"])]
     return values
@@ -307,7 +307,7 @@ CLAIMS: list[dict[str, Any]] = [
         "project": "15-dynamic-pricing-rl",
         "label": "sealed RL mean + relative lift versus B1",
         "values": _m15,
-        "surfaces": ["README.md", "story.yaml"],
+        "surfaces": ["README.md", "story.yaml", "//docs/projects/15-dynamic-pricing-rl.md"],
     },
     {
         "project": "01-rag-agent",

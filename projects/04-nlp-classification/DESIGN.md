@@ -111,10 +111,9 @@ rows, seed variance exceeds the HPO effect. Seed 42's best matches the 12-trial
 study bit-for-bit (same RNG stream → determinism re-confirmed across studies).
 
 Calibration (temperature scaling on the 400-row val split, ECE on test):
-T = 0.927 (mildly under-confident selected model), ECE **0.0360 → 0.0227**
-(−37 % relative). Argmax unchanged — a free reliability upgrade for
-confidence-thresholded routing. Recorded here; not duplicated in
-`reports/metrics.json`.
+local-only history records T = 0.927 and ECE **0.0360 → 0.0227**. No fitted
+temperature or before/after ECE pair is committed, so no calibration gain is
+claimed on the public evidence surfaces. Argmax was unchanged in that local run.
 
 HPO (Optuna, 12 trials, seeded TPE + median pruning between epochs): best
 validation macro-F1 0.8953 (lr 3.82e-5, warmup 0.042, wd 0.018, epochs 2;

@@ -3,14 +3,12 @@
 **Domain:** data engineering + ML · **Data:** NYC TLC yellow-taxi 2024 (41.2M
 trips) + NOAA GHCN-Daily weather · **Status:** flagship — complete
 
-> Next-hour NYC taxi demand, built on 41.2M 2024 yellow-taxi trips and public weather: on the strict Oct–Dec
-> holdout the served GBM cuts error 8.4% vs aligned last-week and 15.0% vs yesterday (MAE 4.68 vs 5.11 / 5.50);
-> the 90% band hit 90.8% coverage (no-borough zones excepted).
+> Next-hour NYC taxi demand on 41.2M 2024 trips + weather: on Oct–Dec holdout, served GBM cuts MAE 15.0% vs yesterday (4.68 vs 5.50) and 8.4% vs last-week (within 7-day-block noise, CI [−1.139, 0.192]); 90% band hits 90.8% coverage.
 >
 > **TL;DR:** NYC taxi fleet planners staging vehicles and driver shifts one hour
 > ahead across 265 zones — demand must be forecast before it arrives.
 > The served tuned GBM removes **8.4% of forecast error** vs timestamp-aligned
-> same-hour-last-week and **15.0%** vs same-hour-yesterday on paired holdout rows,
+> same-hour-last-week (within seven-day-block noise; significant under zone clusters) and **15.0%** vs same-hour-yesterday on paired holdout rows,
 > with a p90 staffing band that covered 90.8% of test zone-hours (84.7% in zones without a borough).
 >
 > [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/07-open-data-mobility)
@@ -19,10 +17,10 @@ trips) + NOAA GHCN-Daily weather · **Status:** flagship — complete
 
 **Flagship — complete.** End-to-end next-hour forecasting on 41.2M NYC
 yellow-taxi trips (2024) joined with NOAA GHCN-Daily weather. Lazy/streaming
-Polars keeps measured peak RAM near 2 GB; monthly data-quality gates and an
-embargoed temporal split keep the Q4 test window out of model selection. Each
-forecast is issued one hour before its target hour begins; `lag_1` is the
-latest completed hour at issue time.
+Polars runs within an 8 GB memory budget (peak RSS is not committed); monthly
+data-quality gates and an embargoed temporal split keep the Q4 test window
+out of model selection. Each forecast is issued one hour before its target
+hour begins; `lag_1` is the latest completed hour at issue time.
 
 ## Acceptance gates
 
@@ -40,10 +38,14 @@ meet the stated 20% gate.
 ## Key results (temporal holdout Oct–Dec 2024, 584,855 zone-hours)
 
 The served `gbm_tuned` removes **8.4% of forecast error** vs timestamp-aligned
-same-hour-last-week and **15.0%** vs same-hour-yesterday (4.676 vs 5.107 and
-5.504 MAE on 584,590 paired rows). Tuning moves
-the default GBM only within noise; the xGB (XGBoost) challenger wins on Q4 but
-loses on embargoed validation, so it is not promoted on test performance.
+same-hour-last-week (within seven-day-block noise: CI `[−1.139, 0.192]` MAE)
+and **15.0%** vs same-hour-yesterday (4.676 vs 5.107 and
+5.504 MAE on 584,590 paired rows). Tuning versus the default GBM remains a
+test-side within-noise observation. Validation margins are separate: served GBM
+3.165 at 30 trials, LightGBM 3.173 and XGBoost 3.182 at 15 trials each, with no
+validation CI. The xGB challenger wins on Q4 (`4.487` vs `4.676`)
+but loses on embargoed validation (`3.182` vs `3.165`), so it is not promoted
+on test performance.
 Corrected MASE is 0.892 using the aligned in-sample 24 h scale of 5.243
 pickups/hour.
 
@@ -106,9 +108,10 @@ GBM MAE peaks in Manhattan (14.2 pickups/h) where volume peaks. Permutation
 importance ranks `lag_1` first (3.31 mean MAE increase), then `lag_168` (2.58)
 and `lag_24` (2.48); weather adds approximately zero to point MAE.
 
-The weather figure shows raw rainy-hour/dry-hour mean-pickup ratios: Queens
-0.92×, Staten Island 0.93×, Manhattan 0.97×, and EWR 1.08×. They have no
-hour-of-week normalization and describe associations only, not weather effects.
+The weather figure shows raw mean-pickup ratios for hours on rain days versus
+dry days: Queens 0.92×, Staten Island 0.93×, Manhattan 0.97×, and EWR 1.08×.
+Per-group sample counts are not committed. They have no hour-of-week
+normalization and describe associations only, not weather effects.
 
 ![Raw rain-versus-dry mean-pickup ratios on the test window; these descriptive associations are not causal weather effects](../assets/projects/07-open-data-mobility/weather_elasticity.png){ width="100%" }
 

@@ -1,5 +1,5 @@
 project_id: 01-rag-agent
-short_version: "Cited QA over 593 Wikipedia articles. Recall@5 0.946. final_v3: F1 0.9091, precision 0.952, one unsupported answer; final_v4_rerun (same 120 questions, fresh answers) scored F1 0.8466. Judge agreement: 30/30 after seven audit corrections; pre-correction labels not committed."
+short_version: "Cited question answering over 593 Wikipedia articles. Recall@5 0.946. Original F1 0.9091, precision 0.952, one unsupported answer; a same-question fresh-answer rerun scored F1 0.8466. Judge agreement: 30/30 after seven audit corrections; pre-correction labels not committed."
 sections:
 - id: background
   text_md: |
@@ -100,9 +100,9 @@ sections:
     - **Title-anchored chunks:** Adding the article title to each chunk keeps short passages anchored in their subject ("the first flight lasted 12 seconds" means little without the Wright Flyer title). On the 55 answerable tuning questions, article-level `recall@5` rose from `0.9636` (`53/55`) to `1.000` (`55/55`); unanswerable questions are excluded from this denominator. The `dev_v1` and `dev_40` splits already sat at `1.000`, and the change stayed because it adds almost zero overhead.
     - **Hybrid rank fusion:** Exact identifiers ("Boeing 737 MAX") favor BM25 word search, while paraphrased ideas ("wind turbine capacity factor") favor FAISS vectors. Blending both top-50 lists by reciprocal rank (`1 / (60 + rank)`) avoids learned weights that overfit small sets.
     - **Cross-encoder reranking (`6 × k`):** A cross-encoder rescores the top 18 fused items at serving (`30` during top-5 measurement) to sharpen rank order.
-    - **Per-article diversity cap:** Limiting results to 2 chunks per page prevents one popular entry from crowding out the second source needed for multi-hop synthesis. On 92 answerable final rows, `recall@5` climbed from `0.9239` to `0.9457` (multi-hop `0.7917` to `0.8333`), and `all-articles@5` (requiring *all* gold pages in the top 5) led on all four dev splits.
+    - **Per-article diversity cap:** Limiting results to 2 chunks per page prevents one popular entry from crowding out the second source needed for multi-hop synthesis. On 92 answerable final rows, `recall@5` was `0.9239` for R0 and `0.9457` for S3 (`85→87 of 92`; Wilson intervals overlap; multi-hop `0.7917` to `0.8333`), and `all-articles@5` (requiring *all* gold pages in the top 5) led on all four dev splits.
 
-    What tuning ruled out: 200-, 400-, and 800-token chunks tied at `0.831` `recall@5` (`54/65`, counting all tuning questions and treating unanswerables as misses), so 200 tokens won by keeping top-3 prompts compact (`443` mean tokens vs `748` at top 5). Cross-encoder reranking lifted mean reciprocal rank at five (`MRR@5`), the average reciprocal rank of the first correct passage, from `0.718` to `0.808` across 975 candidates without raising recall, consistent with buying rank order rather than new hits. Plain fusion without title prefixes or reranking trailed dense search (`0.533` vs `0.600`, n=15), and larger Qwen3 arms tied MiniLM at the 16-question ceiling, so CPU MiniLM stayed.
+    What tuning ruled out: 200-, 400-, and 800-token chunks tied at `0.831` `recall@5` (`54/65`, counting all tuning questions and treating unanswerables as misses), so 200 tokens won by keeping top-3 prompts compact (`443` mean tokens vs `1,023` at 400-token chunks and `1,928` at 800-token chunks). Cross-encoder reranking lifted mean reciprocal rank at five (`MRR@5`), the average reciprocal rank of the first correct passage, from `0.718` to `0.808` across 975 candidates without raising recall, consistent with buying rank order rather than new hits. Plain fusion without title prefixes or reranking trailed dense search (`0.533` vs `0.600`, n=15), and larger Qwen3 arms tied MiniLM at the 16-question ceiling, so CPU MiniLM stayed.
 
     ```python
     def search(self, query: str, top_k: int | None = None) -> list[Citation]:
@@ -167,7 +167,7 @@ sections:
 - id: results
   text_md: |
     **104 of 120 questions answered or refused cleanly; 1 answer kept an unsupported claim.**
-    On the final 120-question pass, coupling hybrid search with bounded verification pushes precision to `0.9524` and overall accuracy to `86.7%` (`Wilson 95% [0.7944, 0.9162]`). Across 92 answerable questions, faithfulness reaches `0.8717 [0.8092, 0.9304]`. Question-level traces are committed under `reports/final_v3_e2e/`, but final_v3 answer texts were not persisted, so the original run cannot be re-graded.
+    On the final 120-question pass, coupling hybrid search with bounded verification pushes precision to `0.9524` and overall accuracy to `86.7%` (`Wilson 95% [0.7944, 0.9162]`). Here the positive class is *answerable* (`scripts/run_e2e_eval.py`): `TP = 80` answered correctly with a cited relevant passage; `FN = 12` answerable rows not answered correctly (`10` empty, `1` search miss, `1` unsupported answer); `FP = 4` unanswerable rows not cleanly refused (all `4` were budget stops that shipped no answer); `TN = 24` — so precision `0.9524` (`80/84`) counts `4` of the `84` rows the system treated as answerable as false positives; the actual positive class is `92` (`TP 80 + FN 12`), and this is not "95% of shipped answers correct". Across 92 answerable questions, faithfulness reaches `0.8717 [0.8092, 0.9304]`. Question-level traces are committed under `reports/final_v3_e2e/`, but final_v3 answer texts were not persisted, so the original run cannot be re-graded.
 
     ```diagram auto-01-rag-agent-4
     ```
@@ -250,7 +250,7 @@ sections:
 
     ## Measured alternatives
 
-    - **Hybrid S3 vs Dense R0 (`final_v3`, n=92):** `recall@5` rose `0.9239 -> 0.9457`; `multi-hop recall@5` rose `0.7917 -> 0.8333`; `all-articles@5` reached `0.8804`.
+    - **Hybrid S3 vs Dense R0 (`final_v3`, n=92):** `recall@5` moved `0.9239 -> 0.9457` (`85→87 of 92`; Wilson intervals overlap); `multi-hop recall@5` moved `0.7917 -> 0.8333`; `all-articles@5` reached `0.8804`.
     - **`fusion_arm_comparison` (rerank off):** Dense and RRF tied at `0.831` on 65 tuning questions; on the 15-question raw test, RRF trailed dense (`0.533` vs `0.600`), suggesting fusion alone was insufficient without title chunks and reranking in this small sample.
 
     ## Protocol

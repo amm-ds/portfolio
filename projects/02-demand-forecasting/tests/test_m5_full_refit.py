@@ -229,6 +229,25 @@ def test_committed_headline_interval_structure() -> None:
     assert "node bootstrap" in interval["method"]
 
 
+def test_committed_paired_vs_floor_interval_matches_metrics() -> None:
+    metrics = json.loads((REPORTS / "metrics.json").read_text())
+    paired = json.loads((REPORTS / "paired_intervals.json").read_text())
+    assert paired["protocol"] == PROTOCOL
+    assert paired["reproduction"]["convex_ensemble_abs_delta"] <= 1e-6
+    assert paired["reproduction"]["seasonal_naive_abs_delta"] <= 1e-6
+    block = paired["convex_ensemble_vs_seasonal_naive"]
+    expected_delta = (
+        metrics["test"]["convex_ensemble"]["official_wrmsse"]
+        - metrics["test"]["seasonal_naive"]["official_wrmsse"]
+    )
+    assert block["delta_point"] == pytest.approx(expected_delta, abs=1e-6)
+    lo, hi = block["ci95"]
+    assert lo < block["delta_point"] < hi < 0.0
+    assert block["n_boot"] == 2000
+    assert block["n_valid_nodes"] == 41957
+    assert paired["convex_ensemble_vs_lgbm_pool_store"]["status"] == "not_computed"
+
+
 def test_committed_metadata_logs_e9_reproduction() -> None:
     meta = json.loads((REPORTS / "evaluation_metadata.json").read_text())
     block = meta[METADATA_BLOCK]
@@ -240,24 +259,30 @@ def test_committed_metadata_logs_e9_reproduction() -> None:
 
 
 def test_sample_series_figure_reproduces_from_committed_artifacts() -> None:
-    """The restored figure builder, run on the committed artifacts, matches the
-    committed figure JSON (title, takeaway, traces, per-series blend curves)."""
+    """The committed sample-series figure matches the committed blend metadata,
+    and — when the local gitignored catalog parquet is present — reproduces
+    byte-for-byte from the figure builder."""
     from demand_forecasting.m5_full_figures import SAMPLE_SERIES, fig_sample_series
 
-    frame = pd.read_parquet(REPORTS / "catalog_forecasts.parquet")
     cat_meta = json.loads((REPORTS / "catalog_meta.json").read_text())
     payload = json.loads((REPORTS / "demo_payload.json").read_text())
     committed_fig = json.loads((REPORTS / "figures" / "m5_full_sample_series.json").read_text())
 
-    fig = fig_sample_series(frame, cat_meta, payload)
-    rebuilt = json.loads(fig.to_json())
-    assert rebuilt["layout"]["title"] == committed_fig["layout"]["title"]
-    title_text = rebuilt["layout"]["title"]["text"]
+    title_text = committed_fig["layout"]["title"]["text"]
     assert "0.6211" in title_text
     assert "0.95" in title_text and "0.05" in title_text
     assert "earlier" not in title_text
+
+    parquet_path = REPORTS / "catalog_forecasts.parquet"
+    if not parquet_path.exists():
+        pytest.skip("local gitignored catalog_forecasts.parquet not present on clean checkout")
+
+    frame = pd.read_parquet(parquet_path)
+    fig = fig_sample_series(frame, cat_meta, payload)
+    rebuilt = json.loads(fig.to_json())
+    assert rebuilt["layout"]["title"] == committed_fig["layout"]["title"]
     assert len(rebuilt["data"]) == len(committed_fig["data"])
-    # per-series blend curves in the figure equal the committed parquet values
+    # per-series blend curves in the figure equal the local parquet values
     history_of = {e["series_id"]: e["windows"]["history"] for e in payload["catalog"]}
     traces = rebuilt["data"]
     for i, (sid, _label) in enumerate(SAMPLE_SERIES):

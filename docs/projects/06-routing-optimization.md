@@ -7,7 +7,7 @@
 [DESIGN.md](https://github.com/amm-ds/portfolio/tree/main/projects/06-routing-optimization/DESIGN.md) ·
 [Dataset card](https://amm-ds.github.io/portfolio/data-registry/cvrplib-solomon/)
 
-> Routing planner for 56 Solomon 100-customer problems with time windows. Hand-written search finds feasible plans with mean gap 4.2% above best-known distance in ~1 s each, averaging ~3.7 more vehicles; small cases solved optimally in local runs only.
+> Routing planner for 56 Solomon 100-customer problems with time windows. Hand-written search finds feasible plans with mean gap 4.2% above best-known distance in ~1 s each, averaging ~3.7 more vehicles.
 
 SINTEF best-known routes are published fleet-first references, not
 distance-only optimality certificates. The exact mean gap is 4.23%, with a
@@ -23,7 +23,9 @@ adding vehicles can shorten distance, so either number alone hides a trade-off.
 ## Acceptance gates
 
 - Reject any plan that misses a customer, repeats service, exceeds capacity, or
-  violates a time window.
+  violates a time window. (The 25-vehicle fleet cap is not enforced by this
+  gate: 12 randomized, 5 nearest-neighbor, and 2 Clarke-Wright / 2-opt plans
+  exceed `max_vehicles=25`; ALNS, `alns_fleet`, and `ortools_cp` never exceed it.)
 - Use seed 42 with no hidden state so each run can be replayed.
 - Report distance gap, vehicle-count delta, and runtime for all 56 instances;
   retain per-family spread beside the means.
@@ -67,8 +69,10 @@ The means therefore do not describe every instance.
 - In `frontier_gap_time`, both solvers start from the same Clarke-Wright plan
   with a 30-second cap and one worker. ALNS's median gap improves from 6.6% to
   best-known distance level by 10 seconds (mean gap 0.89%); vehicles are not
-  tracked in this frontier. Cold-start CP-SAT stays near 17.6%. This is a
-  measured cold-start trace, not a general exact-solver speedup claim.
+  tracked in this frontier, so the 10 s frontier gap is distance-only and is not
+  a better headline than the 120-iteration budget (~1.1 s, 4.23% with vehicle
+  deltas tracked). Cold-start CP-SAT stays near 17.6%. This is a measured
+  cold-start trace, not a general exact-solver speedup claim.
 
 ![Mean distance gap and vehicle-count delta by Solomon family; C2 has the largest family mean gap at 6.50%](../assets/projects/06-routing-optimization/family_gap.png){ width="100%" }
 
@@ -83,13 +87,11 @@ runtime is 12.0 s versus ~1.1 s for ALNS. At the same 10-second budget without
 a hint or fallback, CP-SAT finds no feasible plan on any instance. Neither arm
 proves a full-scale optimum or a general runtime ordering.
 
-Small cases were solved to optimality in local runs. These local results do
-not transfer to the 100-customer benchmark.
-
 ## Limits
 
 - The 56 deterministic instances have family and per-instance spread; there is
-  no sampling-uncertainty claim about a broader population.
+  no sampling-uncertainty claim about a broader population. ALNS uses seed 42
+  only; seed-to-seed variance is unmeasured.
 - The [SINTEF table](https://www.sintef.no/projectweb/top/vrptw/100-customers/)
   ranks fewest vehicles first, then distance. Separately,
   [Pecin et al. (2017)](https://doi.org/10.1287/ijoc.2016.0744) proved optimal
@@ -100,8 +102,8 @@ not transfer to the 100-customer benchmark.
   the 2021 DIMACS VRPTW challenge. Neither HGS nor PyVRP was run here; the
   committed comparison is within the project's solver ladder and against the
   published references.
-- Small cases were solved to optimality in local runs, but their statuses are
-  not committed.
+- Small-case CP-SAT optimality runs are not committed, so no small-case
+  optimality proof is claimed here.
 - Euclidean textbook routes omit street networks, traffic, and dynamic
   re-optimization. No fuel, emissions, or realized operating-cost effect is
   measured.

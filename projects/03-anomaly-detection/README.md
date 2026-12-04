@@ -16,7 +16,7 @@ event-aware range-F1.
 uv run python -m anomaly_detection.cli all          # synthetic pipeline
 uv run python -m anomaly_detection.cli nab          # NAB headline track
 uv run python -m anomaly_detection.cli nab-sweep    # detector × feature sweep + alert budgets
-uv run python -m anomaly_detection.nab_page_analysis # page shares from the committed sweep only
+uv run python -m anomaly_detection.cli nab-page-analysis # page shares + ensemble-vs-IF figure
 uv run python -m anomaly_detection.cli nab-tune     # train-side operating-point selection
 uv run python -m anomaly_detection.cli nab-refine   # detector-layer refinement ablation
 uv run python -m anomaly_detection.cli nab-official # official NAB score (vendored scorer, 3 profiles)
@@ -58,7 +58,8 @@ the experiment history.
 
 ### NAB primary track
 
-The IsolationForest headline run scores **PR-AUC 0.527** and **range-F1
+The IsolationForest headline run scores **PR-AUC 0.527** against a **≈0.23
+test-span prevalence floor** and **range-F1
 0.157 averaged over all 12 series** (**0.210 over the nine with scored
 incidents**). It touches **16 of 17 incident windows** but emits **1,609 raw
 alerts across all 12 series** (1,545 on the nine scored series). Episode
@@ -71,7 +72,8 @@ random band at **0.228 [0.081, 0.401]**, and **precision at a 2% alert budget
 is 0.527 [0.230, 0.811]** (recall 0.944) against a no-skill **0.082 [0.063, 0.105]** — six
 times the no-skill precision while still touching nearly every window. The
 champion is one deterministic fit per series (no repeats); the no-skill band is
-16 seeded random baselines — the number of runs is stated per Lyu 2026
+16 seeded random baselines — the number of runs is stated per
+[Lyu 2026](https://arxiv.org/abs/2607.11969)
 (preprint recommending run counts; a single unreplicated source). The
 precision interval is a series-level bootstrap (resample the nine evaluable
 series with replacement; 2,000 resamples, seed 42) committed at
@@ -111,8 +113,11 @@ inputs are re-verifiable from
 The current rank-average ensemble, **chosen from the test-span sweep**, uses
 rolling features and the frozen 2% budget with a 24-hour cap. Its like-for-like
 comparison is IsolationForest with rolling features on the same budgeted
-stream: pages fall 66 → 35, range-F1 rises 0.388 → 0.533, and range recall
-stays 0.604. The separate 80-page cell uses rolling+residual features, and
+stream: pages fall 66 → 35 (paired series bootstrap Δ −31, 95% CI [−72, −5]),
+range-F1 rises 0.388 → 0.533 (Δ +0.146, 95% CI [+0.009, +0.291] over 12 series;
+2,000 resamples, seed 42, [`reports/nab_ensemble_bootstrap.json`](reports/nab_ensemble_bootstrap.json)).
+Over the nine scored series, Δrange-F1 is +0.194 [+0.002, +0.377]; its lower
+bound nearly touches zero. Range recall stays 0.604. The separate 80-page cell uses rolling+residual features, and
 1,609 is its raw—not budgeted—alert count across all 12 series. Only the frozen
 (2%, 24 h) operating point, not the detector choice, is test-blind.
 
@@ -183,18 +188,20 @@ operating regime.
 |---|---|---|
 | `cli nab`, `nab-sweep`, `nab-tune`, or `nab-refine` fails fetching | the NAB real track downloads its checksum-pinned subset on first run (`data/nab/` is a stage out, not committed data) | run once with network: `uv run python -m anomaly_detection.cli nab`; alternatively restore via `uv run dvc repro projects/03-anomaly-detection`; offline work stays on the synthetic track and tests |
 
-## Figures
+## Figures (committed Plotly JSON specs)
 
 | figure | file |
 |---|---|
-| eda signals overview | [reports/figures/eda_signals_overview.html](reports/figures/eda_signals_overview.html) |
-| hpo importance | [reports/figures/hpo_importance.html](reports/figures/hpo_importance.html) |
-| pr curves | [reports/figures/pr_curves.html](reports/figures/pr_curves.html) |
+| eda signals overview | [reports/figures/eda_signals_overview.json](reports/figures/eda_signals_overview.json) |
+| hpo importance | [reports/figures/hpo_importance.json](reports/figures/hpo_importance.json) |
+| pr curves | [reports/figures/pr_curves.json](reports/figures/pr_curves.json) |
 | NAB range-PR and no-skill controls | [reports/figures/range_pr.json](reports/figures/range_pr.json) |
-| fixed versus adaptive stream | [reports/figures/adaptive_stream.html](reports/figures/adaptive_stream.html) |
+| fixed versus adaptive stream | [reports/figures/adaptive_stream.json](reports/figures/adaptive_stream.json) |
 | representative NAB timelines | [reports/figures/nab_timelines.json](reports/figures/nab_timelines.json) |
 | NAB score distribution | [reports/figures/nab_score_distribution.json](reports/figures/nab_score_distribution.json) |
 | NAB alert budget | [reports/figures/nab_alert_budget.json](reports/figures/nab_alert_budget.json) |
-| telemetry flags | [reports/figures/telemetry_flags.html](reports/figures/telemetry_flags.html) |
-| threshold sweep | [reports/figures/threshold_sweep.html](reports/figures/threshold_sweep.html) |
+| NAB ensemble vs IF page shares | [reports/figures/nab_page_shares.json](reports/figures/nab_page_shares.json) |
+| NAB tuning surface | [reports/figures/nab_tune_surface.json](reports/figures/nab_tune_surface.json) |
+| telemetry flags | [reports/figures/telemetry_flags.json](reports/figures/telemetry_flags.json) |
+| threshold sweep | [reports/figures/threshold_sweep.json](reports/figures/threshold_sweep.json) |
 

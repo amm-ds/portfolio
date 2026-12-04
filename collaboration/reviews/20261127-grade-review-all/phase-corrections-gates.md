@@ -124,3 +124,51 @@ Findings fixed during the wave: 07's short_version was 319 chars after
 group F's edits (trimmed to 277 and mirrored to all four surfaces);
 05's short_version (439) and 06's (296) trimmed; 04's roadmap detail (100)
 trimmed to 76; staticRegistry regenerated (new figures).
+
+## Keep-closing (20261128 keep-closing-gaps-plan) — final exit codes
+
+Run after all edits + central mirror/generator fixes.
+
+| gate | exit |
+|---|---|
+| `ruff check .` | 0 |
+| `ruff format --check .` | 0 |
+| `mypy libs projects apps` | 0 |
+| `lint_story_language.py` | 0 |
+| `check_headline_numbers.py` | 0 |
+| `check_docs.py` | 0 |
+| `check_short_copy.py --check` | 0 |
+| `gen_static_registry.py --check` | 0 |
+| `gen_story_short.py --check` | 0 |
+| `stamp_metrics_meta.py --check` | 0 (all stamped artifacts valid) |
+| `mkdocs build --strict` | 0 |
+| `git diff --check` | 0 |
+| web npm test / lint / build | **0 / 0 / 0** (one concurrent-load run had `npm test` = 1; the immediate re-run passes **771/771** — the same load-sensitive flake pattern as the previous wave, not a regression) |
+
+Findings fixed during this wave: 04's orphaned `per_class_f1_comparison`
+caption key removed; root `README.md` + `docs/projects/index.md` cells
+aligned for 01 and 05; root README:60's "parity gate" → "post-run parity
+check"; storyShort + staticRegistry regenerated.
+
+## committed-rereview (20261130 cover-issues-plan) — final exit codes
+
+Run after all 8 groups (`A`–`H`) + central generator/mirror fixes.
+
+| gate | exit |
+|---|---|
+| `ruff check .` | 0 |
+| `ruff format --check .` | 0 |
+| `mypy libs projects apps` | 0 |
+| `lint_story_language.py` | 0 (`14 stories — 0 errors, 0 warnings`) |
+| `check_headline_numbers.py` | 0 (`24 claims checked, 0 finding(s)`) |
+| `check_docs.py` | 0 |
+| `check_short_copy.py --check` | 0 (`42 surfaces across 14 stories`) |
+| `gen_static_registry.py --check` | 0 |
+| `gen_story_short.py --check` | 0 |
+| `check_diagram_fences.py` | 0 (`71 fences, 77 registered specs, 0 unresolved`) |
+| `stamp_metrics_meta.py --check` | 0 (`17 artifacts carry a valid _meta`) |
+| `mkdocs build --strict` | 0 |
+| `git diff --check` | 0 |
+| web `npm test` / `npm run lint` / `npm run build` | **0 / 0 / 0** (`56` test files passed, `vite build` succeeded) |
+
+Findings fixed during central close-out: `07-open-data-mobility` `short_version` (trimmed to `<= 280` chars and mirrored to `README.md`, `docs/projects/index.md`, `docs/projects/07-open-data-mobility.md`), `07` `background` word count (`164` → `< 150`), `07` `roadmap.1.detail` and `08` `roadmap.{1,3}.detail` (`<= 90` chars), `06` `README.md` + `docs/projects/index.md` short-copy alignment, and `storyShort.ts` + `staticRegistry.ts` regenerated.

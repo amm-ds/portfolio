@@ -237,7 +237,7 @@ def test_zero_day_quotes_match_committed_metrics() -> None:
 
 
 def test_pooled_metrics_and_blend_disclosure_are_live() -> None:
-    """Pooled-arm metrics and the historical-demo disclosure stay aligned."""
+    """Pooled-arm metrics stay live and superseded blend history stays in DESIGN."""
     metrics = _metrics()
     test = metrics["test"]
     pooled = ["lgbm_pool_store", "lgbm_pool_storecat", "lgbm_pool_dept"]
@@ -245,8 +245,12 @@ def test_pooled_metrics_and_blend_disclosure_are_live() -> None:
         assert test[cand]["official_wrmsse"] < test["lgbm"]["official_wrmsse"]
     for where, text in (("README", _readme_m5_section()), ("story", _story())):
         normalized = " ".join(text.split())
-        for token in ("0.6161", "0.60/0.10/0.30", "0.6211"):
-            assert token in normalized, f"{where}: blend disclosure lost {token!r}"
+        assert "0.6211" in normalized, f"{where}: current blend disclosure missing"
+        for token in ("0.6161", "0.60/0.10/0.30", "pass-4 E9"):
+            assert token not in normalized, f"{where}: superseded history leaked {token!r}"
+    design = (PROJECT / "DESIGN.md").read_text()
+    for token in ("0.6161", "0.60/0.10/0.30", "pass-4 E9"):
+        assert token in design, f"DESIGN lost blend history {token!r}"
     learned = [c for c in metrics["candidates"] if c != NAIVE]
     bottom = ["item", "state_item", "item_store"]
     for lvl in bottom:
@@ -255,6 +259,42 @@ def test_pooled_metrics_and_blend_disclosure_are_live() -> None:
         floor_lvl = test[NAIVE]["per_level_wrmsse"][lvl]
         assert 1.37 <= floor_lvl <= 1.40
     assert test[NAIVE]["per_level_wrmsse"]["item"] >= 1.39
+
+
+def test_served_report_html_has_current_protocol_and_e9_curves() -> None:
+    """Served report.html must match the 9-origin protocol, non-leaderboard
+    stance, valid provenance path, and E9 0.6211 catalog curves."""
+    import base64
+    import struct
+
+    html = (PROJECT / "reports_m5_full" / "report.html").read_text()
+    assert "9 selection origins" in html
+    for stale in ("winning ballpark", "2 selection origins", "data_m5/raw/PROVENANCE.md"):
+        assert stale not in html, f"report.html still contains stale text {stale!r}"
+    assert "data_m5/PROVENANCE.md" in html
+    # Decode the embedded convex_ensemble catalog curves (Plotly bdata) and verify
+    # FOODS_3_090_CA_1 starts with the E9 0.6211 blend (~53.05), not superseded ~50.17.
+    demo = json.loads((PROJECT / "reports_m5_full" / "demo_payload.json").read_text())
+    expected_first = next(
+        e["windows"]["curves"]["convex_ensemble"][0]
+        for e in demo["catalog"]
+        if e["series_id"] == "FOODS_3_090_CA_1"
+    )
+    bdatas = re.findall(
+        r'"name":"convex_ensemble","showlegend":(?:true|false),.*?"bdata":"([^"]+)"', html
+    )
+    assert bdatas, "no convex_ensemble catalog curves found in report.html"
+    first_vals = [struct.unpack("<d", base64.b64decode(b)[:8])[0] for b in bdatas]
+    assert any(abs(v - expected_first) < 1e-4 for v in first_vals), first_vals
+    assert all(abs(v - 50.17) > 0.5 for v in first_vals), first_vals
+
+
+def test_paired_interval_limits_do_not_deny_existing_evidence() -> None:
+    docs = (PROJECT.parents[1] / "docs" / "projects" / "02-demand-forecasting.md").read_text()
+    for surface in (_readme_m5_section(), docs):
+        assert "has no paired" not in surface
+        assert "no paired bootstrap CI" not in surface
+        assert "the edge over `lgbm_pool_store` has none" in surface
 
 
 def test_subset_and_uci_era_claims_are_gone_from_presented_surfaces() -> None:

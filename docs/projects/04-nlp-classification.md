@@ -5,7 +5,7 @@
 
 > AG News: committed reference selects the cascade; replication selects transformer instead (validation macro-F1 0.9602 → 0.9577; fresh 0.9529 → 0.9519). Reference: 22/1,000 fresh reviews, $0.023671 cloud-equivalent. License: research purposes.
 >
-> The headline cascade decision flips on re-run and holds only within the 0.003 replication tolerance. Bounded-test improvement still holds in the replication; only fresh non-regression fails.
+> The headline cascade decision flips on re-run even though the divergence stays within the 0.003 replication tolerance. Bounded-test improvement still holds in the replication; only fresh non-regression fails.
 >
 > [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/04-nlp-classification)
 
@@ -60,6 +60,9 @@ frozen; the fresh 1,000 are disjoint from bounded test. Bounded-test improvement
 and fresh-holdout non-regression gate cascade adoption. **The threshold fit is
 not held out from the full-data model:** 356 of the 400 bounded-validation rows
 (89%) are in that model's training set, so the validation row is 89% in-sample.
+The fresh risk-coverage curve has AURC 0.0068 with 95% CI [0.0037, 0.0106]
+(`reports/risk_coverage/metrics.json`), showing that confidence ranks errors;
+this does not establish that LLM review improves quality.
 
 | Split | Transformer macro-F1 → cascade | Accuracy → cascade | Reviews |
 |---|---:|---:|---:|
@@ -77,6 +80,8 @@ fresh macro-F1 **0.9529 → 0.9519**. Exact artifacts:
 `projects/04-nlp-classification/reports/llm_cascade.json` (committed reference)
 and `reports/llm_cascade_paired_ci.json` (replication interval).
 
+![Committed cascade scores and separate fresh deltas for the committed run and replication; the replication interval includes zero](../assets/projects/04-nlp-classification/llm_cascade_comparison.png){ width="100%" }
+
 ### Controlled data scale
 
 The scale ladder holds the device, seed, and hyperparameters fixed. Each tripling
@@ -92,6 +97,8 @@ explain the scale gain.
 | 36k | `distilbert_scale_40000` | MPS | 0.9320 | 0.9331 |
 | 108k | `distilbert_full_120k` | MPS | 0.9464 | **0.9460** |
 
+![Controlled data-scale ladder: test macro-F1 rises with training rows on the same MPS protocol](../assets/projects/04-nlp-classification/scale_ladder.png){ width="100%" }
+
 ### Training, calibration, and errors
 
 In `training_curve`, read the two histories separately: the solid two-epoch
@@ -102,14 +109,16 @@ rises; extra epochs overfit rather than establish a better champion.
 
 ![Separate full-data histories: the two-epoch headline run and the four-epoch probe, which peaks in epoch 3 and then overfits](../assets/projects/04-nlp-classification/training_curve.png){ width="100%" }
 
-One temperature fitted on validation cuts selected-model test calibration
-error without changing predictions (the before/after pair is recorded in the
-project DESIGN.md). In `confusion_matrix_selected`,
+Temperature scaling is implemented, but neither the fitted temperature nor a
+before/after ECE pair is committed, so no calibration improvement is claimed.
+In `confusion_matrix_selected`,
 Business → Sci/Tech is the dominant bounded-test error at 25 of 250 Business
-items. The original default-artifact scaling curve moves 24/250 → 15/250 →
-14/250; more data reduces but does not remove this ambiguity.
+items. The selected bounded model records 25/250 and the full-data model 14/250;
+more data reduces but does not remove this ambiguity.
 
 ![Actual versus predicted topics for the selected bounded model; Business to Sci/Tech remains the dominant confusion](../assets/projects/04-nlp-classification/confusion_matrix_selected.png){ width="100%" }
+
+![The headline full-data model on the same bounded test rows; Business to Sci/Tech falls to 14 of 250](../assets/projects/04-nlp-classification/confusion_matrix_full_data.png){ width="100%" }
 
 ## Serving economics
 
@@ -125,10 +134,11 @@ test data.
 | `tfidf_logreg` | 0.5 | 0.2 | 4477.8 | 0.0000 | 0.8720 | 0.8714 |
 | `distilbert_tuned` fp32 (bounded) | 255.5 | 9.0 | 110.7 | 0.0656 | 0.9010 | 0.9011 |
 | `distilbert_full_120k` fp32 | 255.5 | 8.7 | 112.5 | 0.0654 | 0.9460 | 0.9460 |
-| `distilbert_full_120k` int8 (dynamic) | 132.3 | 13.2 | 77.6 | 0.0654 | 0.9635* | 0.9637* |
+| `distilbert_full_120k` int8 (dynamic) | 132.3 | 13.2 | 77.6 | 0.0654 | —* | int8 − fp32 = +0.0010* |
 
-\* In-sample training-row quality only. Dynamic int8 halves model size but is
-slower than fp32 in this probe. Data: `reports/latency_probe.json`.
+\* The F1 delta is measured on the same 2,000 training rows (in-sample), not
+on test data. Dynamic int8 halves model size but is slower than fp32 in this
+probe. Data: `reports/latency_probe.json`.
 
 ## Limits
 
@@ -139,8 +149,12 @@ slower than fp32 in this probe. Data: `reports/latency_probe.json`.
   [−0.0081, +0.0060] (McNemar p = 1.000). That inconclusive replication does
   not justify reviewing every item with an LLM.
 - Published [XLNet results](https://arxiv.org/abs/1906.08237) report about 95.5%
-  accuracy on the full AG News test set; this project's bounded and fresh subset
-  scores are not comparable.
+  accuracy on the full AG News test set. A public
+  [DistilBERT AG News model](https://huggingface.co/Realgon/distilbert_agnews_padding70model)
+  reports 94.39% on the full test set, providing an architecture-matched
+  reference. This project's bounded 94.6% estimate has an approximately ±1.4
+  percentage-point binomial 95% sampling interval at n = 1,000, so its subset
+  scores cannot establish a like-for-like ranking.
 - Serving speeds are machine-specific, and quantized quality is not measured on
   test data.
 

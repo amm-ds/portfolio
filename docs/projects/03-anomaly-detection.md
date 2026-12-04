@@ -32,6 +32,8 @@ do not prove production readiness.
 | realTraffic | 0.728 | 0.310 | 5/5 (188) |
 | **overall** | **0.527** | **0.157** | **16/17 (1,609)** |
 
+The overall PR-AUC 0.527 stands against a ≈0.23 test-span prevalence floor.
+
 The range-PR sweep gives area 0.804 against a 16-seed no-skill band of 0.228
 [0.081, 0.401]. At a 2% stream budget it reports precision 0.527 and recall
 0.944 over evaluable windows; these threshold-sweep values are not the raw
@@ -96,12 +98,11 @@ ensemble's best validation gain is only +0.010, so it keeps its default.
 
 ## Artifacts
 
-- NAB metrics: `reports/nab_metrics.json` · NAB sweep + alert budgets: `reports/nab_sweep.json` · train-side operating-point tuning: `reports/nab_tune.json` · official NAB score (vendored scorer): `reports/nab_official_score.json` · synthetic ladder: `reports/metrics.json` (7 runs)
+- NAB metrics: `reports/nab_metrics.json` (PR-AUC 0.527 against a ≈0.23 test-span prevalence floor) · NAB sweep + alert budgets: `reports/nab_sweep.json` · paired ensemble-vs-IF series bootstrap: `reports/nab_ensemble_bootstrap.json` (Δpages −31 [−72, −5], Δrange-F1 +0.146 [+0.009, +0.291] over 12 series; +0.194 [+0.002, +0.377] over nine scored series, with the lower bound nearly touching zero) · page shares: `reports/nab_page_analysis.json` · refinement ablations: `reports/nab_refinement.json` · train-side operating-point tuning: `reports/nab_tune.json` · official NAB score (vendored scorer): `reports/nab_official_score.json` · synthetic ladder: `reports/metrics.json` (7 runs)
 - Probes: `reports/detect.json` (adaptive stream), `reports/residual_probe.json`,
   `reports/nsl_probe.json`
 - Evaluation report: `reports/report.html`
-- Figures: interactive versions live in the [case study on GitHub](https://github.com/amm-ds/portfolio/tree/main/projects/03-anomaly-detection);
-  static artifacts (HTML + JSON) in `reports/figures/`
+- Figures: committed Plotly JSON specs live in `reports/figures/` in the [case study on GitHub](https://github.com/amm-ds/portfolio/tree/main/projects/03-anomaly-detection)
 - DQ report: `reports/dq_report.html` — 8/8 gates passing
 
 ## Pipeline

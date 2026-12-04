@@ -1,7 +1,8 @@
 project_id: 07-open-data-mobility
-short_version: 'Next-hour NYC taxi demand, built on 41.2M 2024 yellow-taxi trips and public weather: on the strict
-  Oct–Dec holdout the served GBM cuts error 8.4% vs aligned last-week and 15.0% vs yesterday (MAE 4.68 vs 5.11 / 5.50);
-  the 90% band hit 90.8% coverage (no-borough zones excepted).'
+short_version: 'Next-hour NYC taxi demand on 41.2M 2024 trips + weather: on Oct–Dec
+  holdout, served GBM cuts MAE 15.0% vs yesterday (4.68 vs 5.50) and 8.4% vs
+  last-week (within 7-day-block noise, CI [−1.139, 0.192]); 90% band hits 90.8%
+  coverage.'
 figure_captions:
   hour_borough_heatmap: Full-year mean pickups by hour and borough; the same hourly means as eda_trips_profile. Manhattan peaks
     at 103.7 pickups/zone-hour at 18:00; the Bronx tops out at 0.73.
@@ -39,14 +40,14 @@ sections:
 - id: background
   text_md: |
     **Next-hour taxi demand, zone by zone, on one laptop.**
-    The pipeline joins `41.2M` real `2024` NYC yellow-taxi trips with Central Park weather into one row per zone and hour. On the strict `Oct–Dec` holdout, the served `GBM` misses `4.68` pickups per zone-hour. This is `8.4%` below aligned same-hour-last-week (`5.11` MAE) and `15.0%` below aligned same-hour-yesterday (`5.50` MAE) on 584,590 paired rows.
+    The pipeline joins `41.2M` `2024` NYC yellow-taxi trips with Central Park weather into one row per zone and hour. On the `Oct–Dec` holdout, the served `GBM` misses `4.68` pickups per zone-hour: `8.4%` below aligned last-week (`5.11` MAE; within 7-day-block noise `[−1.139, 0.192]`, significant under zone clusters) and `15.0%` below aligned yesterday (`5.50` MAE) on 584,590 paired rows.
 
     ```diagram 07-mobility-pipeline
     ```
 
-    - **Join & grid:** Align `41.2M` trips and daily Central Park weather broadcast to each hour onto a zero-filled zone-hour grid.
-    - **Forecast & band:** Train gradient-boosted trees (`GBM`) for next-hour demand plus a `p90` upper staffing band.
-    - **Outcome:** Error drops `8.4%` vs aligned same-hour-last-week and `15.0%` vs same-hour-yesterday (`4.68` `MAE`), with `90.8%` `p90` coverage (`84.7%` in no-borough zones).
+    - **Join & grid:** Align `41.2M` trips and daily Central Park weather onto a zero-filled zone-hour grid.
+    - **Forecast & band:** Train gradient-boosted trees (`GBM`) for next-hour demand plus a `p90` staffing band.
+    - **Outcome:** Error drops `8.4%` vs last-week (within 7-day-block noise) and `15.0%` vs yesterday (`4.68` `MAE`), with `90.8%` `p90` coverage (`84.7%` in no-borough zones).
 
     Next, the success bars and time rules ([Objectives →](#sec-objectives)).
 
@@ -280,9 +281,10 @@ sections:
     That visible exception limits where the band can guide decisions.
 
     The weather elasticity figure compares wet and dry hours. The plotted
-    value is the ratio of rainy-hour mean pickups to dry-hour mean pickups.
+    value is the ratio of mean pickups in hours on rain days to dry-day hours.
     N/A, Unknown, Queens, and Staten Island sit at `0.89`–`0.93`×, Manhattan at
-    `0.97`×, and EWR at `1.08`×. These ratios have no hour-of-week normalization.
+    `0.97`×, and EWR at `1.08`×. Per-group sample counts are not committed.
+    These ratios have no hour-of-week normalization.
     They show association, not a causal weather effect.
 
     The figures bound the claims. The exact records and protocol
@@ -309,8 +311,8 @@ sections:
     `gbm_tuned` reaches `4.676` MAE, `8.4%` below aligned same-hour-last-week
     (`5.107` MAE) and `15.0%` below aligned same-hour-yesterday (`5.504` MAE)
     on 584,590 paired rows. The `90%` band covers `0.9079` of outcomes city-wide and `84.7%` in the flagged
-    no-borough bucket. The pipeline uses streaming `Polars` scans and peaks at
-    ≈`2 GB` RAM against an `8 GB` budget. `Polars` is a data-processing library,
+    no-borough bucket. The pipeline uses streaming `Polars` scans within an `8 GB`
+    memory budget (no peak RAM number is committed). `Polars` is a data-processing library,
     and streaming processes data in batches rather than loading it all at once.
     [full evaluation report](https://amm-ds.github.io/portfolio/projects/07-open-data-mobility/)
 
@@ -507,13 +509,14 @@ sections:
       mean band height on the second half.
     - Grid: every panel is reindexed to 265 zones × `8,784` hours with
       explicit zeros, so lag features are true one-hour steps. Lazy,
-      streaming `Polars` scans keep peak RAM at ≈`2 GB` against the `8 GB`
-      budget. Lazy processing delays work until results are needed.
+      streaming `Polars` scans operate within the `8 GB` memory budget
+      (peak RSS is not committed). Lazy processing delays work until
+      results are needed.
     - Drift: a scheduled observatory scores each published month against
       the persisted model at a ±`15%` tolerance. A regression opens the
       response runbook.
 
-    **In plain terms:** Use the tuned tree model for next-hour yellow-taxi demand—it misses 8.4% fewer pickups than aligned same-hour-last-week and 15.0% fewer than same-hour-yesterday (4.68 vs 5.11 and 5.50 per zone-hour on paired rows). Its raw 90% upper band covers 90.8% of city-wide zone-hours; the January drift check under-covers at 87.4%.
+    **In plain terms:** Use the tuned tree model for next-hour yellow-taxi demand—it misses 8.4% fewer pickups than aligned same-hour-last-week (within seven-day-block noise, CI [−1.139, 0.192]) and 15.0% fewer than same-hour-yesterday (4.68 vs 5.11 and 5.50 per zone-hour on paired rows). Its raw 90% upper band covers 90.8% of city-wide zone-hours; the January drift check under-covers at 87.4%.
   figures: []
   metrics_keys: []
 roadmap:
@@ -522,7 +525,7 @@ roadmap:
   detail: One DVC pipeline rebuilds the 2,327,760-row zone-hour panel.
 - status: shipped
   title: Serve the validation winner, not the test leader
-  detail: XGBoost tests 4.1% lower; validation still selects gbm_tuned.
+  detail: XGBoost tests 4.1% lower; validation picks gbm_tuned (0.008–0.017 MAE, no CI).
 - status: shipped
   title: Measure the upper band's coverage
   detail: Raw p90 covers 90.8% city-wide and 84.7% in no-borough zones.

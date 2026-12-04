@@ -57,7 +57,7 @@ export const MOBILITY_PIPELINE_SPEC = {
       label: "Tuned GBM · mean + p90 twin",
       kind: "model",
       facts: [
-        "Served gbm_tuned: MAE 4.676 on the Oct–Dec holdout — −28.3% vs same-hour-yesterday.",
+        "Served gbm_tuned: MAE 4.676 on the Oct–Dec holdout — −28.3% vs the stored 25 h lag.",
         "p90 band covers 90.8% of outcomes; sparse N/A zones under-cover at 84.7%.",
       ],
     },

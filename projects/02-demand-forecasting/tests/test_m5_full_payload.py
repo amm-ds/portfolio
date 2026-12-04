@@ -90,6 +90,8 @@ def test_payload_schema_and_scope(full_track_artifacts):
     assert payload["schema_version"] == 4
     assert payload["demo"] == "forecast-workbench"
     assert payload["protocol"] == PROTOCOL
+    metadata = json.loads((reports / "evaluation_metadata.json").read_text())
+    assert Path(metadata["dataset"]["provenance_ref"]) == raw.parent / "PROVENANCE.md"
     assert set(payload["groups"]) == GROUP_KEYS
     # _scope marks the catalog-based vs panel-based fields honestly
     scope = payload["groups"]["_scope"]
@@ -246,8 +248,10 @@ def test_report_full_builds_self_contained(full_track_artifacts):
     for lvl in ("total", "state", "store", "cat", "dept", "item_store"):
         assert f"<td>{lvl}</td>" in html
     # the honest comparison box: competition axis, our gap, protocol limits
+    n_sel = len(json.loads(metrics_before)["origins"]["selection"])
     assert "22.4%" in html
-    assert "2 selection origins" in html
+    assert f"{n_sel} selection origins" in html
+    assert "winning ballpark" not in html
     assert "wave 32" in html
     assert "seasonal-naive floor" in html
     # self-contained interactive figures: 3 (bars, per-level, catalog curves)

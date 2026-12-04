@@ -12,6 +12,7 @@ from nlp_classification.llm_cascade import (
     ReviewDecision,
     apply_threshold,
     fit_threshold,
+    full_data_confusion_figure,
 )
 
 
@@ -183,6 +184,17 @@ def test_comparison_figure_places_replication_interval_on_delta_axis() -> None:
 
     plain = _comparison_figure(result)
     assert len(plain.data) == 3  # committed delta only; no replication interval
+
+
+def test_full_data_confusion_figure_uses_committed_baseline_rows() -> None:
+    rows_path = Path(__file__).parents[1] / "reports" / "llm_cascade_rows_20261126.jsonl"
+
+    fig = full_data_confusion_figure(rows_path)
+
+    heatmap = fig.data[0]
+    assert heatmap.z[2][3] == 14
+    assert sum(heatmap.z[2]) == 250
+    assert "Full-data DistilBERT" in fig.layout.title.text
 
 
 def _committed_rows_and_ci() -> tuple[list[dict], dict]:

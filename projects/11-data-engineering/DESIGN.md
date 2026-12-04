@@ -108,8 +108,8 @@ uv run pytest -q                                          # offline suite
 - **Fourth engine: sqlite3 (stdlib).** The honest classical baseline — "the
   engine every Python install already has". sqlite has no parquet/CSV reader,
   so every SQL-shaped task loads the prepared file into a per-call in-memory
-  database via pandas (the load is inside the timed cell — the documented
-  conversion tax; compute tasks ingest only the columns their query touches,
+  database via pandas (the load is inside the timed cell but not measured
+  separately; compute tasks ingest only the columns their query touches,
   matching the column pruning the columnar scans already do). Registered on
   all 10 tasks except `write_parquet`, which is honestly **n/a** — stdlib
   sqlite3 has no parquet writer (`tasks.NA_IMPLS`); the harness skips n/a

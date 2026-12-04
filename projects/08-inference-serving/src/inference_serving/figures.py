@@ -54,9 +54,9 @@ def fig_latency_concurrency(run: BenchRun, cfg: BenchConfig) -> go.Figure:
     if moe and moe[0].p95_latency_s is not None and moe[-1].p95_latency_s is not None:
         lo, hi = moe[0], moe[-1]
         title = (
-            f"MoE p95 rises near-linearly from {lo.p95_latency_s:.2f} s "
+            f"MoE p95 rises from {lo.p95_latency_s:.2f} s "
             f"({lo.concurrency} request{'s' if lo.concurrency > 1 else ''}) to "
-            f"{hi.p95_latency_s:.2f} s ({hi.concurrency} requests)"
+            f"{hi.p95_latency_s:.2f} s ({hi.concurrency} requests) across measured rungs"
         )
     else:
         title = "p95 latency vs concurrency by model"
@@ -64,7 +64,7 @@ def fig_latency_concurrency(run: BenchRun, cfg: BenchConfig) -> go.Figure:
         title=title,
         xaxis_title="concurrency (semaphore)",
         yaxis_title="p95 latency (s)",
-        xaxis={"dtick": 1},
+        xaxis={"type": "category"},
     )
     apply_theme(fig)
     add_takeaway(
@@ -123,7 +123,7 @@ def fig_toks_per_s(run: BenchRun, cfg: BenchConfig) -> go.Figure:
     else:
         title = "Time to first token and throughput under load"
     fig.update_layout(title=title)
-    fig.update_xaxes(title_text="concurrency (clients)", dtick=1)
+    fig.update_xaxes(title_text="concurrency (clients)", type="category")
     fig.update_yaxes(title_text="mean TTFT (s)", row=1, col=1)
     fig.update_yaxes(title_text="output tokens/s", row=1, col=2)
     add_takeaway(

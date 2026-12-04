@@ -438,3 +438,58 @@ async def run_bench(
         records=records,
         notes=sorted(set(notes)),
     )
+
+
+def bootstrap_run_latencies(run: BenchRun, *, n_boot: int = 2000, seed: int = 42) -> dict[str, Any]:
+    """Offline percentile bootstrap of p50 and p95 latencies per committed cell.
+
+    Resamples the ``n_requests`` request latencies within each cell with
+    replacement (deterministic under ``seed``) using the same nearest-rank
+    :func:`percentile` definition as :func:`build_cell`. Does not modify
+    ``bench_run.json`` or ``metrics.json``.
+    """
+    rng = random.Random(seed)  # noqa: S311 - deterministic statistical bootstrap
+    cells_out: list[dict[str, Any]] = []
+    offset = 0
+    for cell in run.cells:
+        recs = run.records[offset : offset + cell.n_requests]
+        offset += cell.n_requests
+        lats = [r.latency_s for r in recs if r.error is None and r.latency_s is not None]
+        n = len(lats)
+        p50_draws: list[float] = []
+        p95_draws: list[float] = []
+        for _ in range(n_boot):
+            sample = [lats[rng.randrange(n)] for _ in range(n)]
+            p50 = percentile(sample, 0.50)
+            p95 = percentile(sample, 0.95)
+            if p50 is None or p95 is None:
+                raise ValueError(f"empty latency sample for {cell.model} c={cell.concurrency}")
+            p50_draws.append(p50)
+            p95_draws.append(p95)
+        p50_draws.sort()
+        p95_draws.sort()
+        lo_i = max(0, math.floor(0.025 * (n_boot - 1)))
+        hi_i = min(n_boot - 1, math.ceil(0.975 * (n_boot - 1)))
+        cells_out.append(
+            {
+                "model": cell.model,
+                "engine": cell.engine,
+                "concurrency": cell.concurrency,
+                "n_requests": n,
+                "p50_latency_s": cell.p50_latency_s,
+                "p50_ci95_s": [p50_draws[lo_i], p50_draws[hi_i]],
+                "p95_latency_s": cell.p95_latency_s,
+                "p95_ci95_s": [p95_draws[lo_i], p95_draws[hi_i]],
+            }
+        )
+    return {
+        "source": "data/bench_run.json",
+        "method": (
+            "per-cell nonparametric bootstrap over committed request latencies "
+            "(nearest-rank p50/p95, percentile 2.5/97.5)"
+        ),
+        "n_boot": n_boot,
+        "seed": seed,
+        "n_cells": len(cells_out),
+        "cells": cells_out,
+    }

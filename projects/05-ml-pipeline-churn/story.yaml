@@ -1,6 +1,6 @@
 project_id: 05-ml-pipeline-churn
 short_version: |
-  On 7,043 IBM telco customers, a calibrated churn policy frozen at 0.175 costs $601 versus $1,035 for contact-everyone (95% CI -$508 to -$353). That is the weakest baseline; the logistic-regression arm at 0.450 costs $655, a stronger comparator.
+  On 7,043 IBM telco customers, a calibrated churn policy frozen at 0.175 costs $601 versus $1,035 for contact-everyone (cost delta −$434, 95% CI −$508 to −$353).
 sections:
 - id: background
   text_md: |
@@ -189,9 +189,9 @@ sections:
     Follow the measurement chain from left to right. Three-fold OOF predictions
     price a `41`-point cutoff grid spaced by `0.025` under the 1-versus-5 cost
     model. The lowest-cost cutoff is saved in `operating_policy.json` before holdout
-    scoring. Evaluation then scores that policy once. Two paired bootstraps,
-    with `2,000` resamples each, compare it with contact-everyone and
-    logistic-at-0.5.
+    scoring. Evaluation then scores that policy once. One paired bootstrap,
+    with `2,000` resamples, compares it with contact-everyone. Logistic-at-0.5
+    remains a point-cost comparator without a retained interval.
 
     ```diagram auto-05-ml-pipeline-churn-3
     ```
@@ -230,6 +230,8 @@ sections:
     The source has `21` columns; feature selection keeps `4` model features
     (`tenure_months`, `monthly_charges`, `contract`, `internet_service`).
     Transfer to other customer bases remains unmeasured.
+
+    For outside placement, this project's single holdout split has `ROC-AUC` `0.829`–`0.839` (including the `0.829` logistic arm), or just below published IBM Telco results of `0.840`–`0.846` for tuned XGBoost, CatBoost, and LightGBM. The repeated-split study also reports logistic regression at `0.845` and tabular foundation models at `0.848`–`0.850` as `10`-split means, not single-split scores; no CatBoost or TabPFN arm was run here ([arXiv:2611.12942](https://arxiv.org/abs/2611.12942), Table 17; [arXiv:2607.10260](https://arxiv.org/abs/2607.10260), Table VIII).
 
     We next give the exact tables and protocol behind the measured record ([Conclusions →](#sec-conclusions)).
 
@@ -359,10 +361,11 @@ sections:
     - **Judging:** one cost model and one holdout; `ROC-AUC`, macro F1,
       business cost at each frozen policy, and `10`-bin ECE; fairness slices on
       contract, gender, and senior status.
-    - **Uncertainty:** `2,000` paired bootstrap resamples at fixed thresholds
-      compare the exact calibrated policy with contact-everyone and with
-      logistic-at-0.5. They measure row-sampling variation, not selection
-      instability.
+    - **Uncertainty:** one retained bootstrap uses `2,000` paired resamples at
+      fixed thresholds to compare the exact calibrated policy with
+      contact-everyone. Logistic-at-0.5 remains a point-cost comparator without
+      a retained interval. The bootstrap measures row-sampling variation, not
+      selection instability.
     - **Synthetic twin:** `8.8%` churn, planted nulls, and one `9,999` outlier
       charge provide `CI` evidence only.
 
@@ -399,10 +402,11 @@ figure_captions:
   calibration_curve: Raw versus isotonic reliability on the 1,409-row holdout. Reliability compares predicted probabilities
     with observed rates. Isotonic improves ECE, or expected calibration error, 0.028 → 0.016; the separately frozen policies
     cost 644 → 601.
-  precision_recall_curve: Logistic and selected-model precision-recall curves with the 26.5% base-rate floor. Ranked probabilities,
-    not the no-skill policy, lift precision above that floor.
+  precision_recall_curve: Logistic and selected-model precision-recall curves with the dashed trace named naive majority (base
+    rate) at the 26.5% floor. Ranked probabilities, not the no-skill policy, lift precision above that floor.
   business_cost_curve: Holdout cost across thresholds for each candidate. Stars mark training-side OOF-frozen policies, not
-    holdout optima. The served isotonic policy costs 601 versus 1,035 for fixed contact-everyone.
+    holdout optima. The served isotonic policy costs 601 versus 1,035 for fixed contact-everyone. The base-rate contact everyone
+    trace jumps to contact nobody above t=0.275.
   permutation_importance: Holdout decrease in F1, the combined precision-recall measure, after shuffling one column. Five
     repeats include error bars. Tenure (0.213), contract (0.174), internet service (0.088), and monthly charges (0.033) rank in that order.
   fairness_slices: Raw XGBoost slices at OOF-frozen threshold t=0.225, not the served isotonic policy. The raw model misses

@@ -68,10 +68,10 @@ export const STATIC_PROJECTS: StaticProject[] = [
     "techniques": [
       "time-series CV",
       "GBM",
-      "PyTorch",
-      "Optuna",
-      "conformal bands",
-      "MinT"
+      "PyTorch (synthetic/UCI track)",
+      "Optuna (synthetic/UCI track)",
+      "conformal bands (synthetic/UCI track)",
+      "MinT (synthetic/UCI track)"
     ],
     "title": "Demand Forecasting",
     "topic": "Forecasting & Time Series"
@@ -326,7 +326,8 @@ export const STATIC_STORIES: StaticStorySummary[] = [
       "m5_full_candidate_ranking",
       "m5_full_per_level_wrmsse",
       "m5_full_pooling_panel",
-      "m5_full_sample_series"
+      "m5_full_sample_series",
+      "m5_full_selection_origins"
     ],
     "has_roadmap": true,
     "metrics_keys": [],
@@ -348,6 +349,7 @@ export const STATIC_STORIES: StaticStorySummary[] = [
       "eda_signals_overview",
       "hpo_importance",
       "nab_alert_budget",
+      "nab_page_shares",
       "nab_score_distribution",
       "nab_timelines",
       "nab_tune_surface",
@@ -380,11 +382,11 @@ export const STATIC_STORIES: StaticStorySummary[] = [
   },
   {
     "figure_names": [
+      "confusion_matrix_full_data",
       "confusion_matrix_selected",
       "eda_class_balance",
       "hpo_history",
       "llm_cascade_comparison",
-      "per_class_f1_comparison",
       "scale_ladder",
       "training_curve"
     ],

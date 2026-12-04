@@ -67,8 +67,9 @@ raw frame ──▶ DQ gates ──▶ stratified 80/20 split ──▶ shared p
   `data/operating_policy.json` is the single source for evaluation and serving.
 - Evaluation (`evaluate.py`): five `RunResult` rows — fixed contact-everyone,
   baseline logreg at 0.5 and its OOF-frozen threshold, and both selected models
-  at their OOF-frozen thresholds. Seeded paired bootstraps (2,000 resamples)
-  compare the exact calibrated policy with contact-everyone and logistic-at-0.5.
+  at their OOF-frozen thresholds. One seeded paired bootstrap (2,000 resamples)
+  compares the exact calibrated policy with contact-everyone; logistic-at-0.5
+  remains a point-cost comparator without a retained interval.
   EDA, calibration, importance, precision–recall, decision, cost, and slice
   figures use the resulting metrics.
 - Client onboarding (`cli.py`): `prepare --input client.csv` ingests a client
@@ -99,11 +100,26 @@ Key findings:
 - **The frozen calibrated policy cuts business cost 1,035 -> 601 (-41.9%) at
   t=0.175 versus contact everyone** (cost weights: $5 per missed churner,
   $1 per contact, from `params.yaml`). The paired delta is **-434, 95% CI
-  [-508, -353]** over 2,000 paired row resamples. The committed reports
-  do not retain a numeric interval against logistic-at-0.5.
-- **The winner changes on real data.** XGBoost beats the logistic family on
-  CV business cost (the synthetic track's winner). The served isotonic policy
-  costs 601 versus 655 for OOF-tuned logistic and 644 for the raw XGB policy.
+  [-508, -353]** over 2,000 paired row resamples (carried in committed
+  `reports/sensitivity.json`, `reports/demo_payload.json`, and
+  `reports/figures/bootstrap_ci.json`; committed `reports/metrics.json` predates
+  the `analysis` block schema and is out of sync with `dvc.lock`, so
+  `sensitivity` and `demo-payload` require an owner `evaluate` rerun and lock
+  update). The committed reports do not retain a numeric interval against
+  logistic-at-0.5.
+- **Model choice rests on OOF policy cost, not a CV search table.** Fixed-config
+  calibrated XGBoost posts training OOF cost $2,425 versus $2,523 for the
+  grid-searched logistic baseline. The $2,523 value comes from gitignored
+  `data/operating_policy.json` and is not in a committed artifact.
+  `reports/models/serving/meta.json` records
+  `n_trials: 0` and no CV search table; logistic won the synthetic track. On
+  holdout, the served isotonic policy costs 601 versus 655 for OOF-tuned
+  logistic and 644 for the raw XGB policy.
+- **A one-line contract rule captures most of the saving:** across the 20
+  repeated stratified splits (`reports/repeated_splits.json`), contacting
+  month-to-month customers only gives median delta -$367.5 versus -$391.5 for
+  the model. Using model-minus-rule cost, the median is -$23 (range -$67 to
+  +$28; negative favors the model), and the model loses on 4 of 20 splits.
 - **Calibration improves this evaluation:** ECE moves 0.028 -> 0.016 and frozen
   policy cost moves 644 -> 601. These are measured paired outcomes, not a claim
   that isotonic calibration always helps.
@@ -203,14 +219,16 @@ uv run pytest projects/05-ml-pipeline-churn -q
 
 ## Figures
 
-| figure | file |
+See the [rendered documentation page](../../docs/projects/05-ml-pipeline-churn.md).
+
+| figure | rendered target or spec |
 |---|---|
-| bootstrap ci | [reports/figures/bootstrap_ci.html](reports/figures/bootstrap_ci.html) |
-| business cost curve | [reports/figures/business_cost_curve.html](reports/figures/business_cost_curve.html) |
-| calibration curve | [reports/figures/calibration_curve.html](reports/figures/calibration_curve.html) |
-| decision curve | [reports/figures/decision_curve.html](reports/figures/decision_curve.html) |
-| eda churn profile | [reports/figures/eda_churn_profile.html](reports/figures/eda_churn_profile.html) |
-| fairness slices | [reports/figures/fairness_slices.html](reports/figures/fairness_slices.html) |
-| permutation importance | [reports/figures/permutation_importance.html](reports/figures/permutation_importance.html) |
-| precision recall curve | [reports/figures/precision_recall_curve.html](reports/figures/precision_recall_curve.html) |
+| bootstrap ci | [PNG](../../docs/assets/projects/05-ml-pipeline-churn/bootstrap_ci.png) · [JSON spec](reports/figures/bootstrap_ci.json) |
+| business cost curve | [PNG](../../docs/assets/projects/05-ml-pipeline-churn/business_cost_curve.png) · [JSON spec](reports/figures/business_cost_curve.json) |
+| calibration curve | [spec only](reports/figures/calibration_curve.json) |
+| decision curve | [spec only](reports/figures/decision_curve.json) |
+| eda churn profile | [spec only](reports/figures/eda_churn_profile.json) |
+| fairness slices | [spec only](reports/figures/fairness_slices.json) |
+| permutation importance | [spec only](reports/figures/permutation_importance.json) |
+| precision recall curve | [spec only](reports/figures/precision_recall_curve.json) |
 

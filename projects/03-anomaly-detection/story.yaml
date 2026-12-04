@@ -4,7 +4,7 @@ sections:
 - id: background
   text_md: |
     **How do you page on alerts without drowning on-call in false alarms?**
-    Across `12` `NAB` series (nine scored), `IsolationForest` hits `16/17` events yet fires `1,609` raw alerts, `1,545` on scored series. Minute-level `PR-AUC` (`0.527`) hides alert storms that whole-event `range-F1` exposes: `0.157` over all `12` series and `0.210` over nine.
+    Across `12` `NAB` series (nine scored), `IsolationForest` hits `16/17` events yet fires `1,609` raw alerts, `1,545` on scored series. Minute-level `PR-AUC` (`0.527` against a `≈0.23` test-span prevalence floor) hides alert storms that whole-event `range-F1` exposes: `0.157` over all `12` series and `0.210` over nine.
 
     ```diagram 03-detection-pipeline
     ```
@@ -139,24 +139,26 @@ sections:
 
     `nab_alert_budget` contains only `IsolationForest`, grouped by `NAB` family. It is an alert-budget dial, not a detector ranking.
 
-    **Those single-family panels do not draw the recommended rank ensemble.** On the same rolling budgeted cell, its range precision is `0.553` versus `IsolationForest` `0.347`. The corresponding macro `1 − range precision` values are `44.7%` and `65.3%`, respectively; they are not page shares. Pooled counts put `47` of `66` IsolationForest pages and `19` of `35` ensemble pages outside labelled windows (`reports/nab_page_analysis.json → budgeted_page_shares`), while recall stays at `0.604`. This is fewer false-alarm pages, not a halving of missed incidents.
+    **The single-family panels omit the recommended rank ensemble.** The `nab_page_shares` panel compares both detectors on the same rolling budgeted cell. Range precision is `0.553` for the ensemble and `0.347` for `IsolationForest`. The macro `1 − range precision` values are `44.7%` and `65.3%`. They are not page shares.
+
+    The pooled page counts are clearer. `IsolationForest` puts `47` of `66` pages outside labelled windows. The ensemble puts `19` of `35` outside (`reports/nab_page_analysis.json → budgeted_page_shares`). Both keep recall at `0.604`. The ensemble reduces false-alarm pages. It does not halve missed incidents.
 
     Production readiness remains unresolved: adaptive thresholds are too twitchy, `NSL-KDD` does not establish transfer, and synthetic data cannot show real precision. Context calibration and fusion also fail their respective precision and coverage gates.
 
     Next, we give the exact tables and the decision path that these panels cannot show ([Conclusions →](#sec-conclusions)).
 
     **In plain terms:** The ensemble reduces pages outside labelled windows from 47 of 66 to 19 of 35 and halves page volume at equal recall (`reports/nab_page_analysis.json → budgeted_page_shares`). Human review is still required.
-  figures: [nab_timelines, nab_alert_budget]
+  figures: [nab_timelines, nab_alert_budget, nab_page_shares]
   metrics_keys: [random, isolation_forest, lof, ocsvm, isolation_forest_tuned, lof_tuned, ocsvm_tuned]
 - id: conclusions
   text_md: |
     ## What the experiment taught
 
-    The exact tables below support the final recommendation. At a fixed `2%` alert budget across all `12` `NAB` series (nine with scored incidents), `IsolationForest` with `rolling+residual` features touches `16/17` labelled windows and fires `1,609` alerts, of which `1,545` are on the nine scored series (`PR-AUC 0.527`, `range-F1 0.157` over all `12` and `0.210` over nine). Episode deduplication plus a `1`-page-per-series-per-`24 h` cap cuts load to `80` pages (`range-F1 0.315`, range recall `0.729 -> 0.562`). Tuned `IsolationForest` reduces this to `46` pages (`range-F1 0.382`).
+    The exact tables below support the final recommendation. At a fixed `2%` alert budget across all `12` `NAB` series (nine with scored incidents), `IsolationForest` with `rolling+residual` features touches `16/17` labelled windows and fires `1,609` alerts, of which `1,545` are on the nine scored series (`PR-AUC 0.527` against a test-span prevalence floor of `≈0.23`, `range-F1 0.157` over all `12` and `0.210` over nine). Episode deduplication plus a `1`-page-per-series-per-`24 h` cap cuts load to `80` pages (`range-F1 0.315`, range recall `0.729 -> 0.562`). Tuned `IsolationForest` reduces this to `46` pages (`range-F1 0.382`).
 
     The rank-average `ensemble` was **chosen from the test-span sweep**, where it beats every single-family point at the frozen default: `35` pages at `range-F1 0.533` and recall `0.604`. Validation also favors it at the default point (`range-F1 0.288` versus IsolationForest `0.237`, LOF `0.196`, and OCSVM `0.150`), although tuned IsolationForest reaches `0.318` on validation. Across `6` validation windows on `5` series, the ensemble's best operating-point gain of `+0.010` stays below the `+0.05` adoption margin, so the default remains. The ablation table also shows that `if_calibrated`, `fusion_if_lof`, and `fusion_if_lof_norm` all fail at least one adoption condition, so the original detector remains the baseline. See the [full evaluation report](https://amm-ds.github.io/portfolio/projects/03-anomaly-detection/).
 
-    - **Combine families on identical cells.** The rolling ensemble records `35` pages and `range-F1` `0.533`, versus `66` pages and `0.388` for rolling `IsolationForest`; both hold recall at `0.604`.
+    - **Combine families on identical cells.** The rolling ensemble records `35` pages and `range-F1` `0.533`, versus `66` pages and `0.388` for rolling `IsolationForest` (paired series bootstrap over `12` series, `2,000` resamples, seed `42`, `reports/nab_ensemble_bootstrap.json`: `Δpages −31` [`−72`, `−5`], `Δrange-F1 +0.146` [`+0.009`, `+0.291`]); both hold recall at `0.604`. Over the nine scored series, `Δrange-F1` is `+0.194` [`+0.002`, `+0.377`], whose lower bound nearly touches zero.
     - **Budget the page stream.** The `24 h` cap cuts pages `20–33×` and raises `range-F1` in every sweep cell, while reducing range recall by `0.13`–`0.25`.
     - **Report the tuning trade-off.** Tuned `IsolationForest` moves from `66` to `33` rolling pages while recall falls `0.604` to `0.500`; rolling+residual moves `80` to `46` while recall falls `0.562` to `0.479`. The ensemble's `+0.010` validation change does not justify a new default.
     - **Keep synthetic evidence in its lane.** Residual-feature gains do not transfer to `NAB`; they support pipeline mechanics only.
@@ -203,7 +205,7 @@ sections:
     Range-PR sweep + no-skill controls (threshold sweep over score quantiles,
     window matching throughout; artifact `reports/nab_metrics.json → no_skill`).
     The range-PR result uses one deterministic `IsolationForest` fit per series; the no-skill band is `16`
-    seeded random baselines (per Lyu 2026, preprint: report the number of runs;
+    seeded random baselines (per [Lyu 2026](https://arxiv.org/abs/2607.11969), preprint: report the number of runs;
     single unreplicated source):
 
     | measure | IsolationForest (1 run/series) | no-skill band (16 seeds) |
@@ -339,6 +341,9 @@ figure_captions:
     Their overlap explains why no tested threshold cleanly separates incidents from normal traffic.
   nab_alert_budget: Event-aware range-F1 by NAB benchmark group across alert budgets. Only IsolationForest is evaluated here;
     the curve exposes the trade-off between event detection and false-alert load, not a cross-detector ranking.
+  nab_page_shares: Pooled budgeted pages across all 12 NAB series on the default rolling cell. Stacked bars separate pages inside
+    and outside labelled windows for IsolationForest (19 inside, 47 outside; 66 total) and the rank ensemble (16 inside, 19 outside;
+    35 total). Both cells retain range recall 0.604. Counts come from reports/nab_page_analysis.json and differ from macro range precision.
   nab_tune_surface: 'Train-side operating-point selection surfaces: validation range-F1 of the budgeted alert stream vs per-series
     cooldown, one line per threshold budget, per detector family (four panels). The ring is the documented (2%, 24 h) default.
     IsolationForest (0.5%, 24 h, +0.081) and OCSVM (0.5%, 72 h, +0.056) clear the 0.05 margin; only IsolationForest

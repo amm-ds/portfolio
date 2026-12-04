@@ -2,7 +2,7 @@
 
 **Domain:** Agentic AI / LLM · **Data:** Wikipedia (HF, real) · **Status:** Flagship, complete
 
-> Cited QA over 593 Wikipedia articles. Recall@5 0.946. final_v3: F1 0.9091, precision 0.952, one unsupported answer; final_v4_rerun (same 120 questions, fresh answers) scored F1 0.8466. Judge agreement: 30/30 after seven audit corrections; pre-correction labels not committed.
+> Cited question answering over 593 Wikipedia articles. Recall@5 0.946. Original F1 0.9091, precision 0.952, one unsupported answer; a same-question fresh-answer rerun scored F1 0.8466. Judge agreement: 30/30 after seven audit corrections; pre-correction labels not committed.
 >
 > Teams routing questions at a knowledge base need answers they can audit,
 > every claim traced to a source with residual unsupported outcomes measured.
@@ -82,7 +82,7 @@ under `reports/runs/final_v3-432d6b705715/`.
 
 | Metric | final_v3 result |
 |---|---:|
-| F1 / precision / recall | **0.9091 / 0.9524 / 0.8696** (`final_v4_rerun`: same 120 questions, fresh answers, F1 0.8466) |
+| F1 / precision / recall | **0.9091 / 0.9524 / 0.8696** (`final_v4_rerun`: same 120 questions, fresh answers, F1 0.8466; positive class = *answerable*: TP 80, FN 12 incl. the 1 unsupported answer, FP 4 budget stops with no answer, TN 24 — precision counts 4 of the 84 rows treated as answerable as false positives; actual positives = 92, not "% of shipped answers right") |
 | Overall accuracy (95% CI) | **0.8667 [0.7944, 0.9162]** |
 | Faithfulness (95% CI) | **0.8717 [0.8092, 0.9304]** |
 | Failure taxonomy | 104 correct / 1 unsupported-claim / 10 empty-answer / 1 retrieval-miss / 4 budget-terminated |
@@ -112,7 +112,7 @@ The five figures below are rebuilt from the committed final artifacts
 `reports/retrieval_sweeps/`); regenerate with
 `uv run python scripts/build_final_figures.py`:
 
-![Retrieval tournament ladder: S3 lifts final_v3 recall@5 to 0.9457 from 0.9239 (R0), Wilson 95% whiskers](../assets/projects/01-rag-agent/retrieval_ladder.png){ width="100%" }
+![Retrieval tournament ladder: final_v3 recall@5 moves from 0.9239 (R0) to 0.9457 (S3), 85→87 of 92 with overlapping Wilson 95% intervals](../assets/projects/01-rag-agent/retrieval_ladder.png){ width="100%" }
 
 ![Final-pass outcome: answer-versus-abstain confusion (80/4/24/12) and per-slice correctness on 120 final_v3 questions](../assets/projects/01-rag-agent/final_outcome.png){ width="100%" }
 
@@ -226,6 +226,21 @@ overall (0.09 on answered questions). The rerun does not confirm the headline
 within the pre-set 0.03 tolerance, so 0.9091 remains a single-family result.
 The revision history is in DESIGN.md.
 
+## Limits
+
+Results cover 593 capped Wikipedia articles, not noisy enterprise corpora. The
+final question set was read four times and is consumed; generation,
+verification, and grading used one model family. The fresh-answer rerun did not
+reproduce F1 or refusal behavior, and the original answer texts were not
+persisted, so the original run cannot be re-graded.
+
+## Reproduce
+
+Follow the [Project README](https://github.com/amm-ds/portfolio/tree/main/projects/01-rag-agent)
+for provider setup and commands. DVC covers corpus preparation, indexing, and
+provider-backed evaluation; the original end-to-end pass and fresh-answer rerun
+use committed scripts outside DVC.
+
 ## Links
 
 - [Project README](https://github.com/amm-ds/portfolio/tree/main/projects/01-rag-agent/README.md), results, reproduce instructions, client-facing summary
@@ -238,5 +253,5 @@ Corpus text is from Wikipedia (`wikimedia/wikipedia`, dump `20231101.en`),
 licensed under
 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) and
 [GFDL](https://www.gnu.org/licenses/fdl-1.3.html); content remains the property
-of its authors. Article selection and all transformations are reproducible via
-`dvc repro` in the project directory.
+of its authors. Corpus preparation is reproducible via
+`dvc repro prepare_corpus` in the project directory.

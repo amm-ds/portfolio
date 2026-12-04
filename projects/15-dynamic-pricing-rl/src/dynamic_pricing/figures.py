@@ -229,9 +229,9 @@ def calibration_overview(calibration: list[dict[str, Any]]) -> go.Figure:
 def gap_by_slice(analysis: dict[str, Any]) -> go.Figure:
     """Post-hoc paired RL - B1 gaps with uncorrected episode-bootstrap CIs."""
     rows = [
-        ("|epsilon| low · least sensitive", analysis["by_elasticity_tercile"]["low"], 0),
-        ("|epsilon| mid", analysis["by_elasticity_tercile"]["mid"], 0),
-        ("|epsilon| high · most sensitive", analysis["by_elasticity_tercile"]["high"], 0),
+        ("|ε| low · least sensitive", analysis["by_elasticity_tercile"]["low"], 0),
+        ("|ε| mid", analysis["by_elasticity_tercile"]["mid"], 0),
+        ("|ε| high · most sensitive", analysis["by_elasticity_tercile"]["high"], 0),
     ]
     rows.extend((f"{RHO} = {rho}", analysis["by_rho"][rho], 1) for rho in ("0.7", "1.0", "1.3"))
     fig = go.Figure()
@@ -268,9 +268,7 @@ def gap_by_slice(analysis: dict[str, Any]) -> go.Figure:
         yaxis={"categoryorder": "array", "categoryarray": list(reversed(labels))},
         margin={"l": 220, "r": 80, "t": 120, "b": 70},
     )
-    lower = min(row[1]["ci95"][0] for row in rows)
-    upper = max(row[1]["ci95"][1] for row in rows)
-    fig.update_xaxes(range=_padded_range(lower, upper))
+    fig.update_xaxes(range=[-0.025, 0.005])
     add_takeaway(
         fig,
         "Post-hoc, computed after the sealed read; no multiple-comparison correction. "

@@ -204,12 +204,14 @@ sections:
     `speedup_overview` before we inspect the protocol and scalability
     evidence ([Evaluation →](#sec-evaluation)).
 
-    | Engine | Total median time (10 tasks) | Geomean speedup vs pandas | Fastest tasks |
+    | Engine | Total median time (10 tasks) | Geomean speedup vs pandas | Clearly fastest |
     |---|---:|---:|---:|
-    | Polars | **0.16 s** | **x19.2** | **9 / 10** |
-    | DuckDB | **0.22 s** | **x14.9** | 1 / 10 (distinct_sort) |
+    | Polars | **0.16 s** | **x19.2** | **2 / 10** (`read_csv`, `partitioned_read`) |
+    | DuckDB | **0.22 s** | **x14.9** | 0 / 10 |
     | pandas | 2.99 s | x1.0 | 0 / 10 |
     | sqlite | 40.55 s (9 SQL tasks) | x0.035 | 0 / 10 |
+
+    Polars and DuckDB overlap within repeat noise on the other 8 tasks.
 
     **In plain terms:** Polars runs about 19× faster and DuckDB about 15× faster than pandas on the exact same 10 tasks, while sqlite gets the right answers but its complete from-files workflow takes about 41 seconds.
   figures: [speedup_overview]
@@ -269,7 +271,8 @@ sections:
   figures: [scalability_lines]
 - id: results
   text_md: |
-    **Polars wins 9 of 10 tasks, DuckDB wins one, and sqlite is slowest on 9;
+    **Polars is clearly fastest on 2 of 10 tasks (`read_csv`, `partitioned_read`),
+    Polars and DuckDB overlap within repeat noise on 8, and sqlite is slowest on 9;
     peak memory is task-dependent.** On `groupby`, `sqlite` peaks at `992.6 MB`
     against `pandas`'s `718.2 MB`. The dot plot shows absolute task time and
     repeat-to-repeat whiskers. The lollipop chart shows peak memory. The heatmap
@@ -278,7 +281,7 @@ sections:
 
     - In `task_times_dotplot`, `pandas` `CSV` read (`1.16 s`) towers over the columnar band (`2–83 ms`), while `sqlite` sits in a higher band (`1.9–5.9 s`) for a workflow that includes file loading.
     - In `memory_lollipop`, `pandas` peaks at `549–945 MB` (`945 MB` on `join`). `Polars` stays at `200–529 MB`, `DuckDB` at `178–633 MB`, and `sqlite` at `396–1,520 MB` because it holds both frame and database in one process. On `write_parquet`, all three applicable engines sit near `529–633 MB`.
-    - In `normalized_heatmap`, `sqlite` is slowest in `9` of `10` tasks and `pandas` is slowest on `write_parquet` (where `sqlite` is `n/a`). `Polars` wins `9` of `10` tasks and `DuckDB` wins `distinct_sort`.
+    - In `normalized_heatmap`, `sqlite` is slowest in `9` of `10` tasks and `pandas` is slowest on `write_parquet` (where `sqlite` is `n/a`). `Polars` is clearly fastest on `2` of `10` tasks (`read_csv`, `partitioned_read`); `Polars` and `DuckDB` overlap within repeat noise on the other `8`.
     - Cold reads barely shift on this machine because files sit in the OS page cache: `pandas` cold `CSV` is `1.23 s` vs `1.16 s` warm, and `sqlite` is `5.82 s` vs `5.75 s`.
 
     The figures complete the map. The exact tables and protocol
@@ -307,9 +310,10 @@ sections:
       The gate compares counts and keys exactly and floats within 1e-5.
     - Profiling can change the measurement. Timing excludes tracing, with
       a separate untimed allocation pass.
-    - `sqlite` is a correct classical baseline with linear growth and a
-      per-task conversion cost of seconds. `Parquet` write stays n/a because
-      standard-library `sqlite3` cannot do it.
+    - `sqlite` is a correct classical baseline with linear growth; its
+      from-files load-plus-query cells take seconds, with loading not timed
+      separately. `Parquet` write stays n/a because standard-library `sqlite3`
+      cannot do it.
     - Growth separates the engines by shape. `Polars` and `DuckDB` scale
       sub-linearly (log-log slopes 0.31-0.76), while `pandas` and `sqlite` stay
       linear (0.98-1.09). In these measurements, their migration case
@@ -376,7 +380,7 @@ sections:
     |---|---|
     | peak RSS | pandas 549-945 MB (join worst); Polars 200-529; DuckDB 178-633; sqlite 396-1520 (read_csv worst: frame and database coexist) |
     | cold CSV read | pandas 1.23 s cold vs 1.16 s warm; Polars 0.048 s; DuckDB 0.080 s; sqlite 5.82 s (includes file loading, not timed separately) |
-    | fastest per task | Polars takes 9 of 10; DuckDB takes the sorted distinct rollup |
+    | fastest per task | Polars clearly fastest on 2 (`read_csv`, `partitioned_read`); Polars/DuckDB overlap within noise on 8 |
     | scalability | pandas slopes 0.98-1.00 and sqlite 1.00-1.09 (linear); Polars 0.44-0.76 and DuckDB 0.31-0.65 (sub-linear) |
     | parity + determinism | 39 of 39 measured cells passed the post-run canonical parity check; 0 structural mismatches across 5 repeats + traced pass + probe each |
 
@@ -434,8 +438,7 @@ key_concepts:
 figure_captions:
   task_times_dotplot: 'Median wall time per task and engine. Each dot is the median of 5 untraced warm repeats, and the whiskers
     span the fastest and slowest repeat on a log scale. Read top to bottom: pandas''s CSV read (1.16 s) towers over the columnar
-    band at 2-83 ms. sqlite forms a higher band at 1.9-5.9 s, showing the measured cost of loading files into its in-memory
-    database.'
+    band at 2-83 ms. sqlite forms a higher band at 1.9-5.9 s, showing its end-to-end from-files workflow (load plus query).'
   speedup_overview: Speedup versus the two classical baselines, using median wall time on a log scale. pandas is on the left
     and sqlite is on the SQL tasks on the right; the dashed line is x1. Against pandas, Polars spans x6.7-x43.5 and DuckDB
     spans x4.1-x38.4; both reach up to three orders of magnitude past sqlite (75-1985x). sqlite never crosses x1 against pandas

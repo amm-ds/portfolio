@@ -56,6 +56,10 @@ Code defects found (not copy):
 
 Copy defects to fix before commit: the items listed per project above.
 
+## Current status (2026-11-30)
+
+The **Scores** table below is the original 2026-11-27 review and is kept for the record. The current scores are in the last section, **Committed-tree re-review scores (2026-11-30)**: fourteen Opus re-reviews on HEAD `2c23aa20`. Two projects are at 9.0 or above (09 at 9.1, 15 at 9.1). Recorded grades are unchanged and remain the owner's decision. Open fixes: 02's clean-checkout test failure and stale served report; 05's stale committed `metrics.json`; 10's mixed-scale dollar figures; 13's stale DESIGN.md.
+
 ## Scores
 
 | Project | Record before | Review overall | Direction | Axes (Contents / Results / Tech / Viz) | Main reason |
@@ -171,3 +175,35 @@ Source: `../20261128-post-wave-rereview/SUMMARY.md` (fourteen read-only Opus re-
 - Project 10's score is from its single re-review; its agent's final report reached the same 8.9.
 - The post-wave scores describe the uncommitted working tree after the gap work. Nothing is committed or pushed.
 - Open decisions unchanged: what "graded 9 or more" means (re-review or recorded grade), whether to lower the recorded grades, project 15's restamp-vs-lock conflict, and the live `/health` sha mismatch.
+
+## Committed-tree re-review scores (2026-11-30)
+
+Source: `../20261130-committed-rereview/` (fourteen read-only Opus re-reviews on the committed tree at HEAD 2c23aa20, with the four owner-decision items and the dvc dag overlap excluded as new gaps). Overall = mean of four axes, midpoints round down. The **Record** column above is unchanged.
+
+| Project | Record | Post-wave (working tree) | Committed-tree re-review | At 9.0? |
+|---|---|---|---|---|
+| 01 RAG | 8.5 | 8.4 | 8.6 | no |
+| 02 Demand | 8.9 | 8.8 | 8.1 | no |
+| 03 Anomaly | 8.6 | 8.6 | 8.7 | no |
+| 04 NLP | 8.6 | 8.4 | 8.5 | no |
+| 05 Churn | 9.0 | 8.7 | 8.3 | no |
+| 06 Routing | 9.0 | 8.8 | 8.9 | no |
+| 07 Mobility | 8.2 | 8.4 | 8.8 | no |
+| 08 Serving | 8.8 | 8.5 | 8.7 | no |
+| 09 Agentic | 9.0 | 9.0 | 9.1 | yes |
+| 10 Uplift | 9.0 | 8.9 | 8.3 | no |
+| 11 Data eng | 8.8 | 8.6 | 8.9 | no |
+| 12 Tabular | 8.8 | 8.7 | 8.9 | no |
+| 13 Serving | 9.0 | 8.7 | 8.4 | no |
+| 15 RL | 9.0 (held) | 9.0 | 9.1 | yes |
+
+**Count against the owner's rule:** at 9.0 or above, 2 of 14 (09, 15). The same two as post-wave. The rule "send the orchestrator message when covered and graded 9 or more" is still not met.
+
+**Concerns the committed-tree pass surfaced (not yet acted on):**
+- 02: the served `report.html` is stale and contradicts the README; `catalog_forecasts.parquet` is gitignored yet listed as committed, so `test_m5_full_refit.py:242` fails on a clean checkout (212 passed, 1 skipped, 1 failed).
+- 05: committed `reports/metrics.json` lacks the `analysis` block, so the `sensitivity` and `demo_payload` commands fail on the committed tree.
+- 10: two-arm dollar figures mix scales (treated-only conversions against all-row send cost); the $0.01 verdict holds, the break-even and gain figures do not.
+- 13: DESIGN.md still describes the v1 MLP; the "bit-for-bit" claim is not enforced by the gate.
+- 07: the evaluate → aligned_naive DVC cycle (`dvc.yaml:109-129`) is separate from the excluded lock entry.
+
+**Recorded grades are still the owner's call.** Projects 05, 06, and 13 are recorded at 9.0 and score below it now; project 02 is recorded at 8.9 and scores 8.1.

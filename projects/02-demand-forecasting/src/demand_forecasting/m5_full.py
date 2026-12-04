@@ -1624,7 +1624,7 @@ def run_m5_full(
         "protocol": PROTOCOL,
         "dataset": {
             "dataset": "M5 Forecasting Competition (Walmart) — accuracy track FULL panel",
-            "provenance_ref": _repo_rel(Path(raw_dir) / "PROVENANCE.md"),
+            "provenance_ref": _repo_rel(Path(raw_dir).parent / "PROVENANCE.md"),
             "checksums_sha256": dict(FULL_CHECKSUMS),
             "observed_panel": {
                 "date_start": str(y_all["ds"].min().date()),

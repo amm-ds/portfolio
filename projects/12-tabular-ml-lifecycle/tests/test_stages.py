@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 from portfolio_core.schemas import DatasetContract
 from tabular_ml_lifecycle import figures
 from tabular_ml_lifecycle.config import LifecycleConfig
@@ -75,10 +76,30 @@ def test_train_and_evaluate_core_smoke(small_cfg: LifecycleConfig) -> None:
     assert sensitivity["week"]["n_blocks"] == small_cfg.test_weeks
     assert all(row["n_boot"] == small_cfg.bootstrap_resamples for row in sensitivity.values())
     assert set(analysis["naive_baselines"]["mae_by_lag_hours"]) == {"1", "24", "168"}
+    lag24_ci = analysis["naive_baselines"]["gain_vs_lag_24h_ci"]
+    assert set(lag24_ci) >= {"metric", "hourly", "day", "week"}
+    assert lag24_ci["hourly"]["n_boot"] == small_cfg.bootstrap_resamples
+    assert lag24_ci["day"]["block_hours"] == 24
+    assert lag24_ci["week"]["block_hours"] == 168
     feature_contract = json.loads((small_cfg.data_dir / "feature_selection.json").read_text())
     assert (
         analysis["permutation_val_mae_increase"] == feature_contract["permutation_val_mae_increase"]
     )
+    from tabular_ml_lifecycle.stages import naive_gain_interval_core
+
+    naive_gain = naive_gain_interval_core(small_cfg)
+    assert naive_gain["metric"] == "lag_24h_mae_minus_lightgbm_mae"
+    for method in ("hourly", "day", "week"):
+        assert naive_gain[method] == lag24_ci[method]
+    assert naive_gain["hourly"]["point"] == pytest.approx(
+        analysis["naive_baselines"]["mae_by_lag_hours"]["24"] - metrics["lightgbm_hpo"]["mae"]
+    )
+    assert naive_gain["day"]["block_hours"] == 24
+    assert naive_gain["week"]["block_hours"] == 168
+    assert naive_gain["week"]["n_blocks"] == small_cfg.test_weeks
+    assert naive_gain["hourly"]["seed"] == small_cfg.seed + 4
+    assert naive_gain["day"]["seed"] == small_cfg.seed + 5
+    assert naive_gain["week"]["seed"] == small_cfg.seed + 6
     metadata = json.loads((small_cfg.reports_dir / "evaluation_metadata.json").read_text())
     for block in ("protocol", "versions", "hardware", "runtime"):
         assert block in metadata

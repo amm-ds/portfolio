@@ -64,3 +64,32 @@ def test_committed_figure_titles_state_their_own_data() -> None:
     assert "model-estimated value, not observed" in ftitle
     star = next(t for t in frontier["data"] if t["name"] == "best-arm @ 25%")
     assert abs(star["x"][0] - 0.25) < 0.01
+
+
+def test_policy_figure_titles_and_whisker_match_committed_metrics() -> None:
+    metrics = json.loads((FIGURES.parent / "metrics.json").read_text())
+
+    qini_title = _load("qini_curves")["layout"]["title"]["text"]
+    assert qini_title.startswith("T-learner and response model beat random Qini")
+    assert "bands overlap between them" in qini_title
+
+    cost = metrics["analysis"]["cost_model"]
+    delta = metrics["t_learner"]["profit_delta_vs_random"]
+    frontier = _load("profit_frontier")
+    frontier_title = frontier["layout"]["title"]["text"]
+    assert frontier_title.startswith("Mail-everyone reaches ")
+    assert f"{cost['cost_per_email']:.2f} USD/send" in frontier_title
+    assert f"+{delta:,.0f} USD" in frontier_title
+    assert "peaks at" not in frontier_title
+
+    lo, hi = metrics["analysis"]["ci"]["policies"]["t_learner"]["profit_at_budget_ci"]
+    star = next(t for t in frontier["data"] if t.get("error_y"))
+    point = star["y"][0]
+    assert abs(point - star["error_y"]["arrayminus"][0] - lo) < 1e-9
+    assert abs(point + star["error_y"]["array"][0] - hi) < 1e-9
+
+    shares = metrics["multi_arm"]["recommended_arm_shares"]
+    recommended_title = _load("recommended_arm_distribution")["layout"]["title"]["text"]
+    assert f"{shares['mens']:.0%} of customers route to Mens" in recommended_title
+    assert f"{shares['womens']:.0%} to Womens" in recommended_title
+    assert f"{shares['none']:.0%} to no send" in recommended_title

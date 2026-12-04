@@ -38,7 +38,8 @@ figures never runs a policy.
 On the single sealed `1,000`-episode test set, selected seed `1` reaches mean
 normalised profit **0.5120** versus **0.5217** for tuned static `B1` (`1.30×`
 reference price). B1's train grid rises at every step and `1.30×` is the top
-ladder price, so the cap binds. `UB` at **0.5291** is only **1.42%** above B1,
+ladder price, so the cap binds. B2's tuned optimum (20% behind, 5% ahead) also
+sits at a grid corner, so B2 may be under-tuned. `UB` at **0.5291** is only **1.42%** above B1,
 so P1's **+1.0%** bar required RL to capture about **70%** of the remaining
 headroom. The pre-registered relative lift is **-1.86%**, so **P1 fails**.
 The paired episode-bootstrap difference is **-0.009696**, with 95% CI
@@ -52,7 +53,7 @@ executable policy has zero violations on every test episode.
 | B2 — tuned markdown | 0.3978 | [0.3933, 0.4022] | 75.19% | 0 |
 | B3 — Thompson pricing | 0.5028 | [0.4970, 0.5090] | 95.03% | 0 |
 | RL — masked PPO, seed 1 | 0.5120 | [0.5065, 0.5177] | 96.76% | 0 |
-| UB — relaxed fluid ceiling | 0.5291 | [0.5237, 0.5348] | 100.00% | n/a |
+| UB — expected-profit bound | 0.5291 | [0.5237, 0.5348] | 100.00% | n/a |
 
 RL beats `B0` by `24.72%`, `B2` by `28.69%`, and `B3` by `1.82%`, but those are
 secondary comparisons. Under both shifted elasticity priors, `B1` remains ahead
@@ -71,8 +72,10 @@ adaptive prices. Learning a policy was not enough to beat a strong, simple rule.
   demand scale, weekday seasonality, dispersion, and reference price.
 - The model has no reference-price or substitution effects. Customers do not
   remember past prices or switch between products.
-- The fluid upper bound knows elasticity and relaxes execution details; it is a
-  ceiling, not a deployable policy.
+- The fluid upper bound knows elasticity and relaxes execution details; it
+  bounds **expected** profit, not individual episodes (B1 exceeds UB on 350 of
+  1,000 stochastic test episodes), so bound share is meaningful only as a ratio
+  of means, and UB is not a deployable policy.
 - Test and stress sets are now consumed. Any changed policy or hypothesis needs
   a fresh pre-registered sealed set.
 

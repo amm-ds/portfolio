@@ -7,7 +7,7 @@ figure_captions:
     or contain the required keywords, respectively. The MLX, QAT-int4, and Q8_0 arms pass both checks with zero failures.'
   latency_concurrency: Latency is the time a request takes. The points show p95, the time within which 95% of responses finish,
     at concurrency 1/2/4/8. Error bars span the committed p50–p99 values, from the median to the 99th percentile. Qwen3.6
-    rises from 0.81 s at c=1 to 7.80 s at c=8. This near-linear pattern describes this machine and run only.
+    rises from 0.81 s at c=1 to 7.80 s at c=8. This pattern describes this machine and run only.
   toks_per_s: Mean time to first token (TTFT) and aggregate output throughput across concurrency 1/2/4/8. TTFT is the wait
     before the first text arrives; aggregate tok/s is total output tokens divided by cell wall time. The 3B-active mixture-of-experts
     model serves about 7× the tok/s of dense qwen3:32b on this machine, while TTFT rises under load.
@@ -20,13 +20,13 @@ roadmap:
   detail: 8 schema-checked prompts with keyword checklists.
 - status: shipped
   title: Commit the full measurement grid
-  detail: 760 requests across the grid on one quiet machine, zero failures.
+  detail: 760 requests on one laptop (author reports quiet; load unrecorded), zero failures.
 - status: shipped
   title: Catch a silent config error pre-run
   detail: Thinking hit the 128-token cap; reasoning is none/low by model.
 - status: shipped
-  title: Re-derive every published value offline
-  detail: A test rebuilds all 19 cells from the 760 raw records.
+  title: Re-derive cell metrics offline
+  detail: A test re-derives percentiles, tokens, and rates for 19 cells (wall time stored).
 - status: next
   title: Validate the choice on shipping hardware
   detail: 'Gate: quiet target hardware, matched-quant runners, and a graded task.'
@@ -37,15 +37,17 @@ key_concepts:
   engines alone.'
 - '**Bounded-task quality guardrail:** perfect schema and keyword scores make the timing comparisons fair, but do not prove
   that quantization never hurts quality.'
-- '**Measurement portability:** absolute results describe one quiet laptop and one serving stack; the harness should be rerun on
-  the hardware that will ship.'
+- '**Measurement portability:** absolute results describe one laptop (author reports quiet; load and memory unrecorded in
+  bench_run.json) and one serving stack; the harness should be rerun on the hardware that will ship.'
 - '**Electricity-only cost:** the $0.12-per-1M estimate uses measured tok/s and declared power assumptions. It excludes metered
   wall power and hardware.'
 sections:
 - id: background
   text_md: |
     **One laptop, seven local AI setups, `760` requests, zero failures; the re-measurement gate returned `STOP`.**
-    We measured seven local `LLM` model builds on a quiet `128 GB` MacBook. The stack was `Ollama 0.40.4`. The `19` cells cover concurrency `1/2/4/8`, plus single-request packaging arms.
+    We measured seven local `LLM` builds on one MacBook (author-reported quiet
+    `128 GB`; load and memory unrecorded in `bench_run.json`). Stack: `Ollama
+    0.40.4`; `19` cells across concurrency `1/2/4/8` and packaging arms.
 
     ```diagram 08-serving-benchmark
     ```
@@ -58,7 +60,7 @@ sections:
 
     Next, the measurement contract behind each cell ([Objectives →](#sec-objectives)).
 
-    **In plain terms:** On a 128 GB MacBook, a compact 4-bit model generated about 7× as many tokens per second as the 32B arm and answered about 6× faster at p95; all arms tied only on a saturated format-and-keyword check.
+    **In plain terms:** On a 128 GB MacBook (author-reported, host state unrecorded), a compact 4-bit model generated about 7× as many tokens per second as the 32B arm and answered about 6× faster at p95; quality checks were saturated.
   figures: []
   metrics_keys: []
 - id: objectives
@@ -121,9 +123,17 @@ sections:
     All cells use these rules, so they can be compared. Timings still depend
     on the machine. The diagram's records map to `data/prompts.json`,
     `data/bench_run.json`, `reports/metrics.json`, `reports/report.html`, and
-    the figures. An offline test recalculates all 19 cells from the raw record
-    and checks them against the published cells. No new run is needed; `report`
-    itself reads the precomputed cells.
+    the figures. An offline test re-derives latency percentiles, token totals,
+    and rates for all 19 cells from the 760 raw records (taking cell wall time
+    from the stored cell) and checks them against the published cells. A
+    per-cell bootstrap over the 40 committed request latencies
+    (`reports/latency_bootstrap.json`, 2,000 draws, seed 42) bounds the
+    headline `qwen3.6` `c=1` p95 at `0.81 s` (`[0.77, 1.01]`), while the
+    re-measurement gate's `+6.0%` to `+20.5%` (`+6%` to `+20%`, one-sided)
+    run-to-run drift bounds `tok/s` (`67.7`) and electricity (`≈ $0.10–$0.12/1M`).
+    With `n=40`, the p95 bootstrap upper bound equals the cell maximum, so it is
+    coarse. The `2.9×` and `+53%` ratio bounds assume similar drift on both cells.
+    No new run is needed; `report` itself reads the precomputed cells.
 
     The schema gives every setup the same task. The quality
     guardrail table makes timings comparable ([EDA →](#sec-eda)).
@@ -186,7 +196,7 @@ sections:
 
     The TTFT-and-throughput figure shows two load responses. Read each line
     across the concurrency rungs: mean time to first token rises while
-    aggregate tok/s is flat or slightly rising for gpt-oss and gemma4 MLX, and
+    aggregate tok/s is flat within run-to-run drift for gpt-oss and gemma4 MLX, and
     falls about `26%` for qwen3.6. That pattern is consistent with serialized
     decoding, but the run does not isolate memory bandwidth, batching, or another
     cause. The `MoE` reaches about `7×` the dense 32B's rate. The figure does not
@@ -237,13 +247,14 @@ sections:
     range.
 
     Follow the `MoE` line rather than only its fastest point. It starts at
-    `0.81` s for one request and rises near-linearly to `7.80` s at eight. Each
-    added request therefore brings a similar delay. The chart supports a
+    `0.81` s for one request and rises to `7.80` s at eight. The
+    delay grows with every added request, and the four measured points
+    show by how much at each step. The chart supports a
     sub-second single-user choice, but not a claim of flat latency under
     load.
 
     The chart also marks the portability limit. Its values come from one
-    quiet machine and should be re-measured on the endpoint that will ship.
+    author-reported quiet machine (load not recorded) and should be re-measured on the endpoint that will ship.
 
     Use one chart per dimension instead of a single summary score. This
     preserves the trade-offs that a score would hide. The transferable asset
@@ -285,7 +296,8 @@ sections:
 
     ## Results summary
 
-    On one quiet `128 GB` Apple-silicon MacBook with macOS 26.5 arm64 and
+    On one Apple-silicon MacBook with macOS 26.5 arm64 (the author reports a
+    quiet `128 GB` machine; load and memory are not recorded in `bench_run.json`) and
     `Ollama` 0.40.4, `qwen3.6:35b-a3b-q4_K_M` delivered the leading measured
     result. This 3B-active `MoE` uses Q4_K_M, a 4-bit quantization format. At
     concurrency 1, it measured `0.81` s `p95` latency, `0.63` s median latency, and
@@ -352,8 +364,9 @@ sections:
 
     ## Exact numbers
 
-    The diagram starts with the committed 2026-10-15 `--full` grid on one quiet
-    Apple-silicon MacBook. Hardware is `128 GB` unified memory, shared by the
+    The diagram starts with the committed 2026-10-15 `--full` grid on one
+    Apple-silicon MacBook (author-reported quiet `128 GB` unified memory; host
+    load and memory are not recorded in `bench_run.json`), shared by the
     central and graphics processors, with macOS 26.5 on the arm64 processor
     architecture. `Ollama` 0.40.4 is the serving stack.
 

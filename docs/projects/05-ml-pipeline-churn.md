@@ -3,7 +3,7 @@
 **Domain:** Classical ML · **Data:** IBM telco churn (7,043 rows, 26.5% churn)
 with a seeded synthetic CI path · **Status:** working showcase
 
-> On 7,043 IBM telco customers, a calibrated churn policy frozen at 0.175 costs $601 versus $1,035 for contact-everyone (95% CI -$508 to -$353). That is the weakest baseline; the logistic-regression arm at 0.450 costs $655, a stronger comparator.
+> On 7,043 IBM telco customers, a calibrated churn policy frozen at 0.175 costs $601 versus $1,035 for contact-everyone (cost delta −$434, 95% CI −$508 to −$353).
 
 The 601 and 1,035 values are modeled cost units on one 1,409-row holdout, not
 realized ROI. The output is a priced contact list. A false alarm costs one retention voucher;
@@ -18,7 +18,8 @@ in both training and serving.
   predictions, then freeze them before holdout scoring.
 - Compare every candidate under the same FP=1/FN=5 cost model; report cost
   beside ROC-AUC, macro F1, and calibration error.
-- Bootstrap the exact frozen policy against contact-everyone and logistic-at-0.5.
+- Bootstrap the exact frozen policy against contact-everyone; keep
+  logistic-at-0.5 as a point-cost comparator.
 - Treat the synthetic twin as an offline pipeline test, never business evidence.
 
 ## Key results
@@ -44,10 +45,18 @@ claim that isotonic calibration always helps.
 
 ![Holdout cost across thresholds; stars mark training-side OOF-frozen policies, including the served isotonic policy at 601 cost units](../assets/projects/05-ml-pipeline-churn/business_cost_curve.png){ width="100%" }
 
+In `business_cost_curve`, the base-rate "contact everyone" trace jumps to
+"contact nobody" above t=0.275. In `precision_recall_curve`, the dashed
+reference is named `naive majority (base rate)`, matching the figure legend.
+
 The served policy costs **601 versus 1,035**, a 41.9% reduction in modeled cost.
+For outside placement, this project's single holdout split has ROC-AUC 0.829–0.839 (including the 0.829 logistic arm), or just below published IBM Telco results of 0.840–0.846 for tuned XGBoost, CatBoost, and LightGBM. The repeated-split study also reports logistic regression at 0.845 and tabular foundation models at 0.848–0.850 as 10-split means, not single-split scores; no CatBoost or TabPFN arm was run here ([arXiv:2611.12942](https://arxiv.org/abs/2611.12942), Table 17; [arXiv:2607.10260](https://arxiv.org/abs/2607.10260), Table VIII).
 The paired cost delta against contact-everyone is −434 with 95% CI [−508, −353],
-using 2,000 paired holdout resamples at fixed thresholds. The committed reports
-do not retain a numeric interval against logistic-at-0.5. This interval estimates
+using 2,000 paired holdout resamples at fixed thresholds (stored in committed
+`reports/sensitivity.json`, `reports/demo_payload.json`, and
+`reports/figures/bootstrap_ci.json`; committed `reports/metrics.json` predates
+the `analysis` block schema and is out of sync with `dvc.lock`). Logistic-at-0.5 remains
+a point-cost comparator; no numeric interval against it is retained. This interval estimates
 customer-row sampling variation only, not model-search or threshold-selection
 instability.
 Across 20 repeated splits with the threshold re-selected each time, the delta's

@@ -82,8 +82,11 @@ removed; it produced none of these results. No MLX build exists for qwen3.6
 
 ## Tests
 
-Offline only: percentile/tok-s math from fixture records, an exact rebuild of
-all 19 committed cells from the 760 raw records, output validation,
+Offline only: percentile/tok-s math from fixture records, a raw-record check
+over all 19 committed cells (re-derives latency percentiles, token totals, and
+rates from the 760 raw records; cell wall time is taken from the stored cell),
+per-cell latency bootstrap verification (`reports/latency_bootstrap.json`),
+offline report build parity against `reports/metrics.json`, output validation,
 config/params round-trip, and a fake-server integration test (stub ASGI
 mimicking Ollama's streaming endpoint via httpx ASGITransport) covering the
 full request→SSE-parse→aggregate→BenchRun path.
@@ -106,17 +109,17 @@ it with dated, linked hosted prices; no hypothetical cloud rate card remains.
 
 ## Figures
 
-Headline set:
+Headline set (committed Plotly JSON specs):
 
 | figure | file |
 |---|---|
-| engine panel | [reports/figures/engine_panel.html](reports/figures/engine_panel.html) |
-| latency concurrency | [reports/figures/latency_concurrency.html](reports/figures/latency_concurrency.html) |
-| toks per s | [reports/figures/toks_per_s.html](reports/figures/toks_per_s.html) |
+| engine panel | [reports/figures/engine_panel.json](reports/figures/engine_panel.json) |
+| latency concurrency | [reports/figures/latency_concurrency.json](reports/figures/latency_concurrency.json) |
+| toks per s | [reports/figures/toks_per_s.json](reports/figures/toks_per_s.json) |
 
 Detail — quality (saturated smoke check; ties at 1.00; does not establish quality):
 
 | figure | file |
 |---|---|
-| quality quant | [reports/figures/quality_quant.html](reports/figures/quality_quant.html) |
+| quality quant | [reports/figures/quality_quant.json](reports/figures/quality_quant.json) |
 

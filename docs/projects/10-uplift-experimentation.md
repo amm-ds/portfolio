@@ -4,10 +4,9 @@
 (MineThatData, ~64k customers, sha256-pinned from the author's site) ·
 **Status:** working showcase on the standard platform
 
-> On 42,613 customers (Men's E-Mail vs No E-Mail) from the 64,000-row
-> Hillstrom dataset, uplift targeting beat random targeting by +$2,812 (+70%)
-> at a 25% send budget, CI [+$718, +$4,767]; at $0.01 per email, mailing
-> everyone still wins. Targeting pays when sending is costly.
+> On 42,613 Hillstrom customers, uplift targeting beat random by +$2,812 (+70%)
+> at a 25% send budget, CI [+$718, +$4,767], on two-arm sample scale. Mailing
+> everyone wins at $0.01 per email; the population-scale cost grid was not computed.
 >
 > A marketer who mails "most likely to convert" targets sure things —
 > and wastes the budget that persuadables would repay.
@@ -37,10 +36,16 @@ judged by **Qini curves/coefficient** and by **incremental revenue minus
 send cost under a documented campaign cost model** ($114 revenue per conversion =
 `revenue_per_conversion`, measured mean converter spend, no COGS in the
 snapshot; $0.01 per email) against random, treat-everyone, and no-campaign
-baselines. Every policy number carries a **paired-bootstrap 95% CI** (paired
+baselines. Every learned policy carries a **paired-bootstrap 95% CI** (paired
 row bootstrap of the out-of-fold scores, n=1000, seeded, one shared
-row-resample per replication), and a **cost sweep** locates the break-even
-send cost where targeted mail beats mailing everyone.
+row-resample per replication; random and treat-everyone are point baselines),
+and a **cost sweep** locates the break-even send cost where targeted mail beats
+mailing everyone. **Two-arm scale convention (`qini.py:6-18, :93`):** two-arm
+`inc(f)` counts incremental conversions among the treated half of each slice
+(`≈ f·N/2`), whereas send cost is charged on all `f·N` rows; the $0.01 verdict
+holds on either scale. Public copy reports only two-arm sample-scale dollars;
+population-scale values and its cost grid were not computed, so they are not
+compared directly with the multi-arm DR block.
 
 ## Key results (out-of-fold, seed 42)
 
@@ -127,8 +132,11 @@ the committed-artifact decile rebuild run offline.
 
 ## Artifacts
 
-- Figures: one `.html` + `.json` per figure id in `reports/figures/` (served
-  to the showcase app; ids referenced from `story.yaml`).
+- Figures: committed `.json` specs per figure id in `reports/figures/` (served
+  to the showcase app; ids referenced from `story.yaml`; `.html` is gitignored).
+  `profit_frontier` shows the committed 95% CI whisker at 25% budget from
+  `analysis.ci.policies`, while full-curve frontier bands, per-decile binomial
+  bars, and per-cost sweep bands require unpersisted per-record scores / arm rates.
 - Metrics: `reports/metrics.json` (policy ladder, `analysis.ci` with the
   two-arm paired bootstrap intervals, `multi_arm` block with its
   own `ci`; `_meta` is the provenance stamp)

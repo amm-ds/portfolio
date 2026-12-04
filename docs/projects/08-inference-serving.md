@@ -15,7 +15,7 @@ the standard platform
 > with single-digit-second p95 through concurrency 8 — measured on the real
 > endpoint, 760 requests, zero failures; the re-measurement gate returned STOP.
 >
-> [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/08-inference-serving)
+> [Case study source and figure specs on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/08-inference-serving)
 
 Every project in this portfolio serves LLMs through one local Ollama
 endpoint (ADR-0004 — no redundant gateway, see the project's DESIGN.md), and
@@ -24,18 +24,27 @@ runners, and concurrency levels on a fixed structured-output task with
 validated schemas. The measurements describe eight synthetic prompts, not
 production traffic.
 
-## Key results (real run, Ollama 0.40.4, Apple-Silicon Mac, 128 GB unified memory)
+## Key results (real run, Ollama 0.40.4, Apple-Silicon Mac; author-reported 128 GB, unrecorded in JSON)
 
 Full run: 19 cells, **760 requests, zero failures, schema-valid rate 1.00 and
 keyword-quality 1.00 in every cell** (8 fixed prompts x 5 repeats per cell,
 `temperature 0`, `max_tokens 128`, reasoning disabled). One caveat before
-reading on: these numbers are a single **author run** on one machine — not
-universal. The raw full-grid record is committed at
+reading on: these numbers are a single **author run** on one machine — host
+memory and load were not recorded in `data/bench_run.json`. The raw full-grid
+record is committed at
 [`data/bench_run.json`](https://github.com/amm-ds/portfolio/blob/main/projects/08-inference-serving/data/bench_run.json)
-(760 requests, 2026-10-15). An offline test re-derives all 19 published cells
-from those raw records; `report` only re-renders the cells already stored in
-the run. Regenerate on your hardware with `bench --full && report` and compare
-cell-for-cell.
+(760 requests, 2026-10-15). An offline test re-derives latency percentiles,
+token totals, and rates for all 19 published cells from those raw records (cell
+wall time is taken from the stored cell); `report` only re-renders the cells
+already stored in the run. A per-cell bootstrap over the 40 committed request
+latencies (`reports/latency_bootstrap.json`, 2,000 resamples, seed 42) bounds
+the headline qwen3.6 c=1 p95 at **0.81 s [0.77, 1.01]** (p50 0.63 s [0.61,
+0.68]), while the re-measurement gate's +6.0% to +20.5% (+6% to +20%, one-sided)
+run-to-run drift bounds aggregate throughput (67.7 tok/s) and the electricity
+figure (≈ $0.10–$0.12/1M). With n=40, the p95 bootstrap upper bound equals the
+cell maximum, so it is coarse. The 2.9× and +53% ratio bounds assume similar
+drift on both cells. Regenerate on your hardware with
+`bench --full && report` and compare cell-for-cell.
 
 **Re-measurement verdict: STOP.** The hand-assembled
 `reports/remeasure_gate.json` records run 1 at +20.5% drift, beyond the ±10%
@@ -70,6 +79,8 @@ concurrency — this is a cross-model grid, not a run ladder, so no Δ column.
 | qwen3:32b (dense, --full) | llamacpp | 5.06 s / 9.6 | 16.31 s / 9.6 | 31.27 s / 9.4 |
 
 ![p95 rises roughly linearly with concurrency on every arm (c=8/c=1 ratio 5.5–9.6×); whiskers span p50–p99. Lines connect measured rungs and do not add measurements between them.](../assets/projects/08-inference-serving/latency_concurrency.png){ width="100%" }
+
+![Mean time to first token and aggregate output throughput for the primary models at measured concurrency rungs 1, 2, 4, and 8.](../assets/projects/08-inference-serving/toks_per_s.png){ width="100%" }
 
 Engine panel (gemma4:31b family, concurrency 1): **MLX (unrecorded quantization) beats GGUF Q8_0
 on llama.cpp 2.9x on tok/s** (18.8 vs 6.4) with p95 2.47 s vs 7.12 s — but

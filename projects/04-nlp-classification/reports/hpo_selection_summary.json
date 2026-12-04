@@ -1,0 +1,43 @@
+{
+  "source": "Summary of local gitignored reports/selection.json and reports/hpo_seeds.json from the bounded HPO selection run (no new run; committed for clean-checkout verification).",
+  "selection": {
+    "criterion": "f1_macro on the validation split",
+    "selection_split": "validation",
+    "n_validation": 400,
+    "candidates": {
+      "hpo_retrained": {
+        "accuracy": 0.895,
+        "f1_macro": 0.8952711591867994
+      },
+      "wave2_artifact": {
+        "accuracy": 0.8875,
+        "f1_macro": 0.8879590762567396
+      }
+    },
+    "winner": "hpo_retrained",
+    "selection_status": "inconclusive",
+    "margin_f1_macro": 0.0073120829300598045,
+    "paired_delta_hpo_minus_wave2": {
+      "delta_f1_macro": 0.0073120829300598045,
+      "ci_95": [
+        -0.0047854841341652245,
+        0.02043271672150863
+      ],
+      "method": "paired row bootstrap, percentile interval",
+      "n_bootstrap": 2000,
+      "seed": 42,
+      "inconclusive": true
+    }
+  },
+  "hpo_seeds": {
+    "seeds": {
+      "42": 0.8952711591867994,
+      "43": 0.8852380409566563,
+      "44": 0.8925919074393305
+    },
+    "mean": 0.8910337025275954,
+    "std": 0.0042416087565312925,
+    "n_trials_per_seed": 6,
+    "epochs_max": 3
+  }
+}

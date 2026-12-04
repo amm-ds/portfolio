@@ -317,7 +317,7 @@ sections:
     The five repeats used the same all-hosted setup; their pooled p50/p95 latency
     is `8.9`/`37.5` s over `95` task-runs.
 
-    **In plain terms:** The workflow got every practice and unseen answer right with no unplanned tool calls on answer tasks, finishing typical tasks in 18 seconds; an all-hosted rerun passed the remaining refusal check.
+    **In plain terms:** The workflow got every practice and unseen answer right with no unplanned tool calls on answer tasks, finishing typical tasks in 18 seconds; an all-hosted rerun passed 6/6 refusals, and five live repeats hit `pass^5 = 17/19` (`h08` timed out on 2 of 5 repeats and `h01` exceeded its step budget once).
   figures: [suite_summary, node_waterfall, live_repeats]
   metrics_keys: []
 - id: conclusions

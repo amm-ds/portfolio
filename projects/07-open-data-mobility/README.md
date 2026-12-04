@@ -72,9 +72,13 @@ against that stored lag:
 
 The `analysis.aligned_seasonal_naive` reanalysis gives timestamp-aligned 24 h and
 168 h MAEs of **5.504** and **5.107** on 584,590 paired rows. The served model
-removes **8.4% of MAE** against the stronger aligned 168 h baseline and **15.0%**
-against aligned 24 h (4.676 MAE); xGB removes **12.2%** and **18.5%**,
-respectively. The served model has corrected MASE **0.892** using the aligned
+removes **8.4% of MAE** against the stronger aligned 168 h baseline (within
+seven-day-block noise, CI [−1.139, 0.192]; significant under zone clusters) and
+**15.0%** against aligned 24 h (4.676 MAE; robust under both protocols); xGB
+removes **12.2%** and **18.5%**, respectively. Selection rests on narrow
+embargoed validation margins (`gbm_tuned` 3.165 MAE at 30 HPO trials vs
+`lgbm_tuned` 3.173 and `xgb_tuned` 3.182 at 15 trials each, with no validation
+paired CI). The served model has corrected MASE **0.892** using the aligned
 in-sample 24 h scale of 5.243 pickups/hour. The `gbm_tuned_vs_168h` and
 `gbm_xgb_tuned_vs_168h` keys record the 168 h comparisons directly.
 
@@ -150,7 +154,8 @@ POST /projects/07-open-data-mobility/forecast {"zone_id": 132, "features": {...}
 → {"zone_id":132,"borough":"Queens","zone":"JFK Airport","prediction":223.827,"p90":251.811,"service":"yellow"}
 ```
 
-Per-borough test MAE for `gbm_mean`, in pickups/hour: Manhattan 14.2, Unknown
+Per-borough test MAE for `gbm_mean` (pre-HPO default; `gbm_tuned` in `borough_mae`
+scores 14.3 in Manhattan and 0.51 in the Bronx), in pickups/hour: Manhattan 14.2, Unknown
 4.5, Queens 2.2, Brooklyn 1.2, N/A 0.9, Bronx 0.5, EWR 0.3, and Staten Island
 0.2. Manhattan dominates absolute error because it dominates trip volume.
 
@@ -180,7 +185,8 @@ within tolerance.
 
 ## Weather and artifacts
 
-For rainy hours (at least 1 mm), raw mean-pickup ratios versus dry hours are
+For hours on rain days (daily GHCN PRCP ≥ 1 mm broadcast to all 24 hours), raw
+mean-pickup ratios versus dry days are
 about 0.90× for Unknown/N/A, 0.92× for Queens, and 0.93× for Staten Island.
 Manhattan is 0.97×, Bronx 1.03×, and EWR 1.08×. These raw group ratios do not
 normalize hour-of-week mix and are descriptive associations, not causal effects.
