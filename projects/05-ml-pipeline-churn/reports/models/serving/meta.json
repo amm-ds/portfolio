@@ -16,7 +16,7 @@
       "subsample": 0.5186934422187627
     },
     "objective": "cost",
-    "best_score": NaN,
+    "best_score": null,
     "n_trials": 0,
     "family_scores": {}
   },

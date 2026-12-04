@@ -325,13 +325,11 @@ def cascade_figures_cmd() -> None:
         full_data_confusion_figure(cfg.reports_dir / "llm_cascade_rows_20261126.jsonl"), save_path
     )
 
-    docs_dir = (
-        Path(__file__).resolve().parents[4]
-        / "docs"
-        / "assets"
-        / "projects"
-        / "04-nlp-classification"
+    repo_root = next(
+        (p for p in Path(__file__).resolve().parents if (p / "docs" / "assets").is_dir()),
+        Path(__file__).resolve().parents[4],
     )
+    docs_dir = repo_root / "docs" / "assets" / "projects" / "04-nlp-classification"
     docs_dir.mkdir(parents=True, exist_ok=True)
     for stem in ("confusion_matrix_full_data", "scale_ladder", "llm_cascade_comparison"):
         figure = pio.read_json(str(figures_dir / f"{stem}.json"))
@@ -342,6 +340,22 @@ def cascade_figures_cmd() -> None:
         )
         (docs_dir / f"{stem}.png").write_bytes(png)
         typer.echo(f"wrote {docs_dir / f'{stem}.png'}")
+
+
+@app.command(name="full-test-sota")
+def full_test_sota_cmd(
+    checkpoint: str = "textattack/distilbert-base-uncased-ag-news",
+    batch_size: int = 64,
+) -> None:
+    """Score local full-120k and public DistilBERT on all 7,600 AG News test rows."""
+    from nlp_classification.sota_reference import run_full_test_sota
+
+    doc = run_full_test_sota(_cfg(), checkpoint=checkpoint, batch_size=batch_size)
+    typer.echo(
+        f"full-test-sota n={doc['n_rows']} "
+        f"local_f1={doc['local_full_120k']['metrics']['f1_macro']:.4f} "
+        f"public_f1={doc['public_reference']['metrics']['f1_macro']:.4f}"
+    )
 
 
 @app.command(name="fresh-holdout")

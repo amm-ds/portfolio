@@ -82,9 +82,9 @@ stages:
     deps:
     - path: data/index
       hash: md5
-      md5: aa9f5dc667f5c6a3317efc1f2ab9f321.dir
-      size: 30576156
-      nfiles: 8
+      md5: 0def6274ec86b0a82ba205a616d07117.dir
+      size: 166967730
+      nfiles: 42
     - path: data/raw
       hash: md5
       md5: d09f058e2b81753758915eb2f833d616.dir
@@ -92,13 +92,13 @@ stages:
       nfiles: 2
     - path: params.yaml
       hash: md5
-      md5: 8e00c644f7ab6a86a84cebd00fefcb56
-      size: 1980
+      md5: 402a7a01e1997216c5527719f30ca8b0
+      size: 3372
     - path: src
       hash: md5
-      md5: 22eb020651db907af954319387cae4f6.dir
-      size: 318727
-      nfiles: 32
+      md5: 61f99267fc9fe3ff1ce6c01dfa40c4e5.dir
+      size: 750911
+      nfiles: 50
     params:
       params.yaml:
         chunk_sizes:
@@ -112,6 +112,10 @@ stages:
           chunk_size: 200
           top_k: 3
           rerank: true
+          chunk_mode: structure
+          fusion_rrf: true
+          rrf_pool_size: 50
+          max_per_article: 2
         top_k: 5
         usd_per_mtok_input: 0.15
         usd_per_mtok_output: 0.6
@@ -120,16 +124,59 @@ stages:
           min_support: 0.6
           max_repair_calls: 2
     outs:
-    - path: reports/figures
+    - path: reports/figures/chunk_size_sweep.html
       hash: md5
-      md5: e75ebe4d53bc581513eac4f859ea776c.dir
-      size: 124707
-      nfiles: 14
+      md5: acf9568c0e588d87a907928acb0a8759
+      size: 11520
+    - path: reports/figures/chunk_size_sweep.json
+      hash: md5
+      md5: c0b6b06fb23b0e54e9bdbc187be07bf1
+      size: 10388
+    - path: reports/figures/eda_corpus_composition.html
+      hash: md5
+      md5: bb3605feb65d66ed6fc850217bd4befd
+      size: 13220
+    - path: reports/figures/eda_corpus_composition.json
+      hash: md5
+      md5: 6e2cb2b66e6ac11fc3b4221fe0adc312
+      size: 12252
+    - path: reports/figures/latency_histogram.html
+      hash: md5
+      md5: 71ca3b87b8b557777f468614bf9243b6
+      size: 11059
+    - path: reports/figures/latency_histogram.json
+      hash: md5
+      md5: 5469da2e72a15c12be13c539f7c1e8b3
+      size: 10062
+    - path: reports/figures/model_comparison.html
+      hash: md5
+      md5: 18e9b9b54ed7eadf70611b4b31bda7a6
+      size: 10164
+    - path: reports/figures/model_comparison.json
+      hash: md5
+      md5: 1944ccaeda7e7731a17f3e3055048ce8
+      size: 9152
+    - path: reports/figures/retrieval_funnel.html
+      hash: md5
+      md5: da3173af72fa6845cd1a7af88f4b62b0
+      size: 10119
+    - path: reports/figures/retrieval_funnel.json
+      hash: md5
+      md5: f8ef52d264533b61c40de6244a9a1fee
+      size: 9122
+    - path: reports/figures/retrieval_hpo_frontier.html
+      hash: md5
+      md5: 64d0c873ce1bb905fb1876aace61d414
+      size: 10325
+    - path: reports/figures/retrieval_hpo_frontier.json
+      hash: md5
+      md5: 0e8fece4fe1f39400fc6138782f3fd47
+      size: 9328
     - path: reports/metrics.json
       hash: md5
-      md5: fcb4bdcb2a2ed94d93401cd275ec6e0b
-      size: 8399
+      md5: 397e56e81c5bd017b48542ddbe698ccb
+      size: 49056
     - path: reports/report.html
       hash: md5
-      md5: b1b7bb822e3daf0619f4b8eba1301e71
-      size: 9718
+      md5: fea07ed3e9febae107faf59320caefea
+      size: 95469

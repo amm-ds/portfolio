@@ -69,10 +69,12 @@ stages:
       - fn_cost
       - calibration_bins
     outs:
-      - reports/report.html
+      - reports/report.html:
+          cache: false
 
     metrics:
-      - reports/metrics.json
+      - reports/metrics.json:
+          cache: false
 
   serving:
     cmd: uv run --python 3.12.9 python -m churn_pipeline.cli build-serving --params-file params.yaml

@@ -510,21 +510,24 @@ def importance_figure(
         model, X_test, y_test, scoring="f1", n_repeats=5, random_state=cfg.seed
     )
     names = [str(c) for c in model.feature_names_in_]
-    order = np.argsort(result.importances_mean)
+    excluded = {"gender", "senior_citizen"}
+    keep_idx = [i for i, n in enumerate(names) if n not in excluded]
+    kept_names = [names[i] for i in keep_idx]
+    kept_mean = result.importances_mean[keep_idx]
+    kept_std = result.importances_std[keep_idx]
+    order = np.argsort(kept_mean)
     fig = go.Figure()
     fig.add_bar(
-        x=result.importances_mean[order],
-        y=[names[i] for i in order],
+        x=kept_mean[order],
+        y=[kept_names[i] for i in order],
         orientation="h",
-        error_x={"type": "data", "array": result.importances_std[order]},
+        error_x={"type": "data", "array": kept_std[order]},
         marker={"color": "#38bdf8"},
     )
-    mean = result.importances_mean
     top = order[::-1]
-    first, second = names[top[0]], names[top[1]]
-    total = float(mean.sum())
-    share = float(mean[top[0]] + mean[top[1]]) / total
-    zeros = sorted(n for n, v in zip(names, mean, strict=True) if v < 0.005)
+    first, second = kept_names[top[0]], kept_names[top[1]]
+    total = float(kept_mean.sum())
+    share = float(kept_mean[top[0]] + kept_mean[top[1]]) / total if total > 0 else 0.0
     fig.update_layout(
         title=(
             f"{first.replace('_', ' ').capitalize()} and {second.replace('_', ' ')} "
@@ -537,11 +540,45 @@ def importance_figure(
     )
     add_takeaway(
         fig,
-        f"mean holdout-F1 drop over 5 repeats: {first} {mean[top[0]]:.3f} + "
-        f"{second} {mean[top[1]]:.3f} = {share:.0%} of the {total:.3f} total; "
-        f"{' and '.join(zeros)} ≈ 0",
+        f"model features only (demographics excluded); mean holdout-F1 drop over 5 repeats: "
+        f"{first} {kept_mean[top[0]]:.3f} + {second} {kept_mean[top[1]]:.3f} = {share:.0%} "
+        f"of the {total:.3f} total",
     )
     return apply_theme(fig)
+
+
+def cost_permutation_importance(
+    cfg: ChurnConfig,
+    model: Any,
+    X_test: pd.DataFrame,
+    y_test: pd.Series,
+    threshold: float,
+    n_repeats: int = 10,
+) -> dict[str, dict[str, float]]:
+    """Permutation importance scored on business cost increase at the frozen threshold.
+
+    Excludes non-model demographic slice columns (``gender``, ``senior_citizen``).
+    """
+    y_arr = np.asarray(y_test, dtype=np.int64)
+    base_probs = np.asarray(model.predict_proba(X_test)[:, 1], dtype=np.float64)
+    base_cost = float(business_cost(y_arr, base_probs, threshold, cfg.fp_cost, cfg.fn_cost))
+    rng = np.random.default_rng(cfg.seed)
+    excluded = {"gender", "senior_citizen"}
+    features = [str(c) for c in X_test.columns if str(c) not in excluded]
+    out: dict[str, dict[str, float]] = {}
+    for col in features:
+        deltas: list[float] = []
+        for _ in range(n_repeats):
+            X_perm = X_test.copy()
+            X_perm[col] = rng.permutation(X_test[col].to_numpy())
+            p = np.asarray(model.predict_proba(X_perm)[:, 1], dtype=np.float64)
+            c = float(business_cost(y_arr, p, threshold, cfg.fp_cost, cfg.fn_cost))
+            deltas.append(c - base_cost)
+        out[col] = {
+            "mean_cost_increase": float(np.mean(deltas)),
+            "std_cost_increase": float(np.std(deltas)),
+        }
+    return out
 
 
 def precision_recall_figure(
@@ -759,6 +796,24 @@ def evaluate_holdout(
                 for col in slice_cols(cfg)
                 if col in X_test.columns
             },
+        ),
+        "slices_calibrated": slice_report(
+            cfg,
+            y_true,
+            proba["selected_calibrated"],
+            calib_opt,
+            {
+                col: np.asarray(X_test[col].astype(str))
+                for col in slice_cols(cfg)
+                if col in X_test.columns
+            },
+        ),
+        "cost_permutation_importance": cost_permutation_importance(
+            cfg,
+            models["selected_calibrated"],
+            X_test,
+            y_test,
+            calib_opt,
         ),
     }
     takeaway = (

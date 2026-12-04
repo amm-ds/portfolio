@@ -41,11 +41,11 @@ Served-model re-derivation: experiment 12's committed v2 recipe (same sha256-pin
 |---|---|---|
 | fresh-process RSS (MB, median of probes) | 213 | 113 |
 | cost per 1k predictions (USD, declared 65 W / $0.30 per kWh) | 0.000012 | 0.000017 |
-| docker image total (MB, measured) | 1060 | base 145 MB; venv 983 MiB; model 2.0 MiB (mixed units, not additive) |
+| docker image total (MB, measured) | 1060 | base 145 MB; venv 1030 MB; model 1.2 MB (all decimal MB) |
 
 ## Docker
 
-Image `portfolio-model-serving:13` total 1060 MB (base 145 MB; venv 983 MiB; model 2.0 MiB (mixed units, not additive)); compose smoke passed: True. ONNX-only slim image `portfolio-model-serving:13-slim` total 292 MB; readiness/prediction smoke passed: True.
+Image `portfolio-model-serving:13` total 1060 MB (base 145 MB; venv 1030 MB; model 1.2 MB (all decimal MB)); compose smoke passed: True. ONNX-only slim image `portfolio-model-serving:13-slim` total 292 MB; readiness/prediction smoke passed: True.
 
 ## Limits
 

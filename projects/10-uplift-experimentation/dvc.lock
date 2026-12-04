@@ -55,41 +55,55 @@ stages:
       hash: md5
       md5: 78f7c56f7d877b21f2894478651377cf
       size: 464287
+    - path: data/hillstrom_multi.parquet
+      hash: md5
+      md5: 52b4dd32c179d7213f1c2b1b5bc5cc43
+      size: 691644
     - path: params.yaml
       hash: md5
-      md5: da01d6b2877fccf1a7c0ff8da06a6a70
-      size: 1369
+      md5: 55ed42330b8c58c8aca962002d3d09fb
+      size: 1560
     - path: src/uplift_experimentation/
       hash: md5
-      md5: 32ecee090942925f5016053438fd2d66.dir
-      size: 161087
-      nfiles: 23
+      md5: 8a3a8b2d5b3c42d3d3a7b97afa919753.dir
+      size: 388153
+      nfiles: 31
     params:
       params.yaml:
+        control_segment: No E-Mail
         cv_folds: 5
         seed: 42
+        treatment_segment: Mens E-Mail
     outs:
     - path: data/scores.parquet
       hash: md5
-      md5: c49c6aa6c40720defc171b10f7bbdf9d
-      size: 1104464
+      md5: c599587dcfaf30912092ea4f99bcbeee
+      size: 1371261
+    - path: data/scores_multi.parquet
+      hash: md5
+      md5: 3005f8b6c43e93bb1400a1828cd52e12
+      size: 1755331
   evaluate:
     cmd: uv run python -m uplift_experimentation.cli evaluate --params-file 
       params.yaml
     deps:
     - path: data/scores.parquet
       hash: md5
-      md5: c49c6aa6c40720defc171b10f7bbdf9d
-      size: 1104464
+      md5: c599587dcfaf30912092ea4f99bcbeee
+      size: 1371261
+    - path: data/scores_multi.parquet
+      hash: md5
+      md5: 3005f8b6c43e93bb1400a1828cd52e12
+      size: 1755331
     - path: params.yaml
       hash: md5
-      md5: da01d6b2877fccf1a7c0ff8da06a6a70
-      size: 1369
+      md5: 55ed42330b8c58c8aca962002d3d09fb
+      size: 1560
     - path: src/uplift_experimentation/
       hash: md5
-      md5: 32ecee090942925f5016053438fd2d66.dir
-      size: 161087
-      nfiles: 23
+      md5: 8a3a8b2d5b3c42d3d3a7b97afa919753.dir
+      size: 388153
+      nfiles: 31
     params:
       params.yaml:
         alpha: 0.05
@@ -119,6 +133,8 @@ stages:
         - 0.5
         cost_per_email: 0.01
         cuped_covariate: log_history
+        cuped_extra_covariates:
+        - recency
         n_deciles: 10
         policy_budget: 0.25
         power: 0.8
@@ -126,49 +142,73 @@ stages:
     outs:
     - path: reports/figures/cost_sensitivity.html
       hash: md5
-      md5: 893fa933da20204c6b7619f6f79e3e06
-      size: 9639
+      md5: 9446ca3aeca10fae7fce050c2fd61128
+      size: 12035
     - path: reports/figures/cost_sensitivity.json
       hash: md5
-      md5: 8bfb487640d0301a99869031a49fcefd
-      size: 8642
+      md5: 5a9814a7d9c1534c49bd5628329ad413
+      size: 11038
     - path: reports/figures/cuped_variance.html
       hash: md5
-      md5: 5852981d68e2cca176b3c89b324b0039
-      size: 9319
+      md5: de1225e1bfa314f8859b428e69f01195
+      size: 10686
     - path: reports/figures/cuped_variance.json
       hash: md5
-      md5: f856a9f231789cd26df708242d013ded
-      size: 8322
+      md5: 7eb6e13feb6c089a097648bf1664c143
+      size: 9689
     - path: reports/figures/profit_frontier.html
       hash: md5
-      md5: e2b72a1e0a8721d61cc67e4b0d926688
-      size: 3189434
+      md5: e367861994447a28103f3cccdaa21075
+      size: 43956
     - path: reports/figures/profit_frontier.json
       hash: md5
-      md5: 7187f83a3bdce299baf3bca4f872e03c
-      size: 3188437
+      md5: d936a1ca66961e6eb63f4fd3a9e497bf
+      size: 42959
+    - path: reports/figures/profit_frontier_multi_arm.html
+      hash: md5
+      md5: f1c76e14a88006dded1ec818bcb04a38
+      size: 30949
+    - path: reports/figures/profit_frontier_multi_arm.json
+      hash: md5
+      md5: 94b7e71bd469efde717c52f9ccfd6bd2
+      size: 29952
     - path: reports/figures/qini_curves.html
       hash: md5
-      md5: cec024a6c846944943dfe7333571e98e
-      size: 3204829
+      md5: 85ece760304814c6ca58d20da7251115
+      size: 59093
     - path: reports/figures/qini_curves.json
       hash: md5
-      md5: 476e643e793ed6fc09618410a8d6d65a
-      size: 3203832
+      md5: f34d410fe98db35c45848f07a869adf8
+      size: 58096
+    - path: reports/figures/qini_per_arm.html
+      hash: md5
+      md5: 7014096c3e911939583f1a18e3d9cff2
+      size: 10509
+    - path: reports/figures/qini_per_arm.json
+      hash: md5
+      md5: e060600fe2ae9d6619f5afab1d1b1a7b
+      size: 9512
+    - path: reports/figures/recommended_arm_distribution.html
+      hash: md5
+      md5: 6869f1408d1dfa434c5380b0681fb1d1
+      size: 9967
+    - path: reports/figures/recommended_arm_distribution.json
+      hash: md5
+      md5: eebf0c448208a542edc4141cb1b2efeb
+      size: 8970
     - path: reports/figures/uplift_by_decile.html
       hash: md5
-      md5: 1acd8d6ddb0ce8022a05caa94fd79212
-      size: 9363
+      md5: ed4a2a279dcff913a9b34cd4ab89e541
+      size: 10727
     - path: reports/figures/uplift_by_decile.json
       hash: md5
-      md5: 0a36c43ca031d589032cc9f166ffd1a0
-      size: 8366
+      md5: f00c2ba57f33b11994965494a8cc539d
+      size: 9730
     - path: reports/metrics.json
       hash: md5
-      md5: 96cc21d3a55315c08779a62038730bd9
-      size: 8253
+      md5: ca211470d53b80d8e13fc7438a8c5a0c
+      size: 38336
     - path: reports/report.html
       hash: md5
-      md5: 5bc6f91950d272356af8400d08a1d7d3
-      size: 5722
+      md5: 7ba8f543f4d6c7a9496398fb402d88aa
+      size: 198043

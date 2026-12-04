@@ -196,6 +196,26 @@ def train_core(cfg: ServingConfig) -> ChampionArtifact:
         df = make_synthetic_frame(cfg.seed, 728)
         source_name = "synthetic_twin"
     dataset_sha = frame_sha256(df)
+    if (
+        cfg.data_source == "uci"
+        and cfg.expected_frame_sha256
+        and dataset_sha != cfg.expected_frame_sha256.lower()
+    ):
+        raise ValueError(
+            f"UCI frame sha256 mismatch: expected {cfg.expected_frame_sha256}, got {dataset_sha}"
+        )
+    (cfg.data_dir / "dataset_contract.json").write_text(
+        json.dumps(
+            {
+                "source": source_name,
+                "uci_sha256": cfg.uci_sha256 if cfg.data_source == "uci" else None,
+                "frame_sha256": dataset_sha,
+                "n_rows": len(df),
+            },
+            indent=2,
+        )
+        + "\n"
+    )
     log.info("train: loaded %s frame (%d rows, sha256 %s…)", source_name, len(df), dataset_sha[:12])
 
     windows = split_windows(len(df), cfg.val_weeks, cfg.test_weeks)

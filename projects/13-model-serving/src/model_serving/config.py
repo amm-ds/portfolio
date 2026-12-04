@@ -107,6 +107,7 @@ class ServingConfig(PortfolioBaseModel):
         ),
     )
     reproduction_tolerance: float = Field(default=0.05, gt=0.0)
+    expected_frame_sha256: str | None = Field(default=None)
     lgbm: LGBMConfig = Field(default_factory=LGBMConfig)
     onnx_opset: int = Field(default=15, ge=15, le=22)
     parity_tolerance: float = Field(default=1e-4, gt=0.0)

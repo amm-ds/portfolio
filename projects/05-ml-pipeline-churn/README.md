@@ -101,12 +101,14 @@ Key findings:
   t=0.175 versus contact everyone** (cost weights: $5 per missed churner,
   $1 per contact, from `params.yaml`). The paired delta is **-434, 95% CI
   [-508, -353]** over 2,000 paired row resamples (carried in committed
-  `reports/sensitivity.json`, `reports/demo_payload.json`, and
-  `reports/figures/bootstrap_ci.json`; committed `reports/metrics.json` predates
-  the `analysis` block schema and is out of sync with `dvc.lock`, so
-  `sensitivity` and `demo-payload` require an owner `evaluate` rerun and lock
-  update). The committed reports do not retain a numeric interval against
-  logistic-at-0.5.
+  `reports/metrics.json → analysis`, `reports/sensitivity.json`,
+  `reports/demo_payload.json`, and `reports/figures/bootstrap_ci.json`,
+  aligned with `dvc.lock`). Against logistic-at-0.5, the paired cost delta is
+  **-90, 95% CI [-159, -26]** (`cost_delta_ci_logreg`). `analysis` also
+  persists cost-scored permutation importance excluding demographics
+  (`tenure_months +408.3`, `contract +243.9`, `monthly_charges +94.7`,
+  `internet_service +44.6`) and fairness slices at the served `0.175` policy
+  (`slices_calibrated`).
 - **Model choice rests on OOF policy cost, not a CV search table.** Fixed-config
   calibrated XGBoost posts training OOF cost $2,425 versus $2,523 for the
   grid-searched logistic baseline. The $2,523 value comes from gitignored

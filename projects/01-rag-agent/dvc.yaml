@@ -45,23 +45,35 @@ stages:
       - retrieval_best
       - verify
     outs:
-      - reports/report.html
-      - reports/figures/eda_corpus_composition.html
-      - reports/figures/eda_corpus_composition.json
-      - reports/figures/chunk_size_sweep.html
-      - reports/figures/chunk_size_sweep.json
-      - reports/figures/model_comparison.html
-      - reports/figures/model_comparison.json
-      - reports/figures/retrieval_funnel.html
-      - reports/figures/retrieval_funnel.json
-      - reports/figures/retrieval_hpo_frontier.html
-      - reports/figures/retrieval_hpo_frontier.json
-      - reports/figures/latency_histogram.html
-      - reports/figures/latency_histogram.json
-      - reports/figures/failure_taxonomy.html
-      - reports/figures/failure_taxonomy.json
+      - reports/report.html:
+          cache: false
+      - reports/figures/eda_corpus_composition.html:
+          cache: false
+      - reports/figures/eda_corpus_composition.json:
+          cache: false
+      - reports/figures/chunk_size_sweep.html:
+          cache: false
+      - reports/figures/chunk_size_sweep.json:
+          cache: false
+      - reports/figures/model_comparison.html:
+          cache: false
+      - reports/figures/model_comparison.json:
+          cache: false
+      - reports/figures/retrieval_funnel.html:
+          cache: false
+      - reports/figures/retrieval_funnel.json:
+          cache: false
+      - reports/figures/retrieval_hpo_frontier.html:
+          cache: false
+      - reports/figures/retrieval_hpo_frontier.json:
+          cache: false
+      - reports/figures/latency_histogram.html:
+          cache: false
+      - reports/figures/latency_histogram.json:
+          cache: false
     metrics:
-      - reports/metrics.json
+      - reports/metrics.json:
+          cache: false
 
   evaluate_kimi:
     cmd: uv run python -m rag_agent.cli evaluate --ragas --reports-dir reports/kimi-for-coding && uv run python -m rag_agent.cli compare-challenger

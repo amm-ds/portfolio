@@ -246,6 +246,7 @@ def cost_sensitivity_read(
     curves: dict[str, tuple[np.ndarray, np.ndarray]],
     best: str,
     n_total: int,
+    df: pd.DataFrame | None = None,
 ) -> dict[str, Any]:
     """How the profit-maximizing targeting fraction moves as sends get pricey.
 
@@ -260,7 +261,30 @@ def cost_sensitivity_read(
     inc_all = float(inc[-1])
     inc_budget = float(np.interp(cfg.policy_budget, fr, inc))
     fractions = np.asarray(cfg.budget_fractions, dtype=float)
+
+    # Optional paired bootstrap (n_boot = min(cfg.bootstrap_reps, 400) for speed)
+    boot_inc_all: np.ndarray | None = None
+    boot_inc_fracs: np.ndarray | None = None
+    n_treated = int(df["treatment"].sum()) if df is not None else n_total // 2
+    scale_factor = float(n_total / n_treated) if n_treated > 0 else 2.0
+    if df is not None and best in df.columns:
+        t_arr = df["treatment"].to_numpy(dtype=int)
+        y_arr = df["conversion"].to_numpy(dtype=float)
+        s_arr = df[best].to_numpy(dtype=float)
+        rng = np.random.default_rng(cfg.seed)
+        n_boot = min(cfg.bootstrap_reps, 400)
+        b_all = np.empty(n_boot, dtype=float)
+        b_fracs = np.empty((n_boot, len(fractions)), dtype=float)
+        for b in range(n_boot):
+            idx = rng.integers(0, len(df), size=len(df))
+            fr_b, inc_b = qini_points(t_arr[idx], y_arr[idx], s_arr[idx])
+            b_all[b] = float(inc_b[-1])
+            b_fracs[b] = np.interp(fractions, fr_b, inc_b)
+        boot_inc_all = b_all
+        boot_inc_fracs = b_fracs
+
     rows = []
+    pop_rows = []
     for cost in cfg.cost_grid:
         profits = profit_curve(
             fractions,
@@ -279,22 +303,68 @@ def cost_sensitivity_read(
                 cost,
             )[0]
         )
-        rows.append(
+        row: dict[str, Any] = {
+            "cost_per_email": float(cost),
+            "profit_max_fraction": float(fractions[k]),
+            "profit_at_max": float(profits[k]),
+            "profit_mail_everyone": mail_everyone,
+            "targeting_beats_mail_everyone": bool(profits[k] > mail_everyone),
+        }
+        if boot_inc_all is not None and boot_inc_fracs is not None:
+            mail_b = boot_inc_all * cfg.revenue_per_conversion - n_total * cost
+            max_b = boot_inc_fracs[:, k] * cfg.revenue_per_conversion - (
+                fractions[k] * n_total * cost
+            )
+            row["profit_mail_everyone_ci"] = [
+                float(np.percentile(mail_b, 2.5)),
+                float(np.percentile(mail_b, 97.5)),
+            ]
+            row["profit_at_max_ci"] = [
+                float(np.percentile(max_b, 2.5)),
+                float(np.percentile(max_b, 97.5)),
+            ]
+        rows.append(row)
+
+        pop_profits = profit_curve(
+            fractions,
+            np.interp(fractions, fr, inc) * scale_factor,
+            n_total,
+            cfg.revenue_per_conversion,
+            cost,
+        )
+        pk = int(np.argmax(pop_profits))
+        pop_mail = float(
+            profit_curve(
+                np.array([1.0]),
+                np.array([inc_all * scale_factor]),
+                n_total,
+                cfg.revenue_per_conversion,
+                cost,
+            )[0]
+        )
+        pop_rows.append(
             {
                 "cost_per_email": float(cost),
-                "profit_max_fraction": float(fractions[k]),
-                "profit_at_max": float(profits[k]),
-                "profit_mail_everyone": mail_everyone,
-                "targeting_beats_mail_everyone": bool(profits[k] > mail_everyone),
+                "profit_max_fraction": float(fractions[pk]),
+                "profit_at_max": float(pop_profits[pk]),
+                "profit_mail_everyone": pop_mail,
+                "targeting_beats_mail_everyone": bool(pop_profits[pk] > pop_mail),
             }
         )
+
     n_mail_budget = n_total * (1.0 - cfg.policy_budget)
     breakeven = cfg.revenue_per_conversion * (inc_all - inc_budget) / n_mail_budget
+    pop_breakeven = breakeven * scale_factor
     return {
         "best_policy": best,
         "policy_budget": cfg.policy_budget,
         "rows": rows,
         "breakeven_cost_per_email": float(breakeven),
+        "population_scale": {
+            "scale_factor": scale_factor,
+            "breakeven_cost_per_email": float(pop_breakeven),
+            "rows": pop_rows,
+        },
         "note": "revenue minus send cost = revenue - email cost; "
         "revenue_per_conversion is mean spend "
         "among converters (no COGS in the snapshot), so break-even costs are optimistic "
@@ -306,15 +376,44 @@ def cost_sensitivity_figure(read: dict[str, Any], cfg: UpliftConfig) -> go.Figur
     """Revenue minus send cost vs send cost: mail-everyone vs the recommended top-k policy."""
     fig = go.Figure()
     costs = [r["cost_per_email"] for r in read["rows"]]
+    mail_y = [r["profit_mail_everyone"] for r in read["rows"]]
+    max_y = [r["profit_at_max"] for r in read["rows"]]
+    mail_err = None
+    max_err = None
+    if all("profit_mail_everyone_ci" in r for r in read["rows"]):
+        mail_err = {
+            "type": "data",
+            "symmetric": False,
+            "array": [
+                r["profit_mail_everyone_ci"][1] - y
+                for r, y in zip(read["rows"], mail_y, strict=True)
+            ],
+            "arrayminus": [
+                y - r["profit_mail_everyone_ci"][0]
+                for r, y in zip(read["rows"], mail_y, strict=True)
+            ],
+        }
+        max_err = {
+            "type": "data",
+            "symmetric": False,
+            "array": [
+                r["profit_at_max_ci"][1] - y for r, y in zip(read["rows"], max_y, strict=True)
+            ],
+            "arrayminus": [
+                y - r["profit_at_max_ci"][0] for r, y in zip(read["rows"], max_y, strict=True)
+            ],
+        }
     fig.add_scatter(
         x=costs,
-        y=[r["profit_mail_everyone"] for r in read["rows"]],
+        y=mail_y,
+        error_y=mail_err,
         mode="lines+markers",
         name="mail everyone",
     )
     fig.add_scatter(
         x=costs,
-        y=[r["profit_at_max"] for r in read["rows"]],
+        y=max_y,
+        error_y=max_err,
         mode="lines+markers",
         name=f"{read['best_policy']} @ {read['policy_budget']:.0%} budget",
     )
@@ -758,7 +857,19 @@ def decile_figure(table: dict[str, list[float]], policy: str) -> go.Figure:
     """Predicted vs empirical uplift per decile (the calibration check for uplift)."""
     fig = go.Figure()
     fig.add_bar(x=table["decile"], y=table["mean_score"], name=f"{policy} mean predicted uplift")
-    fig.add_bar(x=table["decile"], y=table["empirical_uplift"], name="empirical uplift")
+    err_y = None
+    if "se_uplift" in table:
+        err_y = {
+            "type": "data",
+            "array": [1.959963984540054 * float(s) for s in table["se_uplift"]],
+            "visible": True,
+        }
+    fig.add_bar(
+        x=table["decile"],
+        y=table["empirical_uplift"],
+        error_y=err_y,
+        name="empirical uplift",
+    )
     apply_theme(fig)
     style_runs(fig)
     fig.update_layout(
@@ -1497,7 +1608,7 @@ def evaluate_core(cfg: UpliftConfig) -> Path:
     best = max(SCORE_POLICIES, key=lambda p: policy_metrics[p]["profit_delta_vs_random"])
     deciles = decile_table(cfg, df, best)
     ci_meta, bands, band_grid = bootstrap_ci_read(cfg, df)
-    cost_sens = cost_sensitivity_read(cfg, curves, best, len(df))
+    cost_sens = cost_sensitivity_read(cfg, curves, best, len(df), df=df)
     multi_arm, _arm_curves = multi_arm_read(cfg, df_multi, policy_metrics)
     curves_multi = multi_arm_policy_curves(
         df_multi["uplift_mens"].to_numpy(dtype=float),
@@ -1537,6 +1648,20 @@ def evaluate_core(cfg: UpliftConfig) -> Path:
     metrics["multi_arm"] = multi_arm
     # Analysis lives under top-level ``analysis``; ``_meta`` is reserved for
     # the provenance stamp (scripts/stamp_metrics_meta.py replaces it).
+    from uplift_experimentation.power import z_quantile
+
+    p0 = float(power["p_control"])
+    n_arm = int(power["actual_per_arm"])
+    z_sum = z_quantile(1.0 - cfg.alpha / 2.0) + z_quantile(cfg.power)
+    power["mde"] = float(z_sum * math.sqrt(2.0 * p0 * (1.0 - p0) / max(n_arm, 1)))
+
+    conv_two = df[df["conversion"] == 1]
+    conv_three = df_multi[df_multi["conversion"] == 1]
+    measured_two = float(conv_two["spend"].mean()) if len(conv_two) else cfg.revenue_per_conversion
+    measured_three = (
+        float(conv_three["spend"].mean()) if len(conv_three) else cfg.revenue_per_conversion
+    )
+
     metrics["analysis"] = {
         "best_policy": best,
         "cuped": cuped,
@@ -1546,6 +1671,8 @@ def evaluate_core(cfg: UpliftConfig) -> Path:
         "cost_sensitivity": cost_sens,
         "cost_model": {
             "revenue_per_conversion": cfg.revenue_per_conversion,
+            "measured_revenue_per_conversion_two_arm": round(measured_two, 2),
+            "measured_revenue_per_conversion_three_arm": round(measured_three, 2),
             "cost_per_email": cfg.cost_per_email,
         },
         "deciles": deciles,

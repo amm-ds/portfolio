@@ -358,7 +358,11 @@ def train_core(cfg: ChurnConfig, params_file: Path = Path("params.yaml")) -> Pat
                 "family": selection.family,
                 "params": {k: float(v) for k, v in selection.params.items()},
                 "objective": selection.objective,
-                "best_score": selection.best_score,
+                "best_score": (
+                    None
+                    if (isinstance(selection.best_score, float) and np.isnan(selection.best_score))
+                    else selection.best_score
+                ),
                 "n_trials": selection.n_trials,
                 "family_scores": selection.family_scores,
             },
@@ -425,6 +429,8 @@ def evaluate_core(cfg: ChurnConfig) -> Path:
         "calibrated_opt": summary["calibrated_opt"],
         "naive_opt": summary["naive_opt"],
         "slices": summary["slices"],
+        "slices_calibrated": summary["slices_calibrated"],
+        "cost_permutation_importance": summary["cost_permutation_importance"],
     }
     metrics_path.write_text(json.dumps(metrics, indent=2))
 

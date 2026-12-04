@@ -231,7 +231,7 @@ sections:
     (`tenure_months`, `monthly_charges`, `contract`, `internet_service`).
     Transfer to other customer bases remains unmeasured.
 
-    For outside placement, this project's single holdout split has `ROC-AUC` `0.829`–`0.839` (including the `0.829` logistic arm), or just below published IBM Telco results of `0.840`–`0.846` for tuned XGBoost, CatBoost, and LightGBM. The repeated-split study also reports logistic regression at `0.845` and tabular foundation models at `0.848`–`0.850` as `10`-split means, not single-split scores; no CatBoost or TabPFN arm was run here ([arXiv:2611.12942](https://arxiv.org/abs/2611.12942), Table 17; [arXiv:2607.10260](https://arxiv.org/abs/2607.10260), Table VIII).
+    For outside placement, this project's single holdout split has `ROC-AUC` `0.829`–`0.839` (including the `0.829` logistic arm), just below published IBM Telco results of `0.840`–`0.846` for tuned XGBoost, CatBoost, and LightGBM. The repeated-split study also reports logistic regression at `0.845` and tabular foundation models at `0.848`–`0.850` as `10`-split means, not single-split scores; no CatBoost or TabPFN arm was run here ([arXiv:2611.12942](https://arxiv.org/abs/2611.12942), Table 17; [arXiv:2607.10260](https://arxiv.org/abs/2607.10260), Table VIII).
 
     We next give the exact tables and protocol behind the measured record ([Conclusions →](#sec-conclusions)).
 

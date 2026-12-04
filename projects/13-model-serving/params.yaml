@@ -23,7 +23,8 @@ pruning_rule: keep_higher_mi
 # comparison; it is not re-trained here.
 champion_expected_test_mae: 23.76360139335002
 comparison_mlp_test_mae: 27.161182233265468
-reproduction_tolerance: 0.05
+reproduction_tolerance: 0.0001
+expected_frame_sha256: 42adb7aa807ad09217c61086643f98aa2f43cda48adbc7c387a30dbaa40a4b89
 lgbm:
   n_estimators: 1500
   early_stopping: 50

@@ -47,12 +47,13 @@ def test_batch_axes_and_footprint_units_are_explicit() -> None:
     assert batch.layout.yaxis.title.text == "throughput (rows/s)"
     assert batch.layout.yaxis2.title.text == "p50 latency (s/request)"
     assert footprint.layout.yaxis.title.text == "RSS (MB)"
-    assert footprint.layout.yaxis2.title.text == "image size (mixed MB/MiB)"
+    assert footprint.layout.yaxis2.title.text == "image size (MB)"
     assert footprint.layout.yaxis3.title.text == "USD per 1k predictions"
 
 
 def test_committed_mixed_image_units_are_explicit() -> None:
     metrics = _metrics()
+    metrics["docker"].pop("size_unit", None)
     footprint = footprint_cost_bars(metrics)
     docker = metrics["docker"]
     title = footprint.layout.title.text
@@ -125,7 +126,7 @@ def test_committed_figure_titles_state_their_own_data() -> None:
     ftitle = footprint["layout"]["title"]["text"]
     docker = metrics["docker"]
     assert f"{docker['total_mb']:.0f} MB" in ftitle
-    assert f"{docker['venv_mb']:.0f} MiB" in ftitle
+    assert "Image measurements use decimal MB" in ftitle
     venv_bar = next(t for t in footprint["data"] if "venv (deps)" in t["x"])
     assert venv_bar["y"][venv_bar["x"].index("venv (deps)")] > 0.5 * docker["total_mb"]
     slim = metrics["analysis"]["docker_slim"]

@@ -26,7 +26,6 @@ import numpy as np
 from portfolio_core.logging import get_logger
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
-from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import KFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
@@ -126,16 +125,10 @@ def fit_policy_scores(
     tau1_model.fit(X1, d1)
     tau0_model = make_regressor(seed + 3)
     tau0_model.fit(X0, d0)
-    # Propensity g(x) = P(T=1|X) for the X-learner combination weighting,
-    # fit on the training fold's assignment and clipped away from 0/1.
-    g_model = Pipeline(
-        [
-            ("prep", make_preprocess()),
-            ("clf", LogisticRegression(max_iter=1000, C=0.5, random_state=seed + 4)),
-        ]
-    )
-    g_model.fit(X, treatment)
-    g = np.clip(g_model.predict_proba(Xs)[:, 1], 0.05, 0.95)
+    # Propensity g(x) = P(T=1|X) for the X-learner combination weighting:
+    # Hillstrom Mens vs No E-Mail is a 1:1 randomized experiment, so use the
+    # known design propensity g = 0.5 rather than fitting a noisy propensity model.
+    g = 0.5
     x_learner = g * tau0_model.predict(Xs) + (1.0 - g) * tau1_model.predict(Xs)
 
     return {

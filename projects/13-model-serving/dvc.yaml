@@ -24,8 +24,10 @@ stages:
       - parity_tolerance
       - probe_grid_n
     outs:
-      - data/models/
-      - reports/train_run.json
+      - data/models/:
+          cache: false
+      - reports/train_run.json:
+          cache: false
 
   benchmark:
     cmd: uv run --python 3.12.9 python -m model_serving.cli benchmark --params-file params.yaml
@@ -52,8 +54,10 @@ stages:
       - image_repo
       - image_tag
     outs:
-      - reports/docker_run.json
-      - image/serving/
+      - reports/docker_run.json:
+          cache: false
+      - image/serving/:
+          cache: false
 
   report:
     cmd: uv run --python 3.12.9 python -m model_serving.cli report --params-file params.yaml
@@ -66,9 +70,14 @@ stages:
       - reports/docker_run.json
       - reports/docker_slim.json
     outs:
-      - reports/report.html
-      - reports/results.md
-      - reports/figures
+      - reports/report.html:
+          cache: false
+      - reports/results.md:
+          cache: false
+      - reports/figures:
+          cache: false
     metrics:
-      - reports/metrics.json
-      - reports/evaluation_metadata.json
+      - reports/metrics.json:
+          cache: false
+      - reports/evaluation_metadata.json:
+          cache: false

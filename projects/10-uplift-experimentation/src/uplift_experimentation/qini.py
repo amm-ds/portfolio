@@ -109,6 +109,9 @@ def uplift_by_decile(
     decile = (n_deciles - 1) - np.minimum((ranks * n_deciles) // max(len(score), 1), n_deciles - 1)
     pred = np.zeros(n_deciles)
     emp = np.zeros(n_deciles)
+    rate_t_arr = np.zeros(n_deciles)
+    rate_c_arr = np.zeros(n_deciles)
+    se = np.zeros(n_deciles)
     n_t = np.zeros(n_deciles)
     n_c = np.zeros(n_deciles)
     for d in range(n_deciles):
@@ -117,15 +120,31 @@ def uplift_by_decile(
             continue
         pred[d] = score[mask].mean()
         td = treatment[mask] == 1
-        n_t[d] = int(td.sum())
-        n_c[d] = int((~td).sum())
-        rate_t = outcome[mask][td].mean() if td.any() else np.nan
-        rate_c = outcome[mask][~td].mean() if (~td).any() else np.nan
+        nt = int(td.sum())
+        nc = int((~td).sum())
+        n_t[d] = nt
+        n_c[d] = nc
+        rate_t = float(outcome[mask][td].mean()) if nt > 0 else float("nan")
+        rate_c = float(outcome[mask][~td].mean()) if nc > 0 else float("nan")
+        rate_t_arr[d] = rate_t
+        rate_c_arr[d] = rate_c
         emp[d] = rate_t - rate_c
+        if nt > 0 and nc > 0:
+            var_t = rate_t * (1.0 - rate_t) / nt
+            var_c = rate_c * (1.0 - rate_c) / nc
+            se[d] = float(np.sqrt(max(var_t + var_c, 0.0)))
+        else:
+            se[d] = float("nan")
+    z = 1.959963984540054
     return {
         "decile": np.arange(1, n_deciles + 1),
         "mean_score": pred,
         "empirical_uplift": emp,
+        "rate_treated": rate_t_arr,
+        "rate_control": rate_c_arr,
+        "se_uplift": se,
+        "ci_lo": emp - z * se,
+        "ci_hi": emp + z * se,
         "n_treated": n_t,
         "n_control": n_c,
     }

@@ -253,11 +253,9 @@ describe("plotlyToECharts over the committed churn figures", () => {
   it("renders the horizontal permutation bar with a custom error-bar series", () => {
     const option = asOpt(plotlyToECharts(loadFigure("permutation_importance"), "dark"));
     const bar = option.series.find((s) => s.type === "bar")!;
-    expect(bar.data).toHaveLength(6);
+    expect(bar.data).toHaveLength(4);
     expect(option.yAxis[0].type).toBe("category");
     expect(option.yAxis[0].data).toEqual([
-      "gender",
-      "senior_citizen",
       "monthly_charges",
       "internet_service",
       "contract",
@@ -265,7 +263,7 @@ describe("plotlyToECharts over the committed churn figures", () => {
     ]);
     const err = option.series.find((s) => s.type === "custom")!;
     expect(err).toBeDefined();
-    expect(err.data).toHaveLength(6);
+    expect(err.data).toHaveLength(4);
     expect(typeof err.renderItem).toBe("function");
   });
 

@@ -1,0 +1,39 @@
+{
+  "generated_by": "nlp_classification.cli full-test-sota",
+  "dataset": "ag_news/test",
+  "n_rows": 7600,
+  "max_length": 128,
+  "device": "cpu",
+  "local_full_120k": {
+    "artifact": "distilbert_fulldata.pt",
+    "metrics": {
+      "accuracy": 0.945921052631579,
+      "precision_macro": 0.9459630271159001,
+      "recall_macro": 0.9459210526315789,
+      "f1_macro": 0.9459075651092124,
+      "f1_weighted": 0.9459075651092125
+    }
+  },
+  "public_reference": {
+    "checkpoint": "textattack/distilbert-base-uncased-ag-news",
+    "metrics": {
+      "accuracy": 0.9478947368421052,
+      "precision_macro": 0.9483772364981278,
+      "recall_macro": 0.9478947368421052,
+      "f1_macro": 0.9479012037213315,
+      "f1_weighted": 0.9479012037213315
+    }
+  },
+  "paired_delta_local_minus_public": {
+    "delta_f1_macro": -0.0019936386121190974,
+    "ci_95": [
+      -0.005081257843823567,
+      0.0011314331880401681
+    ],
+    "method": "paired row bootstrap, percentile interval",
+    "n_bootstrap": 2000,
+    "seed": 42,
+    "inconclusive": true
+  },
+  "elapsed_s": 86.74
+}

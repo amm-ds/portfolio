@@ -26,7 +26,7 @@
     "expected_test_mae": 23.76360139335002,
     "derived_test_mae": 23.76360139335002,
     "abs_diff": 0.0,
-    "tolerance": 0.05,
+    "tolerance": 0.0001,
     "passed": true
   },
   "parity": {
@@ -88,5 +88,5 @@
     "cnt_lag_24h": 189.0,
     "cnt_lag_168h": 203.0
   },
-  "train_runtime_s": 15.327
+  "train_runtime_s": 16.004
 }

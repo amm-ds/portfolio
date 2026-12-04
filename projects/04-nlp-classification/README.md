@@ -325,13 +325,12 @@ data-scale slope of +1.3–1.6 pp. per 3× step. No calibration improvement is
 claimed because neither fitted temperatures nor before/after ECE values are
 committed. Published
 [XLNet results](https://arxiv.org/abs/1906.08237) report about **95.5% accuracy**
-on the full AG News test set. A public
-[DistilBERT AG News model](https://huggingface.co/Realgon/distilbert_agnews_padding70model)
-reports **94.39%** on the full test set, providing an architecture-matched
-reference. This project's bounded **94.6%** estimate has an approximately
-**±1.4 percentage-point** binomial 95% sampling interval at n = 1,000, so its
-subset scores cannot establish a like-for-like ranking. Full-data and rung MPS
-timings are machine-specific.
+on the full AG News test set. Locally scored on the entire 7,600-row AG News
+test split (`reports/distilbert_full_test_7600.json`), this project's full-120k
+DistilBERT reaches **94.59%** macro-F1 / accuracy versus **94.79%** for the
+public [`textattack/distilbert-base-uncased-ag-news`](https://huggingface.co/textattack/distilbert-base-uncased-ag-news)
+checkpoint (paired bootstrap delta `−0.0020`, 95% CI `[−0.0051, +0.0011]`,
+statistically indistinguishable). Full-data and rung MPS timings are machine-specific.
 
 Figures (interactive HTML + showcase-API JSON in `reports/figures/`):
 

@@ -149,12 +149,12 @@ probe. Data: `reports/latency_probe.json`.
   [−0.0081, +0.0060] (McNemar p = 1.000). That inconclusive replication does
   not justify reviewing every item with an LLM.
 - Published [XLNet results](https://arxiv.org/abs/1906.08237) report about 95.5%
-  accuracy on the full AG News test set. A public
-  [DistilBERT AG News model](https://huggingface.co/Realgon/distilbert_agnews_padding70model)
-  reports 94.39% on the full test set, providing an architecture-matched
-  reference. This project's bounded 94.6% estimate has an approximately ±1.4
-  percentage-point binomial 95% sampling interval at n = 1,000, so its subset
-  scores cannot establish a like-for-like ranking.
+  accuracy on the full AG News test set. Locally scored on all 7,600 AG News
+  test rows (`reports/distilbert_full_test_7600.json`), this project's full-120k
+  DistilBERT reaches **94.59%** macro-F1 / accuracy versus **94.79%** for the
+  public [`textattack/distilbert-base-uncased-ag-news`](https://huggingface.co/textattack/distilbert-base-uncased-ag-news)
+  checkpoint (paired bootstrap delta −0.0020, 95% CI [−0.0051, +0.0011],
+  statistically indistinguishable).
 - Serving speeds are machine-specific, and quantized quality is not measured on
   test data.
 

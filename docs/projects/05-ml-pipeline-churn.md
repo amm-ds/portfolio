@@ -50,13 +50,16 @@ In `business_cost_curve`, the base-rate "contact everyone" trace jumps to
 reference is named `naive majority (base rate)`, matching the figure legend.
 
 The served policy costs **601 versus 1,035**, a 41.9% reduction in modeled cost.
-For outside placement, this project's single holdout split has ROC-AUC 0.829–0.839 (including the 0.829 logistic arm), or just below published IBM Telco results of 0.840–0.846 for tuned XGBoost, CatBoost, and LightGBM. The repeated-split study also reports logistic regression at 0.845 and tabular foundation models at 0.848–0.850 as 10-split means, not single-split scores; no CatBoost or TabPFN arm was run here ([arXiv:2611.12942](https://arxiv.org/abs/2611.12942), Table 17; [arXiv:2607.10260](https://arxiv.org/abs/2607.10260), Table VIII).
+For outside placement, this project's single holdout split has ROC-AUC 0.829–0.839 (including the 0.829 logistic arm), just below published IBM Telco results of 0.840–0.846 for tuned XGBoost, CatBoost, and LightGBM. The repeated-split study also reports logistic regression at 0.845 and tabular foundation models at 0.848–0.850 as 10-split means, not single-split scores; no CatBoost or TabPFN arm was run here ([arXiv:2611.12942](https://arxiv.org/abs/2611.12942), Table 17; [arXiv:2607.10260](https://arxiv.org/abs/2607.10260), Table VIII).
 The paired cost delta against contact-everyone is −434 with 95% CI [−508, −353],
 using 2,000 paired holdout resamples at fixed thresholds (stored in committed
-`reports/sensitivity.json`, `reports/demo_payload.json`, and
-`reports/figures/bootstrap_ci.json`; committed `reports/metrics.json` predates
-the `analysis` block schema and is out of sync with `dvc.lock`). Logistic-at-0.5 remains
-a point-cost comparator; no numeric interval against it is retained. This interval estimates
+`reports/metrics.json → analysis`, `reports/sensitivity.json`, `reports/demo_payload.json`,
+and `reports/figures/bootstrap_ci.json`, aligned with `dvc.lock`). Against logistic-at-0.5,
+the paired cost delta is −90 with 95% CI [−159, −26] (`cost_delta_ci_logreg`).
+`analysis.cost_permutation_importance` scores model features (excluding demographics) on
+business-cost increase at `t = 0.175` (`tenure_months +408.3`, `contract +243.9`,
+`monthly_charges +94.7`, `internet_service +44.6`), and `analysis.slices_calibrated` records
+fairness slices at the served `0.175` policy. This interval estimates
 customer-row sampling variation only, not model-search or threshold-selection
 instability.
 Across 20 repeated splits with the threshold re-selected each time, the delta's

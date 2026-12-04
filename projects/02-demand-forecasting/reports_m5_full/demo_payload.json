@@ -343,7 +343,7 @@
     }
   },
   "catalog_rule": "deterministic two halves over the scored-panel series: top half by total units over the last 28 days of the panel (the scored window), bottom half by hardest intermittency on the training history to the test origin (ADI desc, ties -> CV2 desc, ties -> unique_id); within each half the picks round-robin across the sorted (store_id, cat_id) cells preserving the rank order inside each cell, so the catalog is balanced across stores and categories; a series taken by the top half is skipped in the bottom half; any series may serve (disjoint from nothing)",
-  "curve_provenance": "every shipped curve is copied from reports_m5_full/catalog_forecasts.parquet (the wave-32 catalog run: every candidate fit at the test origin, the ensemble blended with the COMMITTED weights \u2014 never re-selected; band = ensemble member envelope, not a calibrated interval); the 56-day history tails are sliced live from the checksum-pinned raw panel",
+  "curve_provenance": "every shipped curve is copied from the local gitignored reports_m5_full/catalog_forecasts.parquet run (every candidate fit at the test origin, the ensemble blended with the COMMITTED weights \u2014 never re-selected; band = ensemble member envelope, not a calibrated interval); the 56-day history tails are sliced live from the checksum-pinned raw panel",
   "history_days": 56,
   "origins": [
     {

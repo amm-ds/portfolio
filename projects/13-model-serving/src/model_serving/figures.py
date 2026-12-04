@@ -149,7 +149,7 @@ def batch_throughput_curve(metrics: dict[str, Any]) -> go.Figure:
             f"Batches of {largest} rows reach {native_t / 1000:.0f}k rows/s native, "
             f"{onnx_t / 1000:.0f}k ONNX"
         ),
-        margin={"l": 90, "r": 140, "t": 110, "b": 70},
+        margin={"l": 90, "r": 140, "t": 140, "b": 70},
     )
     fig.update_xaxes(type="log", title_text="batch size (rows/request)", row=1, col=1)
     fig.update_xaxes(type="log", title_text="batch size (rows/request)", row=1, col=2)
@@ -158,10 +158,10 @@ def batch_throughput_curve(metrics: dict[str, Any]) -> go.Figure:
     add_takeaway(
         fig,
         f"Batch cells run saturated (all {metrics['bench_protocol']['batch_requests_per_size']} "
-        f"requests in flight); per-request latency stays comparatively flat, with queueing and "
-        f"computation not separated. Throughput rises with batch size: native "
-        f"{native_growth:.0f}x and ONNX {onnx_growth:.0f}x from size 1 to {largest}, "
-        f"reaching {native_t:.0f} and {onnx_t:.0f} rows/s respectively.",
+        f"requests in flight); native p50 roughly triples from batch 32 to 128<br>"
+        f"(queueing and computation not separated). Throughput rises native "
+        f"{native_growth:.0f}x and ONNX {onnx_growth:.0f}x from size 1 to {largest} "
+        f"({native_t:.0f} and {onnx_t:.0f} rows/s).",
     )
     return fig
 
@@ -192,15 +192,14 @@ def backend_comparison_slope(metrics: dict[str, Any]) -> go.Figure:
     fig.update_layout(
         title=f"ONNX and native p50 differ by at most {max(devs):.0%} at every concurrency level",
         yaxis_title="p50 latency (s)",
-        margin={"l": 90, "r": 160, "t": 110, "b": 70},
+        margin={"l": 90, "r": 160, "t": 140, "b": 70},
     )
     fig.update_xaxes(range=[-0.15, 1.25], showticklabels=False, title_text="backend")
     add_takeaway(
         fig,
-        "paired on identical request streams (seed 42); x-labels are the ONNX/native "
-        "p50 ratio per cell; below 1.0 the ONNX backend is faster on identical work. "
-        "Native is pinned to one thread; ONNX uses the runtime default; the paired "
-        "comparison is therefore not fully symmetric. Parity is gated at the artifact level.",
+        "Paired on identical request streams (seed 42); x-labels show ONNX/native p50 ratio "
+        "(< 1.0 means ONNX is faster).<br>Native is pinned to one thread while ONNX uses the "
+        "runtime default (not fully symmetric); parity is gated at the artifact level.",
     )
     return fig
 

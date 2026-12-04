@@ -3,12 +3,13 @@
   "compose": "docker-compose.yml",
   "build_context": "repository root (uv workspace; root .dockerignore applies)",
   "daemon_available": true,
-  "image_id": "sha256:d2ec3d736b8086bb141229c95ed6845ee8d9f7dc9cd8d98e5522210e0d09ccec",
+  "image_id": "sha256:c7a44e95ec07bb2269cd031093241adaf9eb0ed064f6a9ec64207b6b40badb8b",
   "image_ref": "portfolio-model-serving:13",
   "base_python_slim_mb": 144.562658,
-  "venv_mb": 983.0,
-  "models_mb": 2.0,
-  "total_mb": 1059.660335,
+  "venv_mb": 1030.352896,
+  "models_mb": 1.216512,
+  "total_mb": 1059.667045,
+  "size_unit": "MB",
   "compose_smoke": {
     "passed": true,
     "prediction": 94.22606658935547,
@@ -16,5 +17,5 @@
   },
   "docker_run_alternative": "docker run --rm -p 8137:8000 -e SERVING_BACKEND=onnx portfolio-model-serving:13",
   "measured": true,
-  "docker_runtime_s": 101.322
+  "docker_runtime_s": 71.23
 }

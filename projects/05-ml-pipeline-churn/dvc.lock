@@ -161,33 +161,37 @@ stages:
     deps:
     - path: data/holdout.parquet
       hash: md5
-      md5: 646e9855d59ee59d30f2c33a47f7771d
-      size: 21298
+      md5: 08b161206a1628a3600d522ffbaf9bbc
+      size: 21341
     - path: data/model.pkl
       hash: md5
-      md5: 8979b0a479165ef98340a52dbc2c5a93
-      size: 3608
+      md5: d34136a3d7aee90622a742b1e0ee51ed
+      size: 3555
     - path: data/model_meta.json
       hash: md5
       md5: 82c2a00e3cead0101c42073372571766
       size: 158
+    - path: data/operating_policy.json
+      hash: md5
+      md5: 06e256203d71398c3ff53c3203f0f83b
+      size: 344
     - path: data/selected_model.pkl
       hash: md5
-      md5: 1e073ad774091768573f93d21f966adc
-      size: 255220
+      md5: ef8c7fd34a2f97d4ebbfcd8ea3b630ba
+      size: 255167
     - path: data/selected_model_calibrated.pkl
       hash: md5
-      md5: 91460b24028798472fffb1382be5b39a
-      size: 489090
+      md5: 36dc1b97117e88d14469c7be9307ed79
+      size: 488878
     - path: params.yaml
       hash: md5
       md5: f4b06c2f0bb6d7dcf1ee1c8f2418c7c2
       size: 703
     - path: src/churn_pipeline/
       hash: md5
-      md5: 2624c1ec66f5344a619f92ea4ba0b60d.dir
-      size: 163912
-      nfiles: 17
+      md5: 90c06927e71de9732a99e3b035ee2cf1.dir
+      size: 275323
+      nfiles: 23
     params:
       params.yaml:
         calibration_bins: 10
@@ -241,12 +245,12 @@ stages:
     outs:
     - path: reports/metrics.json
       hash: md5
-      md5: 30ab4cbe2f59f92e30089217fde6181e
-      size: 3532
+      md5: 2cce78d711dd335d7b18c15345b21d1b
+      size: 69271
     - path: reports/report.html
       hash: md5
-      md5: f22efefb54a1ac2401b41ffc39ef2cab
-      size: 2633
+      md5: 361761e7189e6533b87c4a514d7e963e
+      size: 174368
   serving:
     cmd: uv run --python 3.12.9 python -m churn_pipeline.cli build-serving 
       --params-file params.yaml

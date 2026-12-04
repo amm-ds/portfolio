@@ -6,38 +6,34 @@ stages:
     deps:
     - path: params.yaml
       hash: md5
-      md5: a6ad6b307d422f40469af5d14e219b7c
-      size: 1468
+      md5: 59bc5f5da1e05bd85b819fec173569af
+      size: 1718
     - path: src/model_serving/
       hash: md5
-      md5: 95834efa02b64c06e0bd22b880c600d3.dir
-      size: 248500
-      nfiles: 32
+      md5: 331d032431754c82ea6e9bf1f140e376.dir
+      size: 289634
+      nfiles: 34
     params:
       params.yaml:
-        champion_expected_test_mae: 25.43163249606178
+        champion_expected_test_mae: 23.76360139335002
+        comparison_mlp_test_mae: 27.161182233265468
         corr_threshold: 0.9
         data_source: uci
         lag_hours:
         - 1
         - 24
         - 168
-        mlp:
-          hidden_dims:
-          - 64
-          - 32
-          embed_dim: 8
-          dropout: 0.2
-          weight_decay: 0.0001
-          learning_rate: 0.001
-          batch_size: 256
-          max_epochs: 150
-          patience: 10
-          huber_delta: 1.0
-        onnx_opset: 17
+        lag_mode: timestamp
+        lgbm:
+          n_estimators: 1500
+          early_stopping: 50
+          hpo_trials: 50
+          hpo_time_budget_s: 240
+        onnx_opset: 15
         parity_tolerance: 0.0001
         probe_grid_n: 512
-        reproduction_tolerance: 0.05
+        pruning_rule: keep_higher_mi
+        reproduction_tolerance: 0.0001
         ridge_alpha: 1.0
         seed: 42
         test_weeks: 8
@@ -49,39 +45,39 @@ stages:
     outs:
     - path: data/models/
       hash: md5
-      md5: 2c7f6d9e805ff83bcf25b188c0c286a8.dir
-      size: 39663
-      nfiles: 5
+      md5: e477332330bb4c42c7f7d593fcd9f129.dir
+      size: 1196157
+      nfiles: 7
     - path: reports/train_run.json
       hash: md5
-      md5: cd7e68095c711f21e7cec074c54257ca
-      size: 4769
+      md5: ab477a3807f9560959fb0ede64a2d3da
+      size: 2367
   docker:
     cmd: uv run --python 3.12.9 python -m model_serving.cli docker --params-file
       params.yaml
     deps:
     - path: Dockerfile
       hash: md5
-      md5: f72dd6a1c3062c36db5a1d1ce08d89dc
-      size: 2155
+      md5: a77b1eed4970c762f4aae1c839132104
+      size: 2147
     - path: data/models/
       hash: md5
-      md5: 2c7f6d9e805ff83bcf25b188c0c286a8.dir
-      size: 39663
-      nfiles: 5
+      md5: e477332330bb4c42c7f7d593fcd9f129.dir
+      size: 1196157
+      nfiles: 7
     - path: docker-compose.yml
       hash: md5
       md5: 20bed4996fb559044f9e5a31f161927c
       size: 1226
     - path: params.yaml
       hash: md5
-      md5: a6ad6b307d422f40469af5d14e219b7c
-      size: 1468
+      md5: 59bc5f5da1e05bd85b819fec173569af
+      size: 1718
     - path: src/model_serving/
       hash: md5
-      md5: 95834efa02b64c06e0bd22b880c600d3.dir
-      size: 248500
-      nfiles: 32
+      md5: 331d032431754c82ea6e9bf1f140e376.dir
+      size: 289634
+      nfiles: 34
     params:
       params.yaml:
         image_repo: portfolio-model-serving
@@ -89,13 +85,13 @@ stages:
     outs:
     - path: image/serving/
       hash: md5
-      md5: 2c7f6d9e805ff83bcf25b188c0c286a8.dir
-      size: 39663
-      nfiles: 5
+      md5: e477332330bb4c42c7f7d593fcd9f129.dir
+      size: 1196157
+      nfiles: 7
     - path: reports/docker_run.json
       hash: md5
-      md5: bffa0ccb1fd37ebe0df8af77655e93ef
-      size: 712
+      md5: 3daaa521e13fdbab95540a7d9ca24c9f
+      size: 742
   benchmark:
     cmd: uv run --python 3.12.9 python -m model_serving.cli benchmark 
       --params-file params.yaml
@@ -149,48 +145,52 @@ stages:
     deps:
     - path: data/bench_run.json
       hash: md5
-      md5: 14b8706eca8014e53563a22315af7e8d
-      size: 49864
+      md5: c80674dd0cb2d69933e3cb72b38a6390
+      size: 49879
     - path: params.yaml
       hash: md5
-      md5: a6ad6b307d422f40469af5d14e219b7c
-      size: 1468
+      md5: 59bc5f5da1e05bd85b819fec173569af
+      size: 1718
     - path: reports/docker_run.json
       hash: md5
-      md5: bffa0ccb1fd37ebe0df8af77655e93ef
-      size: 712
+      md5: 3daaa521e13fdbab95540a7d9ca24c9f
+      size: 742
+    - path: reports/docker_slim.json
+      hash: md5
+      md5: 00d1cd1755eb6cec7fb1772f2d29541c
+      size: 711
     - path: reports/train_run.json
       hash: md5
-      md5: cd7e68095c711f21e7cec074c54257ca
-      size: 4769
+      md5: ab477a3807f9560959fb0ede64a2d3da
+      size: 2367
     - path: src/model_serving/
       hash: md5
-      md5: 95834efa02b64c06e0bd22b880c600d3.dir
-      size: 248500
-      nfiles: 32
+      md5: 331d032431754c82ea6e9bf1f140e376.dir
+      size: 289634
+      nfiles: 34
     - path: story.yaml
       hash: md5
-      md5: e8f1f69455924bd54aff989461260459
-      size: 18690
+      md5: e81f6575af46ff30cb080f7db0a727f6
+      size: 25573
     outs:
     - path: reports/evaluation_metadata.json
       hash: md5
-      md5: a1717b06c1abb88008de7fa0ecd30d18
-      size: 2035
+      md5: 3a10b4b9fbee3c49794d053b7ad46f6a
+      size: 2191
     - path: reports/figures
       hash: md5
-      md5: d5127860ad9687b4afab9bb96110abad.dir
-      size: 89446
+      md5: 3e35c6673faf31c01531e96a05bc7ad3.dir
+      size: 90870
       nfiles: 8
     - path: reports/metrics.json
       hash: md5
-      md5: 61ea05c9bac94f62abca232d1a11372b
-      size: 40203
+      md5: 5409a35ad888d3d64ee8e0e9a7b078f0
+      size: 38455
     - path: reports/report.html
       hash: md5
-      md5: d0b1be91263075551d3e1f8be561c600
-      size: 52343
+      md5: 62e1abce2d843ee86cd2bdc1a3bc8d4f
+      size: 51453
     - path: reports/results.md
       hash: md5
-      md5: 7010f61732726b20ec23e13f79708511
-      size: 3417
+      md5: b3af14783b181b1c3771048bbd51dcc1
+      size: 3742
