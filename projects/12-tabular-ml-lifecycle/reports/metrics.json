@@ -1,245 +1,229 @@
 {
-  "seasonal_naive": {
-    "mae": 72.97619047619048,
-    "rmse": 120.02315004872622,
-    "mape": 129.9389240205119
-  },
-  "ridge": {
-    "mae": 48.68153816676309,
-    "rmse": 72.16679489724636,
-    "mape": 101.07764136758934
-  },
-  "random_forest": {
-    "mae": 26.13282986111111,
-    "rmse": 42.37806687964137,
-    "mape": 62.530503990107974
-  },
-  "lightgbm_hpo": {
-    "mae": 23.76360139335002,
-    "rmse": 37.102001989827166,
-    "mape": 53.27271055371774
-  },
-  "mlp": {
-    "mae": 27.161182233265468,
-    "rmse": 40.424154578060154,
-    "mape": 47.741824137721686
-  },
-  "validation_tie_interval": {
-    "metric": "val_mae_mlp_minus_lightgbm",
-    "point": 3.192027869680153,
-    "lo": 1.7872859182492462,
-    "hi": 4.536349529819827,
-    "n_boot": 2000,
-    "significant_95": true,
-    "seed": 45,
-    "interpretation": "Positive favors LightGBM, negative favors the MLP. The interval prices paired validation-hour noise on the MLP-minus-LightGBM validation delta; per the stated protocol the validation leader is the served artifact (LightGBM under the committed v2 recipe \u2014 no tie)."
+  "_meta": {
+    "created_at": "2026-12-08T16:39:11+01:00",
+    "data_contract_sha256": "d0dfc32bd8ed055f62da820ce77b1f02f1c2beb74a3a77846e56781278a7901b",
+    "git_sha": "0803ddfd24e1bb98b1376d20df7e63154d7bcaf8",
+    "params_sha256": "0068be73cd3a3b5382d7d6a6e3cb855c59927d4a624c1993487d47ebe92b4f06",
+    "schema_version": 1,
+    "seed": 42,
+    "uv_lock_sha256": "addd27c801e092deeda02188b81dcd8d92748bdfbfa3af6e8f5aa64ad4ee0f90"
   },
   "analysis": {
-    "split": "test window: final test_weeks; one score per candidate",
+    "ablation_post_freeze_diagnostics": [
+      {
+        "dropout_on": true,
+        "early_stopping_on": true,
+        "epochs_run": 26,
+        "selected": true,
+        "test_mae": 27.161182233265468,
+        "val_mae": 35.13113859559278,
+        "variant": "dropout=on|wd=on|es=on",
+        "weight_decay_on": true
+      },
+      {
+        "dropout_on": true,
+        "early_stopping_on": false,
+        "epochs_run": 150,
+        "selected": false,
+        "test_mae": 24.69199764160883,
+        "val_mae": 32.81399449341853,
+        "variant": "dropout=on|wd=on|es=off",
+        "weight_decay_on": true
+      },
+      {
+        "dropout_on": true,
+        "early_stopping_on": true,
+        "epochs_run": 26,
+        "selected": false,
+        "test_mae": 27.170086077281407,
+        "val_mae": 35.20775067668801,
+        "variant": "dropout=on|wd=off|es=on",
+        "weight_decay_on": false
+      },
+      {
+        "dropout_on": true,
+        "early_stopping_on": false,
+        "epochs_run": 150,
+        "selected": false,
+        "test_mae": 24.790686596007575,
+        "val_mae": 33.36475866084645,
+        "variant": "dropout=on|wd=off|es=off",
+        "weight_decay_on": false
+      },
+      {
+        "dropout_on": false,
+        "early_stopping_on": true,
+        "epochs_run": 47,
+        "selected": false,
+        "test_mae": 23.571100059009733,
+        "val_mae": 29.636155629139694,
+        "variant": "dropout=off|wd=on|es=on",
+        "weight_decay_on": true
+      },
+      {
+        "dropout_on": false,
+        "early_stopping_on": false,
+        "epochs_run": 150,
+        "selected": false,
+        "test_mae": 25.441201215698605,
+        "val_mae": 32.569168219833905,
+        "variant": "dropout=off|wd=on|es=off",
+        "weight_decay_on": true
+      },
+      {
+        "dropout_on": false,
+        "early_stopping_on": true,
+        "epochs_run": 47,
+        "selected": false,
+        "test_mae": 23.441059305554344,
+        "val_mae": 29.52028328780483,
+        "variant": "dropout=off|wd=off|es=on",
+        "weight_decay_on": false
+      },
+      {
+        "dropout_on": false,
+        "early_stopping_on": false,
+        "epochs_run": 150,
+        "selected": false,
+        "test_mae": 26.130913671993074,
+        "val_mae": 33.147749839976235,
+        "variant": "dropout=off|wd=off|es=off",
+        "weight_decay_on": false
+      }
+    ],
+    "ablation_protocol": "Validation selected the shipped configuration before test scoring; test scores are diagnostics, never selectors.",
     "champion": "lightgbm_hpo",
     "champion_selected_by": "lowest validation MAE (test never consulted)",
-    "val_mae": {
-      "seasonal_naive": 62.35818601076095,
-      "ridge": 56.625753522805475,
-      "random_forest": 36.23319153154472,
-      "lightgbm_hpo": 31.939110725912627,
-      "mlp": 35.13113859559278
+    "hpo": {
+      "best_params": {
+        "colsample_bytree": 0.9301787640261187,
+        "learning_rate": 0.08375058536782541,
+        "max_depth": 7.0,
+        "min_child_samples": 42.0,
+        "num_leaves": 15.0,
+        "reg_lambda": 5.728730206013902,
+        "subsample": 0.5890956468712901
+      },
+      "best_val_mae": 31.939110725912627,
+      "n_trials": 50,
+      "time_budget_s": 240,
+      "trial_cap": 50
     },
+    "limits": [
+      "Model selection, early stopping and the shipped ablation configuration used validation only. Test scores for all ablation variants are post-freeze diagnostics, not selection evidence.",
+      "Hourly errors are serially dependent. Day/week block bootstraps are sensitivity analyses on the same test window, not independent confirmations.",
+      "MAPE denominators are floored at 1 rental; near-zero hours inflate MAPE even when the absolute error is small — read MAE first.",
+      "Two years and four seasons, one city, one system: transfer to other fleets or regimes is plausible, not measured."
+    ],
     "mae_improvement_vs_floor_ci": {
-      "point": 49.212589082840466,
-      "lo": 44.426862577358364,
       "hi": 53.9883293392151,
+      "lo": 44.426862577358364,
       "n_boot": 2000,
+      "point": 49.212589082840466,
       "significant_95": true
     },
     "naive_baselines": {
+      "gain_vs_lag_24h_ci": {
+        "day": {
+          "block_hours": 24,
+          "hi": 52.2949720842433,
+          "lo": 29.695298037794323,
+          "n_boot": 2000,
+          "point": 40.301874797126175,
+          "seed": 47,
+          "significant_95": true
+        },
+        "hourly": {
+          "hi": 44.79905349698362,
+          "lo": 35.99427566639565,
+          "n_boot": 2000,
+          "point": 40.301874797126175,
+          "seed": 46,
+          "significant_95": true
+        },
+        "metric": "lag_24h_mae_minus_lightgbm_hpo_mae",
+        "week": {
+          "block_hours": 168,
+          "hi": 47.086625104838,
+          "lo": 33.0400477455613,
+          "n_blocks": 8,
+          "n_boot": 2000,
+          "point": 40.301874797126175,
+          "seed": 48,
+          "significant_95": true
+        }
+      },
       "mae_by_lag_hours": {
         "1": 65.46428571428571,
-        "24": 64.06547619047619,
-        "168": 72.97619047619048
-      },
-      "gain_vs_lag_24h_ci": {
-        "metric": "lag_24h_mae_minus_lightgbm_hpo_mae",
-        "hourly": {
-          "point": 40.301874797126175,
-          "lo": 35.99427566639565,
-          "hi": 44.79905349698362,
-          "n_boot": 2000,
-          "significant_95": true,
-          "seed": 46
-        },
-        "day": {
-          "point": 40.301874797126175,
-          "lo": 29.695298037794323,
-          "hi": 52.2949720842433,
-          "n_boot": 2000,
-          "significant_95": true,
-          "block_hours": 24,
-          "seed": 47
-        },
-        "week": {
-          "point": 40.301874797126175,
-          "lo": 33.0400477455613,
-          "hi": 47.086625104838,
-          "n_boot": 2000,
-          "significant_95": true,
-          "block_hours": 168,
-          "n_blocks": 8,
-          "seed": 48
-        }
+        "168": 72.97619047619048,
+        "24": 64.06547619047619
       },
       "metric": "MAE in rentals/hour on the frozen test window",
       "n_rows": 1344,
       "source": "data/features_test.parquet"
     },
     "permutation_val_mae_increase": {
-      "temp": 2.752295899860266,
       "atemp": -0.08018334659508071,
-      "hum": 0.18496143764831885,
-      "windspeed": 0.12264188999868253,
-      "weathersit": 2.4179758896514345,
-      "hour_sin": 2.788285264073582,
-      "hour_cos": 0.9081522597106343,
-      "weekday_sin": 0.01830217697091996,
-      "weekday_cos": -0.00982722081155316,
-      "month_sin": -0.09592910128361894,
-      "month_cos": 0.12384547034406097,
-      "holiday": -0.03965309226363019,
-      "workingday": 0.07182079311342307,
+      "cnt_lag_168h": 80.69559148738091,
       "cnt_lag_1h": 56.358142970442444,
       "cnt_lag_24h": 24.204338589526355,
-      "cnt_lag_168h": 80.69559148738091
+      "holiday": -0.03965309226363019,
+      "hour_cos": 0.9081522597106343,
+      "hour_sin": 2.788285264073582,
+      "hum": 0.18496143764831885,
+      "month_cos": 0.12384547034406097,
+      "month_sin": -0.09592910128361894,
+      "temp": 2.752295899860266,
+      "weathersit": 2.4179758896514345,
+      "weekday_cos": -0.00982722081155316,
+      "weekday_sin": 0.01830217697091996,
+      "windspeed": 0.12264188999868253,
+      "workingday": 0.07182079311342307
     },
     "serial_dependence_sensitivity": {
-      "hourly": {
-        "point": 49.212589082840466,
-        "lo": 44.426862577358364,
-        "hi": 53.9883293392151,
-        "n_boot": 2000,
-        "significant_95": true
-      },
       "day": {
         "block_hours": 24,
-        "point": 49.212589082840466,
-        "lo": 37.36727623324195,
         "hi": 61.16382395340198,
+        "lo": 37.36727623324195,
         "n_boot": 2000,
+        "point": 49.212589082840466,
+        "significant_95": true
+      },
+      "hourly": {
+        "hi": 53.9883293392151,
+        "lo": 44.426862577358364,
+        "n_boot": 2000,
+        "point": 49.212589082840466,
         "significant_95": true
       },
       "week": {
         "block_hours": 168,
-        "n_blocks": 8,
-        "point": 49.212589082840466,
-        "lo": 32.995212867789284,
         "hi": 63.843368673427385,
+        "lo": 32.995212867789284,
+        "n_blocks": 8,
         "n_boot": 2000,
+        "point": 49.212589082840466,
         "significant_95": true
       }
     },
-    "hpo": {
-      "best_params": {
-        "learning_rate": 0.08375058536782541,
-        "num_leaves": 15.0,
-        "max_depth": 7.0,
-        "min_child_samples": 42.0,
-        "subsample": 0.5890956468712901,
-        "colsample_bytree": 0.9301787640261187,
-        "reg_lambda": 5.728730206013902
-      },
-      "n_trials": 50,
-      "best_val_mae": 31.939110725912627,
-      "time_budget_s": 240,
-      "trial_cap": 50
-    },
-    "ablation_post_freeze_diagnostics": [
-      {
-        "variant": "dropout=on|wd=on|es=on",
-        "dropout_on": true,
-        "weight_decay_on": true,
-        "early_stopping_on": true,
-        "val_mae": 35.13113859559278,
-        "test_mae": 27.161182233265468,
-        "epochs_run": 26,
-        "selected": true
-      },
-      {
-        "variant": "dropout=on|wd=on|es=off",
-        "dropout_on": true,
-        "weight_decay_on": true,
-        "early_stopping_on": false,
-        "val_mae": 32.81399449341853,
-        "test_mae": 24.69199764160883,
-        "epochs_run": 150,
-        "selected": false
-      },
-      {
-        "variant": "dropout=on|wd=off|es=on",
-        "dropout_on": true,
-        "weight_decay_on": false,
-        "early_stopping_on": true,
-        "val_mae": 35.20775067668801,
-        "test_mae": 27.170086077281407,
-        "epochs_run": 26,
-        "selected": false
-      },
-      {
-        "variant": "dropout=on|wd=off|es=off",
-        "dropout_on": true,
-        "weight_decay_on": false,
-        "early_stopping_on": false,
-        "val_mae": 33.36475866084645,
-        "test_mae": 24.790686596007575,
-        "epochs_run": 150,
-        "selected": false
-      },
-      {
-        "variant": "dropout=off|wd=on|es=on",
-        "dropout_on": false,
-        "weight_decay_on": true,
-        "early_stopping_on": true,
-        "val_mae": 29.636155629139694,
-        "test_mae": 23.571100059009733,
-        "epochs_run": 47,
-        "selected": false
-      },
-      {
-        "variant": "dropout=off|wd=on|es=off",
-        "dropout_on": false,
-        "weight_decay_on": true,
-        "early_stopping_on": false,
-        "val_mae": 32.569168219833905,
-        "test_mae": 25.441201215698605,
-        "epochs_run": 150,
-        "selected": false
-      },
-      {
-        "variant": "dropout=off|wd=off|es=on",
-        "dropout_on": false,
-        "weight_decay_on": false,
-        "early_stopping_on": true,
-        "val_mae": 29.52028328780483,
-        "test_mae": 23.441059305554344,
-        "epochs_run": 47,
-        "selected": false
-      },
-      {
-        "variant": "dropout=off|wd=off|es=off",
-        "dropout_on": false,
-        "weight_decay_on": false,
-        "early_stopping_on": false,
-        "val_mae": 33.147749839976235,
-        "test_mae": 26.130913671993074,
-        "epochs_run": 150,
-        "selected": false
-      }
-    ],
-    "ablation_protocol": "Validation selected the shipped configuration before test scoring; test scores are diagnostics, never selectors.",
-    "limits": [
-      "Model selection, early stopping and the shipped ablation configuration used validation only. Test scores for all ablation variants are post-freeze diagnostics, not selection evidence.",
-      "Hourly errors are serially dependent. Day/week block bootstraps are sensitivity analyses on the same test window, not independent confirmations.",
-      "MAPE denominators are floored at 1 rental; near-zero hours inflate MAPE even when the absolute error is small \u2014 read MAE first.",
-      "Two years and four seasons, one city, one system: transfer to other fleets or regimes is plausible, not measured."
-    ]
+    "split": "test window: final test_weeks; one score per candidate",
+    "val_mae": {
+      "lightgbm_hpo": 31.939110725912627,
+      "mlp": 35.13113859559278,
+      "random_forest": 36.23319153154472,
+      "ridge": 56.625753522805475,
+      "seasonal_naive": 62.35818601076095
+    }
+  },
+  "lightgbm_hpo": {
+    "mae": 23.76360139335002,
+    "mape": 53.27271055371774,
+    "rmse": 37.102001989827166
+  },
+  "mlp": {
+    "mae": 27.161182233265468,
+    "mape": 47.741824137721686,
+    "rmse": 40.424154578060154
   },
   "previous_runs": {
     "v1": {
@@ -254,7 +238,7 @@
         "mape": 33.717433700685255,
         "rmse": 39.322385862511936
       },
-      "note": "The pre-promotion committed run (v1), superseded by the v2 recipe in grade pass 5 (option B): v2 fixes the two disclosed defects \u2014 pruning keeps atemp, lags join on timestamp. The v1->v2 comparison with paired CIs is reports/sensitivity_pruning_lags.json; v1 model artifacts and figures live in git history.",
+      "note": "The pre-promotion committed run (v1), superseded by the v2 recipe in grade pass 5 (option B): v2 fixes the two disclosed defects — pruning keeps atemp, lags join on timestamp. The v1->v2 comparison with paired CIs is reports/sensitivity_pruning_lags.json; v1 model artifacts and figures live in git history.",
       "random_forest": {
         "mae": 26.31669750330688,
         "mape": 25.749461779518867,
@@ -282,5 +266,30 @@
         "significant_95": false
       }
     }
+  },
+  "random_forest": {
+    "mae": 26.13282986111111,
+    "mape": 62.530503990107974,
+    "rmse": 42.37806687964137
+  },
+  "ridge": {
+    "mae": 48.68153816676309,
+    "mape": 101.07764136758934,
+    "rmse": 72.16679489724636
+  },
+  "seasonal_naive": {
+    "mae": 72.97619047619048,
+    "mape": 129.9389240205119,
+    "rmse": 120.02315004872622
+  },
+  "validation_tie_interval": {
+    "hi": 4.536349529819827,
+    "interpretation": "Positive favors LightGBM, negative favors the MLP. The interval prices paired validation-hour noise on the MLP-minus-LightGBM validation delta; per the stated protocol the validation leader is the served artifact (LightGBM under the committed v2 recipe — no tie).",
+    "lo": 1.7872859182492462,
+    "metric": "val_mae_mlp_minus_lightgbm",
+    "n_boot": 2000,
+    "point": 3.192027869680153,
+    "seed": 45,
+    "significant_95": true
   }
 }
