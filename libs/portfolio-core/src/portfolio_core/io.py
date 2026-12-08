@@ -29,6 +29,16 @@ def sha256_of(path: str | Path) -> str:
     return h.hexdigest()
 
 
+def find_repo_root(start: str | Path) -> Path:
+    """Walk upward from ``start`` to locate the portfolio repository root."""
+    origin = Path(start).resolve()
+    candidates = (origin, *origin.parents) if origin.is_dir() else origin.parents
+    for parent in candidates:
+        if (parent / "pyproject.toml").is_file() and (parent / "docs").is_dir():
+            return parent
+    raise FileNotFoundError(f"could not locate portfolio repository root above {origin}")
+
+
 def fetch(url: str, dest: str | Path, expected_sha256: str | None = None) -> Path:
     """Download ``url`` to ``dest``; verify sha256 when pinned; fail loudly.
 

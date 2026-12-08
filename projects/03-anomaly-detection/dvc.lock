@@ -247,3 +247,23 @@ stages:
       hash: md5
       md5: 8403be7020a483ca6f25e065dc921d7f
       size: 10024
+  nab_page_analysis:
+    cmd: uv run python -m anomaly_detection.cli nab-page-analysis
+    deps:
+    - path: reports/nab_sweep.json
+      hash: md5
+      md5: 7bdeb7151a06bd6689d3fb302526e80f
+      size: 179903
+    - path: src/anomaly_detection/nab_page_analysis.py
+      hash: md5
+      md5: 84e2bff7f715109d835d2dcb8f9d1ead
+      size: 8973
+    outs:
+    - path: reports/nab_ensemble_bootstrap.json
+      hash: md5
+      md5: f5ef7690e70511918eaa44f865574c1b
+      size: 876
+    - path: reports/nab_page_analysis.json
+      hash: md5
+      md5: eb5c4a1521da7eee7e32e41ec87516f2
+      size: 718

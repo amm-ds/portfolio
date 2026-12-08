@@ -1,8 +1,22 @@
 from pathlib import Path
 
 import plotly.graph_objects as go
+import pytest
+from portfolio_core.io import find_repo_root
 from portfolio_core.manifest import ProjectInfo, load_index
 from portfolio_core.plotting import save_html, save_json
+
+
+def test_find_repo_root_walks_upward(tmp_path: Path) -> None:
+    (tmp_path / "pyproject.toml").write_text("[project]\nname='x'\n")
+    (tmp_path / "docs").mkdir()
+    nested = tmp_path / "projects" / "01-a" / "src" / "pkg" / "cli.py"
+    nested.parent.mkdir(parents=True)
+    nested.write_text("# cli\n")
+    assert find_repo_root(nested) == tmp_path.resolve()
+    assert find_repo_root(nested.parent) == tmp_path.resolve()
+    with pytest.raises(FileNotFoundError):
+        find_repo_root(Path("/"))
 
 
 def test_manifest_loads_index(tmp_path: Path) -> None:

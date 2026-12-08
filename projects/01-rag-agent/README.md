@@ -266,7 +266,13 @@ Answers are not trustworthy unattended: the final pass still has 1
 unsupported answer in 120, 10 answerable questions return empty answers, and
 4 unanswerable rows stop at the tool budget. The final test set was read four
 times during development and is consumed, so the headline numbers are an
-upper-bound estimate. Generation, verification, and judging all use
+upper-bound estimate. A paired retrieval-only exact McNemar test on the 92
+answerable `final_v3` questions (`reports/retrieval_r0_vs_s3_mcnemar.json`)
+confirms the `R0` → `S3` `recall@5` shift is not statistically significant
+(`p = 0.375`, 4 vs 1 discordant, 95% paired bootstrap CI `[−0.011, 0.087]`),
+while `all-articles@5` moves `0.815` → `0.891` (9 vs 2 discordant, McNemar
+`p = 0.065`, 95% CI `[0.011, 0.152]`, driven by multi-hop `0.375` → `0.625`).
+Generation, verification, and judging all use
 `kimi-for-coding`, so the generator and its graders share blind spots;
 the 30-claim owner-labelled audit is the current counter, and a cross-judge
 check from another model family (local `qwen2.5:3b`) agrees with 28/30

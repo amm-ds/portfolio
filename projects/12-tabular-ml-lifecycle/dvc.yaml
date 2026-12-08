@@ -91,13 +91,19 @@ stages:
       - bootstrap_resamples
       - mlp
     outs:
-      - reports/evaluation_metadata.json
-      - reports/figures/model_comparison.json
-      - reports/figures/residual_heatmap.json
-      - reports/figures/residual_vs_fitted.json
-      - reports/figures/bootstrap_ci.json
+      - reports/evaluation_metadata.json:
+          cache: false
+      - reports/figures/model_comparison.json:
+          cache: false
+      - reports/figures/residual_heatmap.json:
+          cache: false
+      - reports/figures/residual_vs_fitted.json:
+          cache: false
+      - reports/figures/bootstrap_ci.json:
+          cache: false
     metrics:
-      - reports/metrics.json
+      - reports/metrics.json:
+          cache: false
 
   report:
     cmd: uv run --python 3.12.9 python -m tabular_ml_lifecycle.cli report --params-file params.yaml

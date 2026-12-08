@@ -9,7 +9,6 @@ decomposition behind ``detail.tooling``, and the report builder that writes
 from __future__ import annotations
 
 import json
-import math
 import statistics
 from pathlib import Path
 from typing import Any
@@ -50,22 +49,13 @@ def _case_score(
 
 
 def wilson_interval(k: int, n: int, z: float = 1.959964) -> dict[str, float]:
-    """Wilson score interval for a binomial pass rate.
-
-    Closed form, no resampling: (p + z^2/2n +/- z*sqrt(p(1-p)/n + z^2/4n^2)) /
-    (1 + z^2/n), z = 1.96 for 95%. Handles the k = n boundary (upper = 1),
-    which a plain normal interval cannot.
-    """
+    """Wilson score interval for a binomial pass rate (delegates to portfolio_eval)."""
     if n <= 0:
         return {"lo": 0.0, "hi": 0.0}
-    p = k / n
-    denom = 1.0 + z * z / n
-    centre = p + z * z / (2.0 * n)
-    half = z * math.sqrt(p * (1.0 - p) / n + z * z / (4.0 * n * n))
-    return {
-        "lo": max(0.0, (centre - half) / denom),
-        "hi": min(1.0, (centre + half) / denom),
-    }
+    from portfolio_eval.intervals import wilson_interval as _wilson
+
+    lo, hi = _wilson(k, n, z=z)
+    return {"lo": lo, "hi": hi}
 
 
 def _pass_rate_intervals(counts: dict[str, tuple[int, int]]) -> dict[str, Any]:

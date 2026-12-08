@@ -277,6 +277,28 @@ def check_adr_counts() -> list[str]:
     return problems
 
 
+def check_project_doc_structure(repo: Path = REPO) -> list[str]:
+    """Every docs/projects/NN-*.md must expose Results, Limits, and Artifacts/Reproduce H2s."""
+    problems: list[str] = []
+    for path in sorted((repo / "docs" / "projects").glob("[0-9]*.md")):
+        h2s = [
+            line[3:].strip().lower()
+            for line in path.read_text().splitlines()
+            if line.startswith("## ")
+        ]
+        rel = path.relative_to(repo)
+        if not any("result" in h for h in h2s):
+            problems.append(f"{rel}: missing a Results H2 section (e.g. '## Key results')")
+        if not any("limit" in h for h in h2s):
+            problems.append(f"{rel}: missing a Limits H2 section (e.g. '## Limits')")
+        if not any(("reproduc" in h or "artifact" in h or "where things live" in h) for h in h2s):
+            problems.append(
+                f"{rel}: missing an Artifacts/Reproduce H2 section "
+                "(e.g. '## Artifacts and reproduction')"
+            )
+    return problems
+
+
 def collect_errors() -> list[str]:
     return [
         *check_links(),
@@ -284,6 +306,7 @@ def collect_errors() -> list[str]:
         *check_current_snapshots(),
         *check_glossary_anchors(),
         *check_adr_counts(),
+        *check_project_doc_structure(),
     ]
 
 

@@ -16,7 +16,7 @@ labels only in training and leave the incident aggregates. Range recall instead
 averages over all 12 series, counting those three as zero. Windows touched and
 range recall therefore have different denominators.
 
-## NAB headline (9 evaluable series, 17 incident windows)
+## Key results — NAB headline (9 evaluable series, 17 incident windows)
 
 `nab_timelines` shows six representative series: amber bands are incidents and
 pink crosses are raw IsolationForest alerts. Compare crosses inside and outside
@@ -95,6 +95,11 @@ ensemble's best validation gain is only +0.010, so it keeps its default.
 - Context calibration and two IsolationForest+LOF fusion variants fail the joint
   precision, range-F1, and 16/17 coverage gate. The best fusion reaches
   range-F1 0.403 but touches only 14/17 windows.
+
+## Limits
+
+- Only 9 of 12 NAB series have labeled incident windows (17 windows total); the paired 9-series range-F1 bootstrap lower bound (`+0.002`) sits close to zero, and VUS-PR / modern univariate baselines are left for roadmap work.
+- Operating-point sweep metrics are diagnostic on the test spans; train-side tuning (`reports/nab_tune.json`) is reported separately.
 
 ## Artifacts
 

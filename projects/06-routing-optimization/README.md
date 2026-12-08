@@ -270,9 +270,10 @@ Small-case CP-SAT optimality statuses are not committed, so no small-case
 optimality proof is claimed here. The hinted CP-SAT cross-check could not
 improve any incumbent, so the ladder is honest about what it checks (capacity
 and time-window feasibility, not the 25-vehicle limit) and what it does not
-establish (committed optimality proofs). ALNS uses seed 42 only; seed-to-seed
-variance is unmeasured and the 95% bootstrap interval covers instance spread
-only.
+establish (committed optimality proofs). Across five ALNS seeds (42–46,
+`reports/multiseed_alns.json`), mean distance gap is 4.34% ± 0.31% (range
+4.08%–4.86%; seed 42 is 4.23%) and mean fleet size is 10.97 ± 0.09 vehicles,
+confirming seed-to-seed stability alongside the 56-instance bootstrap interval.
 
 ## Reproduce
 

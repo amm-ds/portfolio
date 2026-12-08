@@ -41,9 +41,12 @@ The served `gbm_tuned` removes **8.4% of forecast error** vs timestamp-aligned
 same-hour-last-week (within seven-day-block noise: CI `[−1.139, 0.192]` MAE)
 and **15.0%** vs same-hour-yesterday (4.676 vs 5.107 and
 5.504 MAE on 584,590 paired rows). Tuning versus the default GBM remains a
-test-side within-noise observation. Validation margins are separate: served GBM
-3.165 at 30 trials, LightGBM 3.173 and XGBoost 3.182 at 15 trials each, with no
-validation CI. The xGB challenger wins on Q4 (`4.487` vs `4.676`)
+test-side within-noise observation. Validation margins are separate: served GBM 3.165 at 30 trials, LightGBM 3.173
+and XGBoost 3.182 at 15 trials each. Paired validation intervals
+(`reports/validation_paired_intervals.json`) exclude zero under seven-day blocks
+(vs LightGBM ΔMAE −0.013, CI [−0.024, −0.004]; vs XGBoost ΔMAE −0.020, CI
+[−0.037, −0.003]) and cross zero under whole-zone clusters ([−0.058, 0.017] and
+[−0.059, 0.014] across 16 zones in the HPO slice). The xGB challenger wins on Q4 (`4.487` vs `4.676`)
 but loses on embargoed validation (`3.182` vs `3.165`), so it is not promoted
 on test performance.
 Corrected MASE is 0.892 using the aligned in-sample 24 h scale of 5.243
@@ -170,6 +173,11 @@ tests against the committed bundles.
 The tuned GBM pair is persisted per `SERVING.md`; the showcase API forecast
 endpoint is verified live (JFK zone 132 → 223.827 point / 251.811 p90), for
 both the yellow bundle and the per-service green bundle above.
+
+## Limits
+
+- Against aligned same-hour-last-week (168 h), the 8.4% MAE reduction sits within seven-day-block bootstrap noise (CI `[−1.139, 0.192]`), though zone-cluster intervals exclude zero; the 15.0% reduction vs aligned 24 h does not meet the original 20% accuracy gate.
+- Embargoed validation margins (`0.008–0.017` MAE across 30 vs 15 Optuna trials) carry no validation bootstrap CI; peak RSS is not committed (pipeline targets an 8 GB memory budget).
 
 ## Where things live
 

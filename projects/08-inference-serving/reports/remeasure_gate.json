@@ -6,7 +6,7 @@
   "committed": {
     "agg_tok_per_s": 67.72989695048369,
     "ollama_version": "0.40.4",
-    "source": "reports/metrics.json (committed 2026-11-16 run, quiet machine)"
+    "source": "reports/metrics.json (committed 2026-11-16 run; author-reported quiet machine, host load unrecorded in bench_run.json)"
   },
   "tolerance_pct": 10.0,
   "runs": [
@@ -44,7 +44,7 @@
     }
   ],
   "verdict": "STOP",
-  "verdict_reason": "Run 1 drifted +20.5% from the committed cell, beyond the ±10% gate tolerance. Run 2 passed at +6.0%, but the two runs disagree with each other by 12.7%, so the host cannot currently reproduce the committed cell within tolerance reliably. Host state differs from the committed run: Ollama 0.40.4 -> 0.40.17, all committed models had been deleted from the host (gate model re-downloaded), and the machine carries sustained co-tenant load (the committed grid ran on a quiet machine). Per the E10 spec: drift > 10% => STOP and do not run the rest.",
+  "verdict_reason": "Run 1 drifted +20.5% from the committed cell (81.64 vs 67.73 tok/s), beyond the ±10% gate tolerance. Run 2 passed at +6.0% (71.80 tok/s), but the two runs disagree by 12.8% relative to their mean (|81.64 - 71.80| / 76.72 = 12.8%; 12.1% of run 1, 13.7% of run 2), so the host cannot currently reproduce the committed cell within tolerance reliably. Host state differs from the committed run: Ollama 0.40.4 -> 0.40.17, all committed models had been deleted from the host (gate model re-downloaded), and the machine carries sustained co-tenant load (author reports the committed grid ran on a quiet machine, though host load was unrecorded in bench_run.json). Per the E10 spec: drift > 10% => STOP and do not run the rest.",
   "host_state": {
     "ollama_version_committed": "0.40.4",
     "ollama_version_measured": "0.40.17",

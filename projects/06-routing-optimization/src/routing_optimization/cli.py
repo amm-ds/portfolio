@@ -114,6 +114,15 @@ def frontier() -> None:
     typer.echo(f"frontier written to {path}")
 
 
+@app.command()
+def multiseed() -> None:
+    """Five-seed ALNS stability run across all 56 Solomon instances (R5)."""
+    from routing_optimization.multiseed import run_multiseed
+
+    path = run_multiseed(get_vrp_config())
+    typer.echo(f"multiseed summary written to {path}")
+
+
 @app.command(name="all")
 def run_all() -> None:
     """Full pipeline: download -> solve -> evaluate."""

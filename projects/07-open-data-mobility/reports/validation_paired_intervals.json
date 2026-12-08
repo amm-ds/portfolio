@@ -1,0 +1,45 @@
+{
+  "generated_by": "scripts/val_paired_intervals.py",
+  "val_window": {
+    "fit_until": "2024-04-21 12:00:00",
+    "val_from": "2024-04-22 13:00:00"
+  },
+  "n_fit_rows": 399981,
+  "n_val_rows": 99995,
+  "n_seven_day_blocks": 39,
+  "n_zones": 16,
+  "val_mae": {
+    "gbm_tuned": 3.161664,
+    "gbm_lgbm_tuned": 3.174774,
+    "gbm_xgb_tuned": 3.181594
+  },
+  "comparisons_negative_favors_gbm_tuned": {
+    "gbm_tuned_minus_lgbm_tuned": {
+      "delta_mae": -0.01311,
+      "seven_day_block_ci_95": [
+        -0.024141,
+        -0.003673
+      ],
+      "seven_day_block_crosses_zero": false,
+      "zone_cluster_ci_95": [
+        -0.058201,
+        0.016688
+      ],
+      "zone_cluster_crosses_zero": true
+    },
+    "gbm_tuned_minus_xgb_tuned": {
+      "delta_mae": -0.01993,
+      "seven_day_block_ci_95": [
+        -0.037478,
+        -0.003284
+      ],
+      "seven_day_block_crosses_zero": false,
+      "zone_cluster_ci_95": [
+        -0.059426,
+        0.014298
+      ],
+      "zone_cluster_crosses_zero": true
+    }
+  },
+  "elapsed_s": 52.76
+}

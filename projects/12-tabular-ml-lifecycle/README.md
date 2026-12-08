@@ -89,9 +89,8 @@ Key findings:
   40.30 rentals/hour with hourly paired-bootstrap 95% CI [35.99, 44.80],
   day-block CI [29.70, 52.29], and week-block CI [33.04, 47.09]
   (2,000 resamples each, seeds 46/47/48; the week interval uses 8 blocks;
-  `naive-gain-interval` reads the local `lightgbm.pkl`, a gitignored DVC
-  output, and lag-24h values). These CLI intervals are not yet in committed
-  `metrics.json`.
+  persisted in committed `reports/metrics.json` under
+  `analysis.naive_baselines.gain_vs_lag_24h_ci`).
 - **v2 fixes two disclosed defects; v1 remains for comparison:** the v1
   pruning rule dropped `atemp` (the higher-MI member of the `temp`/`atemp`
   pair) and v1 lags shifted positionally across missing hours. The corrected

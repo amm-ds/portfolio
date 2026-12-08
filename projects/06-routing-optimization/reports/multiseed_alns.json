@@ -1,0 +1,65 @@
+{
+  "generated_by": "routing_optimization.cli multiseed",
+  "n_instances": 56,
+  "n_seeds": 5,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "alns_config": {
+    "max_iterations": 120,
+    "destroy_q": 10,
+    "segment_length": 100,
+    "reaction_factor": 0.5,
+    "init_weights": "uniform"
+  },
+  "per_seed": [
+    {
+      "seed": 42,
+      "mean_gap_pct": 4.2322,
+      "max_gap_pct": 19.4841,
+      "mean_vehicles": 10.9643,
+      "mean_runtime_s": 0.7846
+    },
+    {
+      "seed": 43,
+      "mean_gap_pct": 4.0843,
+      "max_gap_pct": 20.3668,
+      "mean_vehicles": 10.8393,
+      "mean_runtime_s": 0.7984
+    },
+    {
+      "seed": 44,
+      "mean_gap_pct": 4.3798,
+      "max_gap_pct": 19.4841,
+      "mean_vehicles": 11.0714,
+      "mean_runtime_s": 0.8
+    },
+    {
+      "seed": 45,
+      "mean_gap_pct": 4.1523,
+      "max_gap_pct": 19.4841,
+      "mean_vehicles": 10.9464,
+      "mean_runtime_s": 0.8618
+    },
+    {
+      "seed": 46,
+      "mean_gap_pct": 4.8628,
+      "max_gap_pct": 19.4841,
+      "mean_vehicles": 11.0179,
+      "mean_runtime_s": 0.824
+    }
+  ],
+  "summary": {
+    "mean_gap_pct_mean": 4.3423,
+    "mean_gap_pct_std": 0.3111,
+    "max_gap_pct_mean": 19.6606,
+    "max_gap_pct_std": 0.3948,
+    "mean_vehicles_mean": 10.9679,
+    "mean_vehicles_std": 0.0869,
+    "mean_runtime_s_mean": 0.8138
+  }
+}

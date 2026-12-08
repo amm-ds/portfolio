@@ -48,9 +48,7 @@ npm ci
 npm run dev                                     # UI on http://localhost:4322
 ```
 
-The compose stack uses the dependency-free hashing embedder so it runs without
-downloading torch. For semantic embeddings, install the extra and switch the
-env (see "How to adapt it" and `specs/operations.md`). On stock Linux Docker,
+The compose stack defaults to the dependency-free hashing embedder (`AGENT_CHAT_EMBEDDER=hashing`) so it runs without downloading torch. To use semantic embeddings in Compose, pass `AGENT_CHAT_EMBEDDER=sentence-transformers` (with the `embeddings` extra installed; see "How to adapt it" and `specs/operations.md`). On stock Linux Docker,
 add `extra_hosts: ["host.docker.internal:host-gateway"]` to the `api` service.
 
 ## Quickstart (local, no docker)

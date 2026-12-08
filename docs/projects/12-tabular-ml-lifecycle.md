@@ -80,9 +80,8 @@ versus 73.0 for lag 168 h (`analysis.naive_baselines`). Against the strongest,
 lag 24 h, LightGBM's point gain is 40.30 rentals/hour with hourly paired-bootstrap
 95% CI [35.99, 44.80], day-block CI [29.70, 52.29], and week-block CI
 [33.04, 47.09] (2,000 resamples each, seeds 46/47/48; the week interval uses
-8 blocks; `naive-gain-interval` reads the local `lightgbm.pkl`, a gitignored
-DVC output, and lag-24h values). These CLI intervals are not yet in committed
-`metrics.json`.
+8 blocks; persisted in committed `reports/metrics.json` under
+`analysis.naive_baselines.gain_vs_lag_24h_ci`).
 
 Served LightGBM vs floor: +49.2 rentals/hour point estimate over 2,000 paired
 bootstrap resamples. The hourly 95% CI is [44.4, 54.0]; day-block and
@@ -113,6 +112,13 @@ corrected MLP is worse (27.16 vs 25.43); the corrected LightGBM is better
 with block-bootstrap CIs stays in `reports/sensitivity_pruning_lags.json`.
 
 ![Three histograms of 2,000 paired resamples each: hourly rows, 24-hour blocks, and 168-hour blocks. All three 95% intervals exclude zero; the wider block intervals show serial-dependence sensitivity on the same test window.](../assets/projects/12-tabular-ml-lifecycle/bootstrap_ci.png){ width="100%" }
+
+## Limits
+
+- Single-city, two-year UCI Bike Sharing dataset (`17,379` rows, `1,344`-row scored-once test window); transfer to other cities or demand regimes is unmeasured.
+- Day-block (`[29.70, 52.29]`) and week-block (`[33.04, 47.09]`) intervals against `lag_24` are persisted in `reports/metrics.json` (`analysis.naive_baselines.gain_vs_lag_24h_ci`); the week interval uses 8 blocks.
+
+## Artifacts and reproduction
 
 The full protocol (time-based split, judging rules, 2,000 paired bootstrap
 resamples of the per-row MAE delta), versions and hardware live in

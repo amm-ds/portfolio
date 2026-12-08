@@ -17,6 +17,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from portfolio_core.io import find_repo_root
 from portfolio_core.logging import get_logger
 
 from model_serving.config import ServingConfig
@@ -33,7 +34,7 @@ def project_root() -> Path:
 
 
 def repo_root() -> Path:
-    return project_root().parents[1]
+    return find_repo_root(Path(__file__))
 
 
 def docker_available() -> bool:

@@ -229,10 +229,15 @@ The revision history is in DESIGN.md.
 ## Limits
 
 Results cover 593 capped Wikipedia articles, not noisy enterprise corpora. The
-final question set was read four times and is consumed; generation,
-verification, and grading used one model family. The fresh-answer rerun did not
-reproduce F1 or refusal behavior, and the original answer texts were not
-persisted, so the original run cannot be re-graded.
+final question set was read four times and is consumed; a paired retrieval-only
+exact McNemar test on the 92 answerable questions
+(`reports/retrieval_r0_vs_s3_mcnemar.json`) confirms the `R0` → `S3` `recall@5`
+difference is not statistically significant (`p = 0.375`, 4 vs 1 discordant, 95%
+paired bootstrap CI `[−0.011, 0.087]`), while `all-articles@5` moves `0.815` →
+`0.891` (9 vs 2 discordant, McNemar `p = 0.065`, 95% CI `[0.011, 0.152]`).
+Generation, verification, and grading used one model family. The fresh-answer
+rerun did not reproduce F1 or refusal behavior, and the original answer texts
+were not persisted, so the original run cannot be re-graded.
 
 ## Reproduce
 

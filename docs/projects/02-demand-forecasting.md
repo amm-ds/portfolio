@@ -103,6 +103,11 @@ Ensemble composition (selection screen, test never consulted): lgbm_pool_storeca
 - Data: full panel sha-pinned in `data_m5/` (PROVENANCE.md, Nixtla
   `datasetsforecast` mirror); story: `story.yaml`
 
+## Limits
+
+- The 0.0009 WRMSSE edge of the `convex_ensemble` over `lgbm_pool_store` has no committed paired node-bootstrap interval (computing it requires refitting `lgbm_pool_store` at the test origin; the `-0.2718` edge over `seasonal_naive` has CI `[-0.3000, -0.2461]`).
+- `reports_m5_full/catalog_forecasts.parquet` is local-only and gitignored (`*.parquet`); the Forecast workbench serves the committed 48-series `demo_payload.json` catalog subset rather than all 30,490 panel series.
+
 ## Links
 
 - [Project README](https://github.com/amm-ds/portfolio/tree/main/projects/02-demand-forecasting/README.md) —

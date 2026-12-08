@@ -171,22 +171,26 @@ stages:
     cmd: uv run --python 3.12.9 python -m tabular_ml_lifecycle.cli evaluate 
       --params-file params.yaml
     deps:
+    - path: data/feature_selection.json
+      hash: md5
+      md5: 163aecb2072037bb202d7b772744913e
+      size: 4057
     - path: data/features_test.parquet
       hash: md5
-      md5: c426c86d1e24fe5f645d7febbf16fc4f
-      size: 45674
+      md5: 33c945eb1ffc6a9a9bdf76332cbf506b
+      size: 45651
     - path: data/features_train.parquet
       hash: md5
-      md5: 5d065fa49e7d6ba98af786b5d0b225dc
-      size: 282155
+      md5: 3400e1758a88521e24855b420383dcce
+      size: 278651
     - path: data/features_val.parquet
       hash: md5
-      md5: 1a285724118a7c389e1c31f65d1db1dc
-      size: 48207
+      md5: 445c8a46717c623f1909ba411232eb1a
+      size: 47385
     - path: data/models/
       hash: md5
-      md5: d0ac83fbfdb055bcd13b0dcde9b95cc0.dir
-      size: 367765023
+      md5: 9e4d2ff23d60bfaa92eb20bfc47df7ec.dir
+      size: 362034539
       nfiles: 5
     - path: data/series.parquet
       hash: md5
@@ -194,17 +198,17 @@ stages:
       size: 186018
     - path: params.yaml
       hash: md5
-      md5: f37acc4c76910adefb4550f8754f816b
-      size: 707
+      md5: 1d5bc0702d981ba71a26b01ca1948736
+      size: 1063
     - path: reports/train_runs.json
       hash: md5
-      md5: 3a350de0e49bd03e04c9ad5647bc97d8
-      size: 6628
+      md5: cb94ac85446ed859dffd8e99126132df
+      size: 5065
     - path: src/tabular_ml_lifecycle/
       hash: md5
-      md5: 2e78a15ee40a2e9f9a1a17163c88d48c.dir
-      size: 217585
-      nfiles: 23
+      md5: 7662832406485045293977a86eec3ba5.dir
+      size: 302035
+      nfiles: 26
     params:
       params.yaml:
         bootstrap_resamples: 2000
@@ -224,28 +228,28 @@ stages:
     outs:
     - path: reports/evaluation_metadata.json
       hash: md5
-      md5: 1841eee6077bce0f50087da72eaa0e7a
-      size: 1699
+      md5: ce26dc31ef631bd4090ce508934ac950
+      size: 1703
     - path: reports/figures/bootstrap_ci.json
       hash: md5
-      md5: ebce172eb63fbce412e7e06eabd70966
-      size: 79657
+      md5: eceb7960173130d05f4d898aaebab76a
+      size: 78992
     - path: reports/figures/model_comparison.json
       hash: md5
-      md5: 94c1a4948fa58744fc4122098374c77d
-      size: 9920
+      md5: 370ab7c5e92dfe27fda4d1bded8a689a
+      size: 10704
     - path: reports/figures/residual_heatmap.json
       hash: md5
-      md5: 0a7feaa2b2c998ad6fa171906246d780
-      size: 12754
+      md5: 1556149f667c9c6d18f7d15b671b1aab
+      size: 12939
     - path: reports/figures/residual_vs_fitted.json
       hash: md5
-      md5: 28c1442db0d74981923a6c336a988d74
-      size: 38636
+      md5: 93ebb2e93658328d840243e403716c80
+      size: 39745
     - path: reports/metrics.json
       hash: md5
-      md5: f09ea244c7092fbede3ad547208b9ea3
-      size: 5393
+      md5: 5c2e7cc7bfd45db4d0f4f4cfe58826e6
+      size: 9440
   report:
     cmd: uv run --python 3.12.9 python -m tabular_ml_lifecycle.cli report 
       --params-file params.yaml

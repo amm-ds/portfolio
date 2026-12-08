@@ -176,10 +176,13 @@ sections:
     not change the serving choice. Selection picks the best embargoed validation
     score. Only candidates with saved mean and `p90` artifacts qualify. A baseline
     win is not required. The xGB challenger scores `3.182`, `LightGBM` scores
-    `3.173`, and the incumbent
-    scores 3.165. xGB is `XGBoost`, and `LightGBM` is another
-    gradient-boosting implementation. Tuning means searching over model
-    settings.
+    `3.173`, and the incumbent scores 3.165. Paired validation intervals
+    (`reports/validation_paired_intervals.json`) exclude zero under seven-day
+    blocks (vs `LightGBM` `−0.013` MAE, `95%` CI `[−0.024, −0.004]`; vs xGB
+    `−0.020` MAE, `95%` CI `[−0.037, −0.003]`) while crossing zero under
+    whole-zone clusters (`[−0.058, 0.017]` and `[−0.059, 0.014]`). xGB is
+    `XGBoost`, and `LightGBM` is another gradient-boosting implementation.
+    Tuning means searching over model settings.
 
     On the ladder, xGB has the best test `MAE` at `4.487` (`−18.5%` against the
     aligned 24 h baseline on paired rows). Picking a

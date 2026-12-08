@@ -20,7 +20,7 @@
   },
   "runtime": {
     "train_s": 61.198,
-    "evaluate_s": 18.48
+    "evaluate_s": 14.281
   },
   "seed": 42,
   "limits": [

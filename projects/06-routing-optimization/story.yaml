@@ -289,8 +289,9 @@ sections:
     plans with a `4.23%` mean distance gap and `+3.73` vehicle delta. It wins
     distance on 52 of 56 at ~`1.1 s` per problem. These deterministic benchmark
     results include a `95%` bootstrap interval over the 56 instances. Seed 42
-    makes runs exactly repeatable; `ALNS` variance across seeds is unmeasured,
-    so the bootstrap interval covers instance spread only. The documented heuristic run, including tuning,
+    makes runs exactly repeatable; across five seeds (`42–46`,
+    `reports/multiseed_alns.json`), `ALNS` mean distance gap is `4.34% ± 0.31%`
+    (`4.08%–4.86%`) and mean fleet size is `10.97 ± 0.09` vehicles. The documented heuristic run, including tuning,
     takes about `2 min`; the full stage with hinted CP-SAT takes about `15 min`.
     [Full evaluation report](https://amm-ds.github.io/portfolio/projects/06-routing-optimization/)
 

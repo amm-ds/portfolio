@@ -118,3 +118,8 @@ policies ([Nomura et al., 2025](https://www.mdpi.com/2076-3417/15/5/2421);
 [Jiang et al., 2024](https://arxiv.org/abs/2403.00318)), not with a tuned static
 price under matched constraints. Future mechanisms need development-split work followed
 by a fresh sealed protocol; the consumed test sets cannot become tuning data.
+
+## Artifacts and reproduction
+
+- Sealed metrics & gap-by-slice analysis: `reports/metrics.json`, `reports/gap_by_slice.json`, `reports/sealed_access.json`, and `reports/figures/gap_by_slice.{html,json}`.
+- Reproduce offline tests: `OMP_NUM_THREADS=1 uv run pytest -o addopts="" projects/15-dynamic-pricing-rl/tests`.

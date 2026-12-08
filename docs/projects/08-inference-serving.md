@@ -174,6 +174,11 @@ graph LR
   CLI `prepare | bench [--full] | report`, DVC stages in `dvc.yaml`
 - Options & rationale: [DESIGN.md](https://github.com/amm-ds/portfolio/tree/main/projects/08-inference-serving/DESIGN.md)
 
+## Limits
+
+- All measurements come from one local Apple-Silicon host (`Ollama 0.40.4`); the committed re-measure gate returned `STOP` (+20.5% one-sided p95 drift), so absolute latencies are single-host snapshots rather than portable SLAs.
+- Quality checks (`json_schema` + keyword checklists) saturate at 100% across arms and act as a correctness guardrail rather than a broad capability benchmark.
+
 ## Reproduce
 
 ```bash

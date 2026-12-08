@@ -325,11 +325,11 @@ def cascade_figures_cmd() -> None:
         full_data_confusion_figure(cfg.reports_dir / "llm_cascade_rows_20261126.jsonl"), save_path
     )
 
-    repo_root = next(
-        (p for p in Path(__file__).resolve().parents if (p / "docs" / "assets").is_dir()),
-        Path(__file__).resolve().parents[4],
+    from portfolio_core.io import find_repo_root
+
+    docs_dir = (
+        find_repo_root(Path(__file__)) / "docs" / "assets" / "projects" / "04-nlp-classification"
     )
-    docs_dir = repo_root / "docs" / "assets" / "projects" / "04-nlp-classification"
     docs_dir.mkdir(parents=True, exist_ok=True)
     for stem in ("confusion_matrix_full_data", "scale_ladder", "llm_cascade_comparison"):
         figure = pio.read_json(str(figures_dir / f"{stem}.json"))

@@ -100,7 +100,14 @@ throughput basis: ~$1.16e-05 native and ~$1.71e-05 ONNX per 1k predictions at
 a declared 65 W and $0.30 per kWh. That cost basis is not the concurrency-4
 throughput knee, and the wattage is an assumption, not a measurement.
 
-![Three honest footprints: fresh-process RSS, the measured 1,060 MB full image beside base, venv and model sizes in mixed units that do not sum, the 292 MB ONNX-only slim image, and electricity cost per 1k predictions at the committed concurrency-16 basis.](../assets/projects/13-model-serving/footprint_cost_bars.png){ width="100%" }
+![Three honest footprints: fresh-process RSS, the measured 1,060 MB full image beside base, venv and model sizes in decimal MB, the 292 MB ONNX-only slim image, and electricity cost per 1k predictions at the committed concurrency-16 basis.](../assets/projects/13-model-serving/footprint_cost_bars.png){ width="100%" }
+
+## Limits
+
+- Benchmarks ran on one local laptop (single uvicorn worker, no GPU); native LightGBM is pinned to one thread while ONNX Runtime uses its default threading, so the paired comparison is not fully symmetric.
+- Latency cells report median/min/max across 3 repeats (`n = 300` requests per cell) without bootstrap CIs; electricity cost uses a declared 65 W / $0.30 per kWh assumption rather than a wall meter.
+
+## Artifacts and reproduction
 
 The full protocol (reproduction gate, 512-row parity probe grid, paired
 benchmark with warm-up excluded and median-of-3 repeats, fresh-process RSS

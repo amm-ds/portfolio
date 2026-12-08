@@ -129,4 +129,7 @@ stages:
       - src/anomaly_detection/nab_page_analysis.py
       - reports/nab_sweep.json
     outs:
-      - reports/nab_page_analysis.json
+      - reports/nab_page_analysis.json:
+          cache: false
+      - reports/nab_ensemble_bootstrap.json:
+          cache: false

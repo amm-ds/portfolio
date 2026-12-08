@@ -90,8 +90,10 @@ proves a full-scale optimum or a general runtime ordering.
 ## Limits
 
 - The 56 deterministic instances have family and per-instance spread; there is
-  no sampling-uncertainty claim about a broader population. ALNS uses seed 42
-  only; seed-to-seed variance is unmeasured.
+  no sampling-uncertainty claim about a broader population. Across five ALNS
+  seeds (42–46, `reports/multiseed_alns.json`), mean distance gap is 4.34% ±
+  0.31% (range 4.08%–4.86%; seed 42 is 4.23%) and mean fleet size is 10.97 ±
+  0.09 vehicles, confirming seed-to-seed stability.
 - The [SINTEF table](https://www.sintef.no/projectweb/top/vrptw/100-customers/)
   ranks fewest vehicles first, then distance. Separately,
   [Pecin et al. (2017)](https://doi.org/10.1287/ijoc.2016.0744) proved optimal

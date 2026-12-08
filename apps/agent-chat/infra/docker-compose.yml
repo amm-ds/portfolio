@@ -28,7 +28,7 @@ services:
       dockerfile: infra/Dockerfile
     environment:
       AGENT_CHAT_DATABASE_URL: postgresql+asyncpg://agent_chat:agent_chat@db:5432/agent_chat
-      AGENT_CHAT_EMBEDDER: hashing
+      AGENT_CHAT_EMBEDDER: ${AGENT_CHAT_EMBEDDER:-hashing}
       AGENT_CHAT_OLLAMA_BASE_URL: http://host.docker.internal:11434
       AGENT_CHAT_MEMORY_DATA_DIR: /data/agent_chat_memory
       AGENT_CHAT_PROVIDER: ${AGENT_CHAT_PROVIDER:-ollama}
@@ -53,7 +53,7 @@ services:
     command: ["agent-chat-ingest", "/data/docs"]
     environment:
       AGENT_CHAT_DATABASE_URL: postgresql+asyncpg://agent_chat:agent_chat@db:5432/agent_chat
-      AGENT_CHAT_EMBEDDER: hashing
+      AGENT_CHAT_EMBEDDER: ${AGENT_CHAT_EMBEDDER:-hashing}
     volumes:
       - ../docs:/data/docs:ro
     depends_on:

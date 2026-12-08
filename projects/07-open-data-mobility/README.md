@@ -75,10 +75,13 @@ The `analysis.aligned_seasonal_naive` reanalysis gives timestamp-aligned 24 h an
 removes **8.4% of MAE** against the stronger aligned 168 h baseline (within
 seven-day-block noise, CI [−1.139, 0.192]; significant under zone clusters) and
 **15.0%** against aligned 24 h (4.676 MAE; robust under both protocols); xGB
-removes **12.2%** and **18.5%**, respectively. Selection rests on narrow
-embargoed validation margins (`gbm_tuned` 3.165 MAE at 30 HPO trials vs
-`lgbm_tuned` 3.173 and `xgb_tuned` 3.182 at 15 trials each, with no validation
-paired CI). The served model has corrected MASE **0.892** using the aligned
+removes **12.2%** and **18.5%**, respectively. Selection rests on narrow embargoed validation margins (`gbm_tuned` 3.165 MAE at
+30 HPO trials vs `lgbm_tuned` 3.173 and `xgb_tuned` 3.182 at 15 trials each).
+Paired validation intervals (`reports/validation_paired_intervals.json`) confirm
+`gbm_tuned` beats both challengers under seven-day blocks (vs LightGBM ΔMAE
+−0.013, 95% CI [−0.024, −0.004]; vs XGBoost ΔMAE −0.020, 95% CI [−0.037,
+−0.003]), while whole-zone cluster CIs cross zero ([−0.058, 0.017] and [−0.059,
+0.014] across 16 zones in the 500k-row HPO slice). The served model has corrected MASE **0.892** using the aligned
 in-sample 24 h scale of 5.243 pickups/hour. The `gbm_tuned_vs_168h` and
 `gbm_xgb_tuned_vs_168h` keys record the 168 h comparisons directly.
 
