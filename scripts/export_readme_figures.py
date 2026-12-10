@@ -43,6 +43,13 @@ DOCS_FIGURES: dict[str, tuple[str, ...]] = {
         "verify_funnel",
         "chunk_size_sweep",
     ),
+    "02-demand-forecasting": (
+        "reports_m5_full/figures/m5_full_candidate_ranking",
+        "reports_m5_full/figures/m5_full_per_level_wrmsse",
+        "reports_m5_full/figures/m5_full_pooling_panel",
+        "reports_m5_full/figures/m5_full_selection_origins",
+        "reports_m5_full/figures/m5_full_sample_series",
+    ),
     "03-anomaly-detection": ("nab_timelines",),
     "04-nlp-classification": ("confusion_matrix_selected", "training_curve"),
     "05-ml-pipeline-churn": (

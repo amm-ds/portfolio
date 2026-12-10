@@ -131,7 +131,15 @@ def fig_sample_series(
     )
     for row_idx in range(1, n + 1):
         fig.update_yaxes(title_text="units / day", row=row_idx, col=1)
-    fig.update_xaxes(title_text="date (history d-55..d0 + 28-day test window)", row=n, col=1)
+    fig.update_xaxes(
+        title_text="date (history d-55..d0 + 28-day test window)",
+        tickangle=-45,
+        nticks=20,
+        automargin=True,
+        title_standoff=16,
+        row=n,
+        col=1,
+    )
     themed = apply_theme(fig, height=300 * n)
     # Propagate the base-axis theme to every secondary row, including axis titles.
     base_x = themed.layout.xaxis.to_plotly_json()
@@ -153,12 +161,14 @@ def fig_sample_series(
             row=row_idx,
             col=1,
         )
-    return add_takeaway(
+    themed = add_takeaway(
         themed,
         "the committed 0.6211 blend (weights 0.95 store-cat / 0.05 department) "
-        "tracks the weekly shape on dense volume and stays near zero on the hardest "
-        "intermittent series; the member envelope is not a calibrated interval",
+        "tracks the weekly shape on dense volume<br>and stays near zero on the "
+        "hardest intermittent series; the member envelope is not a calibrated interval",
     )
+    themed.update_layout(margin={"t": 145, "b": 125})
+    return themed
 
 
 def fig_candidate_ranking(
@@ -169,17 +179,23 @@ def fig_candidate_ranking(
     ranked = sorted(CANDIDATES, key=lambda c: test[c]["official_wrmsse"])
     vals = [test[c]["official_wrmsse"] for c in ranked]
     rel = [100.0 * (v / test[NAIVE]["official_wrmsse"] - 1.0) for v in vals]
+    has_whisker = headline_interval is not None and "ci95" in headline_interval
+    bar_texts = [
+        "" if (has_whisker and c == "convex_ensemble") else f"{v:.4f} ({r:+.1f}%)"
+        for c, v, r in zip(ranked, vals, rel, strict=True)
+    ]
     bar_kwargs: dict[str, Any] = {
         "x": [DISPLAY[c] for c in ranked],
         "y": vals,
-        "text": [f"{v:.4f} ({r:+.1f}%)" for v, r in zip(vals, rel, strict=True)],
+        "text": bar_texts,
         "textposition": "outside",
+        "showlegend": False,
         "marker_color": [
             "#64748b" if c == NAIVE else "#fbbf24" if c == "convex_ensemble" else "#2dd4bf"
             for c in ranked
         ],
     }
-    if headline_interval is not None and "ci95" in headline_interval:
+    if has_whisker and headline_interval is not None:
         lo, hi = headline_interval["ci95"]
         err_plus = [
             max(0.0, float(hi) - v) if c == "convex_ensemble" else 0.0
@@ -199,19 +215,31 @@ def fig_candidate_ranking(
             "width": 5,
         }
     fig = go.Figure(data=go.Bar(**bar_kwargs))
+    if has_whisker and headline_interval is not None:
+        _, hi = headline_interval["ci95"]
+        ens_idx = ranked.index("convex_ensemble")
+        fig.add_annotation(
+            x=DISPLAY["convex_ensemble"],
+            y=float(hi) + 0.032,
+            text=f"{vals[ens_idx]:.4f} ({rel[ens_idx]:+.1f}%)",
+            showarrow=False,
+            font={"size": 12, "color": "#e2e8f0"},
+        )
     fig.update_layout(
         title="Official WRMSSE on the competition window, ranked (42,840 nodes)",
         xaxis_title="candidate",
         yaxis_title="official WRMSSE (lower is better)",
         yaxis={"range": [0, max(vals) * 1.15]},
     )
-    return add_takeaway(
+    themed = add_takeaway(
         apply_theme(fig),
         f"the stability-screened convex ensemble leads at {vals[0]:.4f}, under "
-        f"0.001 ahead of the best pooled arm; direct pooled and recursive global "
+        f"0.001 ahead of the best pooled arm;<br>direct pooled and recursive global "
         f"fits differ in both grouping and forecasting strategy; whisker: "
-        f"node-bootstrap 95% CI of the blend level; other bars have none",
+        f"node-bootstrap 95% CI of the blend level (other bars have none)",
     )
+    themed.update_layout(margin={"t": 125})
+    return themed
 
 
 def fig_pooling_panel(metrics: dict[str, Any]) -> go.Figure:
@@ -254,7 +282,7 @@ def fig_pooling_panel(metrics: dict[str, Any]) -> go.Figure:
         col=2,
     )
     fig.add_hline(y=0.0, line={"dash": "dot", "color": "#64748b"}, row=1, col=1)
-    fig.update_xaxes(tickangle=-35, title_text="candidate")
+    fig.update_xaxes(tickangle=-35, title_text="candidate", automargin=True, title_standoff=18)
     fig.update_yaxes(title="signed bias (% of actual mean)", row=1, col=1)
     fig.update_yaxes(title="share correct", range=[0, 1], row=1, col=2)
     ens = test["convex_ensemble"]
@@ -280,14 +308,18 @@ def fig_pooling_panel(metrics: dict[str, Any]) -> go.Figure:
         gridcolor=base_x.get("gridcolor"),
         linecolor=base_x.get("linecolor"),
         tickfont=base_x.get("tickfont"),
+        automargin=True,
+        title_standoff=18,
         row=1,
         col=2,
     )
-    return add_takeaway(
+    themed = add_takeaway(
         themed,
         f"30,490 bottom series; positive bias = over-forecast; zero-day accuracy = "
         f"forecast < 0.5 when actual = 0 — floor {floor:.1%} vs blend {blend:.1%}",
     )
+    themed.update_layout(margin={"b": 140})
+    return themed
 
 
 def fig_selection_origins(metrics: dict[str, Any]) -> go.Figure:

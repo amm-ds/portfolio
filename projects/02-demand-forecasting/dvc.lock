@@ -168,3 +168,40 @@ stages:
       md5: a994f9f84bf652f48ced4654cbe48b3d.dir
       size: 386716
       nfiles: 2
+  evaluate_m5_full:
+    cmd: uv run python -m demand_forecasting.cli evaluate-m5-full
+    deps:
+    - path: data_m5/raw/.cache/m5/m5/S_df.parquet
+      hash: md5
+      md5: 2b92da6bbe44644da2c7442c82f42665
+      size: 432710
+    - path: data_m5/raw/.cache/m5/m5/X_df.parquet
+      hash: md5
+      md5: 1ecf3916758ff42f9d01ca16ef2347e7
+      size: 76025226
+    - path: data_m5/raw/.cache/m5/m5/Y_df.parquet
+      hash: md5
+      md5: ad495c3adda53019d097f4624e04eb66
+      size: 90487048
+    - path: data_m5/raw/m5/datasets/m5.zip
+      hash: md5
+      md5: 333d81b51e52a6f7a20540a2f0f092bf
+      size: 50219189
+    - path: params.yaml
+      hash: md5
+      md5: 55e2dabee23c16d252ddca646026dff8
+      size: 3428
+    - path: src/demand_forecasting
+      hash: md5
+      md5: 35fdf3b78554679f801eba41e0478e2d.dir
+      size: 1736725
+      nfiles: 72
+    outs:
+    - path: reports_m5_full/evaluation_metadata.json
+      hash: md5
+      md5: 1c3dc49623a1ae20ca8fdc0caadfe709
+      size: 7175
+    - path: reports_m5_full/metrics.json
+      hash: md5
+      md5: 3bce63c20f725882bcc515800d700b69
+      size: 21755

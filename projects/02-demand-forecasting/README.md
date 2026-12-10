@@ -194,6 +194,18 @@ pipeline needs, the tuned booster config (`params.yaml`, `m5_lgbm` block),
 the class thresholds, the metric definitions, is committed next to the
 artifacts in `reports_m5_full/`.
 
+## Figures
+
+Interactive Plotly specs live in `reports_m5_full/figures/`; static snapshots are rendered into `docs/assets/projects/02-demand-forecasting/`:
+
+| figure | what it shows | snapshot |
+|---|---|---|
+| `m5_full_candidate_ranking` | All 8 candidates ranked by official 42,840-node WRMSSE with the blend-level 95% CI whisker | [PNG](../../docs/assets/projects/02-demand-forecasting/m5_full_candidate_ranking.png) |
+| `m5_full_per_level_wrmsse` | Official WRMSSE across all 12 hierarchy levels: ensemble vs floor vs best single | [PNG](../../docs/assets/projects/02-demand-forecasting/m5_full_per_level_wrmsse.png) |
+| `m5_full_pooling_panel` | Full-panel signed bias and zero-day accuracy (all zero days and intermittent series) | [PNG](../../docs/assets/projects/02-demand-forecasting/m5_full_pooling_panel.png) |
+| `m5_full_selection_origins` | Official WRMSSE across the 9 selection origins (selection data, not independent tests) | [PNG](../../docs/assets/projects/02-demand-forecasting/m5_full_selection_origins.png) |
+| `m5_full_sample_series` | Three catalog series (top-units, hardest intermittent, mid-volume): history, actuals, and committed 0.6211 blend | [PNG](../../docs/assets/projects/02-demand-forecasting/m5_full_sample_series.png) |
+
 ## Artifacts
 
 The full track writes `reports_m5_full/metrics.json` (per-candidate × origin:

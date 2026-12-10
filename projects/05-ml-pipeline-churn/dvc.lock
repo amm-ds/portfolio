@@ -10,9 +10,9 @@ stages:
       size: 703
     - path: src/churn_pipeline/
       hash: md5
-      md5: 2624c1ec66f5344a619f92ea4ba0b60d.dir
-      size: 163912
-      nfiles: 17
+      md5: de9ac7b731d4f4dffd5fb37d883e3333.dir
+      size: 280563
+      nfiles: 23
     params:
       params.yaml:
         c_grid:
@@ -35,7 +35,7 @@ stages:
       size: 35784
     - path: data/dataset_contract.json
       hash: md5
-      md5: ea671c3903a9aa630852b82a8b0b3836
+      md5: a1f5abf8a21de0b5bdc599761cc6552b
       size: 376
     - path: reports/dq_report.md
       hash: md5
@@ -55,9 +55,9 @@ stages:
       size: 703
     - path: src/churn_pipeline/
       hash: md5
-      md5: cd560a80ce65f0a11e2d0dd0105e7c98.dir
-      size: 214885
-      nfiles: 21
+      md5: de9ac7b731d4f4dffd5fb37d883e3333.dir
+      size: 280563
+      nfiles: 23
     params:
       params.yaml:
         c_grid:

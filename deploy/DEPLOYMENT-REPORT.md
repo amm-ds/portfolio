@@ -1,5 +1,14 @@
 # Deployment Report — alejandromerida.dev
 
+**2026-12-10 — post-Wave-3 fixes, follow-up round, and Track 1/2 release.**
+
+- Deployed `c74cc70` (`2c23aa2..c74cc70`, covering payload `20501844`, `_meta` + `dvc.lock` restamp `ff4a5e49`, and Track 1 `c74cc70`) followed by the Track 2 `02` M5 figure & `02`/`05` DVC lock release.
+- Pre-build disk maintenance per `HETZNER.md`: pruned 7.935 GB of Docker build cache (`docker builder prune -af`) and removed oldest tagged image `afe67bc` (7.19 GB) before building; disk moved 72% → 38% (23 GB free) pre-build and settled at 72% (11 GB free) post-rollout with `2c23aa2` kept for rollback during the first rollout.
+- Live verification on `c74cc70`: `/health` reported `c74cc7020e6909856ebe234fd20783944bcc6f5e` and `ready: true`; `/`, `/projects`, `/projects/02-demand-forecasting`, `/projects/07-open-data-mobility`, `/projects/05-ml-pipeline-churn`, and `/metrics` / figure JSON endpoints all returned 200; live `07` metrics served `gbm_lgbm_tuned` (`mae 4.5069`, `p90_cov 0.9095`) and live `05` `fairness_slices.json` served all 7 served-vs-raw traces.
+- Memory: api 65.43 MiB/1 GiB, caddy 13.59 MiB/256 MiB — co-tenant headroom healthy.
+
+---
+
 **2026-11-19 — overnight review-queue release.**
 
 - SHA `e9a770b` (2 commits: queue implementation + collaboration records)

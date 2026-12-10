@@ -85,6 +85,18 @@ Ensemble composition (selection screen, test never consulted): lgbm_pool_storeca
   arm and aggregates forecasts bottom-up only; stockouts, promotions, and
   returns remain unmodeled.
 
+## Figures
+
+![Official WRMSSE on the competition window, ranked across all 8 candidates and 42,840 hierarchy nodes. Whisker shows the seeded node-bootstrap 95% CI of the blend level [0.5588, 0.6974]; other bars have none.](../assets/projects/02-demand-forecasting/m5_full_candidate_ranking.png){ width="100%" }
+
+![Per-level official WRMSSE on the competition window comparing the convex ensemble, seasonal-naive floor, and best single pooled fit across all 12 hierarchy levels.](../assets/projects/02-demand-forecasting/m5_full_per_level_wrmsse.png){ width="100%" }
+
+![Signed bias and zero-day accuracy across all 8 candidates on the 30,490 bottom series: the seasonal-naive floor wins zero-actual days (66.6% vs 57.2%) while the blend over-forecasts slightly (+2.2% bias).](../assets/projects/02-demand-forecasting/m5_full_pooling_panel.png){ width="100%" }
+
+![Official WRMSSE across the nine rolling selection origins (selection data, not independent tests) for the blend, best single on test, and seasonal-naive floor.](../assets/projects/02-demand-forecasting/m5_full_selection_origins.png){ width="100%" }
+
+![Three catalog series at origin 2016-05-22 (top-units, hardest intermittent, and mid-volume): 56-day history, 28-day actuals, and the committed 0.6211 blend with its member envelope (not a calibrated prediction interval).](../assets/projects/02-demand-forecasting/m5_full_sample_series.png){ width="100%" }
+
 ## Artifacts
 
 - Metrics + protocol: `reports_m5_full/metrics.json` · `evaluation_metadata.json`
