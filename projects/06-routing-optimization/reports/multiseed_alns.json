@@ -1,5 +1,10 @@
 {
   "generated_by": "routing_optimization.cli multiseed",
+  "inputs_sha256": {
+    "best_known": "ecac03fe14c3017afd40b89e24d40c111b61c785511255e243cb6a47c36ae8e7",
+    "best_known_supplement": "58846f3c85805d85b691ccfb7680e0e428685996377b61632f391b77d82c5d14",
+    "params.yaml": "b510c0257d7d52c72f6ffbfa61ea561713ec1bc23cb2f09bea02fd8fd3be985b"
+  },
   "n_instances": 56,
   "n_seeds": 5,
   "seeds": [

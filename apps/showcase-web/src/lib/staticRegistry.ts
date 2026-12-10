@@ -488,6 +488,7 @@ export const STATIC_STORIES: StaticStorySummary[] = [
     ],
     "has_roadmap": true,
     "metrics_keys": [
+      "gbm_lgbm_tuned",
       "gbm_mean",
       "gbm_tuned",
       "naive_lag24",

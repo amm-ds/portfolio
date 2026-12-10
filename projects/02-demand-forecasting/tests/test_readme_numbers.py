@@ -294,7 +294,8 @@ def test_paired_interval_limits_do_not_deny_existing_evidence() -> None:
     for surface in (_readme_m5_section(), docs):
         assert "has no paired" not in surface
         assert "no paired bootstrap CI" not in surface
-        assert "the edge over `lgbm_pool_store` has none" in surface
+        assert "the edge over `lgbm_pool_store` has none" not in surface
+        assert "\u22120.00087" in surface and "[\u22120.00615, +0.00361]" in surface
 
 
 def test_subset_and_uci_era_claims_are_gone_from_presented_surfaces() -> None:

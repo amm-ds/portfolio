@@ -76,8 +76,9 @@ Ensemble composition (selection screen, test never consulted): lgbm_pool_storeca
   (0.8683 vs 0.7409). Neither replaced the champion.
 - **Stated limits** — the selection screen runs on nine origins; the headline
   level carries a seeded node-bootstrap interval [0.5588, 0.6974] over the
-  41,957 valid nodes (2,000 resamples). The vs-floor gap's paired interval is
-  in `paired_intervals.json`; the edge over `lgbm_pool_store` has none.
+  41,957 valid nodes (2,000 resamples). Paired node-bootstrap intervals are in
+  `paired_intervals.json`; the −0.00087 [−0.00615, +0.00361] edge over
+  `lgbm_pool_store` spans zero (a near-tie).
   The demo envelope is member spread, not
   a calibrated interval; neural global models (N-HiTS/TFT/foundation) are not
   benchmarked; the M5 headline has no hierarchical reconciliation (MinT/ERM)
@@ -88,7 +89,7 @@ Ensemble composition (selection screen, test never consulted): lgbm_pool_storeca
 
 - Metrics + protocol: `reports_m5_full/metrics.json` · `evaluation_metadata.json`
 - Headline node-bootstrap interval: `reports_m5_full/headline_interval.json`
-- Paired blend-vs-floor node-bootstrap interval: `reports_m5_full/paired_intervals.json` (−0.2718 [−0.3000, −0.2461], 41,957 valid nodes, 2,000 resamples; blend vs `lgbm_pool_store` uncomputed because its test forecast is not cached)
+- Paired blend-vs-floor and blend-vs-member node-bootstrap intervals: `reports_m5_full/paired_intervals.json` (blend vs `seasonal_naive` −0.2718 [−0.3000, −0.2461]; blend vs `lgbm_pool_storecat` −0.00147 [−0.00208, −0.00084]; blend vs `lgbm_pool_dept` −0.02481 [−0.04428, −0.00938]; blend vs `lgbm_pool_store` −0.00087 [−0.00615, +0.00361], seed 3646, spanning zero — a near-tie; 41,957 valid nodes, 2,000 resamples)
 - Full evaluation report (embedded interactive figures):
   `reports_m5_full/report.html` — also served by the showcase API at
   `/projects/02-demand-forecasting/report`
@@ -105,7 +106,7 @@ Ensemble composition (selection screen, test never consulted): lgbm_pool_storeca
 
 ## Limits
 
-- The 0.0009 WRMSSE edge of the `convex_ensemble` over `lgbm_pool_store` has no committed paired node-bootstrap interval (computing it requires refitting `lgbm_pool_store` at the test origin; the `-0.2718` edge over `seasonal_naive` has CI `[-0.3000, -0.2461]`).
+- The −0.00087 WRMSSE edge of the `convex_ensemble` over `lgbm_pool_store` has paired node-bootstrap 95% CI `[−0.00615, +0.00361]` (seed 3646, spanning zero — a near-tie; the `-0.2718` edge over `seasonal_naive` has CI `[-0.3000, -0.2461]`).
 - `reports_m5_full/catalog_forecasts.parquet` is local-only and gitignored (`*.parquet`); the Forecast workbench serves the committed 48-series `demo_payload.json` catalog subset rather than all 30,490 panel series.
 
 ## Links

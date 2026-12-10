@@ -98,12 +98,12 @@ ensemble's best validation gain is only +0.010, so it keeps its default.
 
 ## Limits
 
-- Only 9 of 12 NAB series have labeled incident windows (17 windows total); the paired 9-series range-F1 bootstrap lower bound (`+0.002`) sits close to zero, and VUS-PR / modern univariate baselines are left for roadmap work.
+- Only 9 of 12 NAB series have labeled incident windows (17 windows total); the paired 9-series budgeted range-F1 bootstrap lower bound (`+0.002`) sits close to zero, and on VUS-PR (Paparrizos et al. 2022 definition, reimplemented; `reports/nab_vus_pr.json`) the ensemble (`0.575`) beats the causal 24 h seasonal-naive residual baseline (`0.363`, paired `Δ +0.212 [+0.162, +0.257]`) and the 16-seed random band (`0.285 [0.274, 0.297]`), while its `+0.016 [−0.031, +0.054]` VUS-PR edge over single IsolationForest (`0.559`) spans zero. External deep or foundation TSAD benchmarks on the full NAB corpus were not run.
 - Operating-point sweep metrics are diagnostic on the test spans; train-side tuning (`reports/nab_tune.json`) is reported separately.
 
 ## Artifacts
 
-- NAB metrics: `reports/nab_metrics.json` (PR-AUC 0.527 against a ≈0.23 test-span prevalence floor) · NAB sweep + alert budgets: `reports/nab_sweep.json` · paired ensemble-vs-IF series bootstrap: `reports/nab_ensemble_bootstrap.json` (Δpages −31 [−72, −5], Δrange-F1 +0.146 [+0.009, +0.291] over 12 series; +0.194 [+0.002, +0.377] over nine scored series, with the lower bound nearly touching zero) · page shares: `reports/nab_page_analysis.json` · refinement ablations: `reports/nab_refinement.json` · train-side operating-point tuning: `reports/nab_tune.json` · official NAB score (vendored scorer): `reports/nab_official_score.json` · synthetic ladder: `reports/metrics.json` (7 runs)
+- NAB metrics: `reports/nab_metrics.json` (PR-AUC 0.527 against a ≈0.23 test-span prevalence floor) · NAB sweep + alert budgets: `reports/nab_sweep.json` · paired ensemble-vs-IF series bootstrap: `reports/nab_ensemble_bootstrap.json` (Δpages −31 [−72, −5], Δrange-F1 +0.146 [+0.009, +0.291] over 12 series; +0.194 [+0.002, +0.377] over nine scored series, with the lower bound nearly touching zero) · VUS-PR (Paparrizos et al. 2022 definition, reimplemented) + seasonal-naive residual baseline: `reports/nab_vus_pr.json` (ensemble 0.575 vs IF rolling 0.559, IF residual 0.527, seasonal-naive 0.363, 16-seed random 0.285 [0.274, 0.297]) · page shares: `reports/nab_page_analysis.json` · refinement ablations: `reports/nab_refinement.json` · train-side operating-point tuning: `reports/nab_tune.json` · official NAB score (vendored scorer): `reports/nab_official_score.json` · synthetic ladder: `reports/metrics.json` (7 runs)
 - Probes: `reports/detect.json` (adaptive stream), `reports/residual_probe.json`,
   `reports/nsl_probe.json`
 - Evaluation report: `reports/report.html`

@@ -53,6 +53,20 @@ def cost_per_1k_usd(throughput_rps: float, cfg: ServingConfig) -> float:
     return hours_per_1k * cfg.cost.system_load_watts / 1000.0 * cfg.cost.usd_per_kwh
 
 
+def _normalize_cell_bands(cells: dict[str, Any]) -> dict[str, Any]:
+    """Rename legacy *_ci95 keys from older bench_run.json payloads to *_bootstrap_band."""
+    normalized: dict[str, Any] = {}
+    for cell_name, cell in cells.items():
+        if isinstance(cell, dict):
+            normalized[cell_name] = {
+                (f"{k[:-5]}_bootstrap_band" if k.endswith("_ci95") else k): v
+                for k, v in cell.items()
+            }
+        else:
+            normalized[cell_name] = cell
+    return normalized
+
+
 def assemble_metrics(cfg: ServingConfig) -> dict[str, Any]:
     """Merge the stage artifacts into the committed metrics.json shape."""
     train = _read_json(cfg.reports_dir / "train_run.json")
@@ -64,17 +78,30 @@ def assemble_metrics(cfg: ServingConfig) -> dict[str, Any]:
     serving: dict[str, Any] = {}
     for backend, block in bench["backends"].items():
         serving[backend] = {
-            "concurrency": block["concurrency"],
-            "batch": block["batch"],
+            "concurrency": _normalize_cell_bands(block["concurrency"]),
+            "batch": _normalize_cell_bands(block["batch"]),
             "rss_mb": block["rss_mb"],
         }
     cost_cell = f"c{cfg.bench.concurrency_levels[min(2, len(cfg.bench.concurrency_levels) - 1)]}"
+    native_conc = serving["native"]["concurrency"]
+    c_levels = sorted(int(k[1:]) for k in native_conc)
+    rps_vals = [float(native_conc[f"c{c}"]["throughput_rps"]) for c in c_levels]
+    peak_c = c_levels[int(np.argmax(rps_vals))]
+    is_monotone = all(rps_vals[i] <= rps_vals[i + 1] for i in range(len(rps_vals) - 1))
+    knee_note = (
+        f"throughput rises monotonically to c={peak_c}"
+        if is_monotone
+        else (
+            f"throughput is non-monotone across repeats "
+            f"(peak median at c={peak_c}, no clean single knee)"
+        )
+    )
     cost = {
         "usd_per_kwh": cfg.cost.usd_per_kwh,
         "system_load_watts": cfg.cost.system_load_watts,
         "throughput_basis": (
             f"median-of-repeats throughput at concurrency {cost_cell[1:]} "
-            f"(committed cost basis; the observed throughput knee is at concurrency 4)"
+            f"(committed cost basis; {knee_note})"
         ),
         "cost_per_1k_predictions_usd": {
             backend: cost_per_1k_usd(
@@ -98,11 +125,20 @@ def assemble_metrics(cfg: ServingConfig) -> dict[str, Any]:
             "requests_per_concurrency": bench["requests_per_concurrency"],
             "warmup_requests_excluded": bench["warmup_requests"],
             "repeats_median_of": bench["repeats"],
+            "thread_matching": bench.get(
+                "thread_matching",
+                {
+                    "native_num_threads": 1,
+                    "onnx_intra_op_num_threads": 1,
+                    "onnx_inter_op_num_threads": 1,
+                },
+            ),
             "batch_sizes": bench["batch_sizes"],
             "batch_requests_per_size": bench["batch_requests_per_size"],
             "rss_probes": len(bench["backends"]["native"]["rss_mb"]["probes"]),
             "paired_payloads": (
-                "both backends see byte-identical request streams (seeded probe grid)"
+                "both backends see byte-identical request streams "
+                "(seeded probe grid; backends run sequentially, not interleaved)"
             ),
             "bench_runtime_s": bench["bench_runtime_s"],
         },
@@ -159,9 +195,13 @@ def build_evaluation_metadata(cfg: ServingConfig, metrics: dict[str, Any]) -> di
             "native LightGBM vs ONNX Runtime behind one FastAPI service, warmed at startup; "
             "parity gate on a seeded probe grid (max-abs on the raw prediction, plus a float32 "
             "relative term) before any serving stage may run. "
-            "Benchmark: real subprocess service per backend, warm-up excluded, ~300 "
-            "requests per concurrency cell (1/4/16/64), median of 3 repeats, batch sizes "
-            "1/8/32/128, fresh-process RSS probes, byte-identical seeded payload streams. "
+            "Benchmark: real subprocess service per backend (thread-matched: 1 thread native "
+            "LightGBM and 1 intra/inter-op thread ONNX Runtime), warm-up excluded, ~300 "
+            f"requests per concurrency cell (1/4/16/64), median of "
+            f"{metrics['bench_protocol']['repeats_median_of']} repeats with repeat spread and "
+            "2,000-resample 5-repeat bootstrap bands, batch sizes 1/8/32/128, fresh-process RSS "
+            "probes, byte-identical seeded payload streams (backends run sequentially, not "
+            "interleaved). "
             "Docker: multi-stage build from the repo-root context, model baked in, image "
             "size + layer breakdown measured with the daemon, compose smoke against "
             "/health /ready /predict."

@@ -1,8 +1,8 @@
 project_id: 07-open-data-mobility
 short_version: 'Next-hour NYC taxi demand on 41.2M 2024 trips + weather: on Oct–Dec
-  holdout, served GBM cuts MAE 15.0% vs yesterday (4.68 vs 5.50) and 8.4% vs
-  last-week (within 7-day-block noise, CI [−1.139, 0.192]); 90% band hits 90.8%
-  coverage.'
+  holdout, served LightGBM cuts MAE 18.1% vs yesterday (4.51 vs 5.50) and 11.8%
+  vs last-week (within 7-day-block noise, CI [−1.321, 0.038]); 90% band hits
+  90.9% coverage.'
 figure_captions:
   hour_borough_heatmap: Full-year mean pickups by hour and borough; the same hourly means as eda_trips_profile. Manhattan peaks
     at 103.7 pickups/zone-hour at 18:00; the Bronx tops out at 0.73.
@@ -11,23 +11,23 @@ figure_captions:
     demand.
   zone_demand_map: Full-year mean pickups for the 263 TLC zones with official boundaries. Demand concentrates in Manhattan
     and at JFK and LaGuardia; the busiest zone averages 213.9 pickups/hour.
-  actual_vs_pred_top5: Fourteen days of actual, served-GBM and TemporalNet demand in the five busiest zones. City-wide served
-    `gbm_tuned` MAE is 4.676 versus 6.517 for the stored target−25 h lag; aligned same-hour-yesterday MAE is 5.504.
+  actual_vs_pred_top5: Fourteen days of actual, GBM and TemporalNet demand in the five busiest zones. City-wide served
+    `gbm_lgbm_tuned` MAE is 4.507 (`gbm_tuned` 4.674) versus 6.517 for the stored target−25 h lag; aligned same-hour-yesterday MAE is 5.504.
   borough_mae: Test MAE by borough and run, with the stored target−25 h lag in grey. Manhattan's volume drives
     absolute error; that stored baseline beats every GBM in the Bronx, EWR, and Staten Island.
   gbm_vs_nn: Q4 run ladder with timestamp-aligned 24 h and 168 h MAE reference lines. Served
-    `gbm_tuned` (teal) removes 8.4% of MAE against aligned same-hour-last-week and 15.0% against same-hour-yesterday
-    (corrected MASE 0.892); xGB (XGBoost) is best on test at −12.2% and −18.5% against those baselines. MAPE is secondary
+    `gbm_lgbm_tuned` (teal) removes 11.8% of MAE against aligned same-hour-last-week and 18.1% against same-hour-yesterday
+    (corrected MASE 0.859) and also posts the lowest test MAE (4.507); xGB (XGBoost) is second at −11.6% and −18.0%. MAPE is secondary
     because zero and low-demand zone-hours make percentage errors unstable.
-  p90_band: City-wide actual, served-GBM mean and p90 upper band over 14 test days. The band covers 90.8% of zone-hours against
+  p90_band: City-wide actual, GBM mean and p90 upper band over 14 test days. The served `gbm_lgbm_tuned` band covers 90.9% of zone-hours against
     a 90% target.
   conformal_coverage: 'Left: second-half coverage by calibration-half demand tercile. Right: the overall band-height cost.
-    Overall coverage moves from 90.7% to 91.5%, while mean band height rises from 7.032 to 7.124 pickups (+0.091). Sparse,
+    Overall coverage moves from 91.1% to 90.1%, while mean band height rises from 7.448 to 7.536 pickups (+0.088). Sparse,
     mid, and dense are demand groups, not borough assignments.'
   weather_elasticity: Raw rain-versus-dry pickup ratios on the test window. N/A, Unknown, Queens, and Staten Island sit at
     0.89–0.93×, Manhattan at 0.97×, and EWR at 1.08×; descriptive, not causal.
 key_concepts:
-- '**Embargoed holdout:** a time gap separates model tuning from the test months, which are scored once.'
+- '**Temporal holdout:** tuning never sees the Q4 test months, which are scored once; validation uses time-ordered validation on the last ~20% of the training hours (all 265 zones), with a 24-hour gap before it.'
 - '**Serving rule over leaderboard:** the validation winner serves even when another candidate tests better. Choosing on test
   data would leak information into model selection.'
 - '**Coverage-calibrated band:** the p90 upper forecast is judged by how often it contains actual outcomes. The no-borough
@@ -40,18 +40,18 @@ sections:
 - id: background
   text_md: |
     **Next-hour taxi demand, zone by zone, on one laptop.**
-    The pipeline joins `41.2M` `2024` NYC yellow-taxi trips with Central Park weather into one row per zone and hour. On the `Oct–Dec` holdout, the served `GBM` misses `4.68` pickups per zone-hour: `8.4%` below aligned last-week (`5.11` MAE; within 7-day-block noise `[−1.139, 0.192]`, significant under zone clusters) and `15.0%` below aligned yesterday (`5.50` MAE) on 584,590 paired rows.
+    The pipeline joins `41.2M` `2024` NYC yellow-taxi trips with Central Park weather into one row per zone and hour. On the `Oct–Dec` holdout, served `gbm_lgbm_tuned` (replacing `gbm_tuned` under the validation rule) misses `4.51` pickups per zone-hour: `11.8%` below aligned last-week (`5.11` MAE; 7-day-block CI `[−1.321, 0.038]`, significant under zone clusters) and `18.1%` below aligned yesterday (`5.50` MAE) on 584,590 paired rows.
 
     ```diagram 07-mobility-pipeline
     ```
 
-    - **Join & grid:** Align `41.2M` trips and daily Central Park weather onto a zero-filled zone-hour grid.
-    - **Forecast & band:** Train gradient-boosted trees (`GBM`) for next-hour demand plus a `p90` staffing band.
-    - **Outcome:** Error drops `8.4%` vs last-week (within 7-day-block noise) and `15.0%` vs yesterday (`4.68` `MAE`), with `90.8%` `p90` coverage (`84.7%` in no-borough zones).
+    - **Join & grid:** Align `41.2M` trips and Central Park weather onto a zero-filled zone-hour grid.
+    - **Forecast & band:** Train gradient-boosted trees (`GBM`) for next-hour demand and a `p90` band.
+    - **Outcome:** Error drops `11.8%` vs last-week and `18.1%` vs yesterday (`4.51` `MAE`), with `90.9%` `p90` coverage (`84.7%` no-borough).
 
     Next, the success bars and time rules ([Objectives →](#sec-objectives)).
 
-    **In plain terms:** The model uses trips and weather to forecast next-hour demand. It cuts average error by 8.4% versus aligned same-hour-last-week and by 15.0% versus same-hour-yesterday. Its 90% upper band covers 90.8% of city-wide zone-hours. Unmapped zones need manual oversight.
+    **In plain terms:** The model uses trips and weather to forecast next-hour demand. It cuts error 11.8% vs last-week and 18.1% vs yesterday. Its 90% band covers 90.9% of zone-hours. Unmapped zones need manual watch.
   figures: []
   metrics_keys: []
 - id: objectives
@@ -64,8 +64,9 @@ sections:
 
     - Cut `MAE` at least `20%` below same-hour-yesterday on the frozen holdout.
       A baseline is a simple reference method that the model must beat.
-      **Not met:** the served model reduces MAE by `15.0%` against aligned
-      same-hour-yesterday and by `8.4%` against aligned same-hour-last-week.
+      **Not met:** the served `gbm_lgbm_tuned` reduces MAE by `18.1%` against
+      aligned same-hour-yesterday and by `11.8%` against aligned
+      same-hour-last-week.
     - Target `90%` band coverage and report every group that misses it.
     - Keep the full pipeline under `8 GB` of RAM. RAM is the computer's
       working memory, and GB means gigabytes. This limit rules out cloud
@@ -74,12 +75,12 @@ sections:
     - Replay the full study with one command.
 
     The diagram also fixes the time rules. On the left, training uses
-    January through September 2024 features. All tuning happens in an
-    embargoed, expanding validation window. Validation estimates model
-    quality before the final test. Embargoed means a time gap separates
-    tuning from the test data. Expanding means the training window grows
-    as validation moves forward. Each forecast is issued one hour before its
-    target hour begins; `lag_1` is the latest completed hour at issue time.
+    January through September 2024 features. All tuning uses time-ordered
+    validation on the last ~20% of the training hours (all 265 zones), with a
+    24-hour gap before it. Validation estimates model quality before the final
+    test, and tuning never sees the Q4 test months. Each forecast is issued one
+    hour before its target hour begins; `lag_1` is the latest completed hour at
+    issue time.
 
     In the middle, October through December supplies `584,855` zone-hours
     and is scored once. Only the frozen winner crosses from validation to
@@ -165,38 +166,45 @@ sections:
     The run-ladder figure compares every candidate on the same holdout.
     `MAE` means mean absolute error. Here it counts missed pickups. The grey
     bar is the stored target−25 h lag, not same-hour-yesterday. The served
-    `gbm_tuned` reaches `4.676` MAE. This is `8.4%` below aligned
-    same-hour-last-week (`5.107` MAE) and `15.0%` below aligned
+    `gbm_lgbm_tuned` (promoted over `gbm_tuned` under the unchanged serving
+    rule) reaches `4.507` MAE (`4.506` on paired rows). This is `11.8%` below
+    aligned same-hour-last-week (`5.107` MAE) and `18.1%` below aligned
     same-hour-yesterday (`5.504` MAE) on 584,590 paired rows. Corrected
-    `MASE` is 0.892, using the aligned in-sample 24 h scale. The `90%` band covers
-    `90.8%` of holdout zone-hours. The no-borough bucket (`84.7%`) and Staten
-    Island (`98.5%`) are the coverage outliers.
+    `MASE` is 0.859, using the aligned in-sample 24 h scale. The `90%` band
+    covers `90.9%` of holdout zone-hours. The no-borough bucket (`84.7%`) and
+    Staten Island (`99.2%`) are the coverage outliers.
 
-    The ladder also shows two challengers with lower test error. This does
-    not change the serving choice. Selection picks the best embargoed validation
-    score. Only candidates with saved mean and `p90` artifacts qualify. A baseline
-    win is not required. The xGB challenger scores `3.182`, `LightGBM` scores
-    `3.173`, and the incumbent scores 3.165. Paired validation intervals
-    (`reports/validation_paired_intervals.json`) exclude zero under seven-day
-    blocks (vs `LightGBM` `−0.013` MAE, `95%` CI `[−0.024, −0.004]`; vs xGB
-    `−0.020` MAE, `95%` CI `[−0.037, −0.003]`) while crossing zero under
-    whole-zone clusters (`[−0.058, 0.017]` and `[−0.059, 0.014]`). xGB is
-    `XGBoost`, and `LightGBM` is another gradient-boosting implementation.
-    Tuning means searching over model settings.
+    Selection picks the lowest score on time-ordered validation on the last
+    ~20% of the training hours (all 265 zones, `2024-09-15 06:00` to
+    `2024-09-30 23:00`), with a 24-hour gap before it. Only models with saved
+    mean and `p90` files qualify. A baseline win is not required. On HPO
+    `best_val_mae` (used by `select_serving_arm`), `LightGBM`
+    (`gbm_lgbm_tuned`) scores `4.557`, xGB scores `4.572`, and `gbm_tuned`
+    scores `4.595`. Paired validation intervals
+    (`reports/validation_paired_intervals.json`, 265 zones, 16 one-day blocks,
+    from `seed=42` refits with `refit_val_mae` `4.556` LightGBM, `4.579` xGB,
+    and `4.644` `gbm_tuned`) show `LightGBM` beats `gbm_tuned` under both
+    rules: `gbm_tuned` is higher by `+0.088` MAE (1-day-block CI `[0.027, 0.144]`,
+    zone CI `[0.010, 0.176]`). Against xGB, `gbm_tuned` is higher by `+0.065`
+    MAE (1-day-block CI `[−0.008, 0.148]` crosses zero; zone CI `[0.001, 0.127]`
+    excludes zero). The `LightGBM` edge over xGB (`−0.022` MAE) crosses zero
+    under both (`[−0.062, 0.028]` and `[−0.077, 0.025]`). xGB is `XGBoost`,
+    and `LightGBM` is a fast tree library. Tuning means searching over model
+    settings.
 
-    On the ladder, xGB has the best test `MAE` at `4.487` (`−18.5%` against the
-    aligned 24 h baseline on paired rows). Picking a
-    model because it wins on test data would cause leakage. Leakage means
-    using information reserved for evaluation to make a modeling choice.
-    The TemporalNet challenger is a neural network, which learns patterns
-    through layered numerical transformations. It trails on `MAE` at `5.178`
-    versus 4.676. It wins only `MAPE`, or mean absolute percentage error,
-    which measures the average absolute percentage miss. `MAPE` is secondary:
-    zero and low-demand zone-hours make percentage errors unstable.
+    On the Q4 test ladder, served `gbm_lgbm_tuned` also posts the best test
+    `MAE` at `4.507` (`−18.1%` vs aligned 24 h on paired rows). xGB is second
+    at `4.515` (`−18.0%`). Picking a model from test scores would cause leakage.
+    Leakage means using test data to guide model choices. The TemporalNet model
+    is a neural network, which learns patterns in layers. Both `temporal_net`
+    (`6.131`) and `temporal_net_tuned` (`6.431`) trail the tree arms and
+    aligned 24 h on `MAE`. They also trail on `MAPE`, or mean absolute
+    percentage error. `MAPE` stays secondary because low-demand hours make
+    percentage errors noisy.
 
     For uncertainty rather than selection, the post-freeze protocol
-    predeclares four comparisons: the served `gbm_tuned` versus naive, xGB
-    versus naive, `LightGBM` versus naive, and xGB versus the served model.
+    predeclares four comparisons: `gbm_tuned` versus naive, xGB versus naive,
+    served `LightGBM` versus naive, and xGB versus `gbm_tuned`.
     It uses `2,000` paired resamples with seed 42, circular seven-day blocks,
     and whole-zone clusters. Each interval describes the challenger-minus-baseline
     `MAE` delta in pickups/hour; negative values favor the challenger. The frozen
@@ -231,16 +239,16 @@ sections:
     The serving rule is set. The figures that follow turn error into a
     staffing view ([Evaluation →](#sec-evaluation)).
 
-    **In plain terms:** A tuned tree model cuts next-hour forecast error by 8.4% compared with aligned same-hour-last-week and by 15.0% compared with same-hour-yesterday, chosen strictly on validation data rather than peeking at the test leaderboard.
+    **In plain terms:** A validation-selected LightGBM model cuts next-hour forecast error by 11.8% compared with aligned same-hour-last-week and by 18.1% compared with same-hour-yesterday, chosen strictly on time-ordered validation data rather than peeking at the test leaderboard.
   figures: [gbm_vs_nn]
   metrics_keys: []
 - id: evaluation
   text_md: |
     The actual-versus-predicted figure turns error into a visible staffing
-    gap. Follow one zone's lines across the 14 test days. The served model
+    gap. Follow one zone's lines across the 14 test days. The tree model
     tracks the actual curve through weekday swings, and the remaining gaps
-    are forecast errors. On the aligned-baseline paired rows, `−15.0%` means
-    0.8 fewer missed pickups per zone-hour against a baseline miss of 5.5.
+    are forecast errors. On the aligned-baseline paired rows, `−18.1%` means
+    1.0 fewer missed pickups per zone-hour against a baseline miss of 5.5.
 
     In the borough error figure, compare each colored bar with the grey stored
     target−25 h lag; it is not the aligned same-hour-yesterday baseline.
@@ -252,22 +260,23 @@ sections:
     adjustment. Split conformal uses one data slice to choose an offset
     and a separate slice to check coverage. Demand terciles are three
     groups split by demand level. The sparse third is over-covered at
-    `94.3%`, while mid and dense coverage sit below target at `88.2%` and
-    89.6%.
+    `95.3%`, while mid and dense coverage sit below target at `88.3%` and
+    `89.6%`.
 
-    Look at the adjusted mid and dense bars next. Offsets of `+0.09` and
-    `+0.18` pickups/hour, fit on the first test half and judged on the
-    second, lift coverage to `89.9%` and `90.3%` at the same nominal level.
-    Overall second-half coverage rises from `90.7%` to `91.5%`, while mean band
-    height above the point forecast rises from `7.032` to `7.124` pickups. That
-    +0.091-pickup width cost accompanies the coverage gain. The separate
+    Look at the adjusted bars next. Offsets of `−0.01`, `+0.12`, and `+0.17`
+    pickups/hour, fit on the first test half and judged on the second, bring
+    sparse, mid, and dense coverage to `90.2%`, `89.9%`, and `90.3%` at the
+    same nominal level.
+    Overall second-half coverage moves from `91.1%` to `90.1%`, while mean band
+    height above the point forecast rises from `7.448` to `7.536` pickups. That
+    +0.088-pickup width cost accompanies the stratum calibration. The separate
     no-borough bucket remains under `85%` at `84.7%`, so it stays flagged rather
     than hidden or conflated with the demand-sparse tercile.
 
     The figures qualify the band. The demand scale and the
     weather ratios behind the limits are reported next ([Results →](#sec-results)).
 
-    **In plain terms:** The raw 90% upper band covers 90.8% of city-wide zone-hours, while dense-zone coverage reaches 90.3% only after test-half calibration; unmapped zones still need manual oversight.
+    **In plain terms:** The raw 90% upper band covers 90.9% of city-wide zone-hours, while dense-zone coverage reaches 90.3% only after test-half calibration; unmapped zones still need manual oversight.
   figures: [actual_vs_pred_top5, borough_mae, conformal_coverage]
   metrics_keys: []
 - id: results
@@ -278,10 +287,11 @@ sections:
     peaks at 103.7 pickups/zone-hour at 18:00, while the Bronx tops out at 0.73.
 
     In the city-wide band figure, compare actual outcomes with the `p90`
-    upper line. Coverage is `90.8%`, on target on average. The named
-    boroughs range from `88.6%` in Brooklyn to `98.5%` in Staten Island. The
-    only bucket under `85%` is zones without a borough assignment at 84.7%.
-    That visible exception limits where the band can guide decisions.
+    upper line. Coverage for the served `gbm_lgbm_tuned` band is `90.9%`, on
+    target on average. The named boroughs range from `88.5%` in Brooklyn to
+    `99.2%` in Staten Island. The only bucket under `85%` is zones without a
+    borough assignment at 84.7%. That visible exception limits where the band
+    can guide decisions.
 
     The weather elasticity figure compares wet and dry hours. The plotted
     value is the ratio of mean pickups in hours on rain days to dry-day hours.
@@ -293,9 +303,9 @@ sections:
     The figures bound the claims. The exact records and protocol
     are collected in the conclusions ([Conclusions →](#sec-conclusions)).
 
-    **In plain terms:** The raw 90% upper band covers 90.8% of city-wide zone-hours but drops to 84.7% in no-borough zones; rainy and dry hours differ in averages, though that link is descriptive only.
+    **In plain terms:** The raw 90% upper band covers 90.9% of city-wide zone-hours but drops to 84.7% in no-borough zones; rainy and dry hours differ in averages, though that link is descriptive only.
   figures: [hour_borough_heatmap, p90_band, weather_elasticity]
-  metrics_keys: [naive_lag24, gbm_mean, gbm_tuned, temporal_net, temporal_net_tuned]
+  metrics_keys: [naive_lag24, gbm_mean, gbm_tuned, gbm_lgbm_tuned, temporal_net, temporal_net_tuned]
 - id: conclusions
   text_md: |
     The conclusion diagram turns the evidence into operating rules. Follow
@@ -309,11 +319,13 @@ sections:
 
     ## Results summary
 
-    The diagram's serve box is the tuned gradient-boosting regressor with
-    a quantile-0.9 `p90` twin. On the strict October–December holdout,
-    `gbm_tuned` reaches `4.676` MAE, `8.4%` below aligned same-hour-last-week
-    (`5.107` MAE) and `15.0%` below aligned same-hour-yesterday (`5.504` MAE)
-    on 584,590 paired rows. The `90%` band covers `0.9079` of outcomes city-wide and `84.7%` in the flagged
+    The diagram's serve box is `gbm_lgbm_tuned` (promoted over `gbm_tuned`
+    under the unchanged validation-MAE serving rule) with its quantile-0.9
+    `p90` twin. On the strict October–December holdout, `gbm_lgbm_tuned`
+    reaches `4.507` MAE (`4.506` on paired rows), `11.8%` below aligned
+    same-hour-last-week (`5.107` MAE) and `18.1%` below aligned
+    same-hour-yesterday (`5.504` MAE) on 584,590 paired rows. The `90%` band
+    covers `0.9095` (`90.9%`) of outcomes city-wide and `84.7%` in the flagged
     no-borough bucket. The pipeline uses streaming `Polars` scans within an `8 GB`
     memory budget (no peak RAM number is committed). `Polars` is a data-processing library,
     and streaming processes data in batches rather than loading it all at once.
@@ -321,24 +333,31 @@ sections:
 
     ## What the experiment taught
 
-    - The serve box follows validation, not the test leaderboard. xGB
-      tested better, but choosing it after seeing test results would leak
-      evaluation information into selection.
-    - The manual-watch path matters. The band has `90.8%` coverage
+    - The serve box follows time-ordered validation, not the test leaderboard.
+      Under the fixed time-ordered split across all 265 zones, `gbm_lgbm_tuned`
+      wins validation MAE (`4.557`) and also posts the lowest test MAE (`4.507`).
+    - The manual-watch path matters. The band has `90.9%` coverage
       city-wide, but the no-borough bucket under-covers at `84.7%` and stays
       flagged. This bucket is not the demand-sparse conformal tercile.
     - The new-service path is necessary. Yellow-trained weights lose to
       persistence on green taxis until retrained on two months of green
       history. Weights are the model's learned numerical parameters.
-    - The drift path replays test months 2024-11 and 2024-12 to verify wiring;
-      only 2025-01 is unseen. All three meet the `MAE` tolerance, but 2025-01
-      band coverage under-covers at `87.4%`.
-    - Feature checks help explain the served model. Shuffling the stored lag-1
-      feature adds `3.31` mean `MAE`, ahead of stored lag-168 (`2.58`) and lag-24
-      (`2.48`). Weather adds approximately zero to point accuracy.
+    - The drift path replays test months 2024-11 (`4.908`, `+8.9%`, p90 `91.0%`)
+      and 2024-12 (`4.776`, `+6.0%`, p90 `91.5%`) to verify wiring; only 2025-01
+      (`4.441`, `−1.5%`) is unseen. All three met the `±15%` tolerance against
+      the pinned `gbm_lgbm_tuned` baseline (`4.507`), though 2025-01 band
+      coverage under-covered at `87.7%`.
+    - Feature checks help explain the tree model. Computed on `gbm_tuned`
+      (because `evaluate` runs in the torch-enabled process and avoids mixing
+      LightGBM's OpenMP runtime with PyTorch on macOS; both arms share the same
+      11 features), shuffling stored lag-168 adds `3.59` mean `MAE`, ahead of
+      stored lag-1 (`3.38`), lag-24 (`2.38`), and lag-2 (`1.19`). Weather adds
+      approximately zero to point accuracy.
 
     ## Limits
 
+    - Before 2026-12, validation split zones rather than time (fixed; earlier
+      selection margins are superseded).
     - The input scope in the data path remains one city, one vehicle
       class, one year, and one hour ahead. There is no claim for other
       fleets, cities, or longer horizons.
@@ -380,24 +399,24 @@ sections:
     In this legacy table, ΔMAE is against the stored target−25 h lag and MASE uses
     the corresponding misaligned in-sample scale. Q4-2024 is the October–December
     temporal holdout, with train < 2024-10-01 ≤ test and `584,855` zone-hours.
-    **Served is `gbm_tuned`, selected on embargoed validation, not the
-    better-on-test challenger.**
+    **Served is `gbm_lgbm_tuned`, selected on time-ordered validation on the
+    last ~20% of the training hours (all 265 zones), with a 24-hour gap before
+    it.**
 
     | run | MAE | RMSE | MAPE | legacy MASE (25 h scale) | ΔMAE vs stored 25 h lag |
     |---|---|---|---|---|---|
     | naive_lag24 (stored target−25 h lag) | 6.517 | 23.367 | 89.4% | 1.063 | — |
-    | gbm_mean | 4.667 | 15.096 | 62.0% | 0.761 | −28.4% |
-    | gbm_tuned ← served | 4.676 | 15.189 | 61.6% | 0.763 | −28.3% |
-    | gbm_lgbm_tuned | 4.582 | 14.794 | 59.9% | 0.747 | −29.7% |
-    | **gbm_xgb_tuned ← best test MAE** | **4.487** | **14.785** | **58.2%** | **0.732** | **−31.2%** |
-    | temporal_net | 5.510 | 19.686 | 54.5% | 0.899 | −15.5% |
-    | temporal_net_tuned | 5.178 | 21.580 | 57.5% | 0.845 | −20.5% |
+    | gbm_mean | 4.626 | 15.140 | 61.4% | 0.755 | −29.0% |
+    | gbm_tuned | 4.674 | 15.190 | 61.4% | 0.762 | −28.3% |
+    | gbm_xgb_tuned | 4.515 | 14.932 | 58.5% | 0.736 | −30.7% |
+    | **gbm_lgbm_tuned ← served & best test MAE** | **4.507** | **14.507** | **60.7%** | **0.735** | **−30.9%** |
+    | temporal_net | 6.131 | 21.473 | 63.3% | 1.000 | −5.9% |
+    | temporal_net_tuned | 6.431 | 26.103 | 63.1% | 1.049 | −1.3% |
 
-    The two TemporalNet deltas above are against the stored 25 h lag only.
-    `temporal_net` is slightly worse than aligned 24 h (`5.510` versus `5.504`
-    MAE), while `temporal_net_tuned` beats aligned 24 h (`5.178` versus `5.504`)
-    but not aligned 168 h (`5.107`). The model scores use `584,855` rows versus
-    `584,590` inner-joined baseline rows.
+    The two TemporalNet deltas above are against the stored 25 h lag only. Both
+    `temporal_net` (`6.131`) and `temporal_net_tuned` (`6.431`) trail aligned
+    24 h (`5.504` MAE) and aligned 168 h (`5.107`). The model scores use
+    `584,855` rows versus `584,590` inner-joined baseline rows.
 
     The `analysis.aligned_seasonal_naive` key corrects the timestamp alignment:
 
@@ -406,56 +425,57 @@ sections:
     | same hour yesterday (24 h) | 5.504 | 584,590 |
     | same hour last week (168 h) | 5.107 | 584,590 |
 
-    Against aligned 168 h, served `gbm_tuned` has `4.676` MAE (`−8.4%`) and xGB
-    has `4.486` MAE (`−12.2%`); against aligned 24 h, the reductions are `15.0%`
-    and `18.5%`. The `gbm_tuned_vs_168h` and `gbm_xgb_tuned_vs_168h` keys record
-    the 168 h comparisons directly. Corrected served MASE is `0.892` on the
-    aligned in-sample 24 h scale.
+    Against aligned 168 h, served `gbm_lgbm_tuned` has `4.506` MAE (`−11.8%`),
+    xGB has `4.514` MAE (`−11.6%`), and `gbm_tuned` has `4.674` MAE (`−8.5%`);
+    against aligned 24 h, the reductions are `18.1%`, `18.0%`, and `15.1%`.
+    Corrected served MASE is `0.859` on the aligned in-sample 24 h scale.
 
     The aligned `paired_intervals` block applies the same frozen-prediction
-    resampling protocol to both models and baselines. Negative ΔMAE favors the
-    challenger.
+    resampling protocol to the tuned tree models and baselines. Negative ΔMAE
+    favors the challenger.
 
     | comparison | point ΔMAE | seven-day block 95% CI | zone-cluster 95% CI |
     |---|---:|---:|---:|
-    | served `gbm_tuned` versus aligned 24 h | −0.828 | [−1.259, −0.326] | [−1.216, −0.485] |
-    | xGB versus aligned 24 h | −1.018 | [−1.424, −0.559] | [−1.425, −0.654] |
-    | served `gbm_tuned` versus aligned 168 h | −0.431 | [−1.139, 0.192] | [−0.636, −0.244] |
-    | xGB versus aligned 168 h | −0.621 | [−1.349, 0.022] | [−0.849, −0.409] |
+    | served `gbm_lgbm_tuned` versus aligned 24 h | −0.997 | [−1.399, −0.525] | [−1.417, −0.626] |
+    | xGB versus aligned 24 h | −0.989 | [−1.414, −0.499] | [−1.393, −0.633] |
+    | `gbm_tuned` versus aligned 24 h | −0.830 | [−1.227, −0.370] | [−1.213, −0.488] |
+    | served `gbm_lgbm_tuned` versus aligned 168 h | −0.600 | [−1.321, 0.038] | [−0.837, −0.379] |
+    | xGB versus aligned 168 h | −0.592 | [−1.297, 0.030] | [−0.810, −0.392] |
+    | `gbm_tuned` versus aligned 168 h | −0.433 | [−1.163, 0.218] | [−0.632, −0.243] |
 
-    Both 24 h intervals exclude zero under both protocols. Both 168 h day-block
+    All 24 h intervals exclude zero under both protocols. All 168 h day-block
     intervals include zero, while their zone-cluster intervals exclude it.
 
-    These records explain the serve box. Validation `MAE` is `3.165` for the
-    incumbent, `3.173` for the `LightGBM` challenger, and `3.182` for the xGB
-    challenger. The serving rule keeps `gbm_tuned` even though both
-    challengers beat it on test. xGB has `4.1%` lower relative test `MAE` than
-    `gbm_tuned`, a paired delta of `−0.190` with a seven-day block CI of
-    [−0.265, −0.115] and a zone-cluster CI of [−0.240, −0.143], both
-    excluding zero. The tuned GBM is `0.2%` worse than the default (`4.676`
-    versus `4.667`); no interval was predeclared for that pair.
+    These records explain the serve box. Time-ordered validation `MAE` is
+    `4.557` for `LightGBM`, `4.572` for xGB, and `4.595` for `gbm_tuned`. The
+    serving rule promotes `gbm_lgbm_tuned`, which also posts the lowest test
+    MAE (`4.507`). Against `gbm_tuned`, xGB has `3.4%` lower relative test
+    `MAE`, a paired delta of `−0.159` with a seven-day block CI of
+    [−0.207, −0.109] and a zone-cluster CI of [−0.225, −0.103], both
+    excluding zero. `gbm_tuned` is `1.0%` worse than default `gbm_mean`
+    (`4.674` versus `4.626`); no interval was predeclared for that pair.
 
     Paired holdout intervals use challenger-minus-baseline `MAE` deltas, so
-    negative values favor the challenger. The served model's own delta
-    against naive is `−1.841` pickups/hour, and all four comparisons exclude
-    zero under both protocols. No interval changes serving selection.
+    negative values favor the challenger. All four predeclared comparisons
+    exclude zero under both protocols. No interval changes serving selection.
 
     | comparison | point ΔMAE | seven-day block 95% CI | zone-cluster 95% CI |
     |---|---:|---:|---:|
-    | served `gbm_tuned` versus naive | −1.841 | [−2.338, −1.258] | [−2.464, −1.266] |
-    | xGB versus naive | −2.031 | [−2.503, −1.495] | [−2.691, −1.421] |
-    | LightGBM versus naive | −1.935 | [−2.433, −1.350] | [−2.606, −1.340] |
-    | xGB versus served `gbm_tuned` | −0.190 | [−0.265, −0.115] | [−0.240, −0.143] |
+    | `gbm_tuned` versus naive | −1.843 | [−2.304, −1.298] | [−2.456, −1.276] |
+    | xGB versus naive | −2.003 | [−2.495, −1.435] | [−2.657, −1.402] |
+    | served LightGBM versus naive | −2.011 | [−2.478, −1.460] | [−2.675, −1.392] |
+    | xGB versus `gbm_tuned` | −0.159 | [−0.207, −0.109] | [−0.225, −0.103] |
 
-    These records explain the dense-zone and no-borough paths. `p90` coverage
-    is `90.8%` overall against a `90%` target. Manhattan is `91.4%`, Queens `89.6%`,
-    Brooklyn `88.6%`, Bronx `91.4%`, EWR `94.5%`, Staten Island `98.5%`, Unknown
-    `93.7%`, and N/A (no borough) 84.7%. The last group under-covers and is
-    flagged separately from demand-sparse zones.
+    These records explain the dense-zone and no-borough paths. Served
+    `gbm_lgbm_tuned` `p90` coverage is `90.9%` overall against a `90%` target.
+    Manhattan is `91.5%`, Queens `89.7%`, Brooklyn `88.5%`, Bronx `91.6%`, EWR
+    `95.0%`, Staten Island `99.2%`, Unknown `93.6%`, and N/A (no borough)
+    84.7%. The last group under-covers and is flagged separately from
+    demand-sparse zones.
 
     Permutation importance measures how much error rises after a feature's
-    values are shuffled. For the tuned `GBM` in the serve box, stored lag-1 adds
-    `3.31` mean `MAE`, lag-168 `2.58`, lag-24 `2.48`, and hour of day `1.12`.
+    values are shuffled. For `gbm_tuned`, stored lag-168 adds `3.59` mean
+    `MAE`, lag-1 `3.38`, lag-24 `2.38`, lag-2 `1.19`, and hour of day `1.05`.
     Weather adds approximately zero to point `MAE`; its useful evidence here is
     the rain/dry association, not point accuracy.
 
@@ -477,8 +497,8 @@ sections:
 
     The green-transfer records support the retraining path. In the
     2024-03 green window of `197,160` zone-hours, the yellow-trained `GBM`
-    loses average error to persistence (`0.296` versus `0.212`) but wins `RMSE`
-    (`−17%`) and `MAPE` (`−18.5%`). After retraining on green January–February
+    loses average error to persistence (`0.309` versus `0.212`) but wins `RMSE`
+    (`−17%`) and `MAPE` (`−18.9%`). After retraining on green January–February
     data with about `337k` zone-hours, average error is `0.180` versus `0.212`,
     `RMSE` is `0.688` versus `1.100`, and `MAPE` is `66.4%` versus 81.8%. It wins
     all three metrics. The production bundle `gbm_green_served` is fit on
@@ -494,10 +514,11 @@ sections:
       figure instead retain the committed target−25 h scale and are labelled as
       such. Each forecast is issued one hour before its target hour begins;
       `lag_1` is the latest completed hour at issue time.
-    - Tuning: `Optuna`, a tool that searches model settings, runs on an
-      embargoed, expanding, train-side validation window. It uses 30
-      boosting trials, 10 neural-net trials, and challenger arms. The test
-      window is never visible to tuning.
+    - Tuning: `Optuna`, a tool that searches model settings, runs on
+      time-ordered validation on the last ~20% of the training hours (all 265
+      zones), with a 24-hour gap before it. It uses 30 boosting trials, 10
+      neural-net trials, and 15 trials per challenger arm. Tuning never sees
+      the Q4 test months.
     - Paired intervals: predeclared served-versus-naive, xGB-versus-naive,
       LightGBM-versus-naive, and xGB-versus-served `MAE` deltas use `2,000`
       frozen-prediction resamples, seed 42, circular
@@ -519,7 +540,7 @@ sections:
       the persisted model at a ±`15%` tolerance. A regression opens the
       response runbook.
 
-    **In plain terms:** Use the tuned tree model for next-hour yellow-taxi demand—it misses 8.4% fewer pickups than aligned same-hour-last-week (within seven-day-block noise, CI [−1.139, 0.192]) and 15.0% fewer than same-hour-yesterday (4.68 vs 5.11 and 5.50 per zone-hour on paired rows). Its raw 90% upper band covers 90.8% of city-wide zone-hours; the January drift check under-covers at 87.4%.
+    **In plain terms:** Use the validation-selected LightGBM model for next-hour yellow-taxi demand—it misses 11.8% fewer pickups than aligned same-hour-last-week (within seven-day-block noise, CI [−1.321, 0.038]) and 18.1% fewer than same-hour-yesterday (4.51 vs 5.11 and 5.50 per zone-hour on paired rows). Its raw 90% upper band covers 90.9% of city-wide zone-hours; the January drift check against pinned `gbm_lgbm_tuned` stayed within tolerance (−1.5% MAE) while p90 under-covered at 87.7%.
   figures: []
   metrics_keys: []
 roadmap:
@@ -527,11 +548,11 @@ roadmap:
   title: Replay the study with one command
   detail: One DVC pipeline rebuilds the 2,327,760-row zone-hour panel.
 - status: shipped
-  title: Serve the validation winner, not the test leader
-  detail: XGBoost tests 4.1% lower; validation picks gbm_tuned (0.008–0.017 MAE, no CI).
+  title: Serve the temporal-validation winner
+  detail: LightGBM leads both validation (4.557 MAE) and Q4 test (4.507 MAE).
 - status: shipped
   title: Measure the upper band's coverage
-  detail: Raw p90 covers 90.8% city-wide and 84.7% in no-borough zones.
+  detail: Raw p90 covers 90.9% city-wide and 84.7% in no-borough zones.
 - status: shipped
   title: Retrain on each taxi service
   detail: Green retraining cuts March MAE from 0.212 to 0.180.

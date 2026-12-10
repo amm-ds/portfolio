@@ -157,7 +157,7 @@ sections:
 
     - The three pooled arms score `0.6219` / `0.6225` / `0.6459`, ahead of the global model's `0.6601`. Because the pooled arms are direct and the global arm recursive, this comparison does not isolate pooling as the cause.
     - The Tweedie arm scores `0.6473` and `AutoETS` scores `0.7093`.
-    - The blend combines `0.95` store×category + `0.00` store + `0.05` department. Its edge over the best single is a `0.0009` gap with no paired interval. The single fit also has slightly better bottom `WAPE` (`0.7617` versus `0.7623`) and bias (`+0.0177` versus `+0.0222`).
+    - The blend combines `0.95` store×category + `0.00` store + `0.05` department. Its edge over the best single (`lgbm_pool_store`) is `−0.00087` with paired 95% CI `[−0.00615, +0.00361]` (spanning zero — a near-tie). The single fit also has slightly better bottom `WAPE` (`0.7617` versus `0.7623`) and bias (`+0.0177` versus `+0.0222`).
 
     `m5_full_selection_origins` plots the blend, best single fit, and floor at each of the nine selection origins. These are the scores used for selection, not independent test confirmations.
 
@@ -185,7 +185,7 @@ sections:
 
     ## Limits
 
-    - Members and weights use nine selection origins. The headline blend level carries a seeded node-bootstrap interval of `[0.5588, 0.6974]` over the `41,957` valid nodes (`2,000` resamples, `headline_interval.json`), and a paired node bootstrap over the same nodes (`paired_intervals.json`, seed `3643`) bounds the blend-minus-floor gap at `-0.2718` (`[-0.3000, -0.2461]`, relative `-33.6%` to `-27.6%`). The `0.0009` edge over `lgbm_pool_store` still carries no paired interval because its test forecast is not cached. The separate spike-capture challenger does have a paired interval of `[0.00178, 0.00307]` for its regression. On the nine earlier origins used to select it, the blend beat the floor every time, by `23.6%` to `41.6%`; those origins are not independent tests.
+    - Members and weights use nine selection origins. The headline blend level carries a seeded node-bootstrap interval of `[0.5588, 0.6974]` over the `41,957` valid nodes (`2,000` resamples, `headline_interval.json`), and paired node bootstraps over the same nodes (`paired_intervals.json`) bound the blend-minus-floor gap at `-0.2718` (`[-0.3000, -0.2461]`, relative `-33.6%` to `-27.6%`, seed `3643`), blend minus `lgbm_pool_storecat` at `-0.00147` (`[-0.00208, -0.00084]`, seed `3644`), blend minus `lgbm_pool_dept` at `-0.02481` (`[-0.04428, -0.00938]`, seed `3645`), and blend minus `lgbm_pool_store` at `-0.00087` (`[-0.00615, +0.00361]`, seed `3646`, spanning zero — a near-tie). The separate spike-capture challenger does have a paired interval of `[0.00178, 0.00307]` for its regression. On the nine earlier origins used to select it, the blend beat the floor every time, by `23.6%` to `41.6%`; those origins are not independent tests.
     - On zero-actual days the floor still wins, `66.6%` versus `57.2%` accuracy. Scaling the hierarchy does not solve intermittent demand.
     - The demo band is the per-day minimum/maximum envelope of blend members, not a calibrated prediction interval with measured coverage.
     - `N-HiTS`, `TFT`, and Chronos-class foundation models are not benchmarked. The M5 headline has no hierarchical reconciliation (`MinT`/`ERM`) arm; forecasts aggregate bottom-up only. Stockouts, promotions, and returns are unmodeled, so no savings or safety-stock claim follows.

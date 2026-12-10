@@ -11,6 +11,7 @@ Artifact: ``reports/distilbert_full_test_7600.json``.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from pathlib import Path
@@ -36,6 +37,15 @@ from nlp_classification.model import (
 logger = get_logger(__name__)
 
 DEFAULT_PUBLIC_CHECKPOINT = "textattack/distilbert-base-uncased-ag-news"
+DEFAULT_PUBLIC_REVISION = "52ee64de95f38323f136c6f6b05e1af7c433417e"
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def _metrics_dict(y_true: list[int], y_pred: list[int]) -> dict[str, float]:
@@ -44,18 +54,44 @@ def _metrics_dict(y_true: list[int], y_pred: list[int]) -> dict[str, float]:
     return out
 
 
+def score_from_logits(
+    y_true: list[int],
+    local_logits: np.ndarray,
+    ref_logits: np.ndarray,
+    *,
+    n_bootstrap: int = 2000,
+    seed: int = 42,
+) -> dict[str, Any]:
+    """Argmax logits and compute per-arm metrics plus paired macro-F1 delta."""
+    local_pred = [int(i) for i in np.argmax(np.asarray(local_logits), axis=1).tolist()]
+    ref_pred = [int(i) for i in np.argmax(np.asarray(ref_logits), axis=1).tolist()]
+    return {
+        "local_metrics": _metrics_dict(y_true, local_pred),
+        "public_metrics": _metrics_dict(y_true, ref_pred),
+        "paired_delta_local_minus_public": paired_macro_f1_delta(
+            y_true,
+            local_pred,
+            ref_pred,
+            n_bootstrap=n_bootstrap,
+            seed=seed,
+        ),
+    }
+
+
 def _predict_public_checkpoint(
     checkpoint: str,
     texts: list[str],
     max_length: int,
     batch_size: int,
     device: torch.device,
-) -> list[int]:
-    tokenizer = AutoTokenizer.from_pretrained(checkpoint)
-    model = AutoModelForSequenceClassification.from_pretrained(checkpoint)
+    *,
+    revision: str = DEFAULT_PUBLIC_REVISION,
+) -> np.ndarray:
+    tokenizer = AutoTokenizer.from_pretrained(checkpoint, revision=revision)
+    model = AutoModelForSequenceClassification.from_pretrained(checkpoint, revision=revision)
     model.to(device)
     model.eval()
-    preds: list[int] = []
+    logit_batches: list[np.ndarray] = []
     with torch.no_grad():
         for start in range(0, len(texts), batch_size):
             batch_texts = texts[start : start + batch_size]
@@ -68,13 +104,14 @@ def _predict_public_checkpoint(
             )
             enc = {k: v.to(device) for k, v in enc.items()}
             logits = model(**enc).logits
-            preds.extend(int(i) for i in torch.argmax(logits, dim=-1).cpu().tolist())
-    return preds
+            logit_batches.append(logits.cpu().numpy())
+    return np.concatenate(logit_batches, axis=0)
 
 
 def run_full_test_sota(
     cfg: NLPConfig,
     checkpoint: str = DEFAULT_PUBLIC_CHECKPOINT,
+    revision: str = DEFAULT_PUBLIC_REVISION,
     batch_size: int = 64,
     loader: Any = load_ag_news,
 ) -> dict[str, Any]:
@@ -93,21 +130,21 @@ def run_full_test_sota(
     local_model = build_nn_model(cfg, n_labels)
     local_model = load_nn_state_dict(local_model, local_path, device)
     local_proba = predict_proba_nn(local_model, tokenized, device, batch_size)
-    local_pred = [int(i) for i in np.argmax(local_proba, axis=1).tolist()]
 
-    # 2. Public HuggingFace DistilBERT AG News reference checkpoint
-    ref_pred = _predict_public_checkpoint(
+    # 2. Public HuggingFace DistilBERT AG News reference checkpoint (pinned revision)
+    ref_logits = _predict_public_checkpoint(
         checkpoint=checkpoint,
         texts=texts,
         max_length=cfg.max_length,
         batch_size=batch_size,
         device=device,
+        revision=revision,
     )
 
-    paired = paired_macro_f1_delta(
+    scored = score_from_logits(
         y_true,
-        local_pred,
-        ref_pred,
+        local_proba,
+        ref_logits,
         n_bootstrap=2000,
         seed=cfg.seed,
     )
@@ -118,15 +155,19 @@ def run_full_test_sota(
         "n_rows": len(y_true),
         "max_length": cfg.max_length,
         "device": str(device),
+        "inputs_sha256": {
+            str(FULLDATA_MODEL_PATH): _sha256_file(local_path),
+        },
         "local_full_120k": {
             "artifact": str(FULLDATA_MODEL_PATH),
-            "metrics": _metrics_dict(y_true, local_pred),
+            "metrics": scored["local_metrics"],
         },
         "public_reference": {
             "checkpoint": checkpoint,
-            "metrics": _metrics_dict(y_true, ref_pred),
+            "checkpoint_revision": revision,
+            "metrics": scored["public_metrics"],
         },
-        "paired_delta_local_minus_public": paired,
+        "paired_delta_local_minus_public": scored["paired_delta_local_minus_public"],
         "elapsed_s": round(time.perf_counter() - started, 2),
     }
 

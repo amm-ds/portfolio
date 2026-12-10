@@ -19,6 +19,8 @@ from mobility.config import MobilityConfig
 from mobility.drift import (
     MonthUnavailableError,
     fetch_month,
+    load_pinned_metrics,
+    pinned_run_name,
     regression_ratio,
     run_drift_check,
     validate_month_format,
@@ -281,3 +283,52 @@ def test_bad_month_exit_2(drift_ready: dict, monkeypatch: pytest.MonkeyPatch) ->
     _patch_cfg(monkeypatch, drift_ready["cfg"])
     res = runner.invoke(cli_mod.app, ["drift-check", "--month", "2024-13"])
     assert res.exit_code == 2, res.output
+
+
+def test_pinned_run_derived_from_serving_bundle(
+    drift_ready: dict, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """F8: drift monitor derives its pinned baseline from serving meta.json and fails loudly."""
+    cfg = drift_ready["cfg"]
+    serving = drift_ready["serving"]
+    (serving / "meta.json").write_text(json.dumps({"train_runs": ["gbm_lgbm_tuned"]}))
+
+    assert pinned_run_name(cfg) == "gbm_lgbm_tuned"
+    # metrics.json only has gbm_tuned so far -> must fail loudly with KeyError
+    with pytest.raises(KeyError, match="gbm_lgbm_tuned"):
+        load_pinned_metrics(cfg)
+
+    # Once metrics.json contains the served run, drift-check compares and labels against it
+    updated_metrics = {
+        **PINNED,
+        "gbm_lgbm_tuned": {"mae": 0.9, "mape_pct": 48.0},
+        "deltas": {**PINNED["deltas"], "gbm_lgbm_tuned": {"mae_reduction_pct": 55.0}},
+    }
+    (cfg.reports_dir / "metrics.json").write_text(json.dumps(updated_metrics))
+    _patch_cfg(monkeypatch, cfg)
+    result = run_drift_check(DRIFT_MONTH, cfg)
+    assert result.serving_run == "gbm_lgbm_tuned"
+    assert result.pinned_mae == pytest.approx(0.9)
+    report = json.loads((cfg.drift_dir / f"{DRIFT_MONTH}.json").read_text())
+    assert report["serving_run"] == "gbm_lgbm_tuned"
+    assert "gbm_lgbm_tuned" in report["month_metrics"]
+    assert "gbm_lgbm_tuned" in report["pinned_test_window"]
+    assert "gbm_tuned" not in report["month_metrics"]
+    fig_spec = json.loads((cfg.drift_dir / f"{DRIFT_MONTH}_mae.json").read_text())
+    x_labels = fig_spec["data"][0]["x"]
+    assert x_labels[0] == "pinned gbm_lgbm_tuned\n(Q4 test window)"
+    assert x_labels[1] == f"{DRIFT_MONTH}\ngbm_lgbm_tuned (serving)"
+
+
+def test_committed_pinned_run_equals_served_run() -> None:
+    """Committed serving bundle and drift monitor agree on the served arm."""
+    root = Path(__file__).parents[1]
+    meta = json.loads((root / "reports" / "models" / "serving" / "meta.json").read_text())
+    metrics = json.loads((root / "reports" / "metrics.json").read_text())
+    cfg = MobilityConfig(reports_dir=root / "reports")
+    served = meta["train_runs"][0]
+    assert pinned_run_name(cfg) == served
+    assert served == metrics["analysis"]["served_arm"]
+    pinned = load_pinned_metrics(cfg)
+    assert pinned["run"] == served
+    assert pinned["mae"] == pytest.approx(metrics[served]["mae"])

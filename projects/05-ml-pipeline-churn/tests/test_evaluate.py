@@ -88,6 +88,7 @@ def test_naive_majority_is_fixed_contact_everyone(small_cfg: ChurnConfig) -> Non
     assert costs.min() < 5.0 * int(y_true.sum())
     cost = run.get("business_cost")
     assert cost is not None and cost.value == 5.0
+    assert np.all(costs == cost.value)
     auc = run.get("roc_auc")
     assert auc is not None and auc.value == 0.5
     assert threshold == 0.0
@@ -143,6 +144,8 @@ def test_holdout_evaluation_preserves_nonoptimal_frozen_thresholds(
     assert "naive majority" not in cost_names
     pr_names = {trace.name for trace in figures["precision_recall_curve"].data}
     assert "logistic baseline" in pr_names
+    assert "no-skill baseline (base rate)" in pr_names
+    assert "naive majority (base rate)" not in pr_names
     assert "logreg wave-2" not in pr_names
 
 
@@ -225,6 +228,31 @@ def test_end_to_end_cli_cores(small_cfg: ChurnConfig, params_file: Path) -> None
     # HPO persisted its selection into the isolated params file
     prod = params_file.read_text()
     assert "model_family" in prod
+
+
+def test_metrics_json_strips_raw_bootstrap_deltas(small_cfg: ChurnConfig, tmp_path: Path) -> None:
+    """metrics.json persists CI summaries without raw 2,000-float bootstrap vectors (F6)."""
+    params_file = tmp_path / "prod_params.yaml"
+    params_file.write_text("seed: 42\n")
+    prepare_core(small_cfg)
+    train_core(small_cfg, params_file=params_file)
+    evaluate_core(small_cfg)
+
+    metrics = json.loads((small_cfg.reports_dir / "metrics.json").read_text())
+    assert "deltas" not in metrics["analysis"]["cost_delta_ci"]
+    assert "deltas" not in metrics["analysis"]["cost_delta_ci_logreg"]
+
+    def _max_list_len(obj: object) -> int:
+        if isinstance(obj, list):
+            return max([len(obj)] + [_max_list_len(x) for x in obj])
+        if isinstance(obj, dict):
+            return max([0] + [_max_list_len(v) for v in obj.values()])
+        return 0
+
+    assert _max_list_len(metrics) <= 100
+    # bootstrap_ci figure still renders from in-memory deltas
+    fig = json.loads((small_cfg.reports_dir / "figures" / "bootstrap_ci.json").read_text())
+    assert len(fig["data"]) >= 2
 
 
 def test_dq_gate_catches_nan_missingness(
@@ -386,37 +414,41 @@ def test_committed_figure_titles_state_their_own_data() -> None:
 
     fair = json.loads((figures / "fairness_slices.json").read_text())
     title = fair["layout"]["title"]["text"]
-    slices = {
-        t["name"]: dict(zip(t["x"], _decode(t["y"]), strict=True))
-        for t in fair["data"]
-        if t.get("name") in ("recall", "precision", "business_cost")
-    }
+    metrics_doc = json.loads((reports / "metrics.json").read_text())
+    cal_slices = metrics_doc["analysis"]["slices_calibrated"]
+    raw_slices = metrics_doc["analysis"]["slices"]
+    traces_by_name = {t["name"]: t for t in fair["data"]}
+    served_rec = dict(
+        zip(
+            traces_by_name["served recall"]["x"],
+            _decode(traces_by_name["served recall"]["y"]),
+            strict=True,
+        )
+    )
+    raw_rec = dict(
+        zip(
+            traces_by_name["raw recall"]["x"],
+            _decode(traces_by_name["raw recall"]["y"]),
+            strict=True,
+        )
+    )
     two_year = "contract=two-year"
-    assert slices["recall"][two_year] == 0.0  # "misses all" is literal
-
-    def n_pos(recall: float, precision: float, cost: float) -> float:
-        # cost = fp·1 + fn·5 with tp = recall·n and fp = tp·(1-precision)/precision
-        return cost / (recall * (1 - precision) / precision + 5 * (1 - recall))
-
-    demo = json.loads((reports / "demo_payload.json").read_text())
-    n_pos_total = demo["overall"][0]["tp"] + demo["overall"][0]["fn"]
-    n_m2m = n_pos(
-        slices["recall"]["contract=month-to-month"],
-        slices["precision"]["contract=month-to-month"],
-        slices["business_cost"]["contract=month-to-month"],
+    assert raw_rec[two_year] == 0.0
+    assert served_rec[two_year] == pytest.approx(cal_slices[two_year]["recall"])
+    raw_texts = dict(
+        zip(traces_by_name["raw recall"]["x"], traces_by_name["raw recall"]["text"], strict=True)
     )
-    n_one = n_pos(
-        slices["recall"]["contract=one-year"],
-        slices["precision"]["contract=one-year"],
-        slices["business_cost"]["contract=one-year"],
+    assert raw_texts[two_year] == f"0 / n={raw_slices[two_year]['n_pos']}"
+    caught = round(cal_slices[two_year]["recall"] * cal_slices[two_year]["n_pos"])
+    assert (
+        f"catches {caught}/{cal_slices[two_year]['n_pos']} two-year churners "
+        f"(raw missed all {raw_slices[two_year]['n_pos']})" in title
     )
-    n_two = n_pos_total - round(n_m2m) - round(n_one)
-    assert f"misses all {n_two} two-year-contract churners" in title
-    gender_gap = abs(slices["recall"]["gender=Female"] - slices["recall"]["gender=Male"])
-    assert gender_gap < 0.02 and "gender slices are level" in title
     sens = json.loads((reports / "sensitivity.json").read_text())
-    opt = sens["variants"]["fn5"]["selected_opt"]
-    assert f"raw model at t = {opt:.3f}, not the served policy" in title
+    cal_opt = sens["variants"]["fn5"]["calibrated_opt"]
+    raw_opt = sens["variants"]["fn5"]["selected_opt"]
+    assert f"served isotonic at t = {cal_opt:.3f}" in title
+    assert f"raw XGBoost at t = {raw_opt:.3f}" in title
 
     cal = json.loads((figures / "calibration_curve.json").read_text())
     title = cal["layout"]["title"]["text"]

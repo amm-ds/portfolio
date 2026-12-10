@@ -110,8 +110,12 @@ resamples, `reports_m5_full/headline_interval.json`) bounds the blend level
 at [0.5588, 0.6974]. A paired node bootstrap over the same 41,957 valid nodes
 (`reports_m5_full/paired_intervals.json`, 2,000 resamples, seed 3643) bounds
 the ensemble–floor gap at −0.2718 [−0.3000, −0.2461] (relative −30.4%
-[−33.6%, −27.6%]); the 0.0009 gap against `lgbm_pool_store` still carries no
-paired interval because `lgbm_pool_store`'s test-origin forecast is not cached.
+[−33.6%, −27.6%]); against its cached pooled peers at the test origin,
+the blend improves over `lgbm_pool_storecat` by −0.00147 [−0.00208, −0.00084]
+(seed 3644) and over `lgbm_pool_dept` by −0.02481 [−0.04428, −0.00938]
+(seed 3645), while its −0.00087 [−0.00615, +0.00361] gap against
+`lgbm_pool_store` (seed 3646, exact `0.0` refit reproduction) spans zero — a
+near-tie.
 
 The demo curves show the scored 0.6211 blend (weights 0.95/0.00/0.05, chosen on 9 selection origins); earlier blend history is recorded in [DESIGN.md](DESIGN.md).
 
@@ -149,9 +153,10 @@ screen, computed exactly from the forecast-level blend re-aggregated through
 the hierarchy.
 
 Stated limits: the selection screen is thin (9 selection origins, a protocol
-limit, not a tight selection bound); the vs-floor gap's paired interval is in
-`paired_intervals.json`; the edge over `lgbm_pool_store` has none, although
-the separate spike-capture regression does; the demo band is the per-day
+limit, not a tight selection bound); paired node-bootstrap intervals are in
+`paired_intervals.json` (blend vs `lgbm_pool_store` is −0.00087
+[−0.00615, +0.00361], spanning zero — a near-tie, whereas the separate
+spike-capture regression excludes zero); the demo band is the per-day
 min/max envelope of the
 blend members, not a calibrated prediction interval; neural global models
 (N-HiTS, TFT, Chronos-class) are not benchmarked; the M5 headline has no

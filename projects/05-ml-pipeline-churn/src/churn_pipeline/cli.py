@@ -417,8 +417,10 @@ def evaluate_core(cfg: ChurnConfig) -> Path:
     metrics_path = cfg.reports_dir / "metrics.json"
     metrics = json.loads(metrics_path.read_text())
     metrics["analysis"] = {
-        "cost_delta_ci": summary["cost_delta_ci"],
-        "cost_delta_ci_logreg": summary["cost_delta_ci_logreg"],
+        "cost_delta_ci": {k: v for k, v in summary["cost_delta_ci"].items() if k != "deltas"},
+        "cost_delta_ci_logreg": {
+            k: v for k, v in summary["cost_delta_ci_logreg"].items() if k != "deltas"
+        },
         "threshold_selection": {
             "data": "training_oof",
             "method": policy["method"],

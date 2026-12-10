@@ -84,9 +84,12 @@ def _model_comparison(
 
 
 def _paired_aligned(aligned: pl.DataFrame, predictions: pl.DataFrame) -> pl.DataFrame:
-    """Join both tuned tree predictions to one aligned-baseline row set."""
+    """Join tuned tree predictions to one aligned-baseline row set."""
+    cols = ["zone_id", "ts", "y_gbm_tuned", "y_gbm_xgb_tuned"]
+    if "y_gbm_lgbm_tuned" in predictions.columns:
+        cols.append("y_gbm_lgbm_tuned")
     return aligned.join(
-        predictions.select("zone_id", "ts", "y_gbm_tuned", "y_gbm_xgb_tuned"),
+        predictions.select(cols),
         on=["zone_id", "ts"],
         how="inner",
         validate="1:1",
@@ -94,17 +97,17 @@ def _paired_aligned(aligned: pl.DataFrame, predictions: pl.DataFrame) -> pl.Data
 
 
 def _aligned_intervals(paired_24: pl.DataFrame, paired_168: pl.DataFrame) -> dict[str, Any]:
-    """Apply the frozen paired bootstrap to both models and aligned baselines."""
+    """Apply the frozen paired bootstrap to tuned tree models and aligned baselines."""
     comparisons: dict[str, Any] = {}
     protocol: dict[str, Any] = {}
     for hours, paired in ((24, paired_24), (168, paired_168)):
-        result = paired_prediction_intervals(
-            paired,
-            (
-                (f"gbm_tuned_vs_{hours}h", "y_gbm_tuned", "prediction"),
-                (f"gbm_xgb_tuned_vs_{hours}h", "y_gbm_xgb_tuned", "prediction"),
-            ),
-        )
+        specs: list[tuple[str, str, str]] = [
+            (f"gbm_tuned_vs_{hours}h", "y_gbm_tuned", "prediction"),
+            (f"gbm_xgb_tuned_vs_{hours}h", "y_gbm_xgb_tuned", "prediction"),
+        ]
+        if "y_gbm_lgbm_tuned" in paired.columns:
+            specs.append((f"gbm_lgbm_tuned_vs_{hours}h", "y_gbm_lgbm_tuned", "prediction"))
+        result = paired_prediction_intervals(paired, tuple(specs))
         protocol = {key: value for key, value in result.items() if key != "comparisons"}
         for comparison in result["comparisons"].values():
             comparison["baseline"] = f"aligned_{hours}h"
@@ -124,7 +127,7 @@ def build_aligned_analysis(
         raise ValueError("aligned in-sample seasonal-naive-24 scale must be positive")
     paired_24 = _paired_aligned(aligned_24, predictions)
     paired_168 = _paired_aligned(aligned_168, predictions)
-    return {
+    out: dict[str, Any] = {
         "method": (
             "target_ts = issue_ts + 1h; aligned lag_h is lag_h from the same-zone "
             "row issued at target_ts; metrics use inner-joined rows"
@@ -143,6 +146,14 @@ def build_aligned_analysis(
         ),
         "paired_intervals": _aligned_intervals(paired_24, paired_168),
     }
+    if "y_gbm_lgbm_tuned" in predictions.columns:
+        out["gbm_lgbm_tuned_vs_24h"] = _model_comparison(
+            aligned_24, predictions, "y_gbm_lgbm_tuned", scale
+        )
+        out["gbm_lgbm_tuned_vs_168h"] = _model_comparison(
+            aligned_168, predictions, "y_gbm_lgbm_tuned", scale
+        )
+    return out
 
 
 def main(cfg: MobilityConfig | None = None) -> None:

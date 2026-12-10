@@ -1,0 +1,742 @@
+{
+  "generated_by": "uv run python -m anomaly_detection.cli nab-vus",
+  "definition": {
+    "metric": "VUS-PR (Paparrizos et al. 2022 definition, reimplemented)",
+    "max_buffer": 100,
+    "buffer_step": 2,
+    "n_thresholds": 250,
+    "univariate_baseline": "seasonal_naive_residual: causal daily lag r[t] = x[t] - x[t - P] (P = round(24h / step_ns)), standardized by train-only median and MAD",
+    "bootstrap": "paired series-level nonparametric bootstrap (2000 resamples, seed=42, percentile 2.5/97.5)"
+  },
+  "inputs_sha256": {
+    "params.yaml": "003a9d399be97cd1b1b9fac440d6999c61a125cb31f7c89d2babf90d2ec51e44",
+    "combined_windows.json": "1e1fbc4601321aad8d0f8b3784c8134299379f68f6c1f7777565f8ffd57ab6b1"
+  },
+  "n_series_all": 12,
+  "n_series_scored": 9,
+  "scored_series": [
+    "realAWSCloudwatch/ec2_cpu_utilization_24ae8d",
+    "realAWSCloudwatch/elb_request_count_8c0756",
+    "realKnownCause/ambient_temperature_system_failure",
+    "realKnownCause/machine_temperature_system_failure",
+    "realKnownCause/nyc_taxi",
+    "realKnownCause/ec2_request_latency_system_failure",
+    "realTraffic/speed_7578",
+    "realTraffic/speed_6005",
+    "realTraffic/occupancy_t4013"
+  ],
+  "no_skill_16_seed_band": {
+    "n_seeds": 16,
+    "vus_pr_mean": 0.28548038423795363,
+    "vus_pr_p2_5": 0.2744924129855946,
+    "vus_pr_p97_5": 0.29695362550353677
+  },
+  "summary": {
+    "ensemble+rolling": {
+      "vus_pr_mean_9_scored": 0.5750044828437962,
+      "pr_auc_mean_9_scored": 0.5765649857953974,
+      "budgeted_pages_total_12": 35,
+      "budgeted_events_detected": 13,
+      "budgeted_events_total": 17,
+      "budgeted_range_f1_mean_12": 0.5333333333333333,
+      "budgeted_range_f1_mean_9_scored": 0.711111111111111
+    },
+    "isolation_forest+rolling": {
+      "vus_pr_mean_9_scored": 0.559301244967194,
+      "pr_auc_mean_9_scored": 0.5647565279424348,
+      "budgeted_pages_total_12": 66,
+      "budgeted_events_detected": 13,
+      "budgeted_events_total": 17,
+      "budgeted_range_f1_mean_12": 0.38780193236714977,
+      "budgeted_range_f1_mean_9_scored": 0.5170692431561997
+    },
+    "isolation_forest+rolling_residual": {
+      "vus_pr_mean_9_scored": 0.5272744810251415,
+      "pr_auc_mean_9_scored": 0.5271388295453142,
+      "budgeted_pages_total_12": 80,
+      "budgeted_events_detected": 12,
+      "budgeted_events_total": 17,
+      "budgeted_range_f1_mean_12": 0.3153151598803773,
+      "budgeted_range_f1_mean_9_scored": 0.4204202131738363
+    },
+    "seasonal_naive_residual": {
+      "vus_pr_mean_9_scored": 0.36310854167700185,
+      "pr_auc_mean_9_scored": 0.3378676269786773,
+      "budgeted_pages_total_12": 66,
+      "budgeted_events_detected": 11,
+      "budgeted_events_total": 17,
+      "budgeted_range_f1_mean_12": 0.31203703703703706,
+      "budgeted_range_f1_mean_9_scored": 0.41604938271604935
+    }
+  },
+  "paired_bootstrap": {
+    "ensemble_vs_seasonal_naive_vus_pr_9": {
+      "a": 0.5750044828437962,
+      "b": 0.36310854167700185,
+      "point": 0.2118959411667943,
+      "ci95": [
+        0.16245097506234593,
+        0.25710011932449167
+      ],
+      "spans_zero": false,
+      "n_series": 9,
+      "n_boot": 2000,
+      "seed": 42
+    },
+    "ensemble_vs_if_rolling_vus_pr_9": {
+      "a": 0.5750044828437962,
+      "b": 0.559301244967194,
+      "point": 0.015703237876602112,
+      "ci95": [
+        -0.0312903287006331,
+        0.05425833016956195
+      ],
+      "spans_zero": true,
+      "n_series": 9,
+      "n_boot": 2000,
+      "seed": 42
+    },
+    "if_residual_vs_seasonal_naive_vus_pr_9": {
+      "a": 0.5272744810251415,
+      "b": 0.36310854167700185,
+      "point": 0.16416593934813972,
+      "ci95": [
+        0.1043401489858287,
+        0.22195506651469551
+      ],
+      "spans_zero": false,
+      "n_series": 9,
+      "n_boot": 2000,
+      "seed": 42
+    },
+    "ensemble_vs_seasonal_naive_budgeted_pages_12": {
+      "a": 35.0,
+      "b": 66.0,
+      "point": -31.0,
+      "ci95": [
+        -63.025,
+        -8.0
+      ],
+      "spans_zero": false,
+      "n_series": 12,
+      "n_boot": 2000,
+      "seed": 42
+    },
+    "ensemble_vs_seasonal_naive_budgeted_range_f1_12": {
+      "a": 0.5333333333333333,
+      "b": 0.31203703703703706,
+      "point": 0.2212962962962963,
+      "ci95": [
+        0.06666666666666667,
+        0.3805787037037035
+      ],
+      "spans_zero": false,
+      "n_series": 12,
+      "n_boot": 2000,
+      "seed": 42
+    },
+    "ensemble_vs_seasonal_naive_budgeted_range_f1_9": {
+      "a": 0.711111111111111,
+      "b": 0.41604938271604935,
+      "point": 0.29506172839506173,
+      "ci95": [
+        0.10246913580246914,
+        0.46796296296296264
+      ],
+      "spans_zero": false,
+      "n_series": 9,
+      "n_boot": 2000,
+      "seed": 42
+    }
+  },
+  "per_series": {
+    "realAWSCloudwatch/ec2_cpu_utilization_24ae8d": {
+      "evaluable": true,
+      "has_test_positives": true,
+      "n_test": 1192,
+      "n_windows": 2,
+      "period_steps_24h": 288,
+      "detectors": {
+        "ensemble+rolling": {
+          "vus_pr": 0.5299192694587563,
+          "pr_auc": 0.49246236839035756,
+          "budgeted_alerts_fired": 3,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 1,
+          "budgeted_range_precision": 0.3333333333333333,
+          "budgeted_range_recall": 0.5,
+          "budgeted_range_f1": 0.4
+        },
+        "isolation_forest+rolling": {
+          "vus_pr": 0.4662934798833437,
+          "pr_auc": 0.41291501423291865,
+          "budgeted_alerts_fired": 3,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 1,
+          "budgeted_range_precision": 0.3333333333333333,
+          "budgeted_range_recall": 0.5,
+          "budgeted_range_f1": 0.4
+        },
+        "isolation_forest+rolling_residual": {
+          "vus_pr": 0.4468825729622369,
+          "pr_auc": 0.3871260642610488,
+          "budgeted_alerts_fired": 3,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 1,
+          "budgeted_range_precision": 0.3333333333333333,
+          "budgeted_range_recall": 0.5,
+          "budgeted_range_f1": 0.4
+        },
+        "seasonal_naive_residual": {
+          "vus_pr": 0.40002276150298344,
+          "pr_auc": 0.3418184015066222,
+          "budgeted_alerts_fired": 4,
+          "budgeted_events_detected": 2,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.5,
+          "budgeted_range_recall": 1.0,
+          "budgeted_range_f1": 0.6666666666666666
+        }
+      }
+    },
+    "realAWSCloudwatch/ec2_cpu_utilization_53ea38": {
+      "evaluable": false,
+      "has_test_positives": false,
+      "n_test": 1192,
+      "n_windows": 0,
+      "period_steps_24h": 288,
+      "detectors": {
+        "ensemble+rolling": {
+          "vus_pr": null,
+          "pr_auc": null,
+          "budgeted_alerts_fired": 4,
+          "budgeted_events_detected": 0,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.0,
+          "budgeted_range_recall": 0.0,
+          "budgeted_range_f1": 0.0
+        },
+        "isolation_forest+rolling": {
+          "vus_pr": null,
+          "pr_auc": null,
+          "budgeted_alerts_fired": 3,
+          "budgeted_events_detected": 0,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.0,
+          "budgeted_range_recall": 0.0,
+          "budgeted_range_f1": 0.0
+        },
+        "isolation_forest+rolling_residual": {
+          "vus_pr": null,
+          "pr_auc": null,
+          "budgeted_alerts_fired": 3,
+          "budgeted_events_detected": 0,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.0,
+          "budgeted_range_recall": 0.0,
+          "budgeted_range_f1": 0.0
+        },
+        "seasonal_naive_residual": {
+          "vus_pr": null,
+          "pr_auc": null,
+          "budgeted_alerts_fired": 3,
+          "budgeted_events_detected": 0,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.0,
+          "budgeted_range_recall": 0.0,
+          "budgeted_range_f1": 0.0
+        }
+      }
+    },
+    "realAWSCloudwatch/ec2_disk_write_bytes_1ef3de": {
+      "evaluable": false,
+      "has_test_positives": false,
+      "n_test": 1402,
+      "n_windows": 0,
+      "period_steps_24h": 288,
+      "detectors": {
+        "ensemble+rolling": {
+          "vus_pr": null,
+          "pr_auc": null,
+          "budgeted_alerts_fired": 4,
+          "budgeted_events_detected": 0,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.0,
+          "budgeted_range_recall": 0.0,
+          "budgeted_range_f1": 0.0
+        },
+        "isolation_forest+rolling": {
+          "vus_pr": null,
+          "pr_auc": null,
+          "budgeted_alerts_fired": 4,
+          "budgeted_events_detected": 0,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.0,
+          "budgeted_range_recall": 0.0,
+          "budgeted_range_f1": 0.0
+        },
+        "isolation_forest+rolling_residual": {
+          "vus_pr": null,
+          "pr_auc": null,
+          "budgeted_alerts_fired": 4,
+          "budgeted_events_detected": 0,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.0,
+          "budgeted_range_recall": 0.0,
+          "budgeted_range_f1": 0.0
+        },
+        "seasonal_naive_residual": {
+          "vus_pr": null,
+          "pr_auc": null,
+          "budgeted_alerts_fired": 4,
+          "budgeted_events_detected": 0,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.0,
+          "budgeted_range_recall": 0.0,
+          "budgeted_range_f1": 0.0
+        }
+      }
+    },
+    "realAWSCloudwatch/elb_request_count_8c0756": {
+      "evaluable": true,
+      "has_test_positives": true,
+      "n_test": 1192,
+      "n_windows": 1,
+      "period_steps_24h": 288,
+      "detectors": {
+        "ensemble+rolling": {
+          "vus_pr": 0.4167275836292285,
+          "pr_auc": 0.43953675628403244,
+          "budgeted_alerts_fired": 1,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 1.0,
+          "budgeted_range_recall": 1.0,
+          "budgeted_range_f1": 1.0
+        },
+        "isolation_forest+rolling": {
+          "vus_pr": 0.37899500095335953,
+          "pr_auc": 0.39893601404773205,
+          "budgeted_alerts_fired": 3,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.3333333333333333,
+          "budgeted_range_recall": 1.0,
+          "budgeted_range_f1": 0.5
+        },
+        "isolation_forest+rolling_residual": {
+          "vus_pr": 0.39974635596144564,
+          "pr_auc": 0.42085079664138225,
+          "budgeted_alerts_fired": 4,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.25,
+          "budgeted_range_recall": 1.0,
+          "budgeted_range_f1": 0.4
+        },
+        "seasonal_naive_residual": {
+          "vus_pr": 0.2373809702474034,
+          "pr_auc": 0.21801538807658533,
+          "budgeted_alerts_fired": 4,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.25,
+          "budgeted_range_recall": 1.0,
+          "budgeted_range_f1": 0.4
+        }
+      }
+    },
+    "realKnownCause/ambient_temperature_system_failure": {
+      "evaluable": true,
+      "has_test_positives": true,
+      "n_test": 2163,
+      "n_windows": 1,
+      "period_steps_24h": 24,
+      "detectors": {
+        "ensemble+rolling": {
+          "vus_pr": 0.2987540524426348,
+          "pr_auc": 0.2764488277470633,
+          "budgeted_alerts_fired": 7,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.2,
+          "budgeted_range_recall": 1.0,
+          "budgeted_range_f1": 0.33333333333333337
+        },
+        "isolation_forest+rolling": {
+          "vus_pr": 0.246823467606951,
+          "pr_auc": 0.2290983597972683,
+          "budgeted_alerts_fired": 26,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.045454545454545456,
+          "budgeted_range_recall": 1.0,
+          "budgeted_range_f1": 0.08695652173913045
+        },
+        "isolation_forest+rolling_residual": {
+          "vus_pr": 0.25135530114773175,
+          "pr_auc": 0.23267472325504931,
+          "budgeted_alerts_fired": 27,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.045454545454545456,
+          "budgeted_range_recall": 1.0,
+          "budgeted_range_f1": 0.08695652173913045
+        },
+        "seasonal_naive_residual": {
+          "vus_pr": 0.2245057166441467,
+          "pr_auc": 0.20227714272185626,
+          "budgeted_alerts_fired": 22,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.058823529411764705,
+          "budgeted_range_recall": 1.0,
+          "budgeted_range_f1": 0.1111111111111111
+        }
+      }
+    },
+    "realKnownCause/machine_temperature_system_failure": {
+      "evaluable": true,
+      "has_test_positives": true,
+      "n_test": 6791,
+      "n_windows": 2,
+      "period_steps_24h": 288,
+      "detectors": {
+        "ensemble+rolling": {
+          "vus_pr": 0.6188474449263759,
+          "pr_auc": 0.6135914016943653,
+          "budgeted_alerts_fired": 5,
+          "budgeted_events_detected": 2,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.5,
+          "budgeted_range_recall": 1.0,
+          "budgeted_range_f1": 0.6666666666666666
+        },
+        "isolation_forest+rolling": {
+          "vus_pr": 0.7530715133978972,
+          "pr_auc": 0.7305051703928771,
+          "budgeted_alerts_fired": 6,
+          "budgeted_events_detected": 2,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.4,
+          "budgeted_range_recall": 1.0,
+          "budgeted_range_f1": 0.5714285714285715
+        },
+        "isolation_forest+rolling_residual": {
+          "vus_pr": 0.6167538131446004,
+          "pr_auc": 0.5921029157985318,
+          "budgeted_alerts_fired": 9,
+          "budgeted_events_detected": 2,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.2857142857142857,
+          "budgeted_range_recall": 1.0,
+          "budgeted_range_f1": 0.4444444444444445
+        },
+        "seasonal_naive_residual": {
+          "vus_pr": 0.3413775865141407,
+          "pr_auc": 0.30284315452094335,
+          "budgeted_alerts_fired": 4,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 1,
+          "budgeted_range_precision": 0.25,
+          "budgeted_range_recall": 0.5,
+          "budgeted_range_f1": 0.3333333333333333
+        }
+      }
+    },
+    "realKnownCause/nyc_taxi": {
+      "evaluable": true,
+      "has_test_positives": true,
+      "n_test": 3079,
+      "n_windows": 4,
+      "period_steps_24h": 48,
+      "detectors": {
+        "ensemble+rolling": {
+          "vus_pr": 0.5431878181569841,
+          "pr_auc": 0.5584048794345517,
+          "budgeted_alerts_fired": 5,
+          "budgeted_events_detected": 3,
+          "budgeted_events_missed": 1,
+          "budgeted_range_precision": 0.6,
+          "budgeted_range_recall": 0.75,
+          "budgeted_range_f1": 0.6666666666666665
+        },
+        "isolation_forest+rolling": {
+          "vus_pr": 0.474952107193828,
+          "pr_auc": 0.5027961892965707,
+          "budgeted_alerts_fired": 11,
+          "budgeted_events_detected": 3,
+          "budgeted_events_missed": 1,
+          "budgeted_range_precision": 0.3,
+          "budgeted_range_recall": 0.75,
+          "budgeted_range_f1": 0.4285714285714285
+        },
+        "isolation_forest+rolling_residual": {
+          "vus_pr": 0.4445505467717728,
+          "pr_auc": 0.46195126188928304,
+          "budgeted_alerts_fired": 19,
+          "budgeted_events_detected": 3,
+          "budgeted_events_missed": 1,
+          "budgeted_range_precision": 0.17647058823529413,
+          "budgeted_range_recall": 0.75,
+          "budgeted_range_f1": 0.2857142857142857
+        },
+        "seasonal_naive_residual": {
+          "vus_pr": 0.35043233246046646,
+          "pr_auc": 0.34327759452064555,
+          "budgeted_alerts_fired": 10,
+          "budgeted_events_detected": 2,
+          "budgeted_events_missed": 2,
+          "budgeted_range_precision": 0.25,
+          "budgeted_range_recall": 0.5,
+          "budgeted_range_f1": 0.3333333333333333
+        }
+      }
+    },
+    "realKnownCause/ec2_request_latency_system_failure": {
+      "evaluable": true,
+      "has_test_positives": true,
+      "n_test": 1192,
+      "n_windows": 2,
+      "period_steps_24h": 288,
+      "detectors": {
+        "ensemble+rolling": {
+          "vus_pr": 0.550787327716803,
+          "pr_auc": 0.553679620243696,
+          "budgeted_alerts_fired": 2,
+          "budgeted_events_detected": 2,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 1.0,
+          "budgeted_range_recall": 1.0,
+          "budgeted_range_f1": 1.0
+        },
+        "isolation_forest+rolling": {
+          "vus_pr": 0.549378551544576,
+          "pr_auc": 0.5403637194668933,
+          "budgeted_alerts_fired": 4,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 1,
+          "budgeted_range_precision": 0.25,
+          "budgeted_range_recall": 0.5,
+          "budgeted_range_f1": 0.3333333333333333
+        },
+        "isolation_forest+rolling_residual": {
+          "vus_pr": 0.48548704853384694,
+          "pr_auc": 0.46555573576633025,
+          "budgeted_alerts_fired": 4,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 1,
+          "budgeted_range_precision": 0.25,
+          "budgeted_range_recall": 0.5,
+          "budgeted_range_f1": 0.3333333333333333
+        },
+        "seasonal_naive_residual": {
+          "vus_pr": 0.2613145784173191,
+          "pr_auc": 0.22172408379873906,
+          "budgeted_alerts_fired": 4,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 1,
+          "budgeted_range_precision": 0.25,
+          "budgeted_range_recall": 0.5,
+          "budgeted_range_f1": 0.3333333333333333
+        }
+      }
+    },
+    "realTraffic/speed_7578": {
+      "evaluable": true,
+      "has_test_positives": true,
+      "n_test": 321,
+      "n_windows": 2,
+      "period_steps_24h": 288,
+      "detectors": {
+        "ensemble+rolling": {
+          "vus_pr": 0.7767077612839992,
+          "pr_auc": 0.7787356645472385,
+          "budgeted_alerts_fired": 1,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 1,
+          "budgeted_range_precision": 1.0,
+          "budgeted_range_recall": 0.5,
+          "budgeted_range_f1": 0.6666666666666666
+        },
+        "isolation_forest+rolling": {
+          "vus_pr": 0.678784576281298,
+          "pr_auc": 0.7402246816415663,
+          "budgeted_alerts_fired": 1,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 1,
+          "budgeted_range_precision": 1.0,
+          "budgeted_range_recall": 0.5,
+          "budgeted_range_f1": 0.6666666666666666
+        },
+        "isolation_forest+rolling_residual": {
+          "vus_pr": 0.676637913195551,
+          "pr_auc": 0.7366221191421792,
+          "budgeted_alerts_fired": 1,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 1,
+          "budgeted_range_precision": 1.0,
+          "budgeted_range_recall": 0.5,
+          "budgeted_range_f1": 0.6666666666666666
+        },
+        "seasonal_naive_residual": {
+          "vus_pr": 0.4945974784713132,
+          "pr_auc": 0.5337728498710651,
+          "budgeted_alerts_fired": 1,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 1,
+          "budgeted_range_precision": 1.0,
+          "budgeted_range_recall": 0.5,
+          "budgeted_range_f1": 0.6666666666666666
+        }
+      }
+    },
+    "realTraffic/speed_6005": {
+      "evaluable": true,
+      "has_test_positives": true,
+      "n_test": 733,
+      "n_windows": 1,
+      "period_steps_24h": 288,
+      "detectors": {
+        "ensemble+rolling": {
+          "vus_pr": 0.5878231177189072,
+          "pr_auc": 0.5900590778348107,
+          "budgeted_alerts_fired": 1,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 1.0,
+          "budgeted_range_recall": 1.0,
+          "budgeted_range_f1": 1.0
+        },
+        "isolation_forest+rolling": {
+          "vus_pr": 0.6028213444301285,
+          "pr_auc": 0.6090141818763377,
+          "budgeted_alerts_fired": 2,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.5,
+          "budgeted_range_recall": 1.0,
+          "budgeted_range_f1": 0.6666666666666666
+        },
+        "isolation_forest+rolling_residual": {
+          "vus_pr": 0.5667712681270592,
+          "pr_auc": 0.5703322904422059,
+          "budgeted_alerts_fired": 3,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.3333333333333333,
+          "budgeted_range_recall": 1.0,
+          "budgeted_range_f1": 0.5
+        },
+        "seasonal_naive_residual": {
+          "vus_pr": 0.38904076711685254,
+          "pr_auc": 0.3717336223055955,
+          "budgeted_alerts_fired": 3,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.3333333333333333,
+          "budgeted_range_recall": 1.0,
+          "budgeted_range_f1": 0.5
+        }
+      }
+    },
+    "realTraffic/TravelTime_387": {
+      "evaluable": false,
+      "has_test_positives": false,
+      "n_test": 733,
+      "n_windows": 0,
+      "period_steps_24h": 144,
+      "detectors": {
+        "ensemble+rolling": {
+          "vus_pr": null,
+          "pr_auc": null,
+          "budgeted_alerts_fired": 1,
+          "budgeted_events_detected": 0,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.0,
+          "budgeted_range_recall": 0.0,
+          "budgeted_range_f1": 0.0
+        },
+        "isolation_forest+rolling": {
+          "vus_pr": null,
+          "pr_auc": null,
+          "budgeted_alerts_fired": 1,
+          "budgeted_events_detected": 0,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.0,
+          "budgeted_range_recall": 0.0,
+          "budgeted_range_f1": 0.0
+        },
+        "isolation_forest+rolling_residual": {
+          "vus_pr": null,
+          "pr_auc": null,
+          "budgeted_alerts_fired": 2,
+          "budgeted_events_detected": 0,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.0,
+          "budgeted_range_recall": 0.0,
+          "budgeted_range_f1": 0.0
+        },
+        "seasonal_naive_residual": {
+          "vus_pr": null,
+          "pr_auc": null,
+          "budgeted_alerts_fired": 4,
+          "budgeted_events_detected": 0,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 0.0,
+          "budgeted_range_recall": 0.0,
+          "budgeted_range_f1": 0.0
+        }
+      }
+    },
+    "realTraffic/occupancy_t4013": {
+      "evaluable": true,
+      "has_test_positives": true,
+      "n_test": 733,
+      "n_windows": 2,
+      "period_steps_24h": 288,
+      "detectors": {
+        "ensemble+rolling": {
+          "vus_pr": 0.8522859702604763,
+          "pr_auc": 0.8861662759824614,
+          "budgeted_alerts_fired": 1,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 1,
+          "budgeted_range_precision": 1.0,
+          "budgeted_range_recall": 0.5,
+          "budgeted_range_f1": 0.6666666666666666
+        },
+        "isolation_forest+rolling": {
+          "vus_pr": 0.8825911634133644,
+          "pr_auc": 0.9189554207297489,
+          "budgeted_alerts_fired": 2,
+          "budgeted_events_detected": 2,
+          "budgeted_events_missed": 0,
+          "budgeted_range_precision": 1.0,
+          "budgeted_range_recall": 1.0,
+          "budgeted_range_f1": 1.0
+        },
+        "isolation_forest+rolling_residual": {
+          "vus_pr": 0.8572855093820294,
+          "pr_auc": 0.8770335587118175,
+          "budgeted_alerts_fired": 1,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 1,
+          "budgeted_range_precision": 1.0,
+          "budgeted_range_recall": 0.5,
+          "budgeted_range_f1": 0.6666666666666666
+        },
+        "seasonal_naive_residual": {
+          "vus_pr": 0.569304683718391,
+          "pr_auc": 0.5053464054860433,
+          "budgeted_alerts_fired": 3,
+          "budgeted_events_detected": 1,
+          "budgeted_events_missed": 1,
+          "budgeted_range_precision": 0.3333333333333333,
+          "budgeted_range_recall": 0.5,
+          "budgeted_range_f1": 0.4
+        }
+      }
+    }
+  }
+}

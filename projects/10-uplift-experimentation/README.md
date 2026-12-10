@@ -50,10 +50,10 @@ exactly as good as its covariate; covariate selection is the design decision.
 
 **Power.** For the measured +0.68pp effect at α=0.05, power 0.8 (two-sided
 two-proportion, unpooled variance form): **3,063 customers per arm required**;
-21,306 available → the experiment is comfortably overpowered, and the formula
-gives a minimum detectable effect at 80% power, α = 0.05 of about 0.26 pp
-(derived from `ate_se_naive × 2.80`; not stored as a separate key in
-`reports/metrics.json`).
+21,306 available → the experiment is comfortably overpowered; minimum
+detectable effect at 80% power, α = 0.05: 0.20 pp (`analysis.power.mde`,
+control-rate variance in both arms). The unpooled form (`ate_se_naive × 2.80`)
+gives about 0.26 pp.
 
 **Uplift models** (out-of-fold Qini coefficient, area between the policy
 curve and the random line, in incremental conversions, with 95% CIs from a
@@ -137,39 +137,40 @@ arm-vs-control pairs; paired-bootstrap 95% CIs, n=1000):
 assignment probabilities support cross-fitted doubly robust (DR) and IPW reads.
 Best-arm and single-arm mail exactly 25%; random is stochastic, with 25% offered
 the recommended arm and `none` offers reassigned to control (24.1% mailed).
-Revenue minus send cost uses $114 revenue per incremental conversion and $0.01
-per email.
+Three-arm revenue minus send cost uses the measured three-arm converter mean spend
+`$116.36` (`analysis.cost_model.measured_revenue_per_conversion_three_arm`,
+vs `$114` for the primary two-arm block) and `$0.01` per email.
 
 | policy | DR revenue minus send cost [95% CI] | IPW revenue minus send cost [95% CI] |
 |---|---|---|
-| best-arm @25% | $17,967 [$10,881, $25,459] | $18,650 [$11,468, $26,174] |
-| single-arm Mens @25% | $20,869 [$13,853, $28,247] | $20,702 [$13,862, $27,893] |
-| random, stochastic | $10,977 [$8,089, $14,202] | $10,363 [$7,370, $13,526] |
-| mail-everyone-Mens | $48,684 [$36,051, $62,016] | $48,950 [$35,612, $62,288] |
-| mail-everyone-Womens | $21,953 [$10,680, $33,971] | $22,274 [$11,330, $33,911] |
+| best-arm @25% | $18,342 [$11,110, $25,990] | $19,039 [$11,709, $26,719] |
+| single-arm Mens @25% | $21,304 [$14,143, $28,835] | $21,134 [$14,152, $28,473] |
+| random, stochastic | $11,207 [$8,259, $14,499] | $10,580 [$7,526, $13,809] |
+| mail-everyone-Mens | $49,705 [$36,811, $63,313] | $49,977 [$36,362, $63,591] |
+| mail-everyone-Womens | $22,421 [$10,914, $34,688] | $22,748 [$11,578, $34,626] |
 
-Paired DR differences show best-arm beating random by **$6,990
-[$1,107, $13,282]**, but not beating single-arm Mens: **−$2,902
-[−$7,702, $1,965]** spans zero. Full Mens mailing beats best-arm by $30,718
-[$19,787, $42,306] at this send cost. Thus the data support useful targeting
+Paired DR differences show best-arm beating random by **$7,135
+[$1,131, $13,557]**, but not beating single-arm Mens: **−$2,962
+[−$7,861, $2,006]** spans zero. Full Mens mailing beats best-arm by $31,363
+[$20,206, $43,192] at this send cost. Thus the data support useful targeting
 over random, not superiority of per-customer channel choice. Bootstrap intervals
 hold the cross-fitted models and rules fixed and omit model-refit uncertainty.
 
 **Model-estimated planning.** The original summed-predicted-uplift layer remains
 available for cost/fraction simulation; it is not observed revenue minus send
 cost. Predicted spread is 3–4× too wide per the decile check; planning money
-is about 2× hot vs DR (best-arm $35.5k vs $18.0k at the 25% budget).
+is about 2× hot vs DR (best-arm $36.3k vs $18.3k at the 25% budget).
 Recommended-arm shares are Mens 76.0% / Womens 20.2% / none 3.8%.
 
 | policy | Qini (model-est.) | planning revenue minus send cost @25% [95% CI] |
 |---|---|---|
-| best-arm | 121.20 | $35,514 [$35,060, $35,973] |
-| single-arm (Mens only) | 131.73 | $29,487 [$29,158, $29,800] |
-| random | 0.0 | $16,563 [$16,429, $16,699] |
-| mail-everyone-mens | 0.0 | — (full-mail $49,819) |
-| mail-everyone-womens | 0.0 | — (full-mail $21,287) |
+| best-arm | 121.20 | $36,253 [$35,790, $36,721] |
+| single-arm (Mens only) | 131.73 | $30,101 [$29,765, $30,420] |
+| random | 0.0 | $16,910 [$16,773, $17,048] |
+| mail-everyone-mens | 0.0 | — (full-mail $50,863) |
+| mail-everyone-womens | 0.0 | — (full-mail $21,741) |
 
-Planning-only paired differences and the ≈$0.31 best-arm break-even must not be
+Planning-only paired differences and the ≈$0.31 ($0.3144) best-arm break-even must not be
 read as randomized outcomes. Full numbers live under `multi_arm.policy_value`
 (observed DR/IPW) and `multi_arm.policies` (planning) in `reports/metrics.json`.
 
@@ -183,10 +184,10 @@ is noisy, and the X-learner's second stage adds variance without signal here
 ## Artifacts
 
 - Figures (`reports/figures/`, committed `.json` specs; `.html` is gitignored): `eda_segment_profile`,
-  `qini_curves` (with 95% bootstrap bands), `uplift_by_decile` (point estimates; per-decile arm rates needed for binomial error bars are not persisted in `metrics.json`),
-  `profit_frontier` (carries the committed 95% bootstrap whisker at the 25% budget from `analysis.ci.policies`; full-curve bands require per-record `data/scores.parquet`),
-  `cost_sensitivity` (point estimates; per-cost bands require `data/scores.parquet`), `cuped_variance`, plus the multi-arm
-  set: `qini_per_arm`, `profit_frontier_multi_arm`,
+  `qini_curves` (with 95% bootstrap bands), `uplift_by_decile` (with per-decile 95% binomial error bars from `analysis.deciles`),
+  `profit_frontier` (carries the committed 95% bootstrap whisker at the 25% budget from `analysis.ci.policies`),
+  `cost_sensitivity` (with per-cost 95% paired-bootstrap CI bands from `analysis.cost_sensitivity.rows`), `cuped_variance`, plus the multi-arm
+  set: `qini_per_arm`, `profit_frontier_multi_arm` (at the measured three-arm converter spend `$116.36`),
   `recommended_arm_distribution`
 - Metrics: `reports/metrics.json` (two-arm policy ladder; `analysis.ci` holds
   the two-arm paired bootstrap intervals, `multi_arm.ci` holds

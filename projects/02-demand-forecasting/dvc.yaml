@@ -73,6 +73,8 @@ stages:
       - data_m5/raw/.cache/m5/m5/X_df.parquet
       - data_m5/raw/.cache/m5/m5/S_df.parquet
     outs:
-      - reports_m5_full/evaluation_metadata.json
+      - reports_m5_full/evaluation_metadata.json:
+          cache: false
     metrics:
-      - reports_m5_full/metrics.json
+      - reports_m5_full/metrics.json:
+          cache: false

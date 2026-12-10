@@ -133,3 +133,13 @@ stages:
           cache: false
       - reports/nab_ensemble_bootstrap.json:
           cache: false
+  nab_vus:
+    cmd: uv run python -m anomaly_detection.cli nab-vus
+    deps:
+      - src/anomaly_detection/range_pr.py
+      - src/anomaly_detection/nab_vus.py
+      - params.yaml
+      - data/nab
+    outs:
+      - reports/nab_vus_pr.json:
+          cache: false

@@ -43,11 +43,7 @@ holdout, isotonic calibration improves ECE 0.028 → 0.016 and the
 separately frozen policy cost 644 → 601. These are measured outcomes here, not a
 claim that isotonic calibration always helps.
 
-![Holdout cost across thresholds; stars mark training-side OOF-frozen policies, including the served isotonic policy at 601 cost units](../assets/projects/05-ml-pipeline-churn/business_cost_curve.png){ width="100%" }
-
-In `business_cost_curve`, the base-rate "contact everyone" trace jumps to
-"contact nobody" above t=0.275. In `precision_recall_curve`, the dashed
-reference is named `naive majority (base rate)`, matching the figure legend.
+![Holdout cost across thresholds; stars mark training-side OOF-frozen policies, including the served isotonic policy at 601 cost units versus the flat 1,035 contact-everyone line](../assets/projects/05-ml-pipeline-churn/business_cost_curve.png){ width="100%" }
 
 The served policy costs **601 versus 1,035**, a 41.9% reduction in modeled cost.
 For outside placement, this project's single holdout split has ROC-AUC 0.829–0.839 (including the 0.829 logistic arm), just below published IBM Telco results of 0.840–0.846 for tuned XGBoost, CatBoost, and LightGBM. The repeated-split study also reports logistic regression at 0.845 and tabular foundation models at 0.848–0.850 as 10-split means, not single-split scores; no CatBoost or TabPFN arm was run here ([arXiv:2611.12942](https://arxiv.org/abs/2611.12942), Table 17; [arXiv:2607.10260](https://arxiv.org/abs/2607.10260), Table VIII).
@@ -81,12 +77,28 @@ OOF predictions before holdout scoring:
 | 5 | 0.175 | 601 | 1,035 | [−508, −353] |
 | 8 | 0.150 | 718 | 1,035 | [−418, −204] |
 
-`fairness_slices` describes the **raw** XGB model at its OOF-frozen 0.225
-threshold, not the served calibrated policy. Recall is 0.918 for month-to-month,
-0.250 for one-year, and 0.000 for two-year contracts; the raw model misses 27 of
-36 one-year churners and all 9 two-year churners. Gender recall is nearly level
-(0.834 female / 0.829 male). Served-policy fairness therefore remains a fresh-
-data rollout gate.
+`fairness_slices` plots the **served isotonic policy** at its OOF-frozen `0.175`
+threshold (`analysis.slices_calibrated`, total cost 601) alongside the raw XGB
+model at `0.225` (cost 644). Under the served policy, contract recall is 0.957
+for month-to-month, 0.444 for one-year (16/36 caught, 20 missed), and 0.222 for
+two-year contracts (2/9 caught, 7 missed), while gender recall stays nearly
+level (0.881 female / 0.901 male). The raw model misses 27 of 36 one-year
+churners and all 9 two-year churners (`0 / n=9`). Longer-contract recall
+therefore remains a fresh-data rollout gate.
+
+### Additional diagnostic figures
+
+![Real telco churn by contract, charges, and tenure](../assets/projects/05-ml-pipeline-churn/eda_churn_profile.png){ width="100%" }
+
+![Raw versus isotonic reliability diagram on the 1,409-row holdout (ECE 0.028 to 0.016)](../assets/projects/05-ml-pipeline-churn/calibration_curve.png){ width="100%" }
+
+![Precision-recall curves versus the 26.5% no-skill prevalence floor](../assets/projects/05-ml-pipeline-churn/precision_recall_curve.png){ width="100%" }
+
+![Decision-curve net benefit versus threshold probability](../assets/projects/05-ml-pipeline-churn/decision_curve.png){ width="100%" }
+
+![Holdout permutation importance (F1 decrease, 5 repeats)](../assets/projects/05-ml-pipeline-churn/permutation_importance.png){ width="100%" }
+
+![Served isotonic (t=0.175) vs raw XGBoost (t=0.225) fairness slices; zero-height raw two-year bar labeled 0 / n=9](../assets/projects/05-ml-pipeline-churn/fairness_slices.png){ width="100%" }
 
 ### Data-quality record
 
@@ -109,7 +121,9 @@ exercises missing values and extreme charges in CI.
   favorable side. No time axis supports drift or seasonality claims.
 - Cost units encode an assumed 1-versus-5 mistake price; they are not revenue,
   savings realized in production, or ROI.
-- Fairness numbers describe the raw model, not the served calibrated policy.
+- Contract-length recall remains low on longer-term contracts even under the
+  served calibrated policy (0.444 one-year, 0.222 two-year; raw XGB missed all
+  9 two-year churners).
 - Evidence covers one operator and 21 columns; transfer is unmeasured.
 
 ## Artifacts and links

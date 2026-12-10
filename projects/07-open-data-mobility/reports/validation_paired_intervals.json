@@ -1,45 +1,68 @@
 {
   "generated_by": "scripts/val_paired_intervals.py",
   "val_window": {
-    "fit_until": "2024-04-21 12:00:00",
-    "val_from": "2024-04-22 13:00:00"
+    "fit_until": "2024-09-14 05:00:00",
+    "val_from": "2024-09-15 06:00:00",
+    "n_zones_fit": 265,
+    "n_zones_val": 265,
+    "gap_hours": 24
   },
-  "n_fit_rows": 399981,
-  "n_val_rows": 99995,
-  "n_seven_day_blocks": 39,
-  "n_zones": 16,
-  "val_mae": {
-    "gbm_tuned": 3.161664,
-    "gbm_lgbm_tuned": 3.174774,
-    "gbm_xgb_tuned": 3.181594
+  "n_fit_rows": 393470,
+  "n_val_rows": 100170,
+  "block_days": 1,
+  "n_blocks": 16,
+  "n_zones_val": 265,
+  "hpo_best_val_mae": {
+    "gbm_tuned": 4.595185,
+    "gbm_lgbm_tuned": 4.556505,
+    "gbm_xgb_tuned": 4.571879
   },
-  "comparisons_negative_favors_gbm_tuned": {
+  "refit_val_mae": {
+    "gbm_tuned": 4.643974,
+    "gbm_lgbm_tuned": 4.556436,
+    "gbm_xgb_tuned": 4.57867
+  },
+  "refit_note": "refit_val_mae refits each arm's frozen best_params on the shared HPO fit slice (seed=cfg.seed) to obtain paired per-row residuals; hpo_best_val_mae is the Optuna trial score recorded in hpo_*.json used by select_serving_arm.",
+  "comparisons_negative_favors_first": {
     "gbm_tuned_minus_lgbm_tuned": {
-      "delta_mae": -0.01311,
-      "seven_day_block_ci_95": [
-        -0.024141,
-        -0.003673
+      "delta_mae": 0.087538,
+      "one_day_block_ci_95": [
+        0.027063,
+        0.144038
       ],
-      "seven_day_block_crosses_zero": false,
+      "one_day_block_crosses_zero": false,
       "zone_cluster_ci_95": [
-        -0.058201,
-        0.016688
+        0.010254,
+        0.176358
       ],
-      "zone_cluster_crosses_zero": true
+      "zone_cluster_crosses_zero": false
     },
     "gbm_tuned_minus_xgb_tuned": {
-      "delta_mae": -0.01993,
-      "seven_day_block_ci_95": [
-        -0.037478,
-        -0.003284
+      "delta_mae": 0.065304,
+      "one_day_block_ci_95": [
+        -0.007811,
+        0.147957
       ],
-      "seven_day_block_crosses_zero": false,
+      "one_day_block_crosses_zero": true,
       "zone_cluster_ci_95": [
-        -0.059426,
-        0.014298
+        0.001438,
+        0.127041
+      ],
+      "zone_cluster_crosses_zero": false
+    },
+    "lgbm_tuned_minus_xgb_tuned": {
+      "delta_mae": -0.022233,
+      "one_day_block_ci_95": [
+        -0.061933,
+        0.027779
+      ],
+      "one_day_block_crosses_zero": true,
+      "zone_cluster_ci_95": [
+        -0.076695,
+        0.024767
       ],
       "zone_cluster_crosses_zero": true
     }
   },
-  "elapsed_s": 52.76
+  "elapsed_s": 175.84
 }

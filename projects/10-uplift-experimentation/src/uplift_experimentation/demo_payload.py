@@ -199,7 +199,12 @@ def build_demo_payload(cfg: UpliftConfig) -> dict[str, Any]:
     est = assigned_uplift(u_m, u_w, recommended)
 
     cost_model = _required(analysis, "cost_model")
-    revenue = float(cost_model["revenue_per_conversion"])
+    revenue = float(
+        cost_model.get(
+            "measured_revenue_per_conversion_three_arm",
+            cost_model["revenue_per_conversion"],
+        )
+    )
     cost_default = float(cost_model["cost_per_email"])
 
     # Empirical per-arm reads, recomputed with the committed functions and

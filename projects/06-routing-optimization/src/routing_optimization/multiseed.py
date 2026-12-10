@@ -10,6 +10,7 @@ Artifact: ``reports/multiseed_alns.json``.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import statistics
 import time
@@ -27,6 +28,34 @@ from routing_optimization.tuning import best_start, restart_plans
 logger = get_logger(__name__)
 
 DEFAULT_SEEDS = (42, 43, 44, 45, 46)
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def summarize_multiseed(per_seed: list[dict[str, Any]]) -> dict[str, float]:
+    """Aggregate per-seed metrics into mean, sample sd, and worst-case max."""
+    if not per_seed:
+        raise ValueError("per_seed must be non-empty")
+    mean_gaps = [float(r["mean_gap_pct"]) for r in per_seed]
+    max_gaps = [float(r["max_gap_pct"]) for r in per_seed]
+    mean_vehs = [float(r["mean_vehicles"]) for r in per_seed]
+    mean_rts = [float(r["mean_runtime_s"]) for r in per_seed]
+    multi = len(per_seed) > 1
+    return {
+        "mean_gap_pct_mean": round(statistics.mean(mean_gaps), 4),
+        "mean_gap_pct_std": round(statistics.stdev(mean_gaps), 4) if multi else 0.0,
+        "max_gap_pct_mean": round(statistics.mean(max_gaps), 4),
+        "max_gap_pct_std": round(statistics.stdev(max_gaps), 4) if multi else 0.0,
+        "mean_vehicles_mean": round(statistics.mean(mean_vehs), 4),
+        "mean_vehicles_std": round(statistics.stdev(mean_vehs), 4) if multi else 0.0,
+        "mean_runtime_s_mean": round(statistics.mean(mean_rts), 4),
+    }
 
 
 def run_multiseed(cfg: VRPConfig, seeds: tuple[int, ...] = DEFAULT_SEEDS) -> Path:
@@ -93,13 +122,18 @@ def run_multiseed(cfg: VRPConfig, seeds: tuple[int, ...] = DEFAULT_SEEDS) -> Pat
             per_seed[-1]["mean_vehicles"],
         )
 
-    mean_gaps = [r["mean_gap_pct"] for r in per_seed]
-    max_gaps = [r["max_gap_pct"] for r in per_seed]
-    mean_vehs = [r["mean_vehicles"] for r in per_seed]
-    mean_rts = [r["mean_runtime_s"] for r in per_seed]
+    inputs_sha256: dict[str, str] = {}
+    for label, path in (
+        ("best_known", cfg.best_known_path),
+        ("best_known_supplement", cfg.best_known_supplement_path),
+        ("params.yaml", Path(__file__).resolve().parents[2] / "params.yaml"),
+    ):
+        if path.exists():
+            inputs_sha256[label] = _sha256_file(path)
 
     doc: dict[str, Any] = {
         "generated_by": "routing_optimization.cli multiseed",
+        "inputs_sha256": inputs_sha256,
         "n_instances": len(problems),
         "n_seeds": len(seeds),
         "seeds": list(seeds),
@@ -111,15 +145,7 @@ def run_multiseed(cfg: VRPConfig, seeds: tuple[int, ...] = DEFAULT_SEEDS) -> Pat
             "init_weights": "uniform",
         },
         "per_seed": per_seed,
-        "summary": {
-            "mean_gap_pct_mean": round(statistics.mean(mean_gaps), 4),
-            "mean_gap_pct_std": round(statistics.stdev(mean_gaps), 4) if len(seeds) > 1 else 0.0,
-            "max_gap_pct_mean": round(statistics.mean(max_gaps), 4),
-            "max_gap_pct_std": round(statistics.stdev(max_gaps), 4) if len(seeds) > 1 else 0.0,
-            "mean_vehicles_mean": round(statistics.mean(mean_vehs), 4),
-            "mean_vehicles_std": round(statistics.stdev(mean_vehs), 4) if len(seeds) > 1 else 0.0,
-            "mean_runtime_s_mean": round(statistics.mean(mean_rts), 4),
-        },
+        "summary": summarize_multiseed(per_seed),
     }
     out = cfg.reports_dir / "multiseed_alns.json"
     out.write_text(json.dumps(doc, indent=2) + "\n")

@@ -1,591 +1,78 @@
 {
-  "_meta": {
-    "created_at": "2026-12-06T09:01:01+01:00",
-    "data_contract_sha256": "a36f7c05edb79a6ec64d9294ffb2701d501f9f86cc5991fcc389181bb9bb1123",
-    "git_sha": "0803ddfd24e1bb98b1376d20df7e63154d7bcaf8",
-    "params_sha256": "588fab46abf78ed601f9e87741e542ec590e4c698928c646ba42a70a84702922",
-    "schema_version": 1,
-    "seed": 42,
-    "uv_lock_sha256": "addd27c801e092deeda02188b81dcd8d92748bdfbfa3af6e8f5aa64ad4ee0f90"
+  "response": {
+    "qini_coefficient": 13.010604259382859,
+    "incremental_conversions_full": 144.99427391345162,
+    "profit_full": 16103.217226133487,
+    "profit_at_budget": 4881.46359939759,
+    "profit_random_at_budget": 4025.804306533372,
+    "profit_delta_vs_random": 855.6592928642181
   },
-  "analysis": {
-    "best_policy": "t_learner",
-    "ci": {
-      "alpha": 0.05,
-      "method": "paired row bootstrap of out-of-fold scores, percentile interval",
-      "n_boot": 1000,
-      "pairs": {
-        "response - t_learner": {
-          "profit_at_budget_diff_ci": [
-            -3616.745561928583,
-            -48.29474469809558
-          ],
-          "profit_at_budget_diff_spans_zero": false,
-          "qini_diff_ci": [
-            -8.183199726191127,
-            9.520513351628901
-          ],
-          "qini_diff_spans_zero": true
-        },
-        "response - x_learner": {
-          "profit_at_budget_diff_ci": [
-            -2172.8946857520527,
-            2840.8681364729005
-          ],
-          "profit_at_budget_diff_spans_zero": true,
-          "qini_diff_ci": [
-            -5.371269552194782,
-            19.867660792626907
-          ],
-          "qini_diff_spans_zero": true
-        },
-        "t_learner - x_learner": {
-          "profit_at_budget_diff_ci": [
-            -222.09963086894447,
-            4366.243962867321
-          ],
-          "profit_at_budget_diff_spans_zero": true,
-          "qini_diff_ci": [
-            -5.879764530300929,
-            18.14098556905406
-          ],
-          "qini_diff_spans_zero": true
-        }
-      },
-      "policies": {
-        "response": {
-          "profit_at_budget_ci": [
-            2245.584143590605,
-            7385.900922451779
-          ],
-          "qini_ci": [
-            1.8258679778544484,
-            24.362037820813473
-          ]
-        },
-        "t_learner": {
-          "profit_at_budget_ci": [
-            4430.167328075213,
-            9370.23037032083
-          ],
-          "qini_ci": [
-            0.7716135913443968,
-            24.391529281655764
-          ]
-        },
-        "x_learner": {
-          "profit_at_budget_ci": [
-            2203.1343090412975,
-            7296.572082145065
-          ],
-          "qini_ci": [
-            -5.709987151011292,
-            17.322724886202458
-          ]
-        }
-      },
-      "seed": 1041,
-      "t_learner_vs_mail_everyone": {
-        "point_diff": -9265.070407182557,
-        "profit_at_budget_diff_ci": [
-          -13124.811028096921,
-          -5807.773905899278
-        ],
-        "spans_zero": false
-      },
-      "t_learner_vs_random": {
-        "point_diff": 2812.3425124175596,
-        "profit_at_budget_diff_ci": [
-          717.5813496189148,
-          4766.662824368375
-        ],
-        "spans_zero": false
-      }
-    },
-    "cost_model": {
-      "cost_per_email": 0.01,
-      "measured_revenue_per_conversion_three_arm": 116.36,
-      "measured_revenue_per_conversion_two_arm": 113.68,
-      "revenue_per_conversion": 114.0
-    },
-    "cost_sensitivity": {
-      "best_policy": "t_learner",
-      "breakeven_cost_per_email": 0.29989329115278707,
-      "note": "revenue minus send cost = revenue - email cost; revenue_per_conversion is mean spend among converters (no COGS in the snapshot), so break-even costs are optimistic if true margin is lower than revenue.",
-      "policy_budget": 0.25,
-      "population_scale": {
-        "breakeven_cost_per_email": 0.5997725074338816,
-        "rows": [
-          {
-            "cost_per_email": 0.005,
-            "profit_at_max": 32844.85368152373,
-            "profit_mail_everyone": 32844.85368152373,
-            "profit_max_fraction": 1.0,
-            "targeting_beats_mail_everyone": false
-          },
-          {
-            "cost_per_email": 0.01,
-            "profit_at_max": 32631.788681523733,
-            "profit_mail_everyone": 32631.788681523733,
-            "profit_max_fraction": 1.0,
-            "targeting_beats_mail_everyone": false
-          },
-          {
-            "cost_per_email": 0.02,
-            "profit_at_max": 32205.658681523735,
-            "profit_mail_everyone": 32205.658681523735,
-            "profit_max_fraction": 1.0,
-            "targeting_beats_mail_everyone": false
-          },
-          {
-            "cost_per_email": 0.05,
-            "profit_at_max": 30927.268681523732,
-            "profit_mail_everyone": 30927.268681523732,
-            "profit_max_fraction": 1.0,
-            "targeting_beats_mail_everyone": false
-          },
-          {
-            "cost_per_email": 0.1,
-            "profit_at_max": 28796.618681523734,
-            "profit_mail_everyone": 28796.618681523734,
-            "profit_max_fraction": 1.0,
-            "targeting_beats_mail_everyone": false
-          },
-          {
-            "cost_per_email": 0.2,
-            "profit_at_max": 24535.318681523735,
-            "profit_mail_everyone": 24535.318681523735,
-            "profit_max_fraction": 1.0,
-            "targeting_beats_mail_everyone": false
-          },
-          {
-            "cost_per_email": 0.3,
-            "profit_at_max": 20274.018681523732,
-            "profit_mail_everyone": 20274.018681523732,
-            "profit_max_fraction": 1.0,
-            "targeting_beats_mail_everyone": false
-          },
-          {
-            "cost_per_email": 0.5,
-            "profit_at_max": 12294.458790309694,
-            "profit_mail_everyone": 11751.418681523734,
-            "profit_max_fraction": 0.9,
-            "targeting_beats_mail_everyone": true
-          }
-        ],
-        "scale_factor": 1.999953067067161
-      },
-      "rows": [
-        {
-          "cost_per_email": 0.005,
-          "profit_at_max": 16316.282226133486,
-          "profit_at_max_ci": [
-            11484.5043620658,
-            20320.400445525072
-          ],
-          "profit_mail_everyone": 16316.282226133486,
-          "profit_mail_everyone_ci": [
-            11484.5043620658,
-            20320.400445525072
-          ],
-          "profit_max_fraction": 1.0,
-          "targeting_beats_mail_everyone": false
-        },
-        {
-          "cost_per_email": 0.01,
-          "profit_at_max": 16103.217226133487,
-          "profit_at_max_ci": [
-            11271.439362065801,
-            20107.33544552507
-          ],
-          "profit_mail_everyone": 16103.217226133487,
-          "profit_mail_everyone_ci": [
-            11271.439362065801,
-            20107.33544552507
-          ],
-          "profit_max_fraction": 1.0,
-          "targeting_beats_mail_everyone": false
-        },
-        {
-          "cost_per_email": 0.02,
-          "profit_at_max": 15677.087226133486,
-          "profit_at_max_ci": [
-            10845.3093620658,
-            19681.205445525073
-          ],
-          "profit_mail_everyone": 15677.087226133486,
-          "profit_mail_everyone_ci": [
-            10845.3093620658,
-            19681.205445525073
-          ],
-          "profit_max_fraction": 1.0,
-          "targeting_beats_mail_everyone": false
-        },
-        {
-          "cost_per_email": 0.05,
-          "profit_at_max": 14398.697226133487,
-          "profit_at_max_ci": [
-            9566.9193620658,
-            18402.81544552507
-          ],
-          "profit_mail_everyone": 14398.697226133487,
-          "profit_mail_everyone_ci": [
-            9566.9193620658,
-            18402.81544552507
-          ],
-          "profit_max_fraction": 1.0,
-          "targeting_beats_mail_everyone": false
-        },
-        {
-          "cost_per_email": 0.1,
-          "profit_at_max": 12268.047226133487,
-          "profit_at_max_ci": [
-            7436.269362065801,
-            16272.165445525072
-          ],
-          "profit_mail_everyone": 12268.047226133487,
-          "profit_mail_everyone_ci": [
-            7436.269362065801,
-            16272.165445525072
-          ],
-          "profit_max_fraction": 1.0,
-          "targeting_beats_mail_everyone": false
-        },
-        {
-          "cost_per_email": 0.2,
-          "profit_at_max": 8065.183652292225,
-          "profit_at_max_ci": [
-            3462.436799944923,
-            12149.501073088117
-          ],
-          "profit_mail_everyone": 8006.747226133486,
-          "profit_mail_everyone_ci": [
-            3174.969362065801,
-            12010.86544552507
-          ],
-          "profit_max_fraction": 0.9,
-          "targeting_beats_mail_everyone": true
-        },
-        {
-          "cost_per_email": 0.3,
-          "profit_at_max": 4230.013652292226,
-          "profit_at_max_ci": [
-            -372.7332000550757,
-            8314.331073088117
-          ],
-          "profit_mail_everyone": 3745.4472261334868,
-          "profit_mail_everyone_ci": [
-            -1086.3306379341984,
-            7749.565445525071
-          ],
-          "profit_max_fraction": 0.9,
-          "targeting_beats_mail_everyone": true
-        },
-        {
-          "cost_per_email": 0.5,
-          "profit_at_max": 1618.2076142131982,
-          "profit_at_max_ci": [
-            -1111.943415688863,
-            3658.924475761229
-          ],
-          "profit_mail_everyone": -4777.152773866514,
-          "profit_mail_everyone_ci": [
-            -9608.9306379342,
-            -773.0345544749297
-          ],
-          "profit_max_fraction": 0.25,
-          "targeting_beats_mail_everyone": true
-        }
-      ]
-    },
-    "cuped": {
-      "conversion": {
-        "ate_cuped": 0.0068082048522941415,
-        "ate_naive": 0.006805006519615695,
-        "ate_se_cuped": 0.0009204899048224264,
-        "ate_se_naive": 0.0009208727857351216,
-        "se_reduction": 0.0004157804624332906,
-        "theta": 0.0026848989094261375,
-        "var_adjusted": 0.009038049324414583,
-        "var_naive": 0.00904554931719428,
-        "variance_reduction": 0.0008291362433279215
-      },
-      "visit": {
-        "ate_cuped": 0.07661912496040786,
-        "ate_naive": 0.07658956365153125,
-        "ate_se_cuped": 0.0033769790290834973,
-        "ate_se_naive": 0.0033858878117283653,
-        "se_reduction": 0.002631151160416123,
-        "theta": 0.02481578182873094,
-        "var_adjusted": 0.1229556026135413,
-        "var_naive": 0.12359631171449637,
-        "variance_reduction": 0.005183885279967604
-      }
-    },
-    "cuped_multivariate": {
-      "conversion": {
-        "ate_cuped": 0.006820863045578788,
-        "ate_naive": 0.006805006519615695,
-        "ate_se_cuped": 0.0009203079271517886,
-        "ate_se_naive": 0.0009208727857351216,
-        "covariates": [
-          "log_history",
-          "recency"
-        ],
-        "se_reduction": 0.0006133948055399019,
-        "theta": [
-          0.0022599725473248307,
-          -0.0005497172815421418
-        ],
-        "var_adjusted": 0.009034523889306095,
-        "var_naive": 0.00904554931719428,
-        "variance_reduction": 0.0012188787547956492
-      },
-      "visit": {
-        "ate_cuped": 0.07677454648742367,
-        "ate_naive": 0.07658956365153125,
-        "ate_se_cuped": 0.0033695010755290565,
-        "ate_se_naive": 0.0033858878117283653,
-        "covariates": [
-          "log_history",
-          "recency"
-        ],
-        "se_reduction": 0.004839716231160085,
-        "theta": [
-          0.019598393961288343,
-          -0.006749612476520381
-        ],
-        "var_adjusted": 0.12242411686629369,
-        "var_naive": 0.12359631171449637,
-        "variance_reduction": 0.009484060098090996
-      }
-    },
-    "deciles": {
-      "ci_hi": [
-        0.017568082669294632,
-        0.018478958914978378,
-        0.011339733439970912,
-        0.013044334020226225,
-        0.009326496896625864,
-        0.011731754893635964,
-        0.008420490946058934,
-        0.012794120157115138,
-        0.012844184530810574,
-        0.009254932973960156
-      ],
-      "ci_lo": [
-        0.004687216772813698,
-        0.00561012150680526,
-        -0.00017429476435849162,
-        0.0017883915228211833,
-        -0.0003256908214012838,
-        0.0016562550334619083,
-        -0.0022937158640778544,
-        0.0010977307677744828,
-        0.0018991662435480323,
-        -0.002742048137689533
-      ],
-      "decile": [
-        1.0,
-        2.0,
-        3.0,
-        4.0,
-        5.0,
-        6.0,
-        7.0,
-        8.0,
-        9.0,
-        10.0
-      ],
-      "empirical_uplift": [
-        0.011127649721054164,
-        0.012044540210891819,
-        0.00558271933780621,
-        0.007416362771523704,
-        0.00450040303761229,
-        0.006694004963548937,
-        0.0030633875409905396,
-        0.00694592546244481,
-        0.007371675387179304,
-        0.003256442418135311
-      ],
-      "mean_score": [
-        0.025015767431366208,
-        0.011787771089289086,
-        0.009351961491473845,
-        0.008073652745630672,
-        0.0069248251641884076,
-        0.005808695905683627,
-        0.004788385968143243,
-        0.003661590925768355,
-        0.00236010435082419,
-        -0.008260073327478232
-      ],
-      "n_control": [
-        2118.0,
-        2116.0,
-        2179.0,
-        2120.0,
-        2099.0,
-        2149.0,
-        2164.0,
-        2120.0,
-        2113.0,
-        2128.0
-      ],
-      "n_treated": [
-        2143.0,
-        2145.0,
-        2082.0,
-        2142.0,
-        2162.0,
-        2112.0,
-        2098.0,
-        2141.0,
-        2148.0,
-        2134.0
-      ],
-      "rate_control": [
-        0.006137865911237016,
-        0.005671077504725898,
-        0.006424965580541533,
-        0.005188679245283019,
-        0.004287756074321105,
-        0.0037226617031177293,
-        0.006469500924214418,
-        0.006132075471698114,
-        0.00473260766682442,
-        0.008458646616541353
-      ],
-      "rate_treated": [
-        0.01726551563229118,
-        0.017715617715617717,
-        0.012007684918347743,
-        0.012605042016806723,
-        0.008788159111933395,
-        0.010416666666666666,
-        0.009532888465204958,
-        0.013078000934142924,
-        0.012104283054003724,
-        0.011715089034676664
-      ],
-      "se_uplift": [
-        0.0032859955586132094,
-        0.0032829270103126554,
-        0.0029373060666294352,
-        0.0028714666662730745,
-        0.0024623380312501593,
-        0.0025703278069516364,
-        0.00273326624740278,
-        0.002983827631936169,
-        0.0027921478082238885,
-        0.0030605106028172824
-      ]
-    },
-    "power": {
-      "actual_per_arm": 21306,
-      "effect": 0.006805006519615695,
-      "mde": 0.002048093835095838,
-      "n_per_arm": 3063,
-      "n_total": 6126,
-      "p_control": 0.005726086548390125,
-      "p_treated": 0.01253109306800582,
-      "sufficient": true
-    }
+  "t_learner": {
+    "qini_coefficient": 12.0251517639593,
+    "incremental_conversions_full": 144.99427391345162,
+    "profit_full": 16103.217226133487,
+    "profit_at_budget": 6838.146818950931,
+    "profit_random_at_budget": 4025.804306533372,
+    "profit_delta_vs_random": 2812.3425124175596
+  },
+  "x_learner": {
+    "qini_coefficient": 5.69729810489882,
+    "incremental_conversions_full": 144.99427391345162,
+    "profit_full": 16103.217226133487,
+    "profit_at_budget": 4554.377142857144,
+    "profit_random_at_budget": 4025.804306533372,
+    "profit_delta_vs_random": 528.5728363237718
+  },
+  "random": {
+    "qini_coefficient": 0.0,
+    "incremental_conversions_full": 144.99427391345162,
+    "profit_full": 16103.217226133487,
+    "profit_at_budget": 4025.804306533372,
+    "profit_random_at_budget": 4025.804306533372,
+    "profit_delta_vs_random": 0.0
+  },
+  "treat-everyone": {
+    "qini_coefficient": 0.0,
+    "incremental_conversions_full": 144.99427391345162,
+    "profit_full": 16103.217226133487,
+    "profit_at_budget": null,
+    "profit_random_at_budget": 4025.804306533372,
+    "profit_delta_vs_random": null
   },
   "multi_arm": {
-    "best_arm_break_even": {
-      "cost_per_email": 0.30800752330508424,
-      "formula": "c* = revenue * (inc_mens(1) - inc_best(budget)) / (N * (1 - budget)); incremental conversions are model-estimated (summed predicted uplift)",
-      "policy_budget": 0.25,
-      "vs": "mail_everyone_mens"
+    "revenue_per_conversion": 116.36,
+    "frame": {
+      "n_rows": 64000,
+      "n_mens": 21307,
+      "n_womens": 21387,
+      "n_control": 21306
     },
-    "ci": {
-      "method": "paired row bootstrap of per-arm uplift scores, percentile interval; policy-level reads are model-estimated, arm-level reads empirical",
-      "n_boot": 1000,
-      "pairs": {
-        "best_arm - mail_everyone_mens": {
-          "profit_at_budget_diff_ci": [
-            22658.239609029708,
-            23466.344951242303
-          ],
-          "spans_zero": false
-        },
-        "best_arm - mail_everyone_womens": {
-          "profit_at_budget_diff_ci": [
-            29808.5142912479,
-            30581.28389334718
-          ],
-          "spans_zero": false
-        },
-        "best_arm - random": {
-          "profit_at_budget_diff_ci": [
-            18619.116771266163,
-            19269.03290345234
-          ],
-          "spans_zero": false
-        },
-        "best_arm - single_arm": {
-          "profit_at_budget_diff_ci": [
-            5741.795945912413,
-            6346.5620197019125
-          ],
-          "spans_zero": false
-        },
-        "best_arm - single_arm_qini": {
-          "qini_diff_ci": [
-            -12.478424809338577,
-            -8.630894736589426
-          ],
-          "qini_diff_spans_zero": false
-        }
-      },
-      "seed": 2041
+    "recommended_arm_shares": {
+      "mens": 0.76040625,
+      "womens": 0.201796875,
+      "none": 0.037796875
     },
     "estimated_incremental_conversions_full_send": {
       "all": 586.7832434549532,
       "mens": 442.62046094922243,
       "womens": 192.3417635589292
     },
-    "frame": {
-      "n_control": 21306,
-      "n_mens": 21307,
-      "n_rows": 64000,
-      "n_womens": 21387
-    },
-    "note": "The policies block is MODEL-ESTIMATED planning: incremental conversions are summed predicted uplift, not observed counterfactuals. The separate policy_value block evaluates the same policy rules with cross-fitted DR/IPW on observed randomized outcomes; per-arm Qini/A-B contrasts remain empirical reads.",
     "per_arm": {
-      "binary_t_learner": {
-        "incremental_conversions_full": 144.99427391345162,
-        "note": "committed two-arm Mens-vs-control T-learner read (empirical, unchanged)",
-        "qini_coefficient": 12.0251517639593
-      },
       "mens": {
+        "n_rows": 42613,
+        "n_arm": 21307,
+        "n_control": 21306,
+        "qini_coefficient": 12.0251517639593,
+        "incremental_conversions_full": 144.99427391345162,
+        "qini_ci": [
+          -0.472562408598825,
+          24.208211842158867
+        ],
+        "incremental_conversions_full_ci": [
+          107.96511267005768,
+          181.87785171446544
+        ],
         "deciles": {
-          "ci_hi": [
-            0.017568082669294632,
-            0.018478958914978378,
-            0.011339733439970912,
-            0.013044334020226225,
-            0.009326496896625864,
-            0.011731754893635964,
-            0.008420490946058934,
-            0.012794120157115138,
-            0.012844184530810574,
-            0.009254932973960156
-          ],
-          "ci_lo": [
-            0.004687216772813698,
-            0.00561012150680526,
-            -0.00017429476435849162,
-            0.0017883915228211833,
-            -0.0003256908214012838,
-            0.0016562550334619083,
-            -0.0022937158640778544,
-            0.0010977307677744828,
-            0.0018991662435480323,
-            -0.002742048137689533
-          ],
           "decile": [
             1.0,
             2.0,
@@ -597,18 +84,6 @@
             8.0,
             9.0,
             10.0
-          ],
-          "empirical_uplift": [
-            0.011127649721054164,
-            0.012044540210891819,
-            0.00558271933780621,
-            0.007416362771523704,
-            0.00450040303761229,
-            0.006694004963548937,
-            0.0030633875409905396,
-            0.00694592546244481,
-            0.007371675387179304,
-            0.003256442418135311
           ],
           "mean_score": [
             0.025015767431366208,
@@ -622,41 +97,17 @@
             0.00236010435082419,
             -0.008260073327478232
           ],
-          "n_control": [
-            2118.0,
-            2116.0,
-            2179.0,
-            2120.0,
-            2099.0,
-            2149.0,
-            2164.0,
-            2120.0,
-            2113.0,
-            2128.0
-          ],
-          "n_treated": [
-            2143.0,
-            2145.0,
-            2082.0,
-            2142.0,
-            2162.0,
-            2112.0,
-            2098.0,
-            2141.0,
-            2148.0,
-            2134.0
-          ],
-          "rate_control": [
-            0.006137865911237016,
-            0.005671077504725898,
-            0.006424965580541533,
-            0.005188679245283019,
-            0.004287756074321105,
-            0.0037226617031177293,
-            0.006469500924214418,
-            0.006132075471698114,
-            0.00473260766682442,
-            0.008458646616541353
+          "empirical_uplift": [
+            0.011127649721054164,
+            0.012044540210891819,
+            0.00558271933780621,
+            0.007416362771523704,
+            0.00450040303761229,
+            0.006694004963548937,
+            0.0030633875409905396,
+            0.00694592546244481,
+            0.007371675387179304,
+            0.003256442418135311
           ],
           "rate_treated": [
             0.01726551563229118,
@@ -670,6 +121,18 @@
             0.012104283054003724,
             0.011715089034676664
           ],
+          "rate_control": [
+            0.006137865911237016,
+            0.005671077504725898,
+            0.006424965580541533,
+            0.005188679245283019,
+            0.004287756074321105,
+            0.0037226617031177293,
+            0.006469500924214418,
+            0.006132075471698114,
+            0.00473260766682442,
+            0.008458646616541353
+          ],
           "se_uplift": [
             0.0032859955586132094,
             0.0032829270103126554,
@@ -681,48 +144,72 @@
             0.002983827631936169,
             0.0027921478082238885,
             0.0030605106028172824
-          ]
-        },
-        "incremental_conversions_full": 144.99427391345162,
-        "incremental_conversions_full_ci": [
-          107.96511267005768,
-          181.87785171446544
-        ],
-        "n_arm": 21307,
-        "n_control": 21306,
-        "n_rows": 42613,
-        "qini_ci": [
-          -0.472562408598825,
-          24.208211842158867
-        ],
-        "qini_coefficient": 12.0251517639593
-      },
-      "womens": {
-        "deciles": {
-          "ci_hi": [
-            0.008669241529001621,
-            0.008274772500080489,
-            0.006236076055334061,
-            0.011727223911118743,
-            0.009676247455639879,
-            0.005681035567974216,
-            0.009051239133372881,
-            0.008816849869257607,
-            0.005558932095598046,
-            0.008114546191313517
           ],
           "ci_lo": [
-            -0.002716439777893458,
-            -0.0012812066509179203,
-            -0.0017300013714485465,
-            0.0013875301872419143,
-            -0.0003392817631723997,
-            -0.005589289629597638,
-            -0.0018150870806826341,
-            0.00027941165418838253,
-            -0.004628748539083578,
-            -0.0031259369076986144
+            0.004687216772813698,
+            0.00561012150680526,
+            -0.00017429476435849162,
+            0.0017883915228211833,
+            -0.0003256908214012838,
+            0.0016562550334619083,
+            -0.0022937158640778544,
+            0.0010977307677744828,
+            0.0018991662435480323,
+            -0.002742048137689533
           ],
+          "ci_hi": [
+            0.017568082669294632,
+            0.018478958914978378,
+            0.011339733439970912,
+            0.013044334020226225,
+            0.009326496896625864,
+            0.011731754893635964,
+            0.008420490946058934,
+            0.012794120157115138,
+            0.012844184530810574,
+            0.009254932973960156
+          ],
+          "n_treated": [
+            2143.0,
+            2145.0,
+            2082.0,
+            2142.0,
+            2162.0,
+            2112.0,
+            2098.0,
+            2141.0,
+            2148.0,
+            2134.0
+          ],
+          "n_control": [
+            2118.0,
+            2116.0,
+            2179.0,
+            2120.0,
+            2099.0,
+            2149.0,
+            2164.0,
+            2120.0,
+            2113.0,
+            2128.0
+          ]
+        }
+      },
+      "womens": {
+        "n_rows": 42693,
+        "n_arm": 21387,
+        "n_control": 21306,
+        "qini_coefficient": 3.366973033649735,
+        "incremental_conversions_full": 66.53618698958041,
+        "qini_ci": [
+          -6.775030717007282,
+          13.747096344508849
+        ],
+        "incremental_conversions_full_ci": [
+          33.09635475006315,
+          104.69421591450585
+        ],
+        "deciles": {
           "decile": [
             1.0,
             2.0,
@@ -734,18 +221,6 @@
             8.0,
             9.0,
             10.0
-          ],
-          "empirical_uplift": [
-            0.002976400875554082,
-            0.0034967829245812843,
-            0.0022530373419427574,
-            0.006557377049180329,
-            0.004668482846233739,
-            4.587296918828927e-05,
-            0.0036180760263451236,
-            0.004548130761722995,
-            0.0004650917782572338,
-            0.002494304641807451
           ],
           "mean_score": [
             0.01995770252591441,
@@ -759,41 +234,17 @@
             -0.0008482225721357592,
             -0.011240001896314508
           ],
-          "n_control": [
-            2099.0,
-            2171.0,
-            2113.0,
-            2135.0,
-            2132.0,
-            2140.0,
-            2179.0,
-            2106.0,
-            2134.0,
-            2097.0
-          ],
-          "n_treated": [
-            2170.0,
-            2098.0,
-            2156.0,
-            2135.0,
-            2137.0,
-            2129.0,
-            2091.0,
-            2163.0,
-            2135.0,
-            2173.0
-          ],
-          "rate_control": [
-            0.007622677465459742,
-            0.004606172270842929,
-            0.003312825366777094,
-            0.004215456674473068,
-            0.004690431519699813,
-            0.008878504672897197,
-            0.006424965580541533,
-            0.002849002849002849,
-            0.007029053420805998,
-            0.007629947544110634
+          "empirical_uplift": [
+            0.002976400875554082,
+            0.0034967829245812843,
+            0.0022530373419427574,
+            0.006557377049180329,
+            0.004668482846233739,
+            4.587296918828927e-05,
+            0.0036180760263451236,
+            0.004548130761722995,
+            0.0004650917782572338,
+            0.002494304641807451
           ],
           "rate_treated": [
             0.010599078341013824,
@@ -807,6 +258,18 @@
             0.007494145199063232,
             0.010124252185918085
           ],
+          "rate_control": [
+            0.007622677465459742,
+            0.004606172270842929,
+            0.003312825366777094,
+            0.004215456674473068,
+            0.004690431519699813,
+            0.008878504672897197,
+            0.006424965580541533,
+            0.002849002849002849,
+            0.007029053420805998,
+            0.007629947544110634
+          ],
           "se_uplift": [
             0.0029045639095166753,
             0.002437794578465409,
@@ -818,197 +281,74 @@
             0.002177957932495558,
             0.002598945877332632,
             0.002867522869725063
+          ],
+          "ci_lo": [
+            -0.002716439777893458,
+            -0.0012812066509179203,
+            -0.0017300013714485465,
+            0.0013875301872419143,
+            -0.0003392817631723997,
+            -0.005589289629597638,
+            -0.0018150870806826341,
+            0.00027941165418838253,
+            -0.004628748539083578,
+            -0.0031259369076986144
+          ],
+          "ci_hi": [
+            0.008669241529001621,
+            0.008274772500080489,
+            0.006236076055334061,
+            0.011727223911118743,
+            0.009676247455639879,
+            0.005681035567974216,
+            0.009051239133372881,
+            0.008816849869257607,
+            0.005558932095598046,
+            0.008114546191313517
+          ],
+          "n_treated": [
+            2170.0,
+            2098.0,
+            2156.0,
+            2135.0,
+            2137.0,
+            2129.0,
+            2091.0,
+            2163.0,
+            2135.0,
+            2173.0
+          ],
+          "n_control": [
+            2099.0,
+            2171.0,
+            2113.0,
+            2135.0,
+            2132.0,
+            2140.0,
+            2179.0,
+            2106.0,
+            2134.0,
+            2097.0
           ]
-        },
-        "incremental_conversions_full": 66.53618698958041,
-        "incremental_conversions_full_ci": [
-          33.09635475006315,
-          104.69421591450585
-        ],
-        "n_arm": 21387,
-        "n_control": 21306,
-        "n_rows": 42693,
-        "qini_ci": [
-          -6.775030717007282,
-          13.747096344508849
-        ],
-        "qini_coefficient": 3.366973033649735
-      }
-    },
-    "policies": {
-      "best_arm": {
-        "incremental_conversions_full": 586.7832434549576,
-        "model_estimated": true,
-        "profit_at_budget": 35514.37142956731,
-        "profit_at_budget_ci": [
-          35060.48354969038,
-          35972.610907454975
-        ],
-        "profit_delta_vs_random": 18951.048991101146,
-        "profit_full": 66253.28975386517,
-        "profit_random_at_budget": 16563.322438466166,
-        "qini_ci": [
-          119.41604644465376,
-          123.01594902754435
-        ],
-        "qini_coefficient": 121.20182518922996
-      },
-      "mail_everyone_mens": {
-        "incremental_conversions_full": 442.62046094922243,
-        "model_estimated": true,
-        "profit_at_budget": 12454.68313705284,
-        "profit_at_budget_ci": [
-          12312.184682070825,
-          12595.467067671412
-        ],
-        "profit_delta_vs_random": -4108.639301413326,
-        "profit_full": 49818.73254821136,
-        "profit_random_at_budget": 16563.322438466166,
-        "qini_coefficient": 0.0
-      },
-      "mail_everyone_womens": {
-        "incremental_conversions_full": 192.3417635589292,
-        "model_estimated": true,
-        "profit_at_budget": 5321.7402614294815,
-        "profit_at_budget_ci": [
-          5190.583508464459,
-          5457.944436009189
-        ],
-        "profit_delta_vs_random": -11241.582177036686,
-        "profit_full": 21286.961045717926,
-        "profit_random_at_budget": 16563.322438466166,
-        "qini_coefficient": 0.0
-      },
-      "random": {
-        "incremental_conversions_full": 586.7832434549576,
-        "model_estimated": true,
-        "profit_at_budget": 16563.322438466294,
-        "profit_at_budget_ci": [
-          16429.490028184235,
-          16698.73560829579
-        ],
-        "profit_delta_vs_random": 1.2732925824820995e-10,
-        "profit_full": 66253.28975386517,
-        "profit_random_at_budget": 16563.322438466166,
-        "qini_coefficient": 0.0,
-        "two_arm_reference": {
-          "incremental_conversions_full": 144.99427391345162,
-          "profit_at_budget": 4025.804306533372,
-          "profit_delta_vs_random": 0.0,
-          "profit_full": 16103.217226133487,
-          "profit_random_at_budget": 4025.804306533372,
-          "qini_coefficient": 0.0
         }
       },
-      "single_arm": {
-        "incremental_conversions_full": 442.6204609492148,
-        "model_estimated": true,
-        "profit_at_budget": 29486.861391839502,
-        "profit_at_budget_ci": [
-          29158.394606853166,
-          29799.732261319303
-        ],
-        "profit_delta_vs_random": 12923.538953373336,
-        "profit_full": 49818.732548210486,
-        "profit_random_at_budget": 16563.322438466166,
-        "qini_ci": [
-          129.77950917938003,
-          133.8668131568808
-        ],
-        "qini_coefficient": 131.73319740098168,
-        "two_arm_reference": {
-          "incremental_conversions_full": 144.99427391345162,
-          "policy": "t_learner",
-          "profit_at_budget": 6838.146818950931,
-          "profit_delta_vs_random": 2812.3425124175596,
-          "profit_full": 16103.217226133487,
-          "profit_random_at_budget": 4025.804306533372,
-          "qini_coefficient": 12.0251517639593
-        }
+      "binary_t_learner": {
+        "qini_coefficient": 12.0251517639593,
+        "incremental_conversions_full": 144.99427391345162,
+        "note": "committed two-arm Mens-vs-control T-learner read (empirical, unchanged)"
       }
     },
     "policy_value": {
-      "alpha": 0.05,
       "method": "cross-fitted augmented-IPW (doubly robust) and IPW on observed outcomes",
-      "n_boot": 1000,
-      "note": "Observed-outcome policy-value estimates, separate from summed-uplift planning. The paired row bootstrap holds the cross-fitted models and policy rules fixed; intervals omit model-refitting uncertainty.",
       "outcome_models": "5-fold out-of-fold arm-specific conversion classifiers",
-      "pairs": {
-        "best_arm - mail_everyone_mens": {
-          "dr": {
-            "profit_diff": -30717.586847297054,
-            "profit_diff_ci": [
-              -42306.36980493114,
-              -19786.89441044831
-            ],
-            "spans_zero": false
-          },
-          "ipw": {
-            "profit_diff": -30300.000000000004,
-            "profit_diff_ci": [
-              -41585.99999999999,
-              -19347.45
-            ],
-            "spans_zero": false
-          }
-        },
-        "best_arm - mail_everyone_womens": {
-          "dr": {
-            "profit_diff": -3986.554286347571,
-            "profit_diff_ci": [
-              -15539.514525515733,
-              8183.205017006725
-            ],
-            "spans_zero": true
-          },
-          "ipw": {
-            "profit_diff": -3623.999999999991,
-            "profit_diff_ci": [
-              -15260.550000000001,
-              8345.999999999995
-            ],
-            "spans_zero": true
-          }
-        },
-        "best_arm - random": {
-          "dr": {
-            "profit_diff": 6990.174869247434,
-            "profit_diff_ci": [
-              1107.488541676126,
-              13281.989336884073
-            ],
-            "spans_zero": false
-          },
-          "ipw": {
-            "profit_diff": 8287.452500000003,
-            "profit_diff_ci": [
-              2387.952500000002,
-              14533.22749999999
-            ],
-            "spans_zero": false
-          }
-        },
-        "best_arm - single_arm": {
-          "dr": {
-            "profit_diff": -2901.9434669015636,
-            "profit_diff_ci": [
-              -7701.930586981031,
-              1965.1776435613294
-            ],
-            "spans_zero": true
-          },
-          "ipw": {
-            "profit_diff": -2052.000000000002,
-            "profit_diff_ci": [
-              -6840.000000000006,
-              2736.0000000000023
-            ],
-            "spans_zero": true
-          }
-        }
-      },
+      "propensity": "known randomized assignment: 1/3 per arm",
+      "policy_budget": 0.25,
+      "n_boot": 1000,
+      "seed": 3041,
+      "alpha": 0.05,
       "policies": {
         "best_arm": {
+          "mailed_fraction": 0.25,
           "dr": {
             "conversion_rate": 0.008212086080274034,
             "conversion_rate_ci": [
@@ -1020,10 +360,10 @@
               96.85288116912017,
               224.73137235676384
             ],
-            "profit": 17966.772744858812,
+            "profit": 18342.028742033082,
             "profit_ci": [
-              10881.228453279698,
-              25459.37644867108
+              11109.801252838823,
+              25989.742487433043
             ]
           },
           "ipw": {
@@ -1037,15 +377,89 @@
               102.00000000000003,
               230.99999999999997
             ],
-            "profit": 18650.000000000004,
+            "profit": 19039.4,
             "profit_ci": [
-              11468.000000000004,
-              26173.999999999996
+              11708.720000000003,
+              26719.159999999996
+            ]
+          }
+        },
+        "single_arm": {
+          "mailed_fraction": 0.25,
+          "dr": {
+            "conversion_rate": 0.008609830524750674,
+            "conversion_rate_ci": [
+              0.007448549197966578,
+              0.00990406803814201
+            ],
+            "incremental_conversions_vs_no_email": 184.46242291017873,
+            "incremental_conversions_vs_no_email_ci": [
+              122.91707385371114,
+              249.1802687520776
+            ],
+            "profit": 21304.047529828396,
+            "profit_ci": [
+              14142.63071361783,
+              28834.61607199175
             ]
           },
-          "mailed_fraction": 0.25
+          "ipw": {
+            "conversion_rate": 0.008578125,
+            "conversion_rate_ci": [
+              0.007453125,
+              0.009890625
+            ],
+            "incremental_conversions_vs_no_email": 183.00000000000006,
+            "incremental_conversions_vs_no_email_ci": [
+              123.0,
+              246.075
+            ],
+            "profit": 21133.88000000001,
+            "profit_ci": [
+              14152.28,
+              28473.286999999997
+            ]
+          }
+        },
+        "random": {
+          "mailed_fraction": 0.24055078124999996,
+          "dr": {
+            "conversion_rate": 0.0072531740230855155,
+            "conversion_rate_ci": [
+              0.006496187953039517,
+              0.008136413424535253
+            ],
+            "incremental_conversions_vs_no_email": 97.63640680360858,
+            "incremental_conversions_vs_no_email_ci": [
+              72.30266635173545,
+              125.92956286367266
+            ],
+            "profit": 11207.019795667895,
+            "profit_ci": [
+              8259.185756687939,
+              14499.21143481695
+            ]
+          },
+          "ipw": {
+            "conversion_rate": 0.00716015625,
+            "conversion_rate_ci": [
+              0.006375,
+              0.008039355468749999
+            ],
+            "incremental_conversions_vs_no_email": 92.25,
+            "incremental_conversions_vs_no_email_ci": [
+              66.0,
+              120.0
+            ],
+            "profit": 10580.2575,
+            "profit_ci": [
+              7525.8075,
+              13809.247500000001
+            ]
+          }
         },
         "mail_everyone_mens": {
+          "mailed_fraction": 1.0,
           "dr": {
             "conversion_rate": 0.012488071119651372,
             "conversion_rate_ci": [
@@ -1057,10 +471,10 @@
               321.8510898326245,
               549.6170760142872
             ],
-            "profit": 48684.359592155866,
+            "profit": 49705.46036967769,
             "profit_ci": [
-              36051.02424091919,
-              62016.34666562875
+              36810.59281292419,
+              63313.44296502246
             ]
           },
           "ipw": {
@@ -1074,15 +488,15 @@
               318.0,
               552.0
             ],
-            "profit": 48950.00000000001,
+            "profit": 49976.600000000006,
             "profit_ci": [
-              35612.0,
-              62288.0
+              36362.48,
+              63590.72
             ]
-          },
-          "mailed_fraction": 1.0
+          }
         },
         "mail_everyone_womens": {
+          "mailed_fraction": 1.0,
           "dr": {
             "conversion_rate": 0.008824278279608954,
             "conversion_rate_ci": [
@@ -1094,10 +508,10 @@
               99.29833564026457,
               303.60640806348727
             ],
-            "profit": 21953.327031206383,
+            "profit": 22421.0485381682,
             "profit_ci": [
-              10680.010262990161,
-              33971.13051923755
+              10914.354335101185,
+              34687.64164226738
             ]
           },
           "ipw": {
@@ -1111,15 +525,15 @@
               104.99999999999999,
               303.07499999999993
             ],
-            "profit": 22273.999999999993,
+            "profit": 22748.359999999993,
             "profit_ci": [
-              11329.999999999998,
-              33910.549999999996
+              11577.799999999997,
+              34625.80699999999
             ]
-          },
-          "mailed_fraction": 1.0
+          }
         },
         "no_email": {
+          "mailed_fraction": 0.0,
           "dr": {
             "conversion_rate": 0.0057276051667791315,
             "conversion_rate_ci": [
@@ -1153,132 +567,710 @@
               0.0,
               0.0
             ]
-          },
-          "mailed_fraction": 0.0
-        },
-        "random": {
-          "dr": {
-            "conversion_rate": 0.0072531740230855155,
-            "conversion_rate_ci": [
-              0.006496187953039517,
-              0.008136413424535253
-            ],
-            "incremental_conversions_vs_no_email": 97.63640680360858,
-            "incremental_conversions_vs_no_email_ci": [
-              72.30266635173545,
-              125.92956286367266
-            ],
-            "profit": 10976.597875611378,
-            "profit_ci": [
-              8088.551464097843,
-              14202.017666458683
-            ]
-          },
-          "ipw": {
-            "conversion_rate": 0.00716015625,
-            "conversion_rate_ci": [
-              0.006375,
-              0.008039355468749999
-            ],
-            "incremental_conversions_vs_no_email": 92.25,
-            "incremental_conversions_vs_no_email_ci": [
-              66.0,
-              120.0
-            ],
-            "profit": 10362.5475,
-            "profit_ci": [
-              7370.0475,
-              13526.0475
-            ]
-          },
-          "mailed_fraction": 0.24055078124999996
-        },
-        "single_arm": {
-          "dr": {
-            "conversion_rate": 0.008609830524750674,
-            "conversion_rate_ci": [
-              0.007448549197966578,
-              0.00990406803814201
-            ],
-            "incremental_conversions_vs_no_email": 184.46242291017873,
-            "incremental_conversions_vs_no_email_ci": [
-              122.91707385371114,
-              249.1802687520776
-            ],
-            "profit": 20868.716211760377,
-            "profit_ci": [
-              13852.546419323071,
-              28246.550637736847
-            ]
-          },
-          "ipw": {
-            "conversion_rate": 0.008578125,
-            "conversion_rate_ci": [
-              0.007453125,
-              0.009890625
-            ],
-            "incremental_conversions_vs_no_email": 183.00000000000006,
-            "incremental_conversions_vs_no_email_ci": [
-              123.0,
-              246.075
-            ],
-            "profit": 20702.000000000007,
-            "profit_ci": [
-              13862.0,
-              27892.55
-            ]
-          },
-          "mailed_fraction": 0.25
+          }
         }
       },
-      "policy_budget": 0.25,
-      "propensity": "known randomized assignment: 1/3 per arm",
-      "seed": 3041
+      "pairs": {
+        "best_arm - single_arm": {
+          "dr": {
+            "profit_diff": -2962.0187877953153,
+            "profit_diff_ci": [
+              -7861.374062290463,
+              2005.8602684631253
+            ],
+            "spans_zero": true
+          },
+          "ipw": {
+            "profit_diff": -2094.480000000002,
+            "profit_diff_ci": [
+              -6981.600000000006,
+              2792.6400000000026
+            ],
+            "spans_zero": true
+          }
+        },
+        "best_arm - random": {
+          "dr": {
+            "profit_diff": 7135.0089463651875,
+            "profit_diff_ci": [
+              1130.5406913108247,
+              13557.0750117529
+            ],
+            "spans_zero": false
+          },
+          "ipw": {
+            "profit_diff": 8459.142500000004,
+            "profit_diff_ci": [
+              2437.512500000002,
+              14834.21599999999
+            ],
+            "spans_zero": false
+          }
+        },
+        "best_arm - mail_everyone_mens": {
+          "dr": {
+            "profit_diff": -31363.431627644608,
+            "profit_diff_ci": [
+              -43192.12272369989,
+              -20206.4546806997
+            ],
+            "spans_zero": false
+          },
+          "ipw": {
+            "profit_diff": -30937.2,
+            "profit_diff_ci": [
+              -42456.84,
+              -19757.913
+            ],
+            "spans_zero": false
+          }
+        },
+        "best_arm - mail_everyone_womens": {
+          "dr": {
+            "profit_diff": -4079.0197961351178,
+            "profit_diff_ci": [
+              -15871.146580605358,
+              8342.674875253531
+            ],
+            "spans_zero": true
+          },
+          "ipw": {
+            "profit_diff": -3708.959999999991,
+            "profit_diff_ci": [
+              -15586.407000000001,
+              8508.839999999993
+            ],
+            "spans_zero": true
+          }
+        }
+      },
+      "note": "Observed-outcome policy-value estimates, separate from summed-uplift planning. The paired row bootstrap holds the cross-fitted models and policy rules fixed; intervals omit model-refitting uncertainty."
     },
-    "recommended_arm_shares": {
-      "mens": 0.76040625,
-      "none": 0.037796875,
-      "womens": 0.201796875
+    "policies": {
+      "best_arm": {
+        "qini_coefficient": 121.20182518922996,
+        "incremental_conversions_full": 586.7832434549576,
+        "profit_full": 67638.09820841887,
+        "profit_at_budget": 36252.8935047759,
+        "profit_random_at_budget": 16909.524552104587,
+        "profit_delta_vs_random": 19343.368952671313,
+        "profit_at_budget_ci": [
+          35789.60934949099,
+          36720.61934378475
+        ],
+        "model_estimated": true,
+        "qini_ci": [
+          119.41604644465376,
+          123.01594902754435
+        ]
+      },
+      "single_arm": {
+        "qini_coefficient": 131.73319740098168,
+        "incremental_conversions_full": 442.6204609492148,
+        "profit_full": 50863.31683605064,
+        "profit_at_budget": 30100.60343468811,
+        "profit_random_at_budget": 16909.524552104587,
+        "profit_delta_vs_random": 13191.078882583522,
+        "profit_at_budget_ci": [
+          29765.33681099504,
+          30419.951280062403
+        ],
+        "model_estimated": true,
+        "qini_ci": [
+          129.77950917938003,
+          133.8668131568808
+        ],
+        "two_arm_reference": {
+          "qini_coefficient": 12.0251517639593,
+          "incremental_conversions_full": 144.99427391345162,
+          "profit_full": 16103.217226133487,
+          "profit_at_budget": 6838.146818950931,
+          "profit_random_at_budget": 4025.804306533372,
+          "profit_delta_vs_random": 2812.3425124175596,
+          "policy": "t_learner"
+        }
+      },
+      "random": {
+        "qini_coefficient": 0.0,
+        "incremental_conversions_full": 586.7832434549576,
+        "profit_full": 67638.09820841887,
+        "profit_at_budget": 16909.524552104718,
+        "profit_random_at_budget": 16909.524552104587,
+        "profit_delta_vs_random": 1.3096723705530167e-10,
+        "profit_at_budget_ci": [
+          16772.92157613612,
+          17047.74101211665
+        ],
+        "model_estimated": true,
+        "two_arm_reference": {
+          "qini_coefficient": 0.0,
+          "incremental_conversions_full": 144.99427391345162,
+          "profit_full": 16103.217226133487,
+          "profit_at_budget": 4025.804306533372,
+          "profit_random_at_budget": 4025.804306533372,
+          "profit_delta_vs_random": 0.0
+        }
+      },
+      "mail_everyone_mens": {
+        "qini_coefficient": 0.0,
+        "incremental_conversions_full": 442.62046094922243,
+        "profit_full": 50863.31683605152,
+        "profit_at_budget": 12715.82920901288,
+        "profit_random_at_budget": 16909.524552104587,
+        "profit_delta_vs_random": -4193.695343091707,
+        "profit_at_budget_ci": [
+          12570.380786015448,
+          12859.52761398461
+        ],
+        "model_estimated": true
+      },
+      "mail_everyone_womens": {
+        "qini_coefficient": 0.0,
+        "incremental_conversions_full": 192.3417635589292,
+        "profit_full": 21740.887607717,
+        "profit_at_budget": 5435.22190192925,
+        "profit_random_at_budget": 16909.524552104587,
+        "profit_delta_vs_random": -11474.302650175337,
+        "profit_at_budget_ci": [
+          5301.349974078284,
+          5574.24574187745
+        ],
+        "model_estimated": true
+      }
+    },
+    "ci": {
+      "method": "paired row bootstrap of per-arm uplift scores, percentile interval; policy-level reads are model-estimated, arm-level reads empirical",
+      "n_boot": 1000,
+      "seed": 2041,
+      "pairs": {
+        "best_arm - single_arm": {
+          "profit_at_budget_diff_ci": [
+            5860.661195319019,
+            6477.946987829073
+          ],
+          "spans_zero": false
+        },
+        "best_arm - random": {
+          "profit_at_budget_diff_ci": [
+            19004.565153548516,
+            19667.935689874685
+          ],
+          "spans_zero": false
+        },
+        "best_arm - mail_everyone_mens": {
+          "profit_at_budget_diff_ci": [
+            23127.304920234186,
+            23952.139460759252
+          ],
+          "spans_zero": false
+        },
+        "best_arm - mail_everyone_womens": {
+          "profit_at_budget_diff_ci": [
+            30425.602832715835,
+            31214.37012131472
+          ],
+          "spans_zero": false
+        },
+        "best_arm - single_arm_qini": {
+          "qini_diff_ci": [
+            -12.478424809338577,
+            -8.630894736589426
+          ],
+          "qini_diff_spans_zero": false
+        }
+      }
+    },
+    "best_arm_break_even": {
+      "vs": "mail_everyone_mens",
+      "cost_per_email": 0.3143838194015755,
+      "policy_budget": 0.25,
+      "formula": "c* = revenue * (inc_mens(1) - inc_best(budget)) / (N * (1 - budget)); incremental conversions are model-estimated (summed predicted uplift)"
+    },
+    "note": "The policies block is MODEL-ESTIMATED planning: incremental conversions are summed predicted uplift, not observed counterfactuals. The separate policy_value block evaluates the same policy rules with cross-fitted DR/IPW on observed randomized outcomes; per-arm Qini/A-B contrasts remain empirical reads."
+  },
+  "analysis": {
+    "best_policy": "t_learner",
+    "cuped": {
+      "conversion": {
+        "theta": 0.0026848989094261375,
+        "variance_reduction": 0.0008291362433279215,
+        "ate_naive": 0.006805006519615695,
+        "ate_se_naive": 0.0009208727857351216,
+        "ate_cuped": 0.0068082048522941415,
+        "ate_se_cuped": 0.0009204899048224264,
+        "se_reduction": 0.0004157804624332906,
+        "var_naive": 0.00904554931719428,
+        "var_adjusted": 0.009038049324414583
+      },
+      "visit": {
+        "theta": 0.02481578182873094,
+        "variance_reduction": 0.005183885279967604,
+        "ate_naive": 0.07658956365153125,
+        "ate_se_naive": 0.0033858878117283653,
+        "ate_cuped": 0.07661912496040786,
+        "ate_se_cuped": 0.0033769790290834973,
+        "se_reduction": 0.002631151160416123,
+        "var_naive": 0.12359631171449637,
+        "var_adjusted": 0.1229556026135413
+      }
+    },
+    "cuped_multivariate": {
+      "conversion": {
+        "covariates": [
+          "log_history",
+          "recency"
+        ],
+        "theta": [
+          0.0022599725473248307,
+          -0.0005497172815421418
+        ],
+        "variance_reduction": 0.0012188787547956492,
+        "ate_naive": 0.006805006519615695,
+        "ate_se_naive": 0.0009208727857351216,
+        "ate_cuped": 0.006820863045578788,
+        "ate_se_cuped": 0.0009203079271517886,
+        "se_reduction": 0.0006133948055399019,
+        "var_naive": 0.00904554931719428,
+        "var_adjusted": 0.009034523889306095
+      },
+      "visit": {
+        "covariates": [
+          "log_history",
+          "recency"
+        ],
+        "theta": [
+          0.019598393961288343,
+          -0.006749612476520381
+        ],
+        "variance_reduction": 0.009484060098090996,
+        "ate_naive": 0.07658956365153125,
+        "ate_se_naive": 0.0033858878117283653,
+        "ate_cuped": 0.07677454648742367,
+        "ate_se_cuped": 0.0033695010755290565,
+        "se_reduction": 0.004839716231160085,
+        "var_naive": 0.12359631171449637,
+        "var_adjusted": 0.12242411686629369
+      }
+    },
+    "power": {
+      "p_treated": 0.01253109306800582,
+      "p_control": 0.005726086548390125,
+      "effect": 0.006805006519615695,
+      "n_per_arm": 3063,
+      "n_total": 6126,
+      "actual_per_arm": 21306,
+      "sufficient": true,
+      "mde": 0.002048093835095838
+    },
+    "ci": {
+      "method": "paired row bootstrap of out-of-fold scores, percentile interval",
+      "n_boot": 1000,
+      "seed": 1041,
+      "alpha": 0.05,
+      "policies": {
+        "response": {
+          "qini_ci": [
+            1.8258679778544484,
+            24.362037820813473
+          ],
+          "profit_at_budget_ci": [
+            2245.584143590605,
+            7385.900922451779
+          ]
+        },
+        "t_learner": {
+          "qini_ci": [
+            0.7716135913443968,
+            24.391529281655764
+          ],
+          "profit_at_budget_ci": [
+            4430.167328075213,
+            9370.23037032083
+          ]
+        },
+        "x_learner": {
+          "qini_ci": [
+            -5.709987151011292,
+            17.322724886202458
+          ],
+          "profit_at_budget_ci": [
+            2203.1343090412975,
+            7296.572082145065
+          ]
+        }
+      },
+      "pairs": {
+        "response - t_learner": {
+          "qini_diff_ci": [
+            -8.183199726191127,
+            9.520513351628901
+          ],
+          "qini_diff_spans_zero": true,
+          "profit_at_budget_diff_ci": [
+            -3616.745561928583,
+            -48.29474469809558
+          ],
+          "profit_at_budget_diff_spans_zero": false
+        },
+        "response - x_learner": {
+          "qini_diff_ci": [
+            -5.371269552194782,
+            19.867660792626907
+          ],
+          "qini_diff_spans_zero": true,
+          "profit_at_budget_diff_ci": [
+            -2172.8946857520527,
+            2840.8681364729005
+          ],
+          "profit_at_budget_diff_spans_zero": true
+        },
+        "t_learner - x_learner": {
+          "qini_diff_ci": [
+            -5.879764530300929,
+            18.14098556905406
+          ],
+          "qini_diff_spans_zero": true,
+          "profit_at_budget_diff_ci": [
+            -222.09963086894447,
+            4366.243962867321
+          ],
+          "profit_at_budget_diff_spans_zero": true
+        }
+      },
+      "t_learner_vs_random": {
+        "profit_at_budget_diff_ci": [
+          717.5813496189148,
+          4766.662824368375
+        ],
+        "spans_zero": false,
+        "point_diff": 2812.3425124175596
+      },
+      "t_learner_vs_mail_everyone": {
+        "profit_at_budget_diff_ci": [
+          -13124.811028096921,
+          -5807.773905899278
+        ],
+        "spans_zero": false,
+        "point_diff": -9265.070407182557
+      }
+    },
+    "cost_sensitivity": {
+      "best_policy": "t_learner",
+      "policy_budget": 0.25,
+      "rows": [
+        {
+          "cost_per_email": 0.005,
+          "profit_max_fraction": 1.0,
+          "profit_at_max": 16316.282226133486,
+          "profit_mail_everyone": 16316.282226133486,
+          "targeting_beats_mail_everyone": false,
+          "profit_mail_everyone_ci": [
+            11484.5043620658,
+            20320.400445525072
+          ],
+          "profit_at_max_ci": [
+            11484.5043620658,
+            20320.400445525072
+          ]
+        },
+        {
+          "cost_per_email": 0.01,
+          "profit_max_fraction": 1.0,
+          "profit_at_max": 16103.217226133487,
+          "profit_mail_everyone": 16103.217226133487,
+          "targeting_beats_mail_everyone": false,
+          "profit_mail_everyone_ci": [
+            11271.439362065801,
+            20107.33544552507
+          ],
+          "profit_at_max_ci": [
+            11271.439362065801,
+            20107.33544552507
+          ]
+        },
+        {
+          "cost_per_email": 0.02,
+          "profit_max_fraction": 1.0,
+          "profit_at_max": 15677.087226133486,
+          "profit_mail_everyone": 15677.087226133486,
+          "targeting_beats_mail_everyone": false,
+          "profit_mail_everyone_ci": [
+            10845.3093620658,
+            19681.205445525073
+          ],
+          "profit_at_max_ci": [
+            10845.3093620658,
+            19681.205445525073
+          ]
+        },
+        {
+          "cost_per_email": 0.05,
+          "profit_max_fraction": 1.0,
+          "profit_at_max": 14398.697226133487,
+          "profit_mail_everyone": 14398.697226133487,
+          "targeting_beats_mail_everyone": false,
+          "profit_mail_everyone_ci": [
+            9566.9193620658,
+            18402.81544552507
+          ],
+          "profit_at_max_ci": [
+            9566.9193620658,
+            18402.81544552507
+          ]
+        },
+        {
+          "cost_per_email": 0.1,
+          "profit_max_fraction": 1.0,
+          "profit_at_max": 12268.047226133487,
+          "profit_mail_everyone": 12268.047226133487,
+          "targeting_beats_mail_everyone": false,
+          "profit_mail_everyone_ci": [
+            7436.269362065801,
+            16272.165445525072
+          ],
+          "profit_at_max_ci": [
+            7436.269362065801,
+            16272.165445525072
+          ]
+        },
+        {
+          "cost_per_email": 0.2,
+          "profit_max_fraction": 0.9,
+          "profit_at_max": 8065.183652292225,
+          "profit_mail_everyone": 8006.747226133486,
+          "targeting_beats_mail_everyone": true,
+          "profit_mail_everyone_ci": [
+            3174.969362065801,
+            12010.86544552507
+          ],
+          "profit_at_max_ci": [
+            3462.436799944923,
+            12149.501073088117
+          ]
+        },
+        {
+          "cost_per_email": 0.3,
+          "profit_max_fraction": 0.9,
+          "profit_at_max": 4230.013652292226,
+          "profit_mail_everyone": 3745.4472261334868,
+          "targeting_beats_mail_everyone": true,
+          "profit_mail_everyone_ci": [
+            -1086.3306379341984,
+            7749.565445525071
+          ],
+          "profit_at_max_ci": [
+            -372.7332000550757,
+            8314.331073088117
+          ]
+        },
+        {
+          "cost_per_email": 0.5,
+          "profit_max_fraction": 0.25,
+          "profit_at_max": 1618.2076142131982,
+          "profit_mail_everyone": -4777.152773866514,
+          "targeting_beats_mail_everyone": true,
+          "profit_mail_everyone_ci": [
+            -9608.9306379342,
+            -773.0345544749297
+          ],
+          "profit_at_max_ci": [
+            -1111.943415688863,
+            3658.924475761229
+          ]
+        }
+      ],
+      "breakeven_cost_per_email": 0.29989329115278707,
+      "population_scale": {
+        "scale_factor": 1.999953067067161,
+        "breakeven_cost_per_email": 0.5997725074338816,
+        "rows": [
+          {
+            "cost_per_email": 0.005,
+            "profit_max_fraction": 1.0,
+            "profit_at_max": 32844.85368152373,
+            "profit_mail_everyone": 32844.85368152373,
+            "targeting_beats_mail_everyone": false
+          },
+          {
+            "cost_per_email": 0.01,
+            "profit_max_fraction": 1.0,
+            "profit_at_max": 32631.788681523733,
+            "profit_mail_everyone": 32631.788681523733,
+            "targeting_beats_mail_everyone": false
+          },
+          {
+            "cost_per_email": 0.02,
+            "profit_max_fraction": 1.0,
+            "profit_at_max": 32205.658681523735,
+            "profit_mail_everyone": 32205.658681523735,
+            "targeting_beats_mail_everyone": false
+          },
+          {
+            "cost_per_email": 0.05,
+            "profit_max_fraction": 1.0,
+            "profit_at_max": 30927.268681523732,
+            "profit_mail_everyone": 30927.268681523732,
+            "targeting_beats_mail_everyone": false
+          },
+          {
+            "cost_per_email": 0.1,
+            "profit_max_fraction": 1.0,
+            "profit_at_max": 28796.618681523734,
+            "profit_mail_everyone": 28796.618681523734,
+            "targeting_beats_mail_everyone": false
+          },
+          {
+            "cost_per_email": 0.2,
+            "profit_max_fraction": 1.0,
+            "profit_at_max": 24535.318681523735,
+            "profit_mail_everyone": 24535.318681523735,
+            "targeting_beats_mail_everyone": false
+          },
+          {
+            "cost_per_email": 0.3,
+            "profit_max_fraction": 1.0,
+            "profit_at_max": 20274.018681523732,
+            "profit_mail_everyone": 20274.018681523732,
+            "targeting_beats_mail_everyone": false
+          },
+          {
+            "cost_per_email": 0.5,
+            "profit_max_fraction": 0.9,
+            "profit_at_max": 12294.458790309694,
+            "profit_mail_everyone": 11751.418681523734,
+            "targeting_beats_mail_everyone": true
+          }
+        ]
+      },
+      "note": "revenue minus send cost = revenue - email cost; revenue_per_conversion is mean spend among converters (no COGS in the snapshot), so break-even costs are optimistic if true margin is lower than revenue."
+    },
+    "cost_model": {
+      "revenue_per_conversion": 114.0,
+      "measured_revenue_per_conversion_two_arm": 113.68,
+      "measured_revenue_per_conversion_three_arm": 116.36,
+      "cost_per_email": 0.01
+    },
+    "deciles": {
+      "decile": [
+        1.0,
+        2.0,
+        3.0,
+        4.0,
+        5.0,
+        6.0,
+        7.0,
+        8.0,
+        9.0,
+        10.0
+      ],
+      "mean_score": [
+        0.025015767431366208,
+        0.011787771089289086,
+        0.009351961491473845,
+        0.008073652745630672,
+        0.0069248251641884076,
+        0.005808695905683627,
+        0.004788385968143243,
+        0.003661590925768355,
+        0.00236010435082419,
+        -0.008260073327478232
+      ],
+      "empirical_uplift": [
+        0.011127649721054164,
+        0.012044540210891819,
+        0.00558271933780621,
+        0.007416362771523704,
+        0.00450040303761229,
+        0.006694004963548937,
+        0.0030633875409905396,
+        0.00694592546244481,
+        0.007371675387179304,
+        0.003256442418135311
+      ],
+      "rate_treated": [
+        0.01726551563229118,
+        0.017715617715617717,
+        0.012007684918347743,
+        0.012605042016806723,
+        0.008788159111933395,
+        0.010416666666666666,
+        0.009532888465204958,
+        0.013078000934142924,
+        0.012104283054003724,
+        0.011715089034676664
+      ],
+      "rate_control": [
+        0.006137865911237016,
+        0.005671077504725898,
+        0.006424965580541533,
+        0.005188679245283019,
+        0.004287756074321105,
+        0.0037226617031177293,
+        0.006469500924214418,
+        0.006132075471698114,
+        0.00473260766682442,
+        0.008458646616541353
+      ],
+      "se_uplift": [
+        0.0032859955586132094,
+        0.0032829270103126554,
+        0.0029373060666294352,
+        0.0028714666662730745,
+        0.0024623380312501593,
+        0.0025703278069516364,
+        0.00273326624740278,
+        0.002983827631936169,
+        0.0027921478082238885,
+        0.0030605106028172824
+      ],
+      "ci_lo": [
+        0.004687216772813698,
+        0.00561012150680526,
+        -0.00017429476435849162,
+        0.0017883915228211833,
+        -0.0003256908214012838,
+        0.0016562550334619083,
+        -0.0022937158640778544,
+        0.0010977307677744828,
+        0.0018991662435480323,
+        -0.002742048137689533
+      ],
+      "ci_hi": [
+        0.017568082669294632,
+        0.018478958914978378,
+        0.011339733439970912,
+        0.013044334020226225,
+        0.009326496896625864,
+        0.011731754893635964,
+        0.008420490946058934,
+        0.012794120157115138,
+        0.012844184530810574,
+        0.009254932973960156
+      ],
+      "n_treated": [
+        2143.0,
+        2145.0,
+        2082.0,
+        2142.0,
+        2162.0,
+        2112.0,
+        2098.0,
+        2141.0,
+        2148.0,
+        2134.0
+      ],
+      "n_control": [
+        2118.0,
+        2116.0,
+        2179.0,
+        2120.0,
+        2099.0,
+        2149.0,
+        2164.0,
+        2120.0,
+        2113.0,
+        2128.0
+      ]
     }
-  },
-  "random": {
-    "incremental_conversions_full": 144.99427391345162,
-    "profit_at_budget": 4025.804306533372,
-    "profit_delta_vs_random": 0.0,
-    "profit_full": 16103.217226133487,
-    "profit_random_at_budget": 4025.804306533372,
-    "qini_coefficient": 0.0
-  },
-  "response": {
-    "incremental_conversions_full": 144.99427391345162,
-    "profit_at_budget": 4881.46359939759,
-    "profit_delta_vs_random": 855.6592928642181,
-    "profit_full": 16103.217226133487,
-    "profit_random_at_budget": 4025.804306533372,
-    "qini_coefficient": 13.010604259382859
-  },
-  "t_learner": {
-    "incremental_conversions_full": 144.99427391345162,
-    "profit_at_budget": 6838.146818950931,
-    "profit_delta_vs_random": 2812.3425124175596,
-    "profit_full": 16103.217226133487,
-    "profit_random_at_budget": 4025.804306533372,
-    "qini_coefficient": 12.0251517639593
-  },
-  "treat-everyone": {
-    "incremental_conversions_full": 144.99427391345162,
-    "profit_at_budget": null,
-    "profit_delta_vs_random": null,
-    "profit_full": 16103.217226133487,
-    "profit_random_at_budget": 4025.804306533372,
-    "qini_coefficient": 0.0
-  },
-  "x_learner": {
-    "incremental_conversions_full": 144.99427391345162,
-    "profit_at_budget": 4554.377142857144,
-    "profit_delta_vs_random": 528.5728363237718,
-    "profit_full": 16103.217226133487,
-    "profit_random_at_budget": 4025.804306533372,
-    "qini_coefficient": 5.69729810489882
   }
 }

@@ -6,7 +6,9 @@
   "reproduction": {
     "tolerance": 1e-06,
     "convex_ensemble_abs_delta": 0.0,
-    "seasonal_naive_abs_delta": 0.0
+    "seasonal_naive_abs_delta": 0.0,
+    "lgbm_pool_store_abs_delta": 0.0,
+    "lgbm_pool_store_tolerance": 0.0005
   },
   "convex_ensemble_vs_seasonal_naive": {
     "method": "paired node-level bootstrap of the official WRMSSE difference (valid nodes resampled with replacement, weights renormalized per draw)",
@@ -26,8 +28,48 @@
     ],
     "seed_rule": "m5_track.SEED (42) + 3601"
   },
+  "convex_ensemble_vs_lgbm_pool_storecat": {
+    "method": "paired node-level bootstrap of the official WRMSSE difference (valid nodes resampled with replacement, weights renormalized per draw)",
+    "n_valid_nodes": 41957,
+    "n_boot": 2000,
+    "seed": 3644,
+    "delta_point": -0.001472599540217818,
+    "ci95": [
+      -0.0020775411601816115,
+      -0.0008367820897290337
+    ],
+    "noise_tol": 0.000620379535226289,
+    "member_wrmsse": 0.6225244256467695,
+    "seed_rule": "m5_track.SEED (42) + 3602"
+  },
+  "convex_ensemble_vs_lgbm_pool_dept": {
+    "method": "paired node-level bootstrap of the official WRMSSE difference (valid nodes resampled with replacement, weights renormalized per draw)",
+    "n_valid_nodes": 41957,
+    "n_boot": 2000,
+    "seed": 3645,
+    "delta_point": -0.02480800409010448,
+    "ci95": [
+      -0.04427552698740652,
+      -0.00938088653947424
+    ],
+    "noise_tol": 0.01744732022396614,
+    "member_wrmsse": 0.6458598274148597,
+    "seed_rule": "m5_track.SEED (42) + 3603"
+  },
   "convex_ensemble_vs_lgbm_pool_store": {
-    "status": "not_computed",
-    "reason": "lgbm_pool_store@1940.parquet is not present in the local forecast cache; computing it requires refitting lgbm_pool_store (~4-5 CPU-h), which is deferred to OPEN_QUESTIONS.md"
+    "method": "paired node-level bootstrap of the official WRMSSE difference (valid nodes resampled with replacement, weights renormalized per draw)",
+    "n_valid_nodes": 41957,
+    "n_boot": 2000,
+    "seed": 3646,
+    "delta_point": -0.0008654506486955556,
+    "ci95": [
+      -0.006154193606818451,
+      0.003611454759871208
+    ],
+    "noise_tol": 0.00488282418334483,
+    "member_wrmsse": 0.621917276827625,
+    "committed_member_wrmsse": 0.621917276827625,
+    "reproduction_abs_delta": 0.0,
+    "seed_rule": "m5_track.SEED (42) + 3604"
   }
 }

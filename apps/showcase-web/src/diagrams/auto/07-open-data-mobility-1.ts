@@ -16,7 +16,7 @@ export const AUTO_07_OPEN_DATA_MOBILITY_1_SPEC = {
     },
     {
       id: "train-v",
-      label: "embargoed validation · all tuning here",
+      label: "time-ordered validation (24h gap) · all tuning here",
       kind: "task",
       facts: [],
     },

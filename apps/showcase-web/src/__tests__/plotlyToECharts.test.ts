@@ -247,7 +247,15 @@ describe("plotlyToECharts over the committed churn figures", () => {
     expect(option.xAxis[1].type).toBe("category");
     expect(option.grid[0].width).toBeLessThan(option.grid[1].left - option.grid[0].left);
     const legend = option.legend.data as string[];
-    expect(legend).toEqual(["recall", "precision", "f1", "business_cost", "overall F1"]);
+    expect(legend).toEqual([
+      "served recall",
+      "served precision",
+      "served f1",
+      "raw recall",
+      "served business_cost",
+      "raw business_cost",
+      "served overall F1",
+    ]);
   });
 
   it("renders the horizontal permutation bar with a custom error-bar series", () => {

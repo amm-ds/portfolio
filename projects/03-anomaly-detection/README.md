@@ -20,6 +20,7 @@ uv run python -m anomaly_detection.cli nab-page-analysis # page shares + ensembl
 uv run python -m anomaly_detection.cli nab-tune     # train-side operating-point selection
 uv run python -m anomaly_detection.cli nab-refine   # detector-layer refinement ablation
 uv run python -m anomaly_detection.cli nab-official # official NAB score (vendored scorer, 3 profiles)
+uv run python -m anomaly_detection.cli nab-vus      # VUS-PR (Paparrizos et al. 2022) + seasonal-naive baseline
 
 # synthetic pipeline, stage by stage
 uv run python -m anomaly_detection.cli prepare
@@ -141,6 +142,30 @@ IF+LOF fusion variants. They fail the joint precision, range-F1, and 16/17
 coverage gate. The negative result and exact cells are committed in
 [`reports/nab_refinement.json`](reports/nab_refinement.json).
 
+**VUS-PR (Paparrizos et al. 2022 definition, reimplemented) and univariate baseline (`reports/nab_vus_pr.json`).** On the
+same 12 NAB series (9 scored with test positives, 70/30 split, `max_buffer=100`,
+`step=2`, `n_thresholds=250`, Paparrizos et al. PVLDB 2022), a causal daily-period
+seasonal-naive residual baseline (`r[t] = x[t] - x[t - P]`, train-only median/MAD)
+provides an external univariate reference alongside the 16-seed random no-skill
+band (**0.285 [0.274, 0.297]**):
+
+| detector | VUS-PR (9 scored) | budgeted pages (12) | budgeted range-F1 (12 / 9) | windows touched |
+|---|---:|---:|---:|---:|
+| **ensemble + rolling** | **0.575** | **35** | **0.533 / 0.711** | **13/17** |
+| IsolationForest + rolling | 0.559 | 66 | 0.388 / 0.517 | 13/17 |
+| IsolationForest + rolling residual | 0.527 | 80 | 0.315 / 0.420 | 12/17 |
+| seasonal-naive residual (24 h lag) | 0.363 | 66 | 0.312 / 0.416 | 11/17 |
+| random no-skill (16 seeds) | 0.285 [0.274, 0.297] | — | — | — |
+
+Paired series-level bootstraps (`2,000` resamples, `seed=42`): on 9-series VUS-PR,
+`ensemble+rolling` beats `seasonal_naive_residual` by **+0.212 [+0.162, +0.257]**
+(and `IsolationForest+rolling_residual` beats it by **+0.164 [+0.104, +0.222]**),
+while `ensemble+rolling` versus `IsolationForest+rolling` is **+0.016 [−0.031, +0.054]**,
+spanning zero — on threshold-free VUS-PR ranking quality, the ensemble and single
+IsolationForest are statistically indistinguishable; the ensemble's established edge
+is on budgeted paging load (`Δpages −31 [−63, −8]` and `Δrange-F1 +0.221 [+0.067, +0.381]`
+over 12 series / `+0.295 [+0.102, +0.468]` over 9 scored series vs seasonal-naive).
+
 ### Synthetic CI track
 
 The 2,791-row validation slice has 2.15% prevalence. Tuned One-Class SVM wins
@@ -169,9 +194,11 @@ and the tuning surface.
 
 ## Limits
 
-No comparison with current published detectors exists. The results cover only
-the in-project detector families and refinements; the scoped official score
-cannot provide a NAB-scoreboard placement.
+The comparison covers in-project detectors plus a causal daily seasonal-naive
+residual univariate baseline (`reports/nab_vus_pr.json`), not external deep or
+foundation TSAD benchmarks on the full NAB corpus; the scoped official score
+cannot provide a NAB-scoreboard placement. On threshold-free VUS-PR, the ensemble's
++0.016 [−0.031, +0.054] edge over single IsolationForest spans zero.
 
 Raw range precision remains too low for unattended paging. The 24-hour cap is
 an operating assumption, and operating-point tuning sees only six validation

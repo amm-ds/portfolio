@@ -116,11 +116,20 @@ def test_committed_figure_titles_state_their_own_data() -> None:
 
     slope = json.loads((figures / "backend_comparison_slope.json").read_text())
     stitle = slope["layout"]["title"]["text"]
-    devs = []
+    ratios = []
     for trace in slope["data"]:
         native_p50, onnx_p50 = trace["y"]
-        devs.append(abs(onnx_p50 / native_p50 - 1.0))
-    assert f"at most {max(devs):.0%}" in stitle
+        ratios.append(onnx_p50 / native_p50)
+    times = "\u00d7"
+    dash = "\u2013"
+    span = f"(ONNX {times}{min(ratios):.2f}{dash}{times}{max(ratios):.2f})"
+    if all(r > 1.0 for r in ratios):
+        assert f"Native p50 is lower at every concurrency level {span}" in stitle
+    elif all(r < 1.0 for r in ratios):
+        assert f"ONNX p50 is lower at every concurrency level {span}" in stitle
+    else:
+        assert span in stitle
+    assert "point labels show ONNX/native p50 ratio" in stitle
 
     footprint = json.loads((figures / "footprint_cost_bars.json").read_text())
     ftitle = footprint["layout"]["title"]["text"]

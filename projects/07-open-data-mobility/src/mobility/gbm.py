@@ -9,11 +9,66 @@ xgboost/lightgbm out of the torch process — this module imports neither).
 """
 
 import json
+import math
 from typing import Any
 
+import numpy as np
+import polars as pl
 from sklearn.ensemble import HistGradientBoostingRegressor
 
 from mobility.config import MobilityConfig
+
+
+def _time_ordered(frame: pl.DataFrame) -> pl.DataFrame:
+    """Rows in (ts, zone_id) order so any tail/split is a time cut, not a zone cut."""
+    return frame.sort(["ts", "zone_id"])
+
+
+def _temporal_val_split_ts(
+    ts: np.ndarray | pl.Series, *, val_frac: float = 0.2, gap_hours: int = 24
+) -> tuple[np.ndarray, np.ndarray]:
+    """Fit = ts < val_from - gap; val = ts >= val_from; val_from on unique timestamps."""
+    if not 0.0 < val_frac < 1.0:
+        raise ValueError(f"val_frac must be in (0, 1), got {val_frac}")
+    if gap_hours < 0:
+        raise ValueError(f"gap_hours must be >= 0, got {gap_hours}")
+    ts_arr = ts.to_numpy() if isinstance(ts, pl.Series) else np.asarray(ts)
+    if ts_arr.size == 0:
+        raise ValueError("ts must be non-empty")
+    unique_ts = np.unique(ts_arr)
+    pos = math.floor((1.0 - val_frac) * unique_ts.size)
+    if pos <= 0 or pos >= unique_ts.size:
+        raise ValueError(
+            f"cannot split {unique_ts.size} unique timestamps with val_frac={val_frac}"
+        )
+    val_from = unique_ts[pos]
+    fit_cutoff = val_from - np.timedelta64(gap_hours, "h")
+    fit_idx = np.flatnonzero(ts_arr < fit_cutoff)
+    val_idx = np.flatnonzero(ts_arr >= val_from)
+    if fit_idx.size == 0 or val_idx.size == 0:
+        raise ValueError(
+            f"temporal split produced an empty side (fit={fit_idx.size}, val={val_idx.size})"
+        )
+    return fit_idx, val_idx
+
+
+def _val_window_bounds(
+    train: pl.DataFrame,
+    fit_idx: np.ndarray,
+    val_idx: np.ndarray,
+    *,
+    gap_hours: int = 24,
+) -> dict[str, Any]:
+    """Actual fit/val timestamp bounds, zone coverage, and gap length."""
+    fit_frame = train[fit_idx]
+    val_frame = train[val_idx]
+    return {
+        "fit_until": str(fit_frame["ts"].max()),
+        "val_from": str(val_frame["ts"].min()),
+        "n_zones_fit": int(fit_frame["zone_id"].n_unique()),
+        "n_zones_val": int(val_frame["zone_id"].n_unique()),
+        "gap_hours": int(gap_hours),
+    }
 
 
 def _make_gbm(

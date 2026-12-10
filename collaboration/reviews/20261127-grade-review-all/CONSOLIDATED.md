@@ -58,7 +58,7 @@ Copy defects to fix before commit: the items listed per project above.
 
 ## Current status (2026-11-30)
 
-The **Scores** table below is the original 2026-11-27 review and is kept for the record. The current scores are in the last section, **Post-Phase-1 re-review scores (2026-12-04)**: graded on the committed tree at `f741ea63`. Eight projects are at 9.0 or above (03, 06, 07, 08, 09, 11, 12, 15). Recorded grades are unchanged and remain the owner's decision. Open fixes: 05's stale committed `metrics.json` (R1); 10's population-scale grid and figure uncertainty (R8); 13's statistics and reproduction gate (R10, R11); 02's blend-edge interval (R3).
+The **Scores** table below is the original 2026-11-27 review and is kept for the record. The current scores are in the last section, **Post-Phase-2 / Wave-3 re-review scores (2026-12-09)**: graded on the committed and pushed tree at `484c4aca`. Seven projects are at 9.0 or above (03, 06, 08, 09, 11, 12, 15). 07 dropped to 8.8 on a newly found validation-split defect (F1). Recorded grades are unchanged and remain the owner's decision. Open fixes: 07's non-temporal validation split (F1); 01 and 10 copy (F2, F3); 13's thread-matched rerun (R10); 02's blend-edge interval (R3); 05's figures.
 
 ## Scores
 
@@ -248,3 +248,61 @@ The **Record** column is unchanged.
 - **13:** Thin statistics (no CI; p99 at n=300). The 0.05 tolerance and the unasserted sha (R11). Both new PNGs clip their subtitles.
 
 **Recorded grades are still the owner's call.** Of the five projects recorded at 9.0 (05, 06, 09, 10, 13; 15 is held at 9.0), three (05, 10, 13) score below it on the committed tree. Project 02 is recorded at 8.9 and scores 8.8. Project 07 is recorded at 8.2 and now scores 9.0.
+
+## Post-Phase-2 / Wave-3 re-review scores (2026-12-09)
+
+Source: `../20261209-post-wave3-rereview/GRADES.md`, graded on `484c4aca`. That commit is on `main` and equals `origin/main`, so the graded tree is clean and pushed. Method unchanged. The **Record** column is unchanged.
+
+| Project | Record | 12/04 (`f741ea63`) | 12/09 (`484c4aca`) | At 9.0? |
+|---|---|---|---|---|
+| 01 RAG | 8.5 | 8.8 | 8.9 | no |
+| 02 Demand | 8.9 | 8.8 | 8.8 | no |
+| 03 Anomaly | 8.6 | 9.0 | 9.0 | yes (thin) |
+| 04 NLP | 8.6 | 8.9 | 8.9 | no |
+| 05 Churn | 9.0 | 8.5 | 8.7 | no |
+| 06 Routing | 9.0 | 9.0 | 9.1 | yes |
+| 07 Mobility | 8.2 | 9.0 | 8.8 | no |
+| 08 Serving | 8.8 | 9.0 | 9.0 | yes (thin) |
+| 09 Agentic | 9.0 | 9.2 | 9.2 | yes |
+| 10 Uplift | 9.0 | 8.7 | 8.9 | no |
+| 11 Data eng | 8.8 | 9.1 | 9.1 | yes |
+| 12 Tabular | 8.8 | 9.1 | 9.1 | yes |
+| 13 Serving | 9.0 | 8.7 | 8.9 | no |
+| 15 RL | 9.0 (held) | 9.3 | 9.3 | yes |
+
+**Count:** 7 of 14 at 9.0 or above. Phase 2 closed R1, R4, R5, R8, R11, R12, R13, R14, O1, O3, O5 and O7. R6 was delivered on an invalid split.
+
+**New findings:**
+- **F1 (07):** the "embargoed temporal" validation is an index split on zone-major rows, so it is effectively a zone holdout.
+- **F2 (01):** the McNemar replay (88/92) is spliced into "85 → 87" copy.
+- **F3 (10):** the README MDE contradicts the stored key.
+- **F4 (all):** the `_meta` restamp makes every `metrics.json` differ from `dvc.lock`.
+- **F5 (13):** the slope title hides that ONNX is slower.
+- **F6, F7:** hygiene.
+
+
+## Post-execution regrade (2026-12-09, working tree on `484c4aca`, not yet committed)
+
+Source: `../20261209-post-wave3-rereview/POST-EXEC-REVIEW.md`. The F1 fix in 07 is correct, and the served arm is now `gbm_lgbm_tuned`.
+
+| Project | 12/09 | Post-exec | At 9.0? |
+|---|---|---|---|
+| 01 | 8.9 | 8.9 | no (R9) |
+| 02 | 8.8 | 8.9 | no (OQ-1 refit) |
+| 03 | 9.0 | 9.1 | yes |
+| 04 | 8.9 | 9.0 | yes (thin, 8.99) |
+| 05 | 8.7 | 8.9 | no (F11 fairness figure) |
+| 06 | 9.1 | 9.1 | yes |
+| 07 | 8.8 | 9.0 | yes (thin, 8.99; F8–F10 open) |
+| 08 / 09 / 11 / 12 / 15 | 9.0 / 9.2 / 9.1 / 9.1 / 9.3 | same | yes |
+| 10 | 8.9 | 9.0 | yes (thin, 8.96) |
+| 13 | 8.9 | 9.0 | yes (thin, 8.99) |
+
+11 of 14 are at or above 9.0. Open: F8 (07 drift monitor pinned to the unserved `gbm_tuned`), F10 (07 validation block CI on 3 blocks), F9 (07 stale roadmap), F11 (05 fairness figure), OQ-1, OQ-2, and the WP4 restamp.
+
+## Follow-up round regrade (2026-12-10)
+
+See `20261209-post-wave3-rereview/POST-EXEC-REVIEW.md`, section "Follow-up round review".
+- F8–F11, OQ-1 and OQ-2 are fixed. The 02 store edge is a near-tie: −0.00087 [−0.00615, +0.00361], from an exact refit.
+- Grades are unchanged after rounding (11 of 14 at or above 9.0; mean 9.04), but 04, 07 and 13 now clear 9.0 without rounding up.
+- One new copy finding, F12: the validation CIs on the 07 docs page are stale. Fixing it lifts 07 to 9.1 and the mean to 9.05.

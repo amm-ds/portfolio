@@ -549,6 +549,8 @@ def multi_arm_read(
     cfg: UpliftConfig,
     df_multi: pd.DataFrame,
     two_arm_metrics: dict[str, dict[str, float]],
+    *,
+    revenue_per_conversion: float | None = None,
 ) -> tuple[dict[str, Any], dict[str, tuple[np.ndarray, np.ndarray]]]:
     """Assemble the ``multi_arm`` metrics block from the three-arm scored frame.
 
@@ -559,6 +561,11 @@ def multi_arm_read(
     are embedded unchanged under each policy's ``two_arm_reference`` where
     applicable. Returns (json-serializable block, per-arm figure curves).
     """
+    rev = (
+        cfg.revenue_per_conversion
+        if revenue_per_conversion is None
+        else float(revenue_per_conversion)
+    )
     u_m = df_multi["uplift_mens"].to_numpy(dtype=float)
     u_w = df_multi["uplift_womens"].to_numpy(dtype=float)
     seg = df_multi["segment"].to_numpy()
@@ -580,7 +587,7 @@ def multi_arm_read(
         y,
         budget=cfg.policy_budget,
         n_total=n_total,
-        revenue_per_conversion=cfg.revenue_per_conversion,
+        revenue_per_conversion=rev,
         cost_per_email=cfg.cost_per_email,
         n_boot=cfg.bootstrap_reps,
         seed=boot_seed,
@@ -617,13 +624,12 @@ def multi_arm_read(
     }
 
     random_budget_point = float(
-        cfg.policy_budget * est.sum() * cfg.revenue_per_conversion
-        - cfg.policy_budget * n_total * cfg.cost_per_email
+        cfg.policy_budget * est.sum() * rev - cfg.policy_budget * n_total * cfg.cost_per_email
     )
     policies: dict[str, Any] = {}
     for policy in MULTI_ARM_POLICIES:
         fr, inc = curves[policy]
-        profit_full = float(inc[-1] * cfg.revenue_per_conversion - n_total * cfg.cost_per_email)
+        profit_full = float(inc[-1] * rev - n_total * cfg.cost_per_email)
         if policy in ("best_arm", "single_arm"):
             # Curving policies: read the curve at the grid point nearest the budget.
             k = int(np.argmin(np.abs(fr - cfg.policy_budget)))
@@ -636,9 +642,7 @@ def multi_arm_read(
             inc_budget = cfg.policy_budget * float(inc[-1])
             mailed_budget = cfg.policy_budget * n_total
             qini = 0.0  # on the random line by construction
-        profit_budget = float(
-            inc_budget * cfg.revenue_per_conversion - mailed_budget * cfg.cost_per_email
-        )
+        profit_budget = float(inc_budget * rev - mailed_budget * cfg.cost_per_email)
         entry: dict[str, Any] = {
             "qini_coefficient": qini,
             "incremental_conversions_full": float(inc[-1]),
@@ -680,11 +684,12 @@ def multi_arm_read(
     inc_budget = float(inc_b[k_b])
     inc_mens_full = float(u_m.sum())
     n_mail_budget = n_total * (1.0 - cfg.policy_budget)
-    breakeven = cfg.revenue_per_conversion * (inc_mens_full - inc_budget) / n_mail_budget
+    breakeven = rev * (inc_mens_full - inc_budget) / n_mail_budget
 
     seg_names, seg_n = np.unique(seg, return_counts=True)
     seg_counts = {name: int(count) for name, count in zip(seg_names, seg_n, strict=True)}
     block: dict[str, Any] = {
+        "revenue_per_conversion": rev,
         "frame": {
             "n_rows": n_total,
             "n_mens": seg_counts.get("Mens E-Mail", 0),
@@ -701,7 +706,7 @@ def multi_arm_read(
         "policy_value": policy_value_read(
             df_multi,
             budget=cfg.policy_budget,
-            revenue_per_conversion=cfg.revenue_per_conversion,
+            revenue_per_conversion=rev,
             cost_per_email=cfg.cost_per_email,
             n_boot=cfg.bootstrap_reps,
             seed=cfg.seed + 2999,
@@ -1122,12 +1127,19 @@ def profit_frontier_multi_arm_figure(
     cfg: UpliftConfig,
     curves: dict[str, tuple[np.ndarray, np.ndarray]],
     n_total: int,
+    *,
+    revenue_per_conversion: float | None = None,
 ) -> go.Figure:
     """MODEL-ESTIMATED profit frontier: best-arm vs the single-arm/mail-everyone strategies."""
+    rev = (
+        cfg.revenue_per_conversion
+        if revenue_per_conversion is None
+        else float(revenue_per_conversion)
+    )
     fig = go.Figure()
     curves = {policy: _fig_curve(fr, inc) for policy, (fr, inc) in curves.items()}
     for policy, (fr, inc) in curves.items():
-        profit = profit_curve(fr, inc, n_total, cfg.revenue_per_conversion, cfg.cost_per_email)
+        profit = profit_curve(fr, inc, n_total, rev, cfg.cost_per_email)
         fig.add_scatter(
             x=fr,
             y=profit,
@@ -1146,7 +1158,7 @@ def profit_frontier_multi_arm_figure(
             np.array([fr_b[k]]),
             np.array([inc_b[k]]),
             n_total,
-            cfg.revenue_per_conversion,
+            rev,
             cfg.cost_per_email,
         )[0]
     )
@@ -1169,7 +1181,7 @@ def profit_frontier_multi_arm_figure(
         ),
         xaxis_title="budget fraction (share of customers emailed)",
         yaxis_title=(
-            f"revenue minus send cost (revenue {cfg.revenue_per_conversion:.0f} "
+            f"revenue minus send cost (revenue {rev:.2f} "
             f"USD/conversion, {cfg.cost_per_email:.2f} USD/email)"
         ),
     )
@@ -1601,6 +1613,14 @@ def evaluate_core(cfg: UpliftConfig) -> Path:
     cfg.reports_dir.mkdir(parents=True, exist_ok=True)
     figures_dir = cfg.reports_dir / "figures"
 
+    conv_two = df[df["conversion"] == 1]
+    conv_three = df_multi[df_multi["conversion"] == 1]
+    measured_two = float(conv_two["spend"].mean()) if len(conv_two) else cfg.revenue_per_conversion
+    measured_three = (
+        float(conv_three["spend"].mean()) if len(conv_three) else cfg.revenue_per_conversion
+    )
+    revenue_three = round(measured_three, 2)
+
     policy_metrics, curves = evaluate_policies(cfg, df)
     cuped = cuped_read(cfg, df)
     cuped_multi = cuped_multivariate_read(cfg, df)
@@ -1609,7 +1629,9 @@ def evaluate_core(cfg: UpliftConfig) -> Path:
     deciles = decile_table(cfg, df, best)
     ci_meta, bands, band_grid = bootstrap_ci_read(cfg, df)
     cost_sens = cost_sensitivity_read(cfg, curves, best, len(df), df=df)
-    multi_arm, _arm_curves = multi_arm_read(cfg, df_multi, policy_metrics)
+    multi_arm, _arm_curves = multi_arm_read(
+        cfg, df_multi, policy_metrics, revenue_per_conversion=revenue_three
+    )
     curves_multi = multi_arm_policy_curves(
         df_multi["uplift_mens"].to_numpy(dtype=float),
         df_multi["uplift_womens"].to_numpy(dtype=float),
@@ -1623,7 +1645,7 @@ def evaluate_core(cfg: UpliftConfig) -> Path:
         "cost_sensitivity": cost_sensitivity_figure(cost_sens, cfg),
         "qini_per_arm": qini_per_arm_figure(multi_arm["per_arm"]),
         "profit_frontier_multi_arm": profit_frontier_multi_arm_figure(
-            cfg, curves_multi, len(df_multi)
+            cfg, curves_multi, len(df_multi), revenue_per_conversion=revenue_three
         ),
         "recommended_arm_distribution": recommended_arm_figure(multi_arm["recommended_arm_shares"]),
     }
@@ -1655,13 +1677,6 @@ def evaluate_core(cfg: UpliftConfig) -> Path:
     z_sum = z_quantile(1.0 - cfg.alpha / 2.0) + z_quantile(cfg.power)
     power["mde"] = float(z_sum * math.sqrt(2.0 * p0 * (1.0 - p0) / max(n_arm, 1)))
 
-    conv_two = df[df["conversion"] == 1]
-    conv_three = df_multi[df_multi["conversion"] == 1]
-    measured_two = float(conv_two["spend"].mean()) if len(conv_two) else cfg.revenue_per_conversion
-    measured_three = (
-        float(conv_three["spend"].mean()) if len(conv_three) else cfg.revenue_per_conversion
-    )
-
     metrics["analysis"] = {
         "best_policy": best,
         "cuped": cuped,
@@ -1672,7 +1687,7 @@ def evaluate_core(cfg: UpliftConfig) -> Path:
         "cost_model": {
             "revenue_per_conversion": cfg.revenue_per_conversion,
             "measured_revenue_per_conversion_two_arm": round(measured_two, 2),
-            "measured_revenue_per_conversion_three_arm": round(measured_three, 2),
+            "measured_revenue_per_conversion_three_arm": revenue_three,
             "cost_per_email": cfg.cost_per_email,
         },
         "deciles": deciles,

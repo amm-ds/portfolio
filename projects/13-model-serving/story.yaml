@@ -1,8 +1,8 @@
 project_id: 13-model-serving
 headline: 'The served LightGBM from experiment 12''s v2 recipe ships as a small FastAPI service: native LightGBM vs ONNX Runtime
-  measured under the same seeded load — 2.0 ms p50 single-request native (ONNX 2.4 ms; n = 300 requests/cell), a ~1,012 req/s
-  native throughput knee at concurrency 4, 28k–41k rows/s batched, a measured 1,060 MB image (torch is gone from the serving
-  path), a 292 MB ONNX-only slim image, and about $0.000012–0.000017 electricity per 1k predictions on a laptop.'
+  measured under the same seeded load (thread-matched at 1 thread each, 5 repeats) — 1.7 ms p50 single-request native (ONNX 1.4 ms; n = 300 requests/cell),
+  peak median ~1,087 req/s at concurrency 4 (non-monotone across concurrency), 31k–47k rows/s batched, a measured 1,060 MB image (torch is gone from the serving
+  path), a 292 MB ONNX-only slim image, and about $0.000005–0.000007 electricity per 1k predictions on a laptop.'
 data_note: Served LightGBM re-derived from experiment 12's committed v2 recipe (UCI Bike Sharing hourly, sha256-pinned) — the identical
   frame hash reproduces the committed 23.7636 test MAE to the last digit before serving begins; the v2 MLP (27.16) is the cited
   validation runner-up, not the served model.
@@ -11,9 +11,9 @@ limits: 'Single laptop, no GPU, one uvicorn worker, one model: absolute numbers,
   cost line is a declared assumption, not a measurement.'
 short_version: |
   Project 12's v2 LightGBM (23.7636 test MAE) serves via one FastAPI schema,
-  native or ONNX, behind a 1e-4-plus-float32-term parity gate (measured 2.6e-4
-  fails the bare 1e-4 alone). 2.0 ms p50 native, ~1,012 req/s knee, 28k-41k
-  rows/s batched; image 1,060 MB, 292 MB ONNX-only.
+  native or ONNX, behind a 1e-4-plus-float32-term parity gate (2.6e-4).
+  1-thread, 5 repeats: 1.7 ms native (1.4 ms ONNX), peak 1,087 req/s, 31k-47k
+  rows/s; 1,060 MB / 292 MB.
 sections:
 - id: background
   text_md: |
@@ -27,7 +27,7 @@ sections:
 
     - **Rebuild & match:** Reproduce the model's `23.7636` mean absolute error (MAE) and gate the ONNX export on a `2.6e-4`-rental max-abs parity check.
     - **Serve & probe:** Wrap both backends in one `FastAPI` service with schema checks and readiness probes.
-    - **Measure load:** Record `2.0 ms` `p50` native (ONNX `2.4 ms`), a `~1,012 req/s` native knee, `28k–41k rows/s` batched, and a `292 MB` `ONNX`-only image.
+    - **Measure load:** Record `1.7 ms` `p50` native (`1.4 ms` `ONNX`, 1 thread each, 5 repeats), peak `~1,087 req/s` at c=4, `31k–47k rows/s` batched, and a `292 MB` `ONNX`-only image.
 
     Next, the three gates that protect the results ([Objectives →](#sec-objectives)).
 
@@ -48,7 +48,7 @@ sections:
 
     - Reproduction: derived test `MAE` stays within tolerance of 12's committed 23.7636.
     - Parity: `ONNX` matches native within `1e-4` max-abs plus a float32 relative term on 512 seeded probe rows.
-    - Paired benchmarking: both backends receive identical request bytes. Warm-up is excluded, and each cell reports the median of `3` repeats.
+    - Paired benchmarking: both backends run pinned to 1 thread and receive identical request bytes (run sequentially, not interleaved). Warm-up is excluded, and each cell reports the median of `5` repeats with spread and 5-repeat bootstrap bands.
     - Container evidence: measure image size, fresh-process memory, and electricity cost with declared assumptions.
 
     The identical recipe and feature contract show how the rebuilt served model
@@ -162,42 +162,44 @@ sections:
   figures: []
 - id: evaluation
   text_md: |
-    **The three figures below come from one paired protocol.** An asynchronous
-    driver starts each real service, waits for `/ready`, and excludes warm-up
-    work. It sweeps `1/4/16/64` simultaneous clients with `300` requests per cell
-    and `3` repeats, then reports medians. Both backends receive the same probe-
-    grid bytes. The explicit multi-row batch endpoint uses sizes `1/8/32/128`.
+    **The three figures below come from one paired, thread-matched protocol.**
+    An asynchronous driver starts each real service (both pinned to 1 thread),
+    waits for `/ready`, and excludes warm-up work. It sweeps `1/4/16/64`
+    simultaneous clients with `300` requests per cell and `5` repeats, then
+    reports medians, repeat spreads, and 2,000-resample 5-repeat bootstrap bands. Both
+    backends receive the same probe-grid bytes (run sequentially, not interleaved). The explicit multi-row batch
+    endpoint uses sizes `1/8/32/128`.
 
     In `latency_concurrency_lines`, follow both curves as concurrency rises.
-    Single-request `p50` is `2.0 ms` native and `2.4 ms` `ONNX`; native/`ONNX`
-    `p95` is `2.9/8.4 ms`. Native throughput reaches a knee near `1,012 req/s`
-    around concurrency `4`, where adding clients stops improving completed
-    requests per second. Beyond it, driver and service likely contend for one
-    CPU. At `64` clients, native/`ONNX` `p50` is `68.6/125.5 ms`.
+    Single-request `p50` is `1.7 ms` native (`[1.63, 2.03]`) and `1.4 ms`
+    `ONNX` (`[1.40, 1.59]`); native/`ONNX` `p95` is `2.2/1.9 ms`. Native
+    throughput peaks near `1,087 req/s` at concurrency `4` (`ONNX` `1,083`),
+    then dips at `16` and partially rebounds at `64` (non-monotone, no clean
+    single knee). Beyond c=4, driver and service likely contend for one CPU. At
+    `64` clients, native/`ONNX` `p50` is `47.8/80.8 ms`.
 
-    In `batch_throughput_curve`, compare the rising throughput with the
-    flatter per-request latency. Throughput rises with batch size: native grows
-    `66×` and `ONNX` `107×` from size 1 to 128, reaching `28.2k` and `40.9k`
-    rows/s respectively. Each cell sends all `60` requests at once
-    (`bench.py:287-288`), so batch latency includes queueing under that saturated
-    load. This tests the explicit batch endpoint; it does not implement or
-    demonstrate dynamic request batching. The chart does not isolate queueing
-    from computation.
+    In `batch_throughput_curve`, compare the rising throughput with per-request
+    latency. Throughput rises with batch size: native grows `39×` and `ONNX`
+    `92×` from size 1 to 128, reaching `30.5k` and `46.9k` rows/s respectively.
+    Each cell sends all `60` requests at once (`bench.py:287-288`), so batch
+    latency includes queueing under that saturated load. This tests the explicit
+    batch endpoint; it does not implement or demonstrate dynamic request
+    batching. The chart does not isolate queueing from computation.
 
     In `backend_comparison_slope`, compare each paired native and `ONNX` point.
-    Native leads every concurrency cell on median `p50` (the `ONNX`/native ratio
-    spans `1.2×`–`1.8×`), but at c=1 the `ONNX` repeat range (`1.5–3.5 ms`)
-    overlaps native (`2.0–2.2 ms`). `ONNX` leads the three largest batch cells
-    on throughput. Identical requests control the payload, not every runtime
-    condition: native is pinned to one thread; ONNX uses the runtime default.
-    The threading asymmetry's effect is unmeasured, and no thread-matched rerun
-    exists. The paired comparison is therefore not fully symmetric. The gaps are
-    host-specific measurements, not a universal capability ranking.
+    Both backends are pinned to 1 thread (`num_threads=1` native;
+    `intra_op_num_threads=1` and `inter_op_num_threads=1` `ONNX`), removing the
+    earlier default-thread-pool penalty on `ONNX`. `ONNX` is faster at c=1
+    (`×0.83`, non-overlapping repeat spreads), ties at c=4 (`×1.00`), leads
+    median at c=16 (`×0.71`, overlapping spreads), and trails median at c=64
+    (`×1.69`, overlapping spread `30.6–90.3 ms`). `ONNX` also leads at batch
+    size 128 (`46.9k` vs `30.5k` rows/s). The gaps remain host-specific
+    measurements, not a universal capability ranking.
 
     The measured ledger keeps these backend differences and host caveats
     attached ([Results →](#sec-results)).
 
-    **In plain terms:** A typical single request finishes in about 2 milliseconds. Native throughput peaks near 1,012 requests per second, and the largest batches process 28,000–41,000 rows per second depending on the backend.
+    **In plain terms:** With both backends pinned to one thread, a single request finishes in 1.4–1.7 milliseconds, throughput peaks near 1,087 requests per second at four clients, and the largest batches process 31,000–47,000 rows per second.
   figures: [latency_concurrency_lines, batch_throughput_curve, backend_comparison_slope]
 - id: results
   text_md: |
@@ -206,36 +208,34 @@ sections:
     evidence behind the deployment choice.
 
     - Gates: reproduction exact (`23.7636` vs `23.7636`); parity max-abs `2.6e-4` rentals on 512 probe rows, inside the `1e-4` + relative-term gate (limit `6.8e-3`).
-    - Latency: `p50` `2.0 ms` single-request native (`2.4 ms` `ONNX`); native `p95` under `5 ms` through concurrency 4; native `p50` is `68.6 ms` at 64 clients, where CPU contention is likely but CPU use was not measured. n = 300 requests per cell, nearest-rank percentiles, median of 3 repeats.
-    - Throughput: concurrency-4 medians are `1,012` native and `528` `ONNX` req/s;
-      native throughput sags at `16` clients, then partially recovers at `64`. The
-      explicit benchmark does not enable dynamic request batching, so the sag is
-      not a batching artifact. Single-worker event-loop or client/server CPU
-      contention is a hypothesis, not an isolated cause. Zero errors
-      occur across `4,320` requests per backend.
-    - Batch: `28.2k` native and `40.9k` `ONNX` rows/s at size `128`; backend
-      throughput spreads reach `45%` in the batch grid, so no all-cell tie is claimed.
+    - Latency: `p50` `1.7 ms` single-request native (`1.4 ms` `ONNX`, both 1 thread); native `p95` under `4.5 ms` through concurrency 4; native `p50` is `47.8 ms` at 64 clients, where CPU contention is likely but CPU use was not measured. n = 300 requests per cell, nearest-rank percentiles, median of 5 repeats with spread and 5-repeat bootstrap bands.
+    - Throughput: concurrency-4 medians are `1,087` native and `1,083` `ONNX` req/s;
+      native throughput is non-monotone (`562 → 1,087 → 809 → 884` req/s, no clean
+      single knee). The explicit benchmark does not enable dynamic request batching,
+      so the sag is not a batching artifact. Single-worker event-loop or client/server
+      CPU contention is a hypothesis, not an isolated cause. Zero errors
+      occur across `7,200` requests per backend.
+    - Batch: `30.5k` native and `46.9k` `ONNX` rows/s at size `128`; backend
+      throughput spreads reach `54%` at size `128`, so no all-cell tie is claimed.
 
     In `footprint_cost_bars`, compare the memory bars, image components,
     and cost panel. RSS, or resident set size, is the memory held by a
-    running process. Fresh-process RSS is `213` native versus `113` `ONNX` MB.
-    The full image measures `1,060 MB`. Its parts were measured with different
-    tools and units: `145 MB` base, `983 MiB` virtual environment, and `2 MiB`
-    model. These mixed-unit parts do not sum to the total. Dropping torch from
-    the serving path is what shrinks it — the v1 image measured `6.5 GB` with
-    the MLP's torch stack.
+    running process. Fresh-process RSS is `213` native versus `112` `ONNX` MB.
+    The full image measures `1,060 MB` (decimal MB across components). Dropping
+    torch from the serving path is what shrinks it — the v1 image measured
+    `6.5 GB` with the MLP's torch stack.
 
     The same figure's image comparison includes the ONNX-only slim image
     (`Dockerfile.slim`, `docker-slim` command). It measures `292 MB` against
-    `1,060` MB, or `3.6×` smaller, with a `149 MiB` venv. Its smoke test checks
-    `/ready` and one contract-shaped prediction in a running container,
-    recorded in `reports/docker_slim.json`.
+    `1,060` MB, or `3.6×` smaller. Its smoke test checks `/ready` and one
+    contract-shaped prediction in a running container, recorded in
+    `reports/docker_slim.json`.
 
-    The cost panel shows about `$0.000012` per 1k predictions native and
-    `$0.000017` `ONNX` at the committed concurrency-16 basis. It uses
+    The cost panel shows about `$0.000007` per 1k predictions native and
+    `$0.000005` `ONNX` at the committed concurrency-16 basis. It uses
     median-of-repeats throughput on this host with declared assumptions of
-    65 W (watts) and `$0.30` per kWh. The native throughput peak sits at
-    concurrency 4.
+    65 W (watts) and `$0.30` per kWh. The peak median throughput sits at
+    concurrency 4 (non-monotone).
 
     The compose smoke test also passes: a healthcheck-gated dependency lets
     the one-shot smoke service request a real prediction from the API.
@@ -252,21 +252,21 @@ sections:
     The exact tables and protocol make every ledger value reproducible
     ([Conclusions →](#sec-conclusions)).
 
-    **In plain terms:** Native answers a typical request in 2 milliseconds and costs about $0.000012 of electricity per 1,000 predictions under the stated assumptions. The lightweight container is 292 MB instead of 1,060 MB.
+    **In plain terms:** Both backends answer a typical request in under 2 milliseconds at one thread and cost under $0.000007 of electricity per 1,000 predictions under the stated assumptions. The lightweight container is 292 MB instead of 1,060 MB.
   figures: [footprint_cost_bars]
 - id: conclusions
   text_md: |
     ## Results summary
 
-    **Native LightGBM answers in 2.0 ms at the median and saturates near
-    1,012 requests/s, the ONNX-only image is 3.6× smaller than the full image
-    (292 MB vs 1,060 MB), and torch is out of the serving path.** The summary
-    diagram below connects each deployment stage to its result. Experiment 12's
-    served `LightGBM` reproduces exactly, `ONNX` parity is gated at `2.6e-4`
-    rentals max-abs, and single-request `p50` is `2.0 ms` native. The load curve
-    reaches a ~1,012 req/s native knee, while batching reaches `28k–41k` rows/s.
-    The measured full image is `1,060 MB`. Electricity costs `~$0.000012` per
-    1k predictions native under declared assumptions.
+    **Thread-matched at 1 thread each (5 repeats), single-request median latency
+    is 1.7 ms native and 1.4 ms ONNX, median throughput peaks near 1,087 req/s
+    at c=4 (non-monotone), the ONNX-only image is 3.6× smaller than the full
+    image (292 MB vs 1,060 MB), and torch is out of the serving path.** The
+    summary diagram below connects each deployment stage to its result.
+    Experiment 12's served `LightGBM` reproduces exactly, `ONNX` parity is gated
+    at `2.6e-4` rentals max-abs, and batching reaches `31k–47k` rows/s. The
+    measured full image is `1,060 MB`. Electricity costs `~$0.000007` native and
+    `~$0.000005` `ONNX` per 1k predictions under declared assumptions.
     [full evaluation report](https://amm-ds.github.io/portfolio/projects/13-model-serving/)
 
     ```diagram auto-13-model-serving-5
@@ -296,12 +296,13 @@ sections:
 
     These limits apply to every result in the table and summary diagram.
 
-    - Single laptop, no GPU, one worker, shared CPU: absolute numbers, paired
-      deltas, curve shapes, the concurrency-4 knee, and batch amortization
-      are host-specific observations, not demonstrated transfer. Committed
-      concurrency-4 medians span 528–1,012 req/s across the two backends.
-      High-concurrency cells likely include contention, so they do not isolate pure service capacity.
-      Re-measure with the paired harness on the target deployment.
+    - Single laptop, no GPU, one worker, shared CPU (both backends pinned to 1
+      thread): absolute numbers, paired deltas, curve shapes, the non-monotone
+      throughput profile (peak median 1,087 native / 1,083 ONNX req/s at c=4, no
+      clean single knee), and batch amortization are host-specific observations,
+      not demonstrated transfer. High-concurrency cells likely include
+      contention, so they do not isolate pure service capacity. Re-measure with
+      the paired harness on the target deployment.
     - External runtime context is not a matched benchmark. The [lleaves README
       benchmark](https://github.com/siboehm/lleaves#benchmarks) reports batch-1
       compute of 52.31 µs for LightGBM, 11.00 µs for ONNX Runtime, 28.03 µs for
@@ -325,22 +326,23 @@ sections:
     ## Exact numbers
 
     The table gives the expert reference values behind the summary diagram.
-    The `p99` is the latency that `99%` of requests stay within. Median of 3
-    repeats; 300 requests per concurrency level (20 warm-up excluded) and 60
-    per batch size; zero errors in every cell.
+    The `p99` is the latency that `99%` of requests stay within. Thread-matched
+    (1 thread per backend), median of 5 repeats with repeat spread / 5-repeat
+    bootstrap band; 300 requests per concurrency level (20 warm-up excluded) and 60 per
+    batch size; zero errors in every cell.
 
-    | cell | native p50 | native p95 | ONNX p50 | ONNX p50 repeat min–max | ONNX p95 | native req/s | ONNX req/s |
-    |---|---|---|---|---|---|---|---|
-    | concurrency 1 | 2.0 ms | 2.9 ms | 2.4 ms | 1.5–3.5 ms | 8.4 ms | 452 | 237 |
-    | concurrency 4 | 3.7 ms | 4.7 ms | 6.9 ms | 5.2–7.6 ms | 10.9 ms | 1,012 (knee) | 528 |
-    | concurrency 16 | 26.5 ms | 74.5 ms | 35.6 ms | 34.2–45.6 ms | 132.0 ms | 468 | 317 |
-    | concurrency 64 | 68.6 ms | 255.0 ms | 125.5 ms | 104.9–145.1 ms | 478.2 ms | 606 | 332 |
-    | batch 1 | 54.3 ms/req | — | 85.1 ms/req | — | — | 429 rows/s | 382 rows/s |
-    | batch 8 | 61.0 ms/req | — | 59.2 ms/req | — | — | 3,975 rows/s | 4,432 rows/s |
-    | batch 32 | 64.8 ms/req | — | 50.7 ms/req | — | — | 13,645 rows/s | 19,209 rows/s |
-    | batch 128 | 212.7 ms/req | — | 107.1 ms/req | — | — | 28,223 rows/s | 40,872 rows/s |
+    | cell | native p50 [spread/band] | native p95 [spread/band] | ONNX p50 [spread/band] | ONNX p95 [spread/band] | native req/s | ONNX req/s |
+    |---|---|---|---|---|---|---|
+    | concurrency 1 | 1.69 ms [1.63, 2.03] | 2.19 ms [2.02, 2.47] | 1.41 ms [1.40, 1.59] | 1.93 ms [1.75, 2.02] | 562 | 662 |
+    | concurrency 4 | 3.47 ms [3.42, 3.77] | 4.41 ms [4.01, 5.45] | 3.47 ms [3.28, 3.50] | 4.47 ms [3.97, 4.56] | 1,087 | 1,083 |
+    | concurrency 16 | 15.68 ms [12.48, 23.05] | 40.85 ms [36.83, 73.25] | 11.21 ms [9.45, 25.39] | 36.62 ms [24.70, 97.21] | 809 | 1,041 |
+    | concurrency 64 | 47.80 ms [43.71, 50.61] | 173.08 ms [167.99, 189.34] | 80.79 ms [30.59, 90.34] | 294.51 ms [63.70, 306.13] | 884 | 538 |
+    | batch 1 | 42.0 ms/req | — | 59.4 ms/req | — | 785 rows/s | 511 rows/s |
+    | batch 8 | 41.4 ms/req | — | 59.0 ms/req | — | 6,050 rows/s | 3,964 rows/s |
+    | batch 32 | 67.0 ms/req | — | 67.9 ms/req | — | 15,215 rows/s | 15,207 rows/s |
+    | batch 128 | 187.3 ms/req | — | 83.2 ms/req | — | 30,524 rows/s | 46,858 rows/s |
 
-    Fresh-process RSS is `213` native versus `113` `ONNX` MB. Reproduction: the
+    Fresh-process RSS is `213` native versus `112` `ONNX` MB. Reproduction: the
     derived test `MAE` equals experiment 12's committed v2 value to the last
     digit (`23.76360139335002`, abs diff 0.0). Parity: `2.65e-4` rentals
     max-abs on the raw prediction over 512 seeded probe rows, inside the
@@ -355,12 +357,14 @@ sections:
       scored once on the frozen 8-week test window.
     - Parity: 512-row seeded probe grid; max-abs on the raw prediction plus a
       float32 relative term; gate enforced before benchmark or docker stages run.
-    - Benchmark: both backends run as separate service processes behind the
-      same `FastAPI` app on byte-identical seeded request streams (seed 42).
-      The saturated-cell deltas are paired, not incidental. Warm-up is
-      excluded, with 300 requests per concurrency cell (1/4/16/64), median
-      of 3 repeats, batch sizes 1/8/32/128 saturated, and fresh-process RSS
-      probed three times per backend. The benchmark stage runs in 30.0 s.
+    - Benchmark: both backends run as separate service processes sequentially
+      (not interleaved; pinned to 1 thread each) behind the same `FastAPI` app
+      on byte-identical seeded request streams (seed 42). The saturated-cell
+      deltas are paired on identical payloads, not incidental. Warm-up is
+      excluded, with 300 requests per concurrency cell (1/4/16/64), median of
+      5 repeats with repeat spread and 2,000-resample 5-repeat bootstrap bands,
+      batch sizes 1/8/32/128 saturated, and fresh-process RSS
+      probed three times per backend. The benchmark stage runs in 31.2 s.
     - Docker: repo-root build context, frozen uv lockfile, non-root,
       healthcheck-gated readiness, compose smoke on /health /ready /predict.
       The lockfile fixes package versions, and the service runs without
@@ -374,7 +378,7 @@ roadmap:
   detail: Reproduction exact (23.7636); parity max-abs 2.6e-4 rentals vs a 1e-4 + rel gate.
 - status: shipped
   title: Pass both backends through load testing
-  detail: 4,320 requests per backend finished with zero errors.
+  detail: 7,200 requests per backend (1 thread, 5 repeats) finished with zero errors.
 - status: shipped
   title: Serve both backends from one schema
   detail: One flag switches the backend; readiness gates traffic.
@@ -389,7 +393,7 @@ key_concepts:
   before export.'
 - '**Parity gate:** The export must match native predictions on a fixed probe grid within an absolute plus relative float32
   tolerance.'
-- '**Paired benchmarking:** Both backends receive byte-identical seeded request streams, so the load cannot explain latency
+- '**Paired benchmarking:** Both backends receive byte-identical seeded request streams (run sequentially, not interleaved), so payload differences cannot explain latency
   differences.'
 - '**Scored-once discipline for serving:** Exclude warm-up, report the median of repeats, keep honest n/a cells, and preserve
   re-derivable records.'
@@ -398,13 +402,11 @@ key_concepts:
 - '**Cost with declared assumptions:** Combine measured throughput with stated wattage and $/kWh. This is an estimate with
   visible inputs, not false precision.'
 figure_captions:
-  latency_concurrency_lines: Per-request latency versus concurrency for both backends on log-log scales. Points are medians of 3 repeats, and
-    the shaded band shows the repeat minimum and maximum for p95. Single-request p50 is 2.0 ms native and 2.4 ms ONNX; native
-    p95 is 2.9 ms. The curves bend where CPU contention is likely; CPU use was not measured.
-  batch_throughput_curve: The batch endpoint under saturation. Throughput rises 66× native and 107× ONNX from size 1 to 128 while
-    per-request latency stays comparatively flat; queueing and computation are not separated. At size 128 native reaches 28.2k rows/s and ONNX 40.9k rows/s.
-  backend_comparison_slope: Paired p50 latency for each concurrency cell, with native on the left and ONNX on the right. The
-    x-label is the ONNX/native ratio. Native leads every cell on the median, but the c=1 repeat ranges overlap; batch cells are outside this plot.
-  footprint_cost_bars: 'Three measured or declared footprints: fresh-process RSS (213 vs 113 MB), the measured 1,060 MB full image
-    beside base, venv, and model sizes in mixed units that do not sum, plus the 292 MB ONNX-only slim image, and estimated electricity cost per 1k predictions at
+  latency_concurrency_lines: Per-request latency versus concurrency for both backends on log-log scales (thread-matched, 1 thread each). Points are medians of 5 repeats, and
+    the shaded band shows the repeat minimum and maximum for p95. Single-request p50 is 1.7 ms native and 1.4 ms ONNX; native
+    p95 is 2.2 ms. The curves bend where CPU contention is likely; CPU use was not measured.
+  batch_throughput_curve: The batch endpoint under saturation. Throughput rises 39× native and 92× ONNX from size 1 to 128; queueing and computation are not separated. At size 128 native reaches 30.5k rows/s and ONNX 46.9k rows/s.
+  backend_comparison_slope: Paired p50 latency for each concurrency cell (1 thread each), with native on the left and ONNX on the right. Point labels show the ONNX/native ratio (×0.71–×1.69). ONNX is faster at c=1, ties at c=4, leads median at c=16 (overlapping spreads), and trails median at c=64; batch cells are outside this plot.
+  footprint_cost_bars: 'Three measured or declared footprints: fresh-process RSS (213 vs 112 MB), the measured 1,060 MB full image
+    beside base, venv, and model sizes in decimal MB, plus the 292 MB ONNX-only slim image, and estimated electricity cost per 1k predictions at
     the committed concurrency-16 basis (65 W, $0.30 per kWh, declared).'

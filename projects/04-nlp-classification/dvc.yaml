@@ -95,7 +95,20 @@ stages:
       - reports/report.html
       - reports/error_analysis.md
       - reports/selection.json
-      - reports/figures
+      - reports/figures/confusion_matrix_selected.html
+      - reports/figures/confusion_matrix_selected.json
+      - reports/figures/eda_class_balance.html
+      - reports/figures/eda_class_balance.json
+      - reports/figures/hpo_history.html
+      - reports/figures/hpo_history.json
+      - reports/figures/hpo_importance.html
+      - reports/figures/hpo_importance.json
+      - reports/figures/per_class_f1_comparison.html
+      - reports/figures/per_class_f1_comparison.json
+      - reports/figures/scale_ladder.html
+      - reports/figures/scale_ladder.json
+      - reports/figures/training_curve.html
+      - reports/figures/training_curve.json
     metrics:
       - reports/metrics.json
 

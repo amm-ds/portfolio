@@ -165,70 +165,130 @@ def slice_report(
     return report
 
 
-def fairness_slices_figure(report: dict[str, dict[str, Any]], threshold: float) -> go.Figure:
-    """Grouped bars: recall / precision / F1 per slice, cost on a second panel."""
+def fairness_slices_figure(
+    report: dict[str, dict[str, Any]],
+    threshold: float,
+    *,
+    raw_report: dict[str, dict[str, Any]] | None = None,
+    raw_threshold: float | None = None,
+) -> go.Figure:
+    """Grouped bars: served-policy slice metrics + cost, with optional raw-model overlay."""
     from plotly.subplots import make_subplots
 
     keys = [k for k in report if k != "overall"]
     fig = make_subplots(
         rows=1,
         cols=2,
-        subplot_titles=("Slice classification metrics", "Slice business cost"),
+        subplot_titles=("Slice classification metrics (served vs raw)", "Slice business cost"),
     )
     for metric, color in (
         ("recall", "#2dd4bf"),
         ("precision", "#38bdf8"),
         ("f1", "#f472b6"),
     ):
+        ys = [float(report[k][metric]) for k in keys]
+        texts = [
+            f"0 / n={report[k]['n_pos']}" if y == 0.0 else "" for k, y in zip(keys, ys, strict=True)
+        ]
         fig.add_bar(
             x=keys,
-            y=[report[k][metric] for k in keys],
-            name=metric,
+            y=ys,
+            name=f"served {metric}" if raw_report is not None else metric,
             marker={"color": color},
+            text=texts,
+            textposition="outside",
+            textangle=0,
+            constraintext="none",
+            textfont={"size": 11, "color": "#e2e8f0"},
+            cliponaxis=False,
+            row=1,
+            col=1,
+        )
+    if raw_report is not None:
+        raw_recalls = [float(raw_report[k]["recall"]) for k in keys]
+        raw_texts = [
+            f"0 / n={raw_report[k]['n_pos']}" if y == 0.0 else ""
+            for k, y in zip(keys, raw_recalls, strict=True)
+        ]
+        fig.add_bar(
+            x=keys,
+            y=raw_recalls,
+            name="raw recall",
+            marker={"color": "#94a3b8", "opacity": 0.75},
+            text=raw_texts,
+            textposition="outside",
+            textangle=0,
+            constraintext="none",
+            textfont={"size": 11, "color": "#e2e8f0"},
+            cliponaxis=False,
             row=1,
             col=1,
         )
     fig.add_bar(
         x=keys,
-        y=[report[k]["business_cost"] for k in keys],
-        name="business_cost",
+        y=[float(report[k]["business_cost"]) for k in keys],
+        name="served business_cost" if raw_report is not None else "business_cost",
         marker={"color": "#fbbf24"},
         row=1,
         col=2,
     )
+    if raw_report is not None:
+        fig.add_bar(
+            x=keys,
+            y=[float(raw_report[k]["business_cost"]) for k in keys],
+            name="raw business_cost",
+            marker={"color": "#94a3b8", "opacity": 0.75},
+            row=1,
+            col=2,
+        )
     overall = report["overall"]
     fig.add_scatter(
         x=keys,
         y=[overall["f1"]] * len(keys),
         mode="lines",
-        name="overall F1",
+        name="served overall F1",
         line={"dash": "dash", "color": "#64748b"},
         row=1,
         col=1,
     )
     two_year = report.get("contract=two-year")
-    gender_recalls = [report[k]["recall"] for k in ("gender=Female", "gender=Male") if k in report]
-    if (
-        two_year is not None
-        and two_year["recall"] == 0.0
-        and len(gender_recalls) == 2
-        and abs(gender_recalls[0] - gender_recalls[1]) < 0.02
-    ):
+    raw_two = raw_report.get("contract=two-year") if raw_report is not None else None
+    if two_year is not None and raw_two is not None and raw_two["recall"] == 0.0:
+        caught = round(float(two_year["recall"]) * int(two_year["n_pos"]))
         title = (
-            f"Raw model misses all {two_year['n_pos']} two-year-contract churners; "
+            f"Served isotonic policy (t={threshold:.3f}) catches {caught}/{two_year['n_pos']} "
+            f"two-year churners (raw missed all {raw_two['n_pos']})"
+        )
+    elif two_year is not None and two_year["recall"] == 0.0:
+        title = (
+            f"Policy misses all {two_year['n_pos']} two-year-contract churners; "
             "gender slices are level"
         )
     else:
-        title = "Fairness slices — recall, precision, F1 and cost"
+        title = f"Served-policy fairness slices at t = {threshold:.3f}"
     fig.update_layout(
         title=title,
         barmode="group",
         yaxis_title="metric value",
-        yaxis2_title="cost (FP·1 + FN·5)",
+        yaxis={"range": [0, 1.08]},
+        yaxis2_title="cost (FP\u00b71 + FN\u00b75)",
     )
     style_runs(fig)
-    add_takeaway(fig, f"raw model at t = {threshold:.3f}, not the served policy")
-    return apply_theme(fig)
+    if raw_report is not None and raw_threshold is not None:
+        raw_overall = raw_report["overall"]
+        takeaway = (
+            f"served isotonic at t = {threshold:.3f} (cost {overall['business_cost']:.0f}) vs "
+            f"raw XGBoost at t = {raw_threshold:.3f} (cost {raw_overall['business_cost']:.0f}); "
+            "zero-height bars labeled with positive counts"
+        )
+    else:
+        takeaway = f"served isotonic policy at t = {threshold:.3f}"
+    add_takeaway(fig, takeaway)
+    fig = apply_theme(fig)
+    fig.update_layout(margin={"b": 135})
+    fig.update_xaxes(automargin=True)
+    fig.update_xaxes(range=[-0.5, len(keys) - 0.1], row=1, col=1)
+    return fig
 
 
 def paired_bootstrap_cost_delta(
@@ -386,20 +446,18 @@ def bootstrap_ci_figure(
 def naive_majority_run(
     cfg: ChurnConfig, y_true: NDArray[np.int64], base_rate: float
 ) -> tuple[RunResult, NDArray[np.float64], float]:
-    """Fixed contact-everyone baseline; no holdout threshold optimization."""
-    proba = np.full(len(y_true), base_rate, dtype=float)
-    costs = np.array(
-        [business_cost(y_true, proba, t, cfg.fp_cost, cfg.fn_cost) for t in cfg.threshold_grid],
-        dtype=float,
-    )
+    """Fixed contact-everyone baseline; constant across thresholds (no holdout sweep)."""
+    contact_all = np.ones(len(y_true), dtype=float)
     threshold = 0.0
+    fixed_cost = business_cost(y_true, contact_all, threshold, cfg.fp_cost, cfg.fn_cost)
+    costs = np.full(len(cfg.threshold_grid), fixed_cost, dtype=float)
     y_pred = np.ones(len(y_true), dtype=int)
     metrics = [
         MetricResult("roc_auc", 0.5),
         *classification_metrics(list(y_true), [int(p) for p in y_pred]),
         MetricResult(
             "business_cost",
-            business_cost(y_true, proba, threshold, cfg.fp_cost, cfg.fn_cost),
+            fixed_cost,
             higher_is_better=False,
         ),
     ]
@@ -534,6 +592,7 @@ def importance_figure(
             "carry most of the holdout F1"
         ),
         xaxis_title="Mean F1 decrease",
+        showlegend=False,
         # horizontal bars: automargin sizes the left margin to the longest
         # feature name ("tenure_months"), which the standard 70 px trims
         yaxis={"title": "", "automargin": True},
@@ -593,7 +652,7 @@ def precision_recall_figure(
         x=[0, 1],
         y=[base_rate, base_rate],
         mode="lines",
-        name="naive majority (base rate)",
+        name="no-skill baseline (base rate)",
         line={"dash": "dash", "color": "#64748b"},
     )
     aps: dict[str, float] = {}
@@ -871,7 +930,12 @@ def evaluate_holdout(
             "contact everyone",
             split_deltas=split_deltas,
         ),
-        "fairness_slices": fairness_slices_figure(summary["slices"], selected_opt),
+        "fairness_slices": fairness_slices_figure(
+            summary["slices_calibrated"],
+            calib_opt,
+            raw_report=summary["slices"],
+            raw_threshold=selected_opt,
+        ),
     }
     return runs, figures, summary
 

@@ -159,6 +159,18 @@ stages:
     outs:
       - reports/report.html
 
+  val_paired_intervals:
+    cmd: uv run python scripts/val_paired_intervals.py
+    deps:
+      - scripts/val_paired_intervals.py
+      - reports/models/hpo_gbm.json
+      - reports/models/hpo_lgbm.json
+      - reports/models/hpo_xgb.json
+      - data/features/train.parquet
+    outs:
+      - reports/validation_paired_intervals.json:
+          cache: false
+
   # Manual stage (run explicitly via `dvc repro drift_check` or the CLI; the
   # scheduled drift-observatory workflow calls the CLI directly with the
   # newest published month). Scores `drift.month` against the persisted

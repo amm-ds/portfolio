@@ -45,7 +45,7 @@ bench:
   - 64
   requests_per_concurrency: 300
   warmup_requests: 20
-  repeats: 3
+  repeats: 5
   batch_sizes:
   - 1
   - 8

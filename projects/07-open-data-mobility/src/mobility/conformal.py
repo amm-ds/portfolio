@@ -122,7 +122,9 @@ def evaluate_conformal(
     }
 
 
-def fig_conformal_coverage(block: dict[str, Any]) -> go.Figure:
+def fig_conformal_coverage(
+    block: dict[str, Any], *, overall_coverage: float | None = None
+) -> go.Figure:
     """Coverage by demand stratum beside the overall band-height cost."""
     labels = [*STRATA_NAMES, "overall"]
     before = [block["before"]["coverage_by_stratum"][s] for s in STRATA_NAMES] + [
@@ -178,16 +180,26 @@ def fig_conformal_coverage(block: dict[str, Any]) -> go.Figure:
     def _pct(v: float) -> str:
         return f"{v:.1%}" if v == v else "n/a"
 
+    verb = (
+        "lifts"
+        if block["after"]["coverage_overall"] >= block["before"]["coverage_overall"]
+        else "moves"
+    )
+    headline_pct = (
+        _pct(overall_coverage)
+        if overall_coverage is not None
+        else _pct(block["before"]["coverage_overall"])
+    )
     fig.update_layout(
         barmode="group",
         title=(
-            f"Conformal lifts second-half coverage {_pct(block['before']['coverage_overall'])} → "
-            f"{_pct(block['after']['coverage_overall'])} for "
+            f"Conformal {verb} second-half coverage {_pct(block['before']['coverage_overall'])} "
+            f"\u2192 {_pct(block['after']['coverage_overall'])} for "
             f"{width_after - width_before:+.2f} pickups of band height"
         ),
         yaxis_title="empirical coverage (target 90%)",
         yaxis={"range": [0, 1.05]},
         yaxis2_title="pickups above point forecast",
     )
-    add_takeaway(fig, "second half only; the 90.8% headline is the full window")
+    add_takeaway(fig, f"second half only; the {headline_pct} headline is the full window")
     return apply_theme(fig, height=560)

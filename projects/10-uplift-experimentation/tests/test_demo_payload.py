@@ -98,6 +98,19 @@ def payload(demo_context: tuple[UpliftConfig, pd.DataFrame]) -> dict:
     return build_demo_payload(cfg)
 
 
+def test_payload_uses_measured_three_arm_revenue_when_present(
+    demo_context: tuple[UpliftConfig, pd.DataFrame],
+) -> None:
+    """Three-arm demo payload prefers measured_revenue_per_conversion_three_arm."""
+    cfg, _scores = demo_context
+    metrics_path = cfg.reports_dir / "metrics.json"
+    metrics = json.loads(metrics_path.read_text())
+    metrics["analysis"]["cost_model"]["measured_revenue_per_conversion_three_arm"] = 116.36
+    metrics_path.write_text(json.dumps(metrics))
+    payload = build_demo_payload(cfg)
+    assert payload["scalars"]["revenue_per_conversion"] == pytest.approx(116.36)
+
+
 def test_payload_requires_analysis_block(demo_context: tuple[UpliftConfig, pd.DataFrame]) -> None:
     """A metrics.json without ``analysis`` (e.g. only the provenance ``_meta``
     stamp) fails with a re-run hint, not a bare KeyError."""

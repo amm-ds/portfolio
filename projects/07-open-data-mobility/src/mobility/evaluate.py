@@ -808,7 +808,12 @@ def fig_gbm_feature_importance(
     )
 
 
-def fig_gbm_vs_nn(runs: list[RunResult], aligned: dict[str, Any] | None = None) -> go.Figure:
+def fig_gbm_vs_nn(
+    runs: list[RunResult],
+    aligned: dict[str, Any] | None = None,
+    *,
+    served_run: str = "gbm_tuned",
+) -> go.Figure:
     """Run ladder with MAE and MAPE panels plus aligned MAE references.
 
     MAPE is unit-incompatible with pickup-scale errors, so it gets a separate
@@ -841,7 +846,7 @@ def fig_gbm_vs_nn(runs: list[RunResult], aligned: dict[str, Any] | None = None) 
             base_grey
             if ("naive" in n or "stored 25 h lag" in n)
             else served
-            if n == "gbm_tuned"
+            if n == served_run
             else accent
             for n in names
         ],
@@ -887,8 +892,20 @@ def fig_gbm_vs_nn(runs: list[RunResult], aligned: dict[str, Any] | None = None) 
         showlegend=False,
         marker_color=[base_grey if "naive" in n else "#f472b6" for n in names],
     )
+    best_idx = int(np.nanargmin(mae)) if mae else 0
+    best_name = runs[best_idx].name if runs else served_run
+    if best_name == served_run:
+        title = (
+            f"Run ladder: validation-selected {served_run} also has the lowest test MAE "
+            f"({mae[best_idx]:.3f})"
+        )
+    else:
+        title = (
+            f"Run ladder: {best_name} has the lowest test MAE; "
+            f"validation-selected {served_run} is served"
+        )
     fig.update_layout(
-        title="Run ladder: xGB has the lowest test MAE; validation-selected GBM is served",
+        title=title,
         yaxis_title="MAE (pickups)",
         yaxis2_title="MAPE (%)",
     )
@@ -920,6 +937,30 @@ def _markdown(df: pl.DataFrame, floatfmt: str = "{:.4f}") -> str:
     return "\n".join(lines)
 
 
+_SERVED_PRED_MAP = {
+    "gbm_tuned": ("y_gbm_tuned", "y_p90_tuned"),
+    "gbm_xgb_tuned": ("y_gbm_xgb_tuned", "y_p90_xgb_tuned"),
+    "gbm_lgbm_tuned": ("y_gbm_lgbm_tuned", "y_p90_lgbm_tuned"),
+}
+
+
+def _resolve_served_columns(cfg: MobilityConfig, preds: pl.DataFrame) -> tuple[str, str, str]:
+    """Resolve (served_run, point_col, p90_col) from HPO selection or fallback."""
+    served_run = "gbm_tuned" if "y_gbm_tuned" in preds.columns else "gbm_mean"
+    point_col = "y_gbm_tuned" if "y_gbm_tuned" in preds.columns else "y_gbm"
+    p90_col = "y_p90_tuned" if "y_p90_tuned" in preds.columns else "y_p90"
+    try:
+        from mobility.serving import select_serving_arm
+
+        chosen_run, _, _ = select_serving_arm(cfg)
+        cand_point, cand_p90 = _SERVED_PRED_MAP[chosen_run]
+        if cand_point in preds.columns and cand_p90 in preds.columns:
+            return chosen_run, cand_point, cand_p90
+    except FileNotFoundError:
+        pass
+    return served_run, point_col, p90_col
+
+
 def build_report(cfg: MobilityConfig | None = None) -> Path:
     """Assemble metrics.json + report.html + figures from persisted artifacts."""
     cfg = cfg or get_config()
@@ -940,8 +981,7 @@ def build_report(cfg: MobilityConfig | None = None) -> Path:
         zones.select(["location_id", "zone"]), left_on="zone_id", right_on="location_id"
     )
 
-    p90_col = "y_p90_tuned" if "y_p90_tuned" in preds.columns else "y_p90"
-    point_col = "y_gbm_tuned" if "y_gbm_tuned" in preds.columns else "y_gbm"
+    served_run, point_col, p90_col = _resolve_served_columns(cfg, preds)
     coverage = p90_coverage(preds, p90_col)
     coverage_borough = p90_coverage_by_borough(preds, p90_col)
     from mobility.conformal import evaluate_conformal, fig_conformal_coverage
@@ -973,9 +1013,11 @@ def build_report(cfg: MobilityConfig | None = None) -> Path:
         "weather_elasticity": fig_weather_elasticity(weather),
         "p90_band": fig_p90_band(preds),
         "p90_calibration": fig_p90_calibration(coverage_borough),
-        "conformal_coverage": fig_conformal_coverage(conformal),
+        "conformal_coverage": fig_conformal_coverage(conformal, overall_coverage=coverage),
         "gbm_vs_nn": add_takeaway(
-            fig_gbm_vs_nn(runs, aligned if isinstance(aligned, dict) else None),
+            fig_gbm_vs_nn(
+                runs, aligned if isinstance(aligned, dict) else None, served_run=served_run
+            ),
             "dashed = aligned 24 h/168 h MAE; grey = stored target - 25 h lag; "
             f"{preds.height:,} zone-hour holdout",
         ),
@@ -1003,6 +1045,7 @@ def build_report(cfg: MobilityConfig | None = None) -> Path:
     # key (scripts/stamp_metrics_meta.py replaces it wholesale).
     metrics["analysis"] = prior_analysis | {
         "split": f"temporal holdout from {cfg.train_cutoff.isoformat()}",
+        "served_arm": served_run,
         "p90_coverage": coverage,
         "p90_coverage_by_borough": {
             r["borough"]: round(cast(float, r["coverage"]), 4)

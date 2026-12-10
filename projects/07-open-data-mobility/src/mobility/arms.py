@@ -5,8 +5,8 @@ one process on macOS — whichever loads second crashes the first at fit time.
 So the arms live in their own module and are executed by the CLI in a
 subprocess (``mobility train-arms``) that never imports torch:
 
-1. tune each arm with Optuna (seeded TPE, same embargoed 500k-capped window
-   and Apr-22+ validation fold as the sklearn GBM study — test untouched),
+1. tune each arm with Optuna (seeded TPE, same time-ordered 500k-capped window
+   and 24h-gap validation fold across all zones as the sklearn GBM study — test untouched),
 2. refit the best params on the full train window (mean + quantile-0.9 twin),
 3. persist ``hpo_{xgb,lgbm}.json`` + ``gbm_{xgb,lgbm}_tuned.joblib`` pairs and
    merge the arm prediction columns into ``predictions_baseline.parquet``.
@@ -22,11 +22,11 @@ import optuna
 import polars as pl
 import xgboost
 from portfolio_core.logging import get_logger
-from portfolio_core.timecv import TimeSeriesCV
 from portfolio_eval.ml import regression_metrics
 
 from mobility.config import MobilityConfig, get_config
 from mobility.features import FEATURE_COLUMNS
+from mobility.gbm import _temporal_val_split_ts, _time_ordered, _val_window_bounds
 
 logger = get_logger(__name__)
 
@@ -94,20 +94,25 @@ _SPACES: dict[str, Any] = {
 
 def _hpo_window(
     cfg: MobilityConfig,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, dict[str, str]]:
-    """Capped train window + embargoed split — mirrors tune.py's discipline."""
-    train = pl.read_parquet(cfg.features_dir / "train.parquet")
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, dict[str, Any]]:
+    """Capped time-ordered train window + temporal split — mirrors tune.py's discipline."""
+    train = _time_ordered(pl.read_parquet(cfg.features_dir / "train.parquet"))
     if cfg.hpo.max_fit_rows is not None and train.height > cfg.hpo.max_fit_rows:
+        orig_height = train.height
         train = train.tail(cfg.hpo.max_fit_rows)
-    fold = list(TimeSeriesCV(n_splits=4, gap=24).split(train.height))[-1]
+        logger.info(
+            "capping arms HPO window %d -> %d rows (most-recent time slice: %s .. %s, %d zones)",
+            orig_height,
+            cfg.hpo.max_fit_rows,
+            train["ts"].min(),
+            train["ts"].max(),
+            train["zone_id"].n_unique(),
+        )
+    fit_idx, val_idx = _temporal_val_split_ts(train["ts"], val_frac=0.2, gap_hours=24)
     X = train.select(FEATURE_COLUMNS).to_numpy().astype(np.float32)
     y = train["target"].to_numpy().astype(np.float32)
-    ts = train["ts"].to_list()
-    bounds = {
-        "fit_until": str(ts[int(fold.val_idx[0]) - 25]),
-        "val_from": str(ts[int(fold.val_idx[0])]),
-    }
-    return X[fold.train_idx], y[fold.train_idx], X[fold.val_idx], y[fold.val_idx], bounds
+    bounds = _val_window_bounds(train, fit_idx, val_idx)
+    return X[fit_idx], y[fit_idx], X[val_idx], y[val_idx], bounds
 
 
 def tune_arm(cfg: MobilityConfig, arm: str, n_trials: int) -> dict[str, Any]:
@@ -152,9 +157,19 @@ def tune_arm(cfg: MobilityConfig, arm: str, n_trials: int) -> dict[str, Any]:
 
 def fit_arm_pair(cfg: MobilityConfig, arm: str, params: dict[str, Any]) -> None:
     """Refit best params on the full train window; persist pair + p90 twin."""
-    train = pl.read_parquet(cfg.features_dir / "train.parquet")
+    train = _time_ordered(pl.read_parquet(cfg.features_dir / "train.parquet"))
     if train.height > cfg.max_train_rows:
+        orig_height = train.height
         train = train.tail(cfg.max_train_rows)
+        logger.info(
+            "capping %s train rows %d -> %d (most-recent time slice: %s .. %s, %d zones)",
+            arm,
+            orig_height,
+            cfg.max_train_rows,
+            train["ts"].min(),
+            train["ts"].max(),
+            train["zone_id"].n_unique(),
+        )
     test = pl.read_parquet(cfg.features_dir / "test.parquet")
     X_train = train.select(FEATURE_COLUMNS).to_numpy().astype(np.float32)
     y_train = train["target"].to_numpy().astype(np.float32)
@@ -180,7 +195,10 @@ def fit_arm_pair(cfg: MobilityConfig, arm: str, params: dict[str, Any]) -> None:
         }
     )
     if arms_path.exists():
-        extra = pl.read_parquet(arms_path).join(extra, on=["zone_id", "ts"], how="left")
+        existing = pl.read_parquet(arms_path).drop(
+            [f"y_gbm_{arm}_tuned", f"y_p90_{arm}_tuned"], strict=False
+        )
+        extra = existing.join(extra, on=["zone_id", "ts"], how="left")
     extra.write_parquet(arms_path, compression="zstd")
     logger.info("%s pair refit on full train window; columns written to predictions_arms", arm)
 

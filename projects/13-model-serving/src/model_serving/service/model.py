@@ -61,8 +61,13 @@ class ModelLoader:
         else:
             import onnxruntime as ort  # type: ignore[import-untyped]  # no stubs shipped
 
+            opts = ort.SessionOptions()
+            opts.intra_op_num_threads = 1
+            opts.inter_op_num_threads = 1
             self._session = ort.InferenceSession(
-                str(models_dir / ONNX_FILENAME), providers=["CPUExecutionProvider"]
+                str(models_dir / ONNX_FILENAME),
+                sess_options=opts,
+                providers=["CPUExecutionProvider"],
             )
         log.info("loader: backend=%s numeric=%d ready=False", backend, len(self.numeric_cols))
 

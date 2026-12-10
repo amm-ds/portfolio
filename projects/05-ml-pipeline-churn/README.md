@@ -133,12 +133,13 @@ Key findings:
   OOF-frozen isotonic thresholds are 0.250/0.175/0.150 and holdout costs are
   514/601/718. All three contact-everyone delta intervals exclude zero.
   Calibration helps at FN=3 (518 -> 514), FN=5 (644 -> 601), and FN=8 (725 -> 718).
-- **Raw-model fairness slices (not the served policy):** at raw XGB t=0.225,
-  recall is 0.834 female / 0.829 male and 0.898 senior / 0.808 non-senior.
-  Contract recall is 0.918 month-to-month, 0.250 one-year and 0.000 two-year:
-  the raw model misses **27 of 36** one-year churners and **all 9** two-year
-  churners. The served model is isotonic-calibrated at t=0.175, so these raw
-  counts do not describe its decisions.
+- **Served-policy vs raw fairness slices (`fairness_slices.json`):** at the
+  served isotonic cutoff `t = 0.175` (`analysis.slices_calibrated`, cost 601),
+  recall is 0.881 female / 0.901 male and 0.929 senior / 0.877 non-senior;
+  contract recall is 0.957 month-to-month, 0.444 one-year (16/36 caught, 20
+  missed), and 0.222 two-year (2/9 caught, 7 missed). The overlaid raw XGBoost
+  model (`t = 0.225`, cost 644) scores 0.918 / 0.250 / 0.000 (missing 27/36
+  one-year and all 9 two-year churners, labeled `0 / n=9`).
 - Permutation importance on the selected model ranks `tenure_months`
   (0.213), `contract` (0.174), `internet_service` (0.088), and
   `monthly_charges` (0.033) in that order. The real-telco EDA figure shows
@@ -227,10 +228,10 @@ See the [rendered documentation page](../../docs/projects/05-ml-pipeline-churn.m
 |---|---|
 | bootstrap ci | [PNG](../../docs/assets/projects/05-ml-pipeline-churn/bootstrap_ci.png) · [JSON spec](reports/figures/bootstrap_ci.json) |
 | business cost curve | [PNG](../../docs/assets/projects/05-ml-pipeline-churn/business_cost_curve.png) · [JSON spec](reports/figures/business_cost_curve.json) |
-| calibration curve | [spec only](reports/figures/calibration_curve.json) |
-| decision curve | [spec only](reports/figures/decision_curve.json) |
-| eda churn profile | [spec only](reports/figures/eda_churn_profile.json) |
-| fairness slices | [spec only](reports/figures/fairness_slices.json) |
-| permutation importance | [spec only](reports/figures/permutation_importance.json) |
-| precision recall curve | [spec only](reports/figures/precision_recall_curve.json) |
+| calibration curve | [PNG](../../docs/assets/projects/05-ml-pipeline-churn/calibration_curve.png) · [JSON spec](reports/figures/calibration_curve.json) |
+| decision curve | [PNG](../../docs/assets/projects/05-ml-pipeline-churn/decision_curve.png) · [JSON spec](reports/figures/decision_curve.json) |
+| eda churn profile | [PNG](../../docs/assets/projects/05-ml-pipeline-churn/eda_churn_profile.png) · [JSON spec](reports/figures/eda_churn_profile.json) |
+| fairness slices | [PNG](../../docs/assets/projects/05-ml-pipeline-churn/fairness_slices.png) · [JSON spec](reports/figures/fairness_slices.json) |
+| permutation importance | [PNG](../../docs/assets/projects/05-ml-pipeline-churn/permutation_importance.png) · [JSON spec](reports/figures/permutation_importance.json) |
+| precision recall curve | [PNG](../../docs/assets/projects/05-ml-pipeline-churn/precision_recall_curve.png) · [JSON spec](reports/figures/precision_recall_curve.json) |
 

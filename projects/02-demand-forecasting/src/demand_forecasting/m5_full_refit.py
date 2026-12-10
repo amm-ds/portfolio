@@ -602,6 +602,71 @@ def compute_paired_vs_floor_interval(
     rel_pct = 100.0 * vs_floor["delta_point"] / naive_score
     rel_ci95_pct = [100.0 * lo / naive_score for lo in vs_floor["ci95"]]
 
+    vs_members: dict[str, Any] = {}
+    for idx_m, member in enumerate(REFIT_MEMBERS, start=1):
+        member_score = float(official_wrmsse(preds[member], actual_nodes, scale, node_w, a_all)[0])
+        vs_m = _wrmsse_delta_bootstrap(
+            blend, preds[member], ctx, a_all, n_boot=n_boot, seed=boot_seed + idx_m
+        )
+        vs_members[f"convex_ensemble_vs_{member}"] = {
+            **vs_m,
+            "member_wrmsse": member_score,
+            "seed_rule": f"m5_track.SEED ({seed}) + {PAIRED_FLOOR_BOOT_SEED_OFFSET + idx_m}",
+        }
+
+    reproduction: dict[str, Any] = {
+        "tolerance": tol,
+        "convex_ensemble_abs_delta": abs(blend_score - committed_blend),
+        "seasonal_naive_abs_delta": abs(naive_score - committed_naive),
+    }
+
+    store_seed_offset = PAIRED_FLOOR_BOOT_SEED_OFFSET + len(REFIT_MEMBERS) + 1
+    store_tol = 5e-4
+    vs_store_block: dict[str, Any]
+    try:
+        store_mat, store_hit = _cached_forecast(
+            cache_root,
+            panel_key,
+            "lgbm_pool_store",
+            o,
+            panel.series_ids,
+            _no_fit("lgbm_pool_store"),
+        )
+    except FileNotFoundError:
+        store_hit = False
+        store_mat = np.empty((0, 0), dtype=float)
+
+    if store_hit:
+        store_score = float(official_wrmsse(store_mat, actual_nodes, scale, node_w, a_all)[0])
+        committed_store = float(committed["test"]["lgbm_pool_store"]["official_wrmsse"])
+        store_abs_delta = abs(store_score - committed_store)
+        if store_abs_delta > store_tol:
+            raise RefitReproductionError(
+                f"lgbm_pool_store reproduction failed: {store_score:.6f} vs "
+                f"{committed_store:.6f} (|delta|={store_abs_delta:.6f} > {store_tol})"
+            )
+        reproduction["lgbm_pool_store_abs_delta"] = store_abs_delta
+        reproduction["lgbm_pool_store_tolerance"] = store_tol
+        vs_store = _wrmsse_delta_bootstrap(
+            blend, store_mat, ctx, a_all, n_boot=n_boot, seed=seed + store_seed_offset
+        )
+        vs_store_block = {
+            **vs_store,
+            "member_wrmsse": store_score,
+            "committed_member_wrmsse": committed_store,
+            "reproduction_abs_delta": store_abs_delta,
+            "seed_rule": f"m5_track.SEED ({seed}) + {store_seed_offset}",
+        }
+    else:
+        vs_store_block = {
+            "status": "not_computed",
+            "reason": (
+                "lgbm_pool_store@1940.parquet is not present in the local forecast cache; "
+                "computing it requires refitting lgbm_pool_store (~4-5 CPU-h), which is "
+                "deferred to OPEN_QUESTIONS.md"
+            ),
+        }
+
     payload: dict[str, Any] = {
         "protocol": PROTOCOL,
         "origin": str(odate.date()),
@@ -612,25 +677,15 @@ def compute_paired_vs_floor_interval(
             "all valid non-zero-revenue hierarchy nodes are resampled with replacement, "
             "weights renormalized per draw, percentile 2.5/97.5 over resamples"
         ),
-        "reproduction": {
-            "tolerance": tol,
-            "convex_ensemble_abs_delta": abs(blend_score - committed_blend),
-            "seasonal_naive_abs_delta": abs(naive_score - committed_naive),
-        },
+        "reproduction": reproduction,
         "convex_ensemble_vs_seasonal_naive": {
             **vs_floor,
             "relative_delta_pct": float(rel_pct),
             "relative_ci95_pct": [float(rel_ci95_pct[0]), float(rel_ci95_pct[1])],
             "seed_rule": f"m5_track.SEED ({seed}) + {PAIRED_FLOOR_BOOT_SEED_OFFSET}",
         },
-        "convex_ensemble_vs_lgbm_pool_store": {
-            "status": "not_computed",
-            "reason": (
-                "lgbm_pool_store@1940.parquet is not present in the local forecast cache; "
-                "computing it requires refitting lgbm_pool_store (~4-5 CPU-h), which is "
-                "deferred to OPEN_QUESTIONS.md"
-            ),
-        },
+        **vs_members,
+        "convex_ensemble_vs_lgbm_pool_store": vs_store_block,
     }
     out_path = reports_dir / PAIRED_INTERVALS_NAME
     out_path.write_text(json.dumps(payload, indent=2) + "\n")

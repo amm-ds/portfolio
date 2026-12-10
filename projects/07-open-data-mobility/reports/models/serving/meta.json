@@ -13,9 +13,9 @@
     "snow_mm"
   ],
   "n_features": 11,
-  "built_at": "2026-10-30T07:10:39.922033+00:00",
+  "built_at": "2026-12-09T10:48:10.556611+00:00",
   "train_runs": [
-    "gbm_tuned"
+    "gbm_lgbm_tuned"
   ],
   "example": {
     "zone_id": 132,

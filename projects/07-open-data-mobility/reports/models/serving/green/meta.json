@@ -13,7 +13,7 @@
     "snow_mm"
   ],
   "n_features": 11,
-  "built_at": "2026-10-30T07:15:02.440061+00:00",
+  "built_at": "2026-12-09T10:48:14.215916+00:00",
   "train_runs": [
     "gbm_green_served"
   ],

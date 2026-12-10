@@ -202,9 +202,10 @@ sections:
     on later customers, but this snapshot has no time axis. Rollout, or real
     release, therefore needs a time-stamped feed from the data owner.
 
-    The second watch item is the raw model's blind spot for two-year churners.
-    Fairness means checking results across customer groups. Fresh data must
-    test the served calibrated policy before rollout.
+    The second watch item is the contract-length blind spot on longer-term
+    churners. Even under the served calibrated policy (`t=0.175`), two-year
+    contract recall is only `0.222` (`2/9` churners). Fresh data must re-check
+    group fairness before rollout.
 
     We next inspect the fairness figure that sets the rollout gates ([Results →](#sec-results)).
 
@@ -213,19 +214,21 @@ sections:
 - id: results
   text_md: |
     **On the 1,409-customer holdout the served policy costs $601 against
-    $1,035 for contacting everyone (CI −$508 to −$353); the raw model's slices
-    show a contract-length blind spot to check before rollout.** The recall
-    bars show results at its OOF-frozen `0.225` threshold. In the contract
-    panel, recall is `0.918` for month-to-month customers, `0.250` for one-year
-    customers, and `0.000` for two-year customers. The gender bars are nearly
-    level. This figure therefore exposes a contract-shaped blind spot, not a
-    gender gap.
+    $1,035 for contacting everyone (CI −$508 to −$353); the fairness slices
+    compare the served isotonic policy (`t=0.175`) against raw XGBoost
+    (`t=0.225`) and expose a contract-length blind spot.** Under the served
+    policy (`analysis.slices_calibrated`), contract recall is `0.957` for
+    month-to-month, `0.444` for one-year (`16/36`), and `0.222` for two-year
+    (`2/9`, missing `7` of `9`); gender recall stays nearly level (`0.881`
+    female / `0.901` male). The overlaid raw model (`t=0.225`) is sharper still:
+    `0.918` month-to-month, `0.250` one-year (missing `27/36`), and `0.000`
+    two-year (`0 / n=9`).
 
-    These are raw-model slices, not the served calibrated policy. The raw model
-    misses `27` of `36` one-year churners and all `9` two-year churners; those
-    counts must not be attributed to serving. The cost panel likewise reports
-    raw-policy costs, not the calibrated policy's `$601` total. Cost and slices
-    use the same `1,409`-row holdout, but recall alone cannot verify a budget result.
+    The right panel compares slice business cost for both policies: served
+    isotonic totals `$601` (`$416` month-to-month, `$133` one-year, `$52`
+    two-year) against `$644` raw (`$431`, `$168`, `$45`). Cost and slices
+    use the same `1,409`-row holdout, and longer-contract recall remains a
+    rollout gate on fresh owner data.
 
     The source has `21` columns; feature selection keeps `4` model features
     (`tenure_months`, `monthly_charges`, `contract`, `internet_service`).
@@ -337,7 +340,7 @@ sections:
     |---|---|
     | selected model | XGBoost with n_estimators 211, learning_rate 0.0309, max_depth 3, subsample 0.5187; the selection artifact records zero trials and no search score, and its parameters come from an earlier search whose record was not kept; the isotonic twin uses only the train-side calibration split |
     | operating policy | stratified three-fold OOF predictions on all 5,634 training rows; raw OOF cost $2,440 versus calibrated $2,425, a small training-side advantage; threshold 0.175 frozen before holdout scoring and loaded unchanged by evaluation and serving |
-    | fairness slices | raw model at t=0.225, from `reports/figures/fairness_slices.json`, not the served policy: gender recall 0.834 female / 0.829 male; senior recall 0.898 versus 0.808 non-senior; contract recall 0.918 month-to-month, 0.250 one-year, 0.000 two-year; the raw policy misses 27 of 36 one-year churners and all 9 two-year churners; the served artifact is isotonic-calibrated at t=0.175, so these counts must not be attributed to serving |
+    | fairness slices | served isotonic at t=0.175 (`analysis.slices_calibrated`, plotted in `fairness_slices.json` alongside raw XGBoost at t=0.225): served gender recall 0.881 female / 0.901 male; senior recall 0.929 versus 0.877 non-senior; contract recall 0.957 month-to-month, 0.444 one-year (misses 20/36), 0.222 two-year (catches 2/9, misses 7/9), total cost 601; raw XGBoost at t=0.225 scores 0.918 / 0.250 / 0.000 (misses 27/36 one-year and 0/9 two-year), total cost 644 |
 
     **Pipeline:** one fitted scikit-learn Pipeline applies every preparation
     step in a fixed order. Numeric and categorical branches, including
@@ -402,14 +405,14 @@ figure_captions:
   calibration_curve: Raw versus isotonic reliability on the 1,409-row holdout. Reliability compares predicted probabilities
     with observed rates. Isotonic improves ECE, or expected calibration error, 0.028 → 0.016; the separately frozen policies
     cost 644 → 601.
-  precision_recall_curve: Logistic and selected-model precision-recall curves with the dashed trace named naive majority (base
-    rate) at the 26.5% floor. Ranked probabilities, not the no-skill policy, lift precision above that floor.
+  precision_recall_curve: Logistic and selected-model precision-recall curves with the dashed no-skill baseline at the 26.5%
+    prevalence floor. Ranked probabilities lift precision well above that floor across recall levels.
   business_cost_curve: Holdout cost across thresholds for each candidate. Stars mark training-side OOF-frozen policies, not
-    holdout optima. The served isotonic policy costs 601 versus 1,035 for fixed contact-everyone. The base-rate contact everyone
-    trace jumps to contact nobody above t=0.275.
+    holdout optima. The served isotonic policy costs 601 versus the constant 1,035 line for fixed contact-everyone.
   permutation_importance: Holdout decrease in F1, the combined precision-recall measure, after shuffling one column. Five
     repeats include error bars. Tenure (0.213), contract (0.174), internet service (0.088), and monthly charges (0.033) rank in that order.
-  fairness_slices: Raw XGBoost slices at OOF-frozen threshold t=0.225, not the served isotonic policy. The raw model misses
-    27 of 36 one-year and all 9 two-year churners. Gender recall is nearly uniform.
+  fairness_slices: Served isotonic slices at OOF-frozen threshold t=0.175 (cost 601) plotted alongside raw XGBoost at t=0.225
+    (cost 644). Served contract recall is 0.957 month-to-month, 0.444 one-year (16/36), and 0.222 two-year (2/9); raw misses
+    all 9 two-year churners (labeled 0 / n=9). Gender recall stays level (0.881 F / 0.901 M).
   bootstrap_ci: Two thousand paired holdout resamples of the exact calibrated policy minus fixed contact-everyone. The cost-delta
     95% confidence interval [−508, −353] excludes zero. It does not include model or threshold-selection variance.

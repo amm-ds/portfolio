@@ -295,11 +295,23 @@ def _comparison_figure(
         row_heights=[0.65, 0.35],
         subplot_titles=("Committed macro-F1 by split", "Fresh macro-F1 delta by run"),
     )
-    fig.add_bar(x=labels, y=baseline, name="transformer", row=1, col=1)
+    fig.add_bar(
+        x=labels,
+        y=baseline,
+        name="transformer",
+        text=[f"{v:.4f}" for v in baseline],
+        textposition="inside",
+        insidetextanchor="middle",
+        row=1,
+        col=1,
+    )
     fig.add_bar(
         x=labels,
         y=cascade,
         name="transformer + selective Kimi review",
+        text=[f"{c:.4f}<br>Δ {c - b:+.4f}" for b, c in zip(baseline, cascade, strict=True)],
+        textposition="inside",
+        insidetextanchor="middle",
         row=1,
         col=1,
     )

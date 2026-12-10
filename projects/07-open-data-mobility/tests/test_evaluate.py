@@ -300,9 +300,12 @@ def test_committed_figure_titles_state_their_own_data() -> None:
     traces = {t["name"]: t for t in ladder["data"]}
     mae_y = dict(zip(_decode(traces["mae"]["x"]), _decode(traces["mae"]["y"]), strict=True))
     leader = min(mae_y, key=lambda k: mae_y[k])
-    assert leader == "gbm_xgb_tuned"
-    assert "xGB has the lowest test MAE" in title
-    assert "validation-selected GBM is served" in title
+    metrics = json.loads((Path(__file__).parents[1] / "reports" / "metrics.json").read_text())
+    served_arm = metrics["analysis"]["served_arm"]
+    assert served_arm == "gbm_lgbm_tuned"
+    assert leader == served_arm
+    assert f"validation-selected {served_arm} also has the lowest test MAE" in title
+    assert f"({mae_y[leader]:.3f})" in title
     assert traces["mae"]["showlegend"] is False
-    served_index = list(_decode(traces["mae"]["x"])).index("gbm_tuned")
+    served_index = list(_decode(traces["mae"]["x"])).index(served_arm)
     assert traces["mae"]["marker"]["color"][served_index] == "#2dd4bf"

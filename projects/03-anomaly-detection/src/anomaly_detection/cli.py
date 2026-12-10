@@ -255,6 +255,22 @@ def nab_official() -> None:
         )
 
 
+@app.command("nab-vus")
+def nab_vus() -> None:
+    """VUS-PR (Paparrizos et al. 2022, reimplemented) + seasonal-naive baseline on NAB."""
+    config = get_config()
+    from anomaly_detection.nab_vus import run_nab_vus
+
+    result = run_nab_vus(config)
+    for det, row in result["summary"].items():
+        typer.echo(
+            f"{det}: VUS-PR={row['vus_pr_mean_9_scored']:.3f} | "
+            f"budgeted pages={row['budgeted_pages_total_12']} | "
+            f"range-F1(12/9)={row['budgeted_range_f1_mean_12']:.3f}/"
+            f"{row['budgeted_range_f1_mean_9_scored']:.3f}"
+        )
+
+
 @app.command()
 def nsl() -> None:
     """NSL-KDD production track: fetch, map, and run the transfer probe."""

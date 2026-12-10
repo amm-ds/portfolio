@@ -7,8 +7,8 @@
   importance without retraining.
 - ``train_nn``: ``TemporalNet`` (64-32 MLP) with a fully hand-written loop,
   in both the default (``temporal_net``) and HPO-tuned configuration. The
-  validation slice comes from ``portfolio_core.timecv.TimeSeriesCV`` with a
-  24-step (hour) embargo.
+  validation slice comes from ``_temporal_val_split_ts`` on the last ~20% of
+  unique training hours across all zones, with a 24-hour gap before it.
 - Predictions for every model land in one parquet so ``evaluate`` (and the
   DVC ``dashboard`` stage) is a pure read.
 """
@@ -22,11 +22,17 @@ import numpy as np
 import polars as pl
 import torch
 from portfolio_core.logging import get_logger
-from portfolio_core.timecv import TimeSeriesCV
 
 from mobility.config import MobilityConfig, get_config
 from mobility.features import FEATURE_COLUMNS
-from mobility.gbm import _make_gbm, hpo_result  # re-export (torch-free home: mobility.gbm)
+from mobility.gbm import (
+    _make_gbm,
+    _time_ordered,
+    hpo_result,
+)
+from mobility.gbm import (
+    _temporal_val_split_ts as _temporal_val_split_ts,
+)  # re-export (torch-free home: mobility.gbm)
 
 logger = get_logger(__name__)
 
@@ -40,12 +46,19 @@ def _xy(df: pl.DataFrame) -> tuple[np.ndarray, np.ndarray]:
 
 def _bounded_train(train: pl.DataFrame, cfg: MobilityConfig) -> pl.DataFrame:
     """Most-recent ``max_train_rows`` of the train slice (temporal, not random)."""
-    if train.height > cfg.max_train_rows:
+    ordered = _time_ordered(train)
+    if ordered.height > cfg.max_train_rows:
+        capped = ordered.tail(cfg.max_train_rows)
         logger.info(
-            "capping train rows %d -> %d (most recent slice)", train.height, cfg.max_train_rows
+            "capping train rows %d -> %d (most recent time slice: %s .. %s, %d zones)",
+            ordered.height,
+            cfg.max_train_rows,
+            capped["ts"].min(),
+            capped["ts"].max(),
+            capped["zone_id"].n_unique(),
         )
-        return train.tail(cfg.max_train_rows)
-    return train
+        return capped
+    return ordered
 
 
 def train_baselines(cfg: MobilityConfig | None = None) -> pl.DataFrame:
@@ -115,18 +128,6 @@ class TemporalNet(torch.nn.Module):
         return out.squeeze(-1)
 
 
-def _temporal_val_split(n: int, gap: int) -> tuple[np.ndarray, np.ndarray]:
-    """Last expanding-window fold of ``TimeSeriesCV`` (embargoed by ``gap``).
-
-    n_splits=4 puts the final validation block at ~20% of the window with a
-    24-step embargo between fit and validation — early stopping never sees
-    the future of the validation rows.
-    """
-    folds = list(TimeSeriesCV(n_splits=4, gap=gap).split(n))
-    last = folds[-1]
-    return last.train_idx, last.val_idx
-
-
 def _fit_net(
     Xs: np.ndarray,
     ys: np.ndarray,
@@ -191,6 +192,7 @@ class _NNData(NamedTuple):
     Xs: np.ndarray  # standardised train features
     ys: np.ndarray  # standardised log1p target
     X_test: np.ndarray  # raw test features
+    ts: np.ndarray  # train timestamps aligned with Xs/ys
     mu: np.ndarray
     sigma: np.ndarray
     y_mu: float
@@ -203,12 +205,20 @@ def _nn_data(cfg: MobilityConfig, max_rows: int | None = None) -> _NNData:
     Statistics come from the train slice only (no test leakage); the target
     is trained in log1p space because demand is multiplicative — a Gaussian
     loss on raw counts over-penalises busy zones and under-trains the tail.
-    ``max_rows`` keeps only the most-recent slice (HPO budget), never random.
+    ``max_rows`` keeps only the most-recent time slice (HPO budget), never random.
     """
-    train = _bounded_train(pl.read_parquet(cfg.features_dir / "train.parquet"), cfg)
+    train = _time_ordered(_bounded_train(pl.read_parquet(cfg.features_dir / "train.parquet"), cfg))
     if max_rows is not None and train.height > max_rows:
-        logger.info("capping NN window %d -> %d rows (most-recent slice)", train.height, max_rows)
+        orig_height = train.height
         train = train.tail(max_rows)
+        logger.info(
+            "capping NN window %d -> %d rows (most-recent time slice: %s .. %s, %d zones)",
+            orig_height,
+            max_rows,
+            train["ts"].min(),
+            train["ts"].max(),
+            train["zone_id"].n_unique(),
+        )
     test = pl.read_parquet(cfg.features_dir / "test.parquet")
     X_train, y_train = _xy(train)
     X_test, _ = _xy(test)
@@ -219,6 +229,7 @@ def _nn_data(cfg: MobilityConfig, max_rows: int | None = None) -> _NNData:
         Xs=(X_train - mu) / sigma,
         ys=(y_log - y_mu) / y_sigma,
         X_test=X_test,
+        ts=train["ts"].to_numpy(),
         mu=mu,
         sigma=sigma,
         y_mu=y_mu,
@@ -254,7 +265,7 @@ def _train_one_net(
 ) -> tuple[np.ndarray, float]:
     """Fit one TemporalNet variant; persist weights + normaliser; return (test preds, val MAE)."""
     data = _nn_data(cfg)
-    fit_idx, val_idx = _temporal_val_split(len(data.ys), gap=24)
+    fit_idx, val_idx = _temporal_val_split_ts(data.ts, val_frac=0.2, gap_hours=24)
     best_val, best_state = _fit_net(
         data.Xs,
         data.ys,

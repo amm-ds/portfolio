@@ -1,8 +1,9 @@
 """Hyperparameter optimisation (Optuna) for the GBM and TemporalNet.
 
-Validation protocol: the last fold of ``portfolio_core.timecv.TimeSeriesCV``
-(n_splits=4, **gap=24h**) computed on the **train side only** — the Oct-Dec
-test window is never touched. Trials are seeded for determinism.
+Validation protocol: time-ordered validation on the last ~20% of unique
+training hours (all zones), with a 24-hour gap before it, computed on the
+**train side only** — the Oct-Dec test window is never touched. Trials are
+seeded for determinism.
 
 - GBM study (~30 trials): learning_rate, max_iter, max_leaf_nodes,
   min_samples_leaf, l2_regularization, max_features. Median pruning at a
@@ -32,11 +33,15 @@ from portfolio_core.logging import get_logger
 from portfolio_eval.ml import regression_metrics
 
 from mobility.config import MobilityConfig, get_config
-from mobility.gbm import _make_gbm
+from mobility.gbm import (
+    _make_gbm,
+    _temporal_val_split_ts,
+    _time_ordered,
+    _val_window_bounds,
+)
 from mobility.model import (
     _fit_net,
     _nn_data,
-    _temporal_val_split,
     _xy,
 )
 
@@ -44,22 +49,21 @@ logger = get_logger(__name__)
 
 
 def _hpo_window(cfg: MobilityConfig) -> tuple[pl.DataFrame, np.ndarray, np.ndarray]:
-    """Capped train window + embargoed (fit_idx, val_idx) split."""
-    train = pl.read_parquet(cfg.features_dir / "train.parquet")
+    """Capped time-ordered train window + temporal (fit_idx, val_idx) split with a 24h gap."""
+    train = _time_ordered(pl.read_parquet(cfg.features_dir / "train.parquet"))
     if cfg.hpo.max_fit_rows is not None and train.height > cfg.hpo.max_fit_rows:
-        logger.info(
-            "capping HPO window %d -> %d rows (most-recent slice)",
-            train.height,
-            cfg.hpo.max_fit_rows,
-        )
+        orig_height = train.height
         train = train.tail(cfg.hpo.max_fit_rows)
-    fit_idx, val_idx = _temporal_val_split(train.height, gap=24)
+        logger.info(
+            "capping HPO window %d -> %d rows (most-recent time slice: %s .. %s, %d zones)",
+            orig_height,
+            cfg.hpo.max_fit_rows,
+            train["ts"].min(),
+            train["ts"].max(),
+            train["zone_id"].n_unique(),
+        )
+    fit_idx, val_idx = _temporal_val_split_ts(train["ts"], val_frac=0.2, gap_hours=24)
     return train, fit_idx, val_idx
-
-
-def _val_window_bounds(train: pl.DataFrame, val_idx: np.ndarray) -> dict[str, str]:
-    ts = train["ts"].to_list()
-    return {"fit_until": str(ts[int(val_idx[0]) - 25]), "val_from": str(ts[int(val_idx[0])])}
 
 
 def tune_gbm(cfg: MobilityConfig) -> dict[str, Any]:
@@ -111,7 +115,7 @@ def tune_gbm(cfg: MobilityConfig) -> dict[str, Any]:
         "best_val_mae": round(float(study.best_value), 6),
         "n_trials": len(study.trials),
         "n_pruned": sum(t.state == optuna.trial.TrialState.PRUNED for t in study.trials),
-        "val_window": _val_window_bounds(train, val_idx),
+        "val_window": _val_window_bounds(train, fit_idx, val_idx),
         "sampler": f"TPESampler(seed={cfg.seed})",
         "pruner": "MedianPruned@100it",
     }
@@ -125,7 +129,7 @@ def tune_gbm(cfg: MobilityConfig) -> dict[str, Any]:
 def tune_nn(cfg: MobilityConfig) -> dict[str, Any]:
     """Small Optuna study over TemporalNet hyperparameters (hand-written loop)."""
     data = _nn_data(cfg, max_rows=cfg.hpo.max_fit_rows)
-    fit_idx, val_idx = _temporal_val_split(len(data.ys), gap=24)
+    fit_idx, val_idx = _temporal_val_split_ts(data.ts, val_frac=0.2, gap_hours=24)
     logger.info(
         "NN HPO: %d fit rows, %d val rows (24h embargo), %d trials",
         len(fit_idx),

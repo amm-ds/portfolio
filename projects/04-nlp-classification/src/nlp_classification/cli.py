@@ -313,10 +313,12 @@ def llm_cascade_cmd() -> None:
 def cascade_figures_cmd() -> None:
     """Rebuild headline figures and docs PNGs from committed JSON/JSONL only."""
     import kaleido  # type: ignore[import-untyped]
+    import numpy as np
     import plotly.io as pio
     from portfolio_core.plotting import save_json
 
-    from nlp_classification.llm_cascade import full_data_confusion_figure
+    from nlp_classification.evaluate import confusion_matrix_from_counts
+    from nlp_classification.llm_cascade import _comparison_figure, full_data_confusion_figure
 
     cfg = _cfg()
     figures_dir = cfg.reports_dir / "figures"
@@ -325,13 +327,56 @@ def cascade_figures_cmd() -> None:
         full_data_confusion_figure(cfg.reports_dir / "llm_cascade_rows_20261126.jsonl"), save_path
     )
 
+    committed_cascade = json.loads((cfg.reports_dir / "llm_cascade.json").read_text())
+    paired_ci_path = cfg.reports_dir / "llm_cascade_paired_ci.json"
+    paired_ci = (
+        json.loads(paired_ci_path.read_text()).get("fresh_holdout_paired")
+        if paired_ci_path.exists()
+        else None
+    )
+    save_json(
+        _comparison_figure(committed_cascade, paired_ci=paired_ci),
+        figures_dir / "llm_cascade_comparison.json",
+    )
+
+    sel_path = figures_dir / "confusion_matrix_selected.json"
+    if sel_path.exists():
+        import base64
+
+        sel_fig = pio.read_json(str(sel_path))
+        hm = sel_fig.data[0]
+        raw_z = hm.z
+        if isinstance(raw_z, dict) and "bdata" in raw_z:
+            shape = tuple(int(d.strip()) for d in str(raw_z["shape"]).split(","))
+            cm_arr = np.frombuffer(
+                base64.b64decode(raw_z["bdata"]), dtype=np.dtype(raw_z["dtype"])
+            ).reshape(shape)
+        else:
+            cm_arr = np.asarray(raw_z, dtype=int)
+        raw_title = str(sel_fig.layout.title.text or "")
+        main_title = raw_title.split("<br>")[0]
+        save_json(
+            confusion_matrix_from_counts(
+                cm_arr.astype(int),
+                list(hm.x),
+                main_title,
+                "counts on the bounded 1,000-row test split",
+            ),
+            sel_path,
+        )
+
     from portfolio_core.io import find_repo_root
 
     docs_dir = (
         find_repo_root(Path(__file__)) / "docs" / "assets" / "projects" / "04-nlp-classification"
     )
     docs_dir.mkdir(parents=True, exist_ok=True)
-    for stem in ("confusion_matrix_full_data", "scale_ladder", "llm_cascade_comparison"):
+    for stem in (
+        "confusion_matrix_full_data",
+        "confusion_matrix_selected",
+        "scale_ladder",
+        "llm_cascade_comparison",
+    ):
         figure = pio.read_json(str(figures_dir / f"{stem}.json"))
         png = kaleido.calc_fig_sync(
             figure,

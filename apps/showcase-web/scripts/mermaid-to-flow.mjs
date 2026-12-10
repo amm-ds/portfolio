@@ -69,6 +69,12 @@ const SPEC_OVERRIDES = {
       "ship-cert": "exact solver: · hinted cross-check, UNKNOWN on 56/56",
     },
   },
+  // WP1 (F1): time-ordered validation with 24h gap (no bare "embargoed").
+  "auto-07-open-data-mobility-1": {
+    labels: {
+      "train-v": "time-ordered validation (24h gap) · all tuning here",
+    },
+  },
   // Self-loop graph: reserve a taller canvas and separate both feedback pairs.
   "auto-09-agentic-workflows-4": {
     canvasHeight: 480,

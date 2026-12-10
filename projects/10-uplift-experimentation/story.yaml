@@ -25,9 +25,10 @@ figure_captions:
   qini_per_arm: Compare per-arm AUUC point estimates and 95% paired-bootstrap intervals on randomized arm-versus-control pairs
     against the dashed zero reference line. Mens is 12.03 [−0.47, 24.21] and Womens 3.37 [−6.78, 13.75]; both intervals span
     zero. The duplicated binary T-learner overlay is removed because Mens is the same score.
-  profit_frontier_multi_arm: This is a model-estimated multi-arm revenue-minus-send-cost frontier, not observed outcomes under
-    alternative assignments. At 25% budget, best-arm estimates $35.5k versus $29.5k single-arm Mens and $16.6k random. At a 25% budget, mail-everyone-Mens ($49.8k) beats best-arm until sends cost
-    ≈$0.31; unconstrained best-arm estimates $66.3k.
+  profit_frontier_multi_arm: This is a model-estimated multi-arm revenue-minus-send-cost frontier at the measured three-arm
+    converter spend ($116.36), not observed outcomes under alternative assignments. At 25% budget, best-arm estimates $36.3k
+    versus $30.1k single-arm Mens and $16.9k random. At a 25% budget, mail-everyone-Mens ($50.9k) beats best-arm until sends cost
+    ≈$0.31 ($0.314); unconstrained best-arm estimates $67.6k.
   recommended_arm_distribution: 'On the three-arm frame, the model selects the largest of Mens uplift, Womens uplift, and
     no send per customer: Mens 76.0%, Womens 20.2%, none 3.8%. This is a model-based channel-choice list, not a second broadcast
     or a validated arm-assignment policy.'
@@ -179,11 +180,11 @@ sections:
     Excerpt from [models.py](https://github.com/amm-ds/portfolio/blob/main/projects/10-uplift-experimentation/src/uplift_experimentation/models.py).
 
     The separate multi-arm value frontier and recommended-arm distribution are
-    model-based planning views, not realized outcomes. Model-based channel choice
+    model-based planning views at the measured three-arm converter spend (`$116.36`), not realized outcomes. Model-based channel choice
     assigns Mens to `76.0%` of customers, Womens to `20.2%`, and no send to `3.8%`.
-    At a `25%` budget, the frontier estimates `$35.5k` for best-arm planning versus
-    `$16.6k` for random. Mail-everyone-Mens at `$49.8k` beats best-arm until sends
-    cost about `$0.31`; unconstrained best-arm is higher at `$66.3k`.
+    At a `25%` budget, the frontier estimates `$36.3k` for best-arm planning versus
+    `$16.9k` for random. Mail-everyone-Mens at `$50.9k` beats best-arm until sends
+    cost about `$0.31`; unconstrained best-arm is higher at `$67.6k`.
 
     Cross-fitting sets the scores. The two figures then test the
     ranking and its cost edge ([Evaluation →](#sec-evaluation)).
@@ -246,15 +247,16 @@ sections:
     1041): [`0.77`, `24.39`] there excludes zero, [`−0.47`, `24.21`] here does
     not. Read the ranking as weak either way.
 
-    A separate read uses observed outcomes for fixed three-arm policies. It reports
+    A separate read uses observed outcomes for fixed three-arm policies, valued at the
+    measured three-arm converter spend (`$116.36`). It reports
     cross-fitted doubly robust (`DR`) and inverse-propensity-weighted (`IPW`) estimates.
-    At a `25%` best-arm budget, `DR` revenue minus send cost is `$17,967`
-    [`$10,881,` `$25,459`]; `IPW` gives `$18,650` [`$11,468,` `$26,174`]. The paired `DR`
-    gain over random is `+$6,990` [`+$1,107,` `+$13,282`]. Best-arm minus single-arm
-    Mens is `−$2,902` [`−$7,702,` `+$1,965`], spanning zero. `IPW` agrees: `+$8,288`
-    [`+$2,388,` `+$14,533`] versus random and `−$2,052` [`−$6,840,` `+$2,736`]
-    versus single-arm. Planning reverses that sign: `+$6,027` model-estimated versus
-    `−$2,902` observed `DR`. Channel choice remains unproven.
+    At a `25%` best-arm budget, `DR` revenue minus send cost is `$18,342`
+    [`$11,110,` `$25,990`]; `IPW` gives `$19,039` [`$11,709,` `$26,719`]. The paired `DR`
+    gain over random is `+$7,135` [`+$1,131,` `+$13,557`]. Best-arm minus single-arm
+    Mens is `−$2,962` [`−$7,861,` `+$2,006`], spanning zero. `IPW` agrees: `+$8,459`
+    [`+$2,438,` `+$14,834`] versus random and `−$2,094` [`−$6,982,` `+$2,793`]
+    versus single-arm. Planning reverses that sign: `+$6,152` model-estimated versus
+    `−$2,962` observed `DR`. Channel choice remains unproven.
 
     The figures do not include `COGS`, margin, or contact fatigue. Contact
     fatigue means customers respond less after repeated messages. One March
@@ -318,10 +320,10 @@ sections:
       per-order margin, contact-fatigue data, randomized arm assignment, and
       richer pre-treatment covariates. The 2008 snapshot does not carry them.
     - `profit_frontier` carries the committed 95% bootstrap whisker at the `25%`
-      budget (`analysis.ci.policies`), whereas full-curve frontier bands,
-      per-decile binomial bars, and per-cost sweep bands are omitted because
-      per-record `data/scores.parquet` and per-decile arm rates are not persisted
-      in committed `metrics.json`.
+      budget (`analysis.ci.policies`), `uplift_by_decile` plots per-decile 95%
+      binomial error bars (`analysis.deciles`), and `cost_sensitivity` shades
+      per-cost 95% paired-bootstrap bands (`analysis.cost_sensitivity.rows`).
+      Full-curve frontier bands on `profit_frontier` are omitted.
 
     ```diagram auto-10-uplift-experimentation-4
     ```
@@ -385,18 +387,20 @@ sections:
     Per-arm reads use randomized arm-versus-control pairs: Mens `AUUC` `12.03`
     [`−0.47`, `24.21`], incremental conversions at full send 145.0 [`107.97`,
     `181.88`]; Womens `AUUC` `3.37` [`−6.78`, `13.75`], incremental 66.5 [`33.10`,
-    `104.69`]. Observed-outcome `DR` estimates are 159.0 [`96.85`, `224.73`]
-    incremental conversions and `$17,967` [`$10,881,` `$25,459`] revenue minus send cost for best-arm,
-    versus 184.5 [`122.92`, `249.18`] and `$20,869` [`$13,853,` `$28,247`] for
-    single-arm Mens. `IPW` best-arm revenue minus send cost is `$18,650` [`$11,468,` `$26,174`].
-    Planning remains separate and model-estimated: best-arm `$35,514` [35.1k,
-    36.0k] versus single-arm-Mens `$29,487` and random `$16,563`. Recommended
+    `104.69`]. Three-arm dollars use the measured three-arm converter spend (`$116.36`).
+    Observed-outcome `DR` estimates are 159.0 [`96.85`, `224.73`]
+    incremental conversions and `$18,342` [`$11,110,` `$25,990`] revenue minus send cost for best-arm,
+    versus 184.5 [`122.92`, `249.18`] and `$21,304` [`$14,143,` `$28,835`] for
+    single-arm Mens. `IPW` best-arm revenue minus send cost is `$19,039` [`$11,709,` `$26,719`].
+    Planning remains separate and model-estimated: best-arm `$36,253` [35.8k,
+    36.7k] versus single-arm-Mens `$30,101` and random `$16,910`. Recommended
     shares are Mens `76.0%` / Womens `20.2%` / none `3.8%`. Mail-everyone-Mens at
-    `$49,819` beats best-arm at a `25%` budget until sends cost about `$0.31`;
-    unconstrained best-arm is `$66,253`. Predicted decile spread is about `3–4×` too wide.
+    `$50,863` beats best-arm at a `25%` budget until sends cost about `$0.31`;
+    unconstrained best-arm is `$67,638`. Predicted decile spread is about `3–4×` too wide.
 
-    The cost model uses `$114` revenue per conversion, the mean spend among
-    converters rather than margin, a `$0.01` send cost, a `25%` policy budget,
+    The cost model uses `$114` revenue per conversion for the primary two-arm read
+    and the measured `$116.36` three-arm converter mean spend for three-arm reads
+    (both are revenue rather than margin), a `$0.01` send cost, a `25%` policy budget,
     and `0.57%` no-email control conversion.
 
     ## Protocol

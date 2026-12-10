@@ -58,6 +58,27 @@ def test_median_cell_takes_median_of_repeats() -> None:
     assert merged["p50_s"] == sorted(s.p50_s for s in repeats if s.p50_s is not None)[1]
 
 
+def test_median_cell_five_repeat_bootstrap_band() -> None:
+    repeats = [
+        summarize_cell(
+            [RequestRecord(cell="c1", latency_s=0.001 * (r + 1) + i * 0.0001) for i in range(20)],
+            "c1",
+            wall_time_s=0.5 + 0.05 * r,
+        )
+        for r in range(5)
+    ]
+    merged_a = median_cell(repeats, "c1")
+    merged_b = median_cell(repeats, "c1")
+    assert merged_a == merged_b
+    for key in ("p50_s", "p95_s", "p99_s", "mean_s", "throughput_rps", "error_rate"):
+        assert f"{key}_ci95" not in merged_a
+        band = merged_a[f"{key}_bootstrap_band"]
+        assert isinstance(band, list) and len(band) == 2
+        lo, hi = band
+        assert merged_a[f"{key}_min"] <= lo <= merged_a[key] <= hi <= merged_a[f"{key}_max"]
+    assert merged_a["p50_s_bootstrap_band"][0] < merged_a["p50_s_bootstrap_band"][1]
+
+
 def test_payload_stream_is_seeded_and_schema_legal() -> None:
     from model_serving.service.schemas import NUMERIC_FIELDS, FeatureRow
 

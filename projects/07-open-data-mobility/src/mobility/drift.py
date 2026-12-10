@@ -54,13 +54,26 @@ from mobility.config import MobilityConfig, get_config
 from mobility.download import _load_pins
 from mobility.features import _with_features
 from mobility.join import _assemble_demand
-from mobility.serving import load_serving_artifact
+from mobility.serving import _serving_dir, load_serving_artifact
 from mobility.validate import NULL_RATE_CEILINGS, _clean, _null_rates, _raw_slice
 
 logger = get_logger(__name__)
 
 MONTH_PATTERN = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
-PINNED_RUN = "gbm_tuned"
+
+
+def pinned_run_name(cfg: MobilityConfig) -> str:
+    """Derive the pinned baseline run name from the serving bundle's ``meta.json``."""
+    meta_path = _serving_dir(cfg) / "meta.json"
+    if not meta_path.exists():
+        raise FileNotFoundError(
+            f"missing {meta_path} — run `mobility build-serving-artifact` first"
+        )
+    meta = json.loads(meta_path.read_text())
+    train_runs = meta.get("train_runs")
+    if not isinstance(train_runs, list) or not train_runs or not isinstance(train_runs[0], str):
+        raise ValueError(f"{meta_path} has no valid train_runs[0] — cannot derive pinned run name")
+    return train_runs[0]
 
 
 class MonthUnavailableError(RuntimeError):
@@ -203,19 +216,21 @@ def month_features(demand: pl.DataFrame, cfg: MobilityConfig) -> pl.DataFrame:
     return feats
 
 
-def load_pinned_metrics(cfg: MobilityConfig) -> dict[str, Any]:
-    """Pinned test-window metrics: gbm_tuned MAE/MAPE + naive-relative delta."""
+def load_pinned_metrics(cfg: MobilityConfig, *, run_name: str | None = None) -> dict[str, Any]:
+    """Pinned test-window metrics for the served run + naive-relative delta."""
     path = cfg.reports_dir / "metrics.json"
     if not path.exists():
         raise FileNotFoundError(f"missing {path} — run `mobility evaluate` first")
+    run = run_name if run_name is not None else pinned_run_name(cfg)
     metrics = json.loads(path.read_text())
-    for key in (PINNED_RUN, "naive_lag24"):
+    for key in (run, "naive_lag24"):
         if key not in metrics:
             raise KeyError(f"reports/metrics.json has no {key!r} run — cannot pin the baseline")
-    delta = metrics.get("deltas", {}).get(PINNED_RUN, {}).get("mae_reduction_pct")
+    delta = metrics.get("deltas", {}).get(run, {}).get("mae_reduction_pct")
     return {
-        "mae": float(metrics[PINNED_RUN]["mae"]),
-        "mape_pct": float(metrics[PINNED_RUN]["mape_pct"]),
+        "run": run,
+        "mae": float(metrics[run]["mae"]),
+        "mape_pct": float(metrics[run]["mape_pct"]),
         "naive_mae": float(metrics["naive_lag24"]["mae"]),
         "delta_vs_naive_pct": float(delta) if delta is not None else None,
     }
@@ -269,6 +284,9 @@ def score_month(month: str, cfg: MobilityConfig) -> dict[str, Any]:
         gbm_metrics["mae"],
         naive_metrics["mae"],
     )
+    train_runs = artifact["meta"].get("train_runs")
+    if not isinstance(train_runs, list) or not train_runs or not isinstance(train_runs[0], str):
+        raise ValueError("serving artifact meta.json has no valid train_runs[0]")
     return {
         "n_rows": feats.height,
         "gbm_mae": float(gbm_metrics["mae"]),
@@ -276,7 +294,7 @@ def score_month(month: str, cfg: MobilityConfig) -> dict[str, Any]:
         "naive_mae": float(naive_metrics["mae"]),
         "naive_mape_pct": float(naive_metrics["mape_pct"]),
         "p90_coverage": p90_coverage,
-        "serving_run": artifact["meta"].get("train_runs", [None])[0],
+        "serving_run": train_runs[0],
         "ts_min": str(feats["ts"].min()),
         "ts_max": str(feats["ts"].max()),
     }
@@ -284,9 +302,10 @@ def score_month(month: str, cfg: MobilityConfig) -> dict[str, Any]:
 
 def fig_drift_bars(result: DriftResult) -> go.Figure:
     """Monthly GBM MAE vs the pinned test-window baseline + naive reference."""
+    run = result.serving_run or "serving"
     labels = [
-        f"pinned {PINNED_RUN}\n(Q4 test window)",
-        f"{result.month}\n{PINNED_RUN} (serving)",
+        f"pinned {run}\n(Q4 test window)",
+        f"{result.month}\n{run} (serving)",
         f"{result.month}\nnaive_lag24",
     ]
     colors = ["#94a3b8", "#f472b6" if result.regressed else "#2dd4bf", "#94a3b8"]
@@ -352,16 +371,17 @@ def _drift_markdown(result: DriftResult) -> str:
 def write_report(result: DriftResult, cfg: MobilityConfig) -> DriftResult:
     """Persist <month>.json + themed figure (.html/.json) + append DRIFT.md."""
     cfg.drift_dir.mkdir(parents=True, exist_ok=True)
+    run = result.serving_run or pinned_run_name(cfg)
     report = {
         "month": result.month,
         "generated_at": datetime.now(UTC).isoformat(),
         "tolerance": result.tolerance,
         "regressed": result.regressed,
         "regression_ratio": result.regression_ratio,
-        "serving_run": result.serving_run,
+        "serving_run": run,
         "n_scored_rows": result.n_rows,
         "month_metrics": {
-            PINNED_RUN: {
+            run: {
                 "mae": result.month_mae,
                 "mape_pct": result.month_mape_pct,
                 "mae_reduction_vs_naive_pct": result.month_delta_vs_naive_pct,
@@ -371,7 +391,7 @@ def write_report(result: DriftResult, cfg: MobilityConfig) -> DriftResult:
         },
         "pinned_test_window": {
             "source": "reports/metrics.json",
-            PINNED_RUN: {
+            run: {
                 "mae": result.pinned_mae,
                 "mape_pct": result.pinned_mape_pct,
                 "mae_reduction_vs_naive_pct": result.pinned_delta_vs_naive_pct,
@@ -406,20 +426,10 @@ def write_report(result: DriftResult, cfg: MobilityConfig) -> DriftResult:
     return result
 
 
-def run_drift_check(
-    month: str,
-    cfg: MobilityConfig | None = None,
-    tolerance: float | None = None,
-) -> DriftResult:
-    """Score one month end to end; raises MonthUnavailableError on a 404."""
-    cfg = cfg or get_config()
-    validate_month_format(month)
-    tol = cfg.drift.tolerance if tolerance is None else tolerance
-
-    fetch_month(month, cfg)
-    clean_month(month, cfg)
+def _build_drift_result(month: str, cfg: MobilityConfig, tol: float) -> DriftResult:
+    """Score an already-cleaned month against the serving bundle's pinned run."""
     score = score_month(month, cfg)
-    pinned = load_pinned_metrics(cfg)
+    pinned = load_pinned_metrics(cfg, run_name=score["serving_run"])
 
     ratio = regression_ratio(score["gbm_mae"], pinned["mae"])
     result = DriftResult(
@@ -443,3 +453,30 @@ def run_drift_check(
         },
     )
     return write_report(result, cfg)
+
+
+def rescore_cleaned_month(
+    month: str,
+    cfg: MobilityConfig | None = None,
+    tolerance: float | None = None,
+) -> DriftResult:
+    """Re-score an already-cleaned month under ``data/drift/cleaned/`` offline."""
+    cfg = cfg or get_config()
+    validate_month_format(month)
+    tol = cfg.drift.tolerance if tolerance is None else tolerance
+    return _build_drift_result(month, cfg, tol)
+
+
+def run_drift_check(
+    month: str,
+    cfg: MobilityConfig | None = None,
+    tolerance: float | None = None,
+) -> DriftResult:
+    """Score one month end to end; raises MonthUnavailableError on a 404."""
+    cfg = cfg or get_config()
+    validate_month_format(month)
+    tol = cfg.drift.tolerance if tolerance is None else tolerance
+
+    fetch_month(month, cfg)
+    clean_month(month, cfg)
+    return _build_drift_result(month, cfg, tol)

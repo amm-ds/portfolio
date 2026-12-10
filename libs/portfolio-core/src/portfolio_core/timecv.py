@@ -19,6 +19,9 @@ class TimeFold:
 class TimeSeriesCV:
     """Expanding-window time CV with a purged gap between train and validation.
 
+    Indices are positions; the guarantees hold only if rows are in time order.
+    Panel data must be time-sorted or split on timestamps.
+
     Guarantees (property-tested):
     - validation always strictly after training (+ gap),
     - folds are ordered and non-overlapping in validation,

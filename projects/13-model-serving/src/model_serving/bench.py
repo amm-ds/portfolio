@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+import numpy as np
 from portfolio_core.logging import get_logger
 
 from model_serving.artifacts import probe_grid
@@ -117,12 +118,17 @@ def median_cell(summaries: list[CellSummary], cell: str) -> dict[str, Any]:
         "repeats": len(rows),
         "repeat": [asdict(s) for s in rows],
     }
+    rng = np.random.default_rng(42)
     for key in metric_keys:
         vals = [float(getattr(s, key)) for s in rows if getattr(s, key) is not None]
         out[key] = median(vals) if vals else None
         if len(vals) > 1:
             out[f"{key}_min"] = min(vals)
             out[f"{key}_max"] = max(vals)
+            arr = np.asarray(vals, dtype=float)
+            draws = np.median(arr[rng.integers(0, len(arr), size=(2000, len(arr)))], axis=1)
+            lo, hi = np.percentile(draws, [2.5, 97.5])
+            out[f"{key}_bootstrap_band"] = [float(lo), float(hi)]
     return out
 
 
@@ -418,6 +424,11 @@ def benchmark_core(cfg: ServingConfig) -> Path:
         "requests_per_concurrency": cfg.bench.requests_per_concurrency,
         "warmup_requests": cfg.bench.warmup_requests,
         "repeats": cfg.bench.repeats,
+        "thread_matching": {
+            "native_num_threads": 1,
+            "onnx_intra_op_num_threads": 1,
+            "onnx_inter_op_num_threads": 1,
+        },
         "batch_sizes": cfg.bench.batch_sizes,
         "batch_requests_per_size": cfg.bench.batch_requests_per_size,
         "backends": results,

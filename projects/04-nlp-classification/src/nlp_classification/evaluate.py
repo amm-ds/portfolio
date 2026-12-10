@@ -248,11 +248,10 @@ def select_and_score_tuned_run(
     return run_result("distilbert_tuned", y_test, selected_test), selection
 
 
-def confusion_matrix_figure(
-    y_true: list[int], y_pred: list[int], labels: list[str], title: str, takeaway: str
+def confusion_matrix_from_counts(
+    cm: np.ndarray, labels: list[str], title: str, takeaway: str
 ) -> go.Figure:
-    """Plotly heatmap of the selected model's confusion matrix (counts)."""
-    cm = skm.confusion_matrix(y_true, y_pred)
+    """Plotly heatmap of a confusion matrix with explicit true=rows, predicted=columns."""
     fig = go.Figure(
         data=go.Heatmap(
             z=cm,
@@ -264,13 +263,28 @@ def confusion_matrix_figure(
             colorbar={"title": "items"},
         )
     )
+    orientation_note = "rows = true, columns = predicted"
+    full_takeaway = takeaway if "rows = true" in takeaway else f"{takeaway}; {orientation_note}"
     fig.update_layout(
         title={"text": title, "pad": {"t": 20}},
-        xaxis_title="predicted",
-        yaxis_title="true",
+        xaxis_title="Predicted label (columns)",
+        yaxis_title="True label (rows)",
     )
-    add_takeaway(fig, takeaway)
-    return apply_theme(fig)
+    add_takeaway(fig, full_takeaway)
+    fig = apply_theme(fig)
+    fig.update_layout(
+        margin={"l": 125},
+        yaxis={"autorange": "reversed", "automargin": True, "title_standoff": 18},
+    )
+    return fig
+
+
+def confusion_matrix_figure(
+    y_true: list[int], y_pred: list[int], labels: list[str], title: str, takeaway: str
+) -> go.Figure:
+    """Plotly heatmap of the selected model's confusion matrix (counts)."""
+    cm = skm.confusion_matrix(y_true, y_pred)
+    return confusion_matrix_from_counts(cm, labels, title, takeaway)
 
 
 def per_class_f1_comparison_figure(

@@ -240,6 +240,17 @@ sections:
     | fusion_if_lof | 786 → 41 | 0.650 | 0.403 | 14/17 | 0.587 |
     | fusion_if_lof_norm | 887 → 52 | 0.637 | 0.391 | 15/17 | 0.573 |
 
+    `VUS-PR` (Paparrizos et al. 2022 definition, reimplemented; `max_buffer=100`, `step=2`, `250` thresholds; artifact `reports/nab_vus_pr.json`) on the nine scored `NAB` series, paired with a causal `24 h` seasonal-naive residual baseline and `16`-seed random no-skill band (`0.285 [0.274, 0.297]`):
+
+    | detector | VUS-PR (9 scored) | budgeted pages (12) | budgeted range-F1 (12 / 9) |
+    |---|---|---|---|
+    | **ensemble + rolling** | **0.575** | **35** | **0.533 / 0.711** |
+    | isolation_forest + rolling | 0.559 | 66 | 0.388 / 0.517 |
+    | isolation_forest + rolling_residual | 0.527 | 80 | 0.315 / 0.420 |
+    | seasonal_naive_residual (24 h lag) | 0.363 | 66 | 0.312 / 0.416 |
+
+    Paired `2,000`-resample series bootstraps (`seed=42`): on `VUS-PR`, `ensemble + rolling` beats `seasonal_naive_residual` by `+0.212 [+0.162, +0.257]` (`isolation_forest + rolling_residual` beats it by `+0.164 [+0.104, +0.222]`), while `ensemble + rolling` minus `isolation_forest + rolling` is `+0.016 [−0.031, +0.054]` and spans zero. On the budgeted stream versus `seasonal_naive_residual`, the ensemble cuts pages by `−31 [−63, −8]` and lifts `range-F1` by `+0.221 [+0.067, +0.381]` across `12` series (`+0.295 [+0.102, +0.468]` across `9`).
+
     Synthetic window (`5,983` test rows, `1.89%` prevalence): untuned `IsolationForest`
     `0.9158` `ROC-AUC` / `0.1239` `PR-AUC`; tuned `IsolationForest` `0.9171` `ROC-AUC`; tuned
     `OCSVM` `0.1355` `PR-AUC`; random `0.5091` / `0.0194`; rolling-median residual features
@@ -304,9 +315,9 @@ roadmap:
 - status: shipped
   title: Publish the exact alert ledger
   detail: Sweep, tuning, and refinement artifacts preserve every reported cell.
-- status: next
-  title: Evaluate TSB-AD VUS-PR
-  detail: 'Gate: compare VUS-PR with the 16-seed band on the same nine NAB series.'
+- status: shipped
+  title: Evaluate TSB-AD VUS-PR and univariate baseline
+  detail: Ensemble VUS-PR 0.575 beats seasonal-naive 0.363 (+0.212); ties IF (+0.016).
 key_concepts:
 - '**Alert-budget stream:** Deduplicated alert episodes capped at one page per series per 24 h, turning 1,609 raw IsolationForest rolling+residual alerts into 80 pages.'
 - '**Rank-average ensemble:** The mean of each minute''s normalized ranks under IsolationForest, LOF, and OCSVM; it wins the budgeted rolling comparison at the frozen default.'

@@ -155,10 +155,17 @@ def batch_throughput_curve(metrics: dict[str, Any]) -> go.Figure:
     fig.update_xaxes(type="log", title_text="batch size (rows/request)", row=1, col=2)
     fig.update_yaxes(title_text="throughput (rows/s)", row=1, col=1)
     fig.update_yaxes(title_text="p50 latency (s/request)", row=1, col=2)
+    native_b32 = metrics["serving"]["native"]["batch"].get("b32", {}).get("p50_s")
+    native_b128 = metrics["serving"]["native"]["batch"].get("b128", {}).get("p50_s")
+    ratio_note = (
+        f"native p50 rises {native_b128 / native_b32:.1f}x from batch 32 to 128"
+        if native_b32 and native_b128
+        else "native p50 rises with batch size"
+    )
     add_takeaway(
         fig,
         f"Batch cells run saturated (all {metrics['bench_protocol']['batch_requests_per_size']} "
-        f"requests in flight); native p50 roughly triples from batch 32 to 128<br>"
+        f"requests in flight); {ratio_note}<br>"
         f"(queueing and computation not separated). Throughput rises native "
         f"{native_growth:.0f}x and ONNX {onnx_growth:.0f}x from size 1 to {largest} "
         f"({native_t:.0f} and {onnx_t:.0f} rows/s).",
@@ -170,12 +177,12 @@ def backend_comparison_slope(metrics: dict[str, Any]) -> go.Figure:
     """Paired native→ONNX p50 slope graph per concurrency cell."""
     levels = sorted(int(c[1:]) for c in metrics["serving"]["native"]["concurrency"])
     fig = go.Figure()
-    devs: list[float] = []
+    ratios: list[float] = []
     for c in levels:
         native_p50 = metrics["serving"]["native"]["concurrency"][f"c{c}"]["p50_s"]
         onnx_p50 = metrics["serving"]["onnx"]["concurrency"][f"c{c}"]["p50_s"]
         ratio = onnx_p50 / native_p50 if native_p50 else float("nan")
-        devs.append(abs(ratio - 1.0))
+        ratios.append(ratio)
         fig.add_scatter(
             x=[0, 1],
             y=[native_p50, onnx_p50],
@@ -189,17 +196,27 @@ def backend_comparison_slope(metrics: dict[str, Any]) -> go.Figure:
     fig.add_annotation(x=0, y=1.02, yref="paper", text="native", showarrow=False)
     fig.add_annotation(x=1, y=1.02, yref="paper", text="onnx", showarrow=False)
     apply_theme(fig, height=600)
+    times = "\u00d7"
+    dash = "\u2013"
+    span = f"(ONNX {times}{min(ratios):.2f}{dash}{times}{max(ratios):.2f})" if ratios else ""
+    if ratios and all(r > 1.0 for r in ratios):
+        title = f"Native p50 is lower at every concurrency level {span}"
+    elif ratios and all(r < 1.0 for r in ratios):
+        title = f"ONNX p50 is lower at every concurrency level {span}"
+    else:
+        title = f"Native vs ONNX p50 across concurrency levels {span}"
     fig.update_layout(
-        title=f"ONNX and native p50 differ by at most {max(devs):.0%} at every concurrency level",
+        title=title,
         yaxis_title="p50 latency (s)",
         margin={"l": 90, "r": 160, "t": 140, "b": 70},
     )
     fig.update_xaxes(range=[-0.15, 1.25], showticklabels=False, title_text="backend")
     add_takeaway(
         fig,
-        "Paired on identical request streams (seed 42); x-labels show ONNX/native p50 ratio "
-        "(< 1.0 means ONNX is faster).<br>Native is pinned to one thread while ONNX uses the "
-        "runtime default (not fully symmetric); parity is gated at the artifact level.",
+        "Paired on identical request streams (seed 42; backends run sequentially, not "
+        "interleaved); point labels show ONNX/native p50 ratio (< 1.0 means ONNX is faster).<br>"
+        "Both backends pinned to 1 thread (LightGBM num_threads=1; ONNX "
+        "intra/inter_op_num_threads=1); parity is gated at the artifact level.",
     )
     return fig
 

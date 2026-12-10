@@ -44,8 +44,9 @@ verifies them.
 The pipeline validates each monthly extract, aggregates trips to the complete
 zone-hour grid, joins weather, and builds lag and calendar features. Each
 forecast is issued one hour before its target hour begins; `lag_1` is the
-latest completed hour at issue time. Temporal validation uses an embargoed
-train-side window; the Q4 test window remains outside model and serving selection.
+latest completed hour at issue time. Validation uses time-ordered validation on
+the last ~20% of the training hours (all 265 zones), with a 24-hour gap before
+it; the Q4 test window remains outside model and serving selection.
 
 The serving command writes the tuned yellow GBM and p90 model, a green-taxi
 bundle trained on green's own history, zone reference data, and a typed
@@ -63,53 +64,70 @@ against that stored lag:
 | run | MAE | RMSE | MAPE | legacy MASE (25 h scale) | ΔMAE vs stored 25 h lag |
 |---|---:|---:|---:|---:|---:|
 | naive_lag24 (stored target−25 h lag) | 6.517 | 23.367 | 89.4% | 1.063 | — |
-| gbm_mean | 4.667 | **15.096** | 62.0% | 0.761 | −28.4% |
-| **gbm_tuned (served)** | 4.676 | 15.189 | 61.6% | 0.763 | **−28.3%** |
-| gbm_xgb_tuned | 4.487 | 14.785 | 58.2% | 0.732 | −31.2% |
-| gbm_lgbm_tuned | 4.582 | 14.794 | 59.9% | 0.747 | −29.7% |
-| temporal_net | 5.510 | 19.686 | **54.5%** | 0.899 | −15.5% |
-| temporal_net_tuned | **5.178** | 21.580 | 57.5% | 0.845 | −20.5% |
+| gbm_mean | 4.626 | 15.140 | 61.4% | 0.755 | −29.0% |
+| gbm_tuned (30 Optuna trials) | 4.674 | 15.190 | 61.4% | 0.762 | −28.3% |
+| gbm_xgb_tuned (15 trials) | 4.515 | 14.932 | **58.5%** | 0.736 | −30.7% |
+| **gbm_lgbm_tuned (15 trials, served)** | **4.507** | **14.507** | 60.7% | **0.735** | **−30.9%** |
+| temporal_net | 6.131 | 21.473 | 63.3% | 1.000 | −5.9% |
+| temporal_net_tuned | 6.431 | 26.103 | 63.1% | 1.049 | −1.3% |
+
+**Served arm changed after fixing the validation split:** under the unchanged
+validation-MAE serving rule (`select_serving_arm`), `gbm_lgbm_tuned` replaces
+`gbm_tuned` as the served artifact.
 
 The `analysis.aligned_seasonal_naive` reanalysis gives timestamp-aligned 24 h and
-168 h MAEs of **5.504** and **5.107** on 584,590 paired rows. The served model
-removes **8.4% of MAE** against the stronger aligned 168 h baseline (within
-seven-day-block noise, CI [−1.139, 0.192]; significant under zone clusters) and
-**15.0%** against aligned 24 h (4.676 MAE; robust under both protocols); xGB
-removes **12.2%** and **18.5%**, respectively. Selection rests on narrow embargoed validation margins (`gbm_tuned` 3.165 MAE at
-30 HPO trials vs `lgbm_tuned` 3.173 and `xgb_tuned` 3.182 at 15 trials each).
-Paired validation intervals (`reports/validation_paired_intervals.json`) confirm
-`gbm_tuned` beats both challengers under seven-day blocks (vs LightGBM ΔMAE
-−0.013, 95% CI [−0.024, −0.004]; vs XGBoost ΔMAE −0.020, 95% CI [−0.037,
-−0.003]), while whole-zone cluster CIs cross zero ([−0.058, 0.017] and [−0.059,
-0.014] across 16 zones in the 500k-row HPO slice). The served model has corrected MASE **0.892** using the aligned
-in-sample 24 h scale of 5.243 pickups/hour. The `gbm_tuned_vs_168h` and
-`gbm_xgb_tuned_vs_168h` keys record the 168 h comparisons directly.
+168 h MAEs of **5.504** and **5.107** on 584,590 paired rows. The served
+`gbm_lgbm_tuned` removes **11.8% of MAE** against the stronger aligned 168 h
+baseline (within seven-day-block noise, CI [−1.321, 0.038]; significant under
+zone clusters [−0.837, −0.379]) and **18.1%** against aligned 24 h (4.506 MAE;
+robust under both protocols). `gbm_xgb_tuned` removes **11.6%** and **18.0%**,
+and `gbm_tuned` removes **8.5%** and **15.1%**. Selection uses time-ordered
+validation on the last ~20% of the training hours (all 265 zones, `2024-09-15
+06:00` to `2024-09-30 23:00`), with a 24-hour gap after `2024-09-14 05:00`:
+`gbm_lgbm_tuned` scores **4.557** HPO `best_val_mae` at 15 trials vs
+`gbm_xgb_tuned` **4.572** at 15 trials and `gbm_tuned` **4.595** at 30 trials
+(used by `select_serving_arm`). Paired validation intervals
+(`reports/validation_paired_intervals.json`, 265 zones, 16 one-day blocks,
+computed from refits of the frozen `best_params` at `seed=42`: `refit_val_mae`
+4.556 LightGBM, 4.579 XGBoost, 4.644 `gbm_tuned`) show `gbm_lgbm_tuned` beats
+`gbm_tuned` under both protocols (`gbm_tuned` minus LightGBM ΔMAE +0.088,
+1-day-block CI [0.027, 0.144], zone-cluster CI [0.010, 0.176]), while
+`gbm_tuned` minus XGBoost (ΔMAE +0.065) crosses zero on 1-day blocks
+([−0.008, 0.148]) and excludes zero on zone clusters ([0.001, 0.127]); the
+LightGBM edge over XGBoost (ΔMAE −0.022) crosses zero under both
+([−0.062, 0.028] and [−0.077, 0.025]). The served `gbm_lgbm_tuned` has
+corrected MASE **0.859** using the aligned in-sample 24 h scale of 5.243
+pickups/hour.
 
 The aligned `paired_intervals` block applies the same 2,000-resample protocol to
-both models and both baselines. Deltas are challenger minus baseline MAE in
-pickups/hour; negative values favor the challenger.
+the tuned tree models and both baselines. Deltas are challenger minus baseline
+MAE in pickups/hour; negative values favor the challenger.
 
 | comparison | point ΔMAE | seven-day block 95% CI | zone-cluster 95% CI |
 |---|---:|---:|---:|
-| served gbm_tuned versus aligned 24 h | −0.828 | [−1.259, −0.326] | [−1.216, −0.485] |
-| XGBoost versus aligned 24 h | −1.018 | [−1.424, −0.559] | [−1.425, −0.654] |
-| served gbm_tuned versus aligned 168 h | −0.431 | [−1.139, 0.192] | [−0.636, −0.244] |
-| XGBoost versus aligned 168 h | −0.621 | [−1.349, 0.022] | [−0.849, −0.409] |
+| served gbm_lgbm_tuned versus aligned 24 h | −0.997 | [−1.399, −0.525] | [−1.417, −0.626] |
+| XGBoost versus aligned 24 h | −0.989 | [−1.414, −0.499] | [−1.393, −0.633] |
+| gbm_tuned versus aligned 24 h | −0.830 | [−1.227, −0.370] | [−1.213, −0.488] |
+| served gbm_lgbm_tuned versus aligned 168 h | −0.600 | [−1.321, 0.038] | [−0.837, −0.379] |
+| XGBoost versus aligned 168 h | −0.592 | [−1.297, 0.030] | [−0.810, −0.392] |
+| gbm_tuned versus aligned 168 h | −0.433 | [−1.163, 0.218] | [−0.632, −0.243] |
 
-Both 24 h intervals exclude zero under both protocols. Both 168 h day-block
+All 24 h intervals exclude zero under both protocols. All 168 h day-block
 intervals include zero, while their zone-cluster intervals exclude it. The
-original 20% accuracy gate is not met against the aligned 24 h baseline. The
-served model's 90% upper band covers **90.8%** of holdout zone-hours. Coverage is
-91.4% in Manhattan, 89.6% in Queens, 88.6% in Brooklyn, and 91.4% in the Bronx.
-The N/A (no-borough) bucket under-covers at 84.7%; Staten Island over-covers at
-98.5%. The no-borough bucket is distinct from the demand-sparse conformal tercile.
+original 20% accuracy gate is not met against the aligned 24 h baseline (18.1%).
+The served `gbm_lgbm_tuned` 90% upper band covers **90.9%** of holdout
+zone-hours. Coverage is 91.5% in Manhattan, 89.7% in Queens, 88.5% in Brooklyn,
+and 91.6% in the Bronx. The N/A (no-borough) bucket under-covers at 84.7%;
+Staten Island over-covers at 99.2%. The no-borough bucket is distinct from the
+demand-sparse conformal tercile.
 
-The XGBoost and LightGBM challengers lose to the incumbent on validation MAE
-(3.182 and 3.173 versus 3.165), so serving stays with `gbm_tuned` even though
-they score lower on the Q4 test window. Selecting on that test result would be
-test-set selection. The challengers run in a torch-free subprocess because
-their OpenMP runtime conflicts with torch on macOS. MAPE is secondary because
-zero and low-demand zone-hours make percentage errors unstable.
+Under the time-ordered validation split, `gbm_lgbm_tuned` wins validation MAE
+(4.557 vs 4.572 for XGBoost and 4.595 for `gbm_tuned`) and also achieves the
+lowest Q4 test MAE (4.507 vs 4.515 and 4.674), so serving promotes
+`gbm_lgbm_tuned` strictly on validation. The challengers run in a torch-free
+subprocess because their OpenMP runtime conflicts with torch on macOS. MAPE is
+secondary because zero and low-demand zone-hours make percentage errors
+unstable.
 
 Predeclared post-freeze intervals use 2,000 paired resamples, seed 42, circular
 seven-day blocks, and whole-zone clusters. Deltas are challenger minus baseline
@@ -118,20 +136,23 @@ serving. Here naive is the stored target−25 h lag, not the corrected baseline.
 
 | comparison | point ΔMAE | seven-day block 95% CI | zone-cluster 95% CI |
 |---|---:|---:|---:|
-| served gbm_tuned versus naive | −1.841 | [−2.338, −1.258] | [−2.464, −1.266] |
-| XGBoost versus naive | −2.031 | [−2.503, −1.495] | [−2.691, −1.421] |
-| LightGBM versus naive | −1.935 | [−2.433, −1.350] | [−2.606, −1.340] |
-| XGBoost versus served gbm_tuned | −0.190 | [−0.265, −0.115] | [−0.240, −0.143] |
+| gbm_tuned versus naive | −1.843 | [−2.304, −1.298] | [−2.456, −1.276] |
+| XGBoost versus naive | −2.003 | [−2.495, −1.435] | [−2.657, −1.402] |
+| served LightGBM versus naive | −2.011 | [−2.478, −1.460] | [−2.675, −1.392] |
+| XGBoost versus gbm_tuned | −0.159 | [−0.207, −0.109] | [−0.225, −0.103] |
 
-Split conformal raises second-half coverage from 90.7% to 91.5%; mean band
-height above the point forecast rises from 7.032 to 7.124 pickups, a +0.091
-width cost. Offsets and both coverage/width measurements remain in
-`reports/metrics.json`.
+Split conformal moves second-half coverage from 91.1% to 90.1% (sparse 95.3% →
+90.2%, mid 88.3% → 89.9%, dense 89.6% → 90.3%); mean band height above the point
+forecast rises from 7.448 to 7.536 pickups, a +0.088 width cost. Offsets and
+both coverage/width measurements remain in `reports/metrics.json`.
 
-Permutation importance (committed figure `reports/figures/gbm_feature_importance.json`)
-ranks `lag_1` (3.31 mean MAE increase), `lag_168` (2.58), and `lag_24` (2.48)
-first, with `hour` at 1.12. Weather contributes approximately zero to point MAE;
-its useful evidence is the descriptive rain/dry association below.
+Permutation importance (committed figure `reports/figures/gbm_feature_importance.json`,
+computed on `gbm_tuned` rather than the served `gbm_lgbm_tuned` because `evaluate`
+runs in the torch-enabled process and keeps scikit-learn HistGBM separate from
+LightGBM's OpenMP runtime on macOS; both arms share the same 11 features) ranks
+`lag_168` (3.59 mean MAE increase), `lag_1` (3.38), and `lag_24` (2.38) first,
+with `lag_2` at 1.19 and `hour` at 1.05. Weather contributes approximately zero
+to point MAE; its useful evidence is the descriptive rain/dry association below.
 
 ### Green-taxi transfer and serving
 
@@ -141,8 +162,8 @@ control model trains on green's own January–February history.
 | run | MAE | RMSE | MAPE |
 |---|---:|---:|---:|
 | green naive lag-24 | 0.212 | 1.100 | 81.8% |
-| yellow-trained gbm_mean | 0.294 | 0.911 | **66.6%** |
-| yellow-trained gbm_tuned | 0.296 | 0.908 | 66.7% |
+| yellow-trained gbm_mean | 0.297 | 0.904 | 66.4% |
+| yellow-trained gbm_tuned | 0.309 | 0.915 | 66.4% |
 | **green-retrained gbm_green_retrained** | **0.180** | **0.688** | **66.4%** |
 
 Yellow-trained models lose MAE to green persistence but improve RMSE and MAPE.
@@ -154,7 +175,7 @@ Example API contract:
 
 ```text
 POST /projects/07-open-data-mobility/forecast {"zone_id": 132, "features": {...}}
-→ {"zone_id":132,"borough":"Queens","zone":"JFK Airport","prediction":223.827,"p90":251.811,"service":"yellow"}
+→ {"zone_id":132,"borough":"Queens","zone":"JFK Airport","prediction":216.71,"p90":263.405,"service":"yellow"}
 ```
 
 Per-borough test MAE for `gbm_mean` (pre-HPO default; `gbm_tuned` in `borough_mae`
@@ -176,15 +197,16 @@ figures, and a running digest. Exit code 0 means within tolerance; code 1 means
 a regression when `--fail-on-regression` is set; code 2 means an unpublished or
 invalid month. Without the flag, a regression still writes evidence and exits 0.
 
-| month | MAE | versus pinned 4.676 | p90 coverage |
+| month | MAE (`gbm_lgbm_tuned`) | versus pinned 4.507 | p90 coverage |
 |---|---:|---:|---:|
-| 2024-11 | 5.059 | +8.2%, within tolerance | — |
-| 2024-12 | 5.046 | +7.9%, within tolerance | — |
-| 2025-01 | **4.442** | **−5.0%, within tolerance** | 87.4% |
+| 2024-11 | 4.908 | +8.9%, within tolerance | 91.0% |
+| 2024-12 | 4.776 | +6.0%, within tolerance | 91.5% |
+| 2025-01 | **4.441** | **−1.5%, within tolerance** | 87.7% |
 
-The 2025-01 run also reports 59.6% MAPE and a 34.6% MAE improvement over
-same-month naive persistence (the stored 25 h lag). Three scored months remain
-within tolerance.
+The 2025-01 run also reports 59.6% MAPE and a 34.7% MAE improvement over
+same-month naive persistence (the stored 25 h lag). All three scored months
+remain within the ±15% tolerance against the pinned `gbm_lgbm_tuned` baseline
+derived from `reports/models/serving/meta.json`.
 
 ## Weather and artifacts
 
@@ -202,11 +224,12 @@ served model contract is in [MODEL_CARD.md](MODEL_CARD.md) and SERVING.md.
 
 ## Limits
 
-The N/A (no-borough) bucket under-covers at 84.7% against the 90% target, which
-is separate from demand-sparse conformal strata. Weather contributes
-approximately zero to point MAE, and the rain/dry ratios do not support causal
-claims. Longer-horizon forecasts and causal weather estimates require different
-study contracts.
+Before 2026-12, validation split zones rather than time (fixed; earlier
+selection margins are superseded). The N/A (no-borough) bucket under-covers at
+84.7% against the 90% target, which is separate from demand-sparse conformal
+strata. Weather contributes approximately zero to point MAE, and the rain/dry
+ratios do not support causal claims. Longer-horizon forecasts and causal weather
+estimates require different study contracts.
 
 [Chronos-2](https://arxiv.org/abs/2510.15821) (Ansari et al., 2025) supports
 zero-shot univariate, multivariate, and covariate-informed forecasting. Its

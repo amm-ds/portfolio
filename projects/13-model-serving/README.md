@@ -70,27 +70,33 @@ and records its readiness/prediction smoke in `reports/docker_slim.json`.
 
 ## Benchmark design
 
-- Real subprocess service per backend; readiness gated on `/ready`.
-- Warm-up requests excluded; median of 3 repeats per cell.
+- Real subprocess service per backend, thread-matched (1 thread each: LightGBM `num_threads=1`, ONNX Runtime `intra_op_num_threads=1` and `inter_op_num_threads=1`); readiness gated on `/ready`.
+- Warm-up requests excluded; median of 5 repeats per cell with repeat spread `[min, max]` and 2,000-resample 5-repeat bootstrap bands.
 - Concurrency sweep 1/4/16/64 at 300 requests/cell; batch sizes 1/8/32/128.
 - Both backends consume byte-identical seeded request streams (the parity
-  probe grid) — the comparison is paired.
+  probe grid; backends run sequentially, not interleaved) — the comparison is paired.
 - Fresh-process RSS probed per backend; nearest-rank percentiles.
 
 ## Results
 
-Author run, one laptop (no GPU, one uvicorn worker): the reproduction gate is
-exact (**23.7636 vs 23.7636**, experiment 12's committed v2 LightGBM MAE) and
-the ONNX parity max-abs is **2.65e-4 rentals** on 512 seeded probe rows
-(tolerance 1e-4 plus a float32 relative term, limit 6.79e-3; the measured gap
-is above the bare 1e-4 and would fail without the term). Single-request
-**p50 2.0 ms native** (ONNX 2.4 ms; native p95 **2.9 ms**; n = **300** requests
-per cell, nearest-rank) with a **~1,012 req/s** native knee near concurrency 4
-and zero errors in every measured cell; the explicit batch endpoint reaches
-**28.2k rows/s native** and **40.9k rows/s ONNX** at size 128. The full image
-measures **1,060 MB** (torch is out of the serving path — the v1 MLP image was
-6.5 GB); the smoke-passed ONNX-only slim image is **292 MB**. The v1 study
-(served MLP, 25.4316) is kept under `previous_runs.v1` in
+Author run, one laptop (no GPU, one uvicorn worker, thread-matched 1 thread per
+backend, 5 repeats): the reproduction gate is exact (**23.7636 vs 23.7636**,
+experiment 12's committed v2 LightGBM MAE) and the ONNX parity max-abs is
+**2.65e-4 rentals** on 512 seeded probe rows (tolerance 1e-4 plus a float32
+relative term, limit 6.79e-3; the measured gap is above the bare 1e-4 and would
+fail without the term). Single-request **p50 1.7 ms native** (5-repeat spread / bootstrap
+band `[1.63, 2.03]` ms; p95 **2.2 ms** `[2.02, 2.47]`) vs **1.4 ms ONNX** (`[1.40,
+1.59]` ms; p95 **1.9 ms** `[1.75, 2.02]`; n = **300** requests per cell,
+nearest-rank). Under thread matching, ONNX is faster at c=1 (`×0.83`), ties at
+c=4 (`3.5 ms` both, `1,087` vs `1,083 req/s`), leads median at c=16 (`11.2` vs
+`15.7 ms`, overlapping spreads), and trails median at c=64 (`80.8` vs `47.8 ms`,
+wide ONNX spread `[30.6, 90.3]` ms). Native throughput is non-monotone across
+concurrency (`562 → 1,087 → 809 → 884 req/s`, peak median at c=4, no clean
+single knee) with zero errors in every measured cell; the explicit batch
+endpoint reaches **30.5k rows/s native** and **46.9k rows/s ONNX** at size 128.
+The full image measures **1,060 MB** (torch is out of the serving path — the v1
+MLP image was 6.5 GB); the smoke-passed ONNX-only slim image is **292 MB**. The
+v1 study (served MLP, 25.4316) is kept under `previous_runs.v1` in
 `reports/metrics.json`. Full record in `reports/metrics.json` and
 `reports/docker_slim.json`.
 
@@ -124,10 +130,10 @@ lint-level Dockerfile/compose contract checks.
 ## Cost
 
 API cost is $0 (local). The report adds an amortized-electricity estimate —
-measured throughput at the committed concurrency-16 basis, declared 65 W system
-draw and $0.30 per kWh. This cost basis is distinct from the observed
-concurrency-4 throughput knee; assumptions sit next to the number, same framing
-as experiment 08.
+measured throughput at the committed concurrency-16 basis (`~$6.70e-06` native,
+`~$5.20e-06` ONNX per 1k predictions), declared 65 W system draw and $0.30 per
+kWh. Throughput is non-monotone across concurrency (peak median at c=4);
+assumptions sit next to the number, same framing as experiment 08.
 
 ## Figures
 

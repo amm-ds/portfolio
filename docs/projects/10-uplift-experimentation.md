@@ -135,8 +135,11 @@ the committed-artifact decile rebuild run offline.
 - Figures: committed `.json` specs per figure id in `reports/figures/` (served
   to the showcase app; ids referenced from `story.yaml`; `.html` is gitignored).
   `profit_frontier` shows the committed 95% CI whisker at 25% budget from
-  `analysis.ci.policies`, while full-curve frontier bands, per-decile binomial
-  bars, and per-cost sweep bands require unpersisted per-record scores / arm rates.
+  `analysis.ci.policies`, `uplift_by_decile` renders per-decile 95% binomial error
+  bars from `analysis.deciles`, and `cost_sensitivity` shades per-cost 95%
+  paired-bootstrap bands from `analysis.cost_sensitivity.rows`. Multi-arm
+  revenue-minus-send-cost figures and `multi_arm` metrics use the measured
+  three-arm converter mean spend (`$116.36`, vs `$114` for the primary two-arm read).
 - Metrics: `reports/metrics.json` (policy ladder, `analysis.ci` with the
   two-arm paired bootstrap intervals, `multi_arm` block with its
   own `ci`; `_meta` is the provenance stamp)

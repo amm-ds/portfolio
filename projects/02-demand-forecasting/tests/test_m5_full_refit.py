@@ -245,7 +245,19 @@ def test_committed_paired_vs_floor_interval_matches_metrics() -> None:
     assert lo < block["delta_point"] < hi < 0.0
     assert block["n_boot"] == 2000
     assert block["n_valid_nodes"] == 41957
-    assert paired["convex_ensemble_vs_lgbm_pool_store"]["status"] == "not_computed"
+    assert paired["reproduction"]["lgbm_pool_store_abs_delta"] <= 5e-4
+    vs_store = paired["convex_ensemble_vs_lgbm_pool_store"]
+    expected_store_delta = (
+        metrics["test"]["convex_ensemble"]["official_wrmsse"]
+        - metrics["test"]["lgbm_pool_store"]["official_wrmsse"]
+    )
+    assert vs_store["delta_point"] == pytest.approx(expected_store_delta, abs=1e-6)
+    s_lo, s_hi = vs_store["ci95"]
+    assert s_lo < vs_store["delta_point"] < s_hi
+    assert vs_store["seed"] == 3646
+    assert vs_store["n_boot"] == 2000
+    assert vs_store["n_valid_nodes"] == 41957
+    assert vs_store["reproduction_abs_delta"] <= 5e-4
 
 
 def test_committed_metadata_logs_e9_reproduction() -> None:
