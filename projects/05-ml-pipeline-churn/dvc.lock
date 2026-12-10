@@ -189,8 +189,8 @@ stages:
       size: 703
     - path: src/churn_pipeline/
       hash: md5
-      md5: 90c06927e71de9732a99e3b035ee2cf1.dir
-      size: 275323
+      md5: 0c9d0f061f0f13676a9b7df22c93f5c2.dir
+      size: 280488
       nfiles: 23
     params:
       params.yaml:
@@ -245,12 +245,12 @@ stages:
     outs:
     - path: reports/metrics.json
       hash: md5
-      md5: 2cce78d711dd335d7b18c15345b21d1b
-      size: 69271
+      md5: cb4c27fa451fd25ee62c68ef704376f2
+      size: 6919
     - path: reports/report.html
       hash: md5
-      md5: 361761e7189e6533b87c4a514d7e963e
-      size: 174368
+      md5: acc20f38e6ec45eb9956a56373cb026c
+      size: 175905
   serving:
     cmd: uv run --python 3.12.9 python -m churn_pipeline.cli build-serving 
       --params-file params.yaml

@@ -1,259 +1,226 @@
 {
-  "naive_lag24": {
-    "mae": 6.517490660078139,
-    "rmse": 23.367095942143067,
-    "mape_pct": 89.37153613289871,
-    "mase": 1.0630163744363401
-  },
-  "gbm_mean": {
-    "mae": 4.626325819112631,
-    "rmse": 15.139666982162673,
-    "mape_pct": 61.41388210495203,
-    "mase": 0.7545634287315386
-  },
-  "gbm_tuned": {
-    "mae": 4.674128844825091,
-    "rmse": 15.189946696360625,
-    "mape_pct": 61.41509044460079,
-    "mase": 0.7623602023258927
-  },
-  "gbm_xgb_tuned": {
-    "mae": 4.514884027890506,
-    "rmse": 14.93173481790695,
-    "mape_pct": 58.54857443972337,
-    "mase": 0.7363870392214976
-  },
-  "gbm_lgbm_tuned": {
-    "mae": 4.506890069057805,
-    "rmse": 14.507397805570934,
-    "mape_pct": 60.741862290334716,
-    "mase": 0.7350832077963477
-  },
-  "temporal_net": {
-    "mae": 6.13133736065887,
-    "rmse": 21.473262381934788,
-    "mape_pct": 63.268843065365964,
-    "mase": 1.0000339626870334
-  },
-  "temporal_net_tuned": {
-    "mae": 6.431493948978971,
-    "rmse": 26.102862101642568,
-    "mape_pct": 63.066143032058186,
-    "mase": 1.048990130776945
+  "_meta": {
+    "created_at": "2026-12-10T23:12:28+01:00",
+    "data_contract_sha256": null,
+    "git_sha": "205018443226a2645b3cea61db9a3c2c821bfe18",
+    "params_sha256": "3604a04f5f5f11d1205088484487b1ed3c6ac0ffb71161af5feb2297b581efff",
+    "schema_version": 1,
+    "seed": 42,
+    "uv_lock_sha256": "addd27c801e092deeda02188b81dcd8d92748bdfbfa3af6e8f5aa64ad4ee0f90"
   },
   "analysis": {
     "aligned_seasonal_naive": {
-      "method": "target_ts = issue_ts + 1h; aligned lag_h is lag_h from the same-zone row issued at target_ts; metrics use inner-joined rows",
-      "stored_lag_24_verification": {
-        "target_offset_hours": 25,
-        "n_rows": 578230,
-        "n_matches": 578230,
-        "match_fraction": 1.0
-      },
-      "train_seasonal_naive_24h_mae": 5.243470143210109,
-      "test_seasonal_naive_24h": {
-        "mae": 5.503816349920457,
+      "gbm_lgbm_tuned_vs_168h": {
+        "mae": 4.506464090430959,
+        "mae_delta": -0.6003287045193479,
+        "mae_reduction_pct": 11.755493685057367,
+        "mase": 0.8594430724977968,
         "n_rows": 584590
       },
-      "test_seasonal_naive_168h": {
-        "mae": 5.106792794950307,
+      "gbm_lgbm_tuned_vs_24h": {
+        "mae": 4.506464090430959,
+        "mae_delta": -0.9973522594894977,
+        "mae_reduction_pct": 18.121103541253003,
+        "mase": 0.8594430724977968,
         "n_rows": 584590
-      },
-      "gbm_tuned_vs_24h": {
-        "n_rows": 584590,
-        "mae": 4.6739019159326585,
-        "mae_delta": -0.8299144339877982,
-        "mae_reduction_pct": 15.078890377579413,
-        "mase": 0.891375708887177
-      },
-      "gbm_xgb_tuned_vs_24h": {
-        "n_rows": 584590,
-        "mae": 4.514397223325289,
-        "mae_delta": -0.989419126595168,
-        "mae_reduction_pct": 17.976964776622086,
-        "mase": 0.8609560272162675
       },
       "gbm_tuned_vs_168h": {
-        "n_rows": 584590,
         "mae": 4.6739019159326585,
         "mae_delta": -0.43289087901764844,
         "mae_reduction_pct": 8.476766072155877,
-        "mase": 0.891375708887177
+        "mase": 0.891375708887177,
+        "n_rows": 584590
+      },
+      "gbm_tuned_vs_24h": {
+        "mae": 4.6739019159326585,
+        "mae_delta": -0.8299144339877982,
+        "mae_reduction_pct": 15.078890377579413,
+        "mase": 0.891375708887177,
+        "n_rows": 584590
       },
       "gbm_xgb_tuned_vs_168h": {
-        "n_rows": 584590,
         "mae": 4.514397223325289,
         "mae_delta": -0.5923955716250182,
         "mae_reduction_pct": 11.600148966505753,
-        "mase": 0.8609560272162675
+        "mase": 0.8609560272162675,
+        "n_rows": 584590
       },
+      "gbm_xgb_tuned_vs_24h": {
+        "mae": 4.514397223325289,
+        "mae_delta": -0.989419126595168,
+        "mae_reduction_pct": 17.976964776622086,
+        "mase": 0.8609560272162675,
+        "n_rows": 584590
+      },
+      "method": "target_ts = issue_ts + 1h; aligned lag_h is lag_h from the same-zone row issued at target_ts; metrics use inner-joined rows",
       "paired_intervals": {
-        "method": "paired percentile bootstrap of challenger-minus-baseline MAE deltas; circular moving day blocks and whole-zone clusters on frozen test predictions",
-        "confidence_level": 0.95,
-        "n_resamples": 2000,
-        "seed": 42,
-        "day_block_length": 7,
         "comparisons": {
-          "gbm_tuned_vs_24h": {
-            "challenger": "y_gbm_tuned",
-            "baseline": "aligned_24h",
-            "n_rows": 584590,
-            "day_block": {
-              "point_mae_delta": -0.8299144339877994,
-              "ci95": [
-                -1.2267662086564308,
-                -0.3698236211383745
-              ],
-              "n_resamples": 2000,
-              "n_days": 92,
-              "block_length_days": 7
-            },
-            "zone_cluster": {
-              "point_mae_delta": -0.8299144339877995,
-              "ci95": [
-                -1.2128562277637163,
-                -0.488138228674163
-              ],
-              "n_resamples": 2000,
-              "n_zones": 265
-            }
-          },
-          "gbm_xgb_tuned_vs_24h": {
-            "challenger": "y_gbm_xgb_tuned",
-            "baseline": "aligned_24h",
-            "n_rows": 584590,
-            "day_block": {
-              "point_mae_delta": -0.9894191265951686,
-              "ci95": [
-                -1.4142876207403237,
-                -0.49888289742075836
-              ],
-              "n_resamples": 2000,
-              "n_days": 92,
-              "block_length_days": 7
-            },
-            "zone_cluster": {
-              "point_mae_delta": -0.9894191265951686,
-              "ci95": [
-                -1.3931241002721582,
-                -0.6333101591475688
-              ],
-              "n_resamples": 2000,
-              "n_zones": 265
-            }
-          },
-          "gbm_lgbm_tuned_vs_24h": {
-            "challenger": "y_gbm_lgbm_tuned",
-            "baseline": "aligned_24h",
-            "n_rows": 584590,
-            "day_block": {
-              "point_mae_delta": -0.9973522594894981,
-              "ci95": [
-                -1.3991264471103344,
-                -0.5249679987708387
-              ],
-              "n_resamples": 2000,
-              "n_days": 92,
-              "block_length_days": 7
-            },
-            "zone_cluster": {
-              "point_mae_delta": -0.9973522594894981,
-              "ci95": [
-                -1.416868131071411,
-                -0.6257622136658335
-              ],
-              "n_resamples": 2000,
-              "n_zones": 265
-            }
-          },
-          "gbm_tuned_vs_168h": {
-            "challenger": "y_gbm_tuned",
-            "baseline": "aligned_168h",
-            "n_rows": 584590,
-            "day_block": {
-              "point_mae_delta": -0.43289087901764944,
-              "ci95": [
-                -1.1632750487502306,
-                0.21788799935539335
-              ],
-              "n_resamples": 2000,
-              "n_days": 92,
-              "block_length_days": 7
-            },
-            "zone_cluster": {
-              "point_mae_delta": -0.4328908790176495,
-              "ci95": [
-                -0.6322817414457248,
-                -0.2428187840909376
-              ],
-              "n_resamples": 2000,
-              "n_zones": 265
-            }
-          },
-          "gbm_xgb_tuned_vs_168h": {
-            "challenger": "y_gbm_xgb_tuned",
-            "baseline": "aligned_168h",
-            "n_rows": 584590,
-            "day_block": {
-              "point_mae_delta": -0.5923955716250187,
-              "ci95": [
-                -1.296949744793092,
-                0.02956318390964781
-              ],
-              "n_resamples": 2000,
-              "n_days": 92,
-              "block_length_days": 7
-            },
-            "zone_cluster": {
-              "point_mae_delta": -0.5923955716250187,
-              "ci95": [
-                -0.8099922875203233,
-                -0.39175313300795744
-              ],
-              "n_resamples": 2000,
-              "n_zones": 265
-            }
-          },
           "gbm_lgbm_tuned_vs_168h": {
-            "challenger": "y_gbm_lgbm_tuned",
             "baseline": "aligned_168h",
-            "n_rows": 584590,
+            "challenger": "y_gbm_lgbm_tuned",
             "day_block": {
-              "point_mae_delta": -0.600328704519348,
+              "block_length_days": 7,
               "ci95": [
                 -1.3207693090582826,
                 0.037883152918152016
               ],
-              "n_resamples": 2000,
               "n_days": 92,
-              "block_length_days": 7
+              "n_resamples": 2000,
+              "point_mae_delta": -0.600328704519348
             },
+            "n_rows": 584590,
             "zone_cluster": {
-              "point_mae_delta": -0.6003287045193482,
               "ci95": [
                 -0.8374901326089584,
                 -0.378648803531026
               ],
               "n_resamples": 2000,
-              "n_zones": 265
+              "n_zones": 265,
+              "point_mae_delta": -0.6003287045193482
+            }
+          },
+          "gbm_lgbm_tuned_vs_24h": {
+            "baseline": "aligned_24h",
+            "challenger": "y_gbm_lgbm_tuned",
+            "day_block": {
+              "block_length_days": 7,
+              "ci95": [
+                -1.3991264471103344,
+                -0.5249679987708387
+              ],
+              "n_days": 92,
+              "n_resamples": 2000,
+              "point_mae_delta": -0.9973522594894981
+            },
+            "n_rows": 584590,
+            "zone_cluster": {
+              "ci95": [
+                -1.416868131071411,
+                -0.6257622136658335
+              ],
+              "n_resamples": 2000,
+              "n_zones": 265,
+              "point_mae_delta": -0.9973522594894981
+            }
+          },
+          "gbm_tuned_vs_168h": {
+            "baseline": "aligned_168h",
+            "challenger": "y_gbm_tuned",
+            "day_block": {
+              "block_length_days": 7,
+              "ci95": [
+                -1.1632750487502306,
+                0.21788799935539335
+              ],
+              "n_days": 92,
+              "n_resamples": 2000,
+              "point_mae_delta": -0.43289087901764944
+            },
+            "n_rows": 584590,
+            "zone_cluster": {
+              "ci95": [
+                -0.6322817414457248,
+                -0.2428187840909376
+              ],
+              "n_resamples": 2000,
+              "n_zones": 265,
+              "point_mae_delta": -0.4328908790176495
+            }
+          },
+          "gbm_tuned_vs_24h": {
+            "baseline": "aligned_24h",
+            "challenger": "y_gbm_tuned",
+            "day_block": {
+              "block_length_days": 7,
+              "ci95": [
+                -1.2267662086564308,
+                -0.3698236211383745
+              ],
+              "n_days": 92,
+              "n_resamples": 2000,
+              "point_mae_delta": -0.8299144339877994
+            },
+            "n_rows": 584590,
+            "zone_cluster": {
+              "ci95": [
+                -1.2128562277637163,
+                -0.488138228674163
+              ],
+              "n_resamples": 2000,
+              "n_zones": 265,
+              "point_mae_delta": -0.8299144339877995
+            }
+          },
+          "gbm_xgb_tuned_vs_168h": {
+            "baseline": "aligned_168h",
+            "challenger": "y_gbm_xgb_tuned",
+            "day_block": {
+              "block_length_days": 7,
+              "ci95": [
+                -1.296949744793092,
+                0.02956318390964781
+              ],
+              "n_days": 92,
+              "n_resamples": 2000,
+              "point_mae_delta": -0.5923955716250187
+            },
+            "n_rows": 584590,
+            "zone_cluster": {
+              "ci95": [
+                -0.8099922875203233,
+                -0.39175313300795744
+              ],
+              "n_resamples": 2000,
+              "n_zones": 265,
+              "point_mae_delta": -0.5923955716250187
+            }
+          },
+          "gbm_xgb_tuned_vs_24h": {
+            "baseline": "aligned_24h",
+            "challenger": "y_gbm_xgb_tuned",
+            "day_block": {
+              "block_length_days": 7,
+              "ci95": [
+                -1.4142876207403237,
+                -0.49888289742075836
+              ],
+              "n_days": 92,
+              "n_resamples": 2000,
+              "point_mae_delta": -0.9894191265951686
+            },
+            "n_rows": 584590,
+            "zone_cluster": {
+              "ci95": [
+                -1.3931241002721582,
+                -0.6333101591475688
+              ],
+              "n_resamples": 2000,
+              "n_zones": 265,
+              "point_mae_delta": -0.9894191265951686
             }
           }
-        }
+        },
+        "confidence_level": 0.95,
+        "day_block_length": 7,
+        "method": "paired percentile bootstrap of challenger-minus-baseline MAE deltas; circular moving day blocks and whole-zone clusters on frozen test predictions",
+        "n_resamples": 2000,
+        "seed": 42
       },
-      "gbm_lgbm_tuned_vs_24h": {
-        "n_rows": 584590,
-        "mae": 4.506464090430959,
-        "mae_delta": -0.9973522594894977,
-        "mae_reduction_pct": 18.121103541253003,
-        "mase": 0.8594430724977968
+      "stored_lag_24_verification": {
+        "match_fraction": 1.0,
+        "n_matches": 578230,
+        "n_rows": 578230,
+        "target_offset_hours": 25
       },
-      "gbm_lgbm_tuned_vs_168h": {
-        "n_rows": 584590,
-        "mae": 4.506464090430959,
-        "mae_delta": -0.6003287045193479,
-        "mae_reduction_pct": 11.755493685057367,
-        "mase": 0.8594430724977968
-      }
+      "test_seasonal_naive_168h": {
+        "mae": 5.106792794950307,
+        "n_rows": 584590
+      },
+      "test_seasonal_naive_24h": {
+        "mae": 5.503816349920457,
+        "n_rows": 584590
+      },
+      "train_seasonal_naive_24h_mae": 5.243470143210109
     },
     "mae_ranking": [
       "gbm_lgbm_tuned",
@@ -267,42 +234,71 @@
     "n_test_rows": 584855,
     "p90_coverage": 0.9094852570295201,
     "p90_coverage_by_borough": {
-      "N/A": 0.8469,
-      "Brooklyn": 0.8847,
-      "Queens": 0.8973,
-      "Manhattan": 0.9154,
       "Bronx": 0.9161,
-      "Unknown": 0.9361,
+      "Brooklyn": 0.8847,
       "EWR": 0.9502,
+      "Manhattan": 0.9154,
+      "N/A": 0.8469,
+      "OVERALL": 0.9095,
+      "Queens": 0.8973,
       "Staten Island": 0.9923,
-      "OVERALL": 0.9095
+      "Unknown": 0.9361
     },
-    "split": "temporal holdout from 2024-10-01",
-    "served_arm": "gbm_lgbm_tuned"
+    "served_arm": "gbm_lgbm_tuned",
+    "split": "temporal holdout from 2024-10-01"
+  },
+  "conformal": {
+    "after": {
+      "coverage_by_stratum": {
+        "dense": 0.9027812088274044,
+        "mid": 0.8994668148880105,
+        "sparse": 0.9016039732942518
+      },
+      "coverage_overall": 0.9012852064533771,
+      "mean_height": 7.536169699006232
+    },
+    "alpha": 0.1,
+    "before": {
+      "coverage_by_stratum": {
+        "dense": 0.8956068840579711,
+        "mid": 0.8833683300395256,
+        "sparse": 0.9529189057156815
+      },
+      "coverage_overall": 0.9107909488651901,
+      "mean_height": 7.447738281537806
+    },
+    "calib_rows": 292295,
+    "eval_rows": 292560,
+    "method": "one-sided split-conformal offsets per zone-density tercile; calibration = first half of the committed test window, evaluation = second half; offsets from calibration scores y - q90 (marginal per-stratum coverage)",
+    "offsets": {
+      "dense": 0.1651943015427233,
+      "mid": 0.11569111426820133,
+      "sparse": -0.014422370362125481
+    }
   },
   "deltas": {
     "baseline": "naive_lag24",
+    "gbm_lgbm_tuned": {
+      "mae_reduction_pct": 30.85,
+      "mae_reduction_pct_vs_gbm_tuned": 3.58,
+      "mape_pct_reduction_pct": 32.03,
+      "mape_pct_reduction_pct_vs_gbm_tuned": 1.1
+    },
     "gbm_mean": {
       "mae_reduction_pct": 29.02,
       "mape_pct_reduction_pct": 31.28
     },
     "gbm_tuned": {
       "mae_reduction_pct": 28.28,
-      "mape_pct_reduction_pct": 31.28,
       "mae_reduction_pct_vs_gbm_mean": -1.03,
+      "mape_pct_reduction_pct": 31.28,
       "mape_pct_reduction_pct_vs_gbm_mean": -0.0
     },
     "gbm_xgb_tuned": {
       "mae_reduction_pct": 30.73,
-      "mape_pct_reduction_pct": 34.49,
       "mae_reduction_pct_vs_gbm_tuned": 3.41,
+      "mape_pct_reduction_pct": 34.49,
       "mape_pct_reduction_pct_vs_gbm_tuned": 4.67
-    },
-    "gbm_lgbm_tuned": {
-      "mae_reduction_pct": 30.85,
-      "mape_pct_reduction_pct": 32.03,
-      "mae_reduction_pct_vs_gbm_tuned": 3.58,
-      "mape_pct_reduction_pct_vs_gbm_tuned": 1.1
     },
     "temporal_net": {
       "mae_reduction_pct": 5.92,
@@ -310,139 +306,152 @@
     },
     "temporal_net_tuned": {
       "mae_reduction_pct": 1.32,
-      "mape_pct_reduction_pct": 29.43,
       "mae_reduction_pct_vs_temporal_net": -4.9,
+      "mape_pct_reduction_pct": 29.43,
       "mape_pct_reduction_pct_vs_temporal_net": 0.32
     }
   },
-  "conformal": {
-    "method": "one-sided split-conformal offsets per zone-density tercile; calibration = first half of the committed test window, evaluation = second half; offsets from calibration scores y - q90 (marginal per-stratum coverage)",
-    "alpha": 0.1,
-    "calib_rows": 292295,
-    "eval_rows": 292560,
-    "offsets": {
-      "sparse": -0.014422370362125481,
-      "mid": 0.11569111426820133,
-      "dense": 0.1651943015427233
-    },
-    "before": {
-      "coverage_overall": 0.9107909488651901,
-      "coverage_by_stratum": {
-        "sparse": 0.9529189057156815,
-        "mid": 0.8833683300395256,
-        "dense": 0.8956068840579711
-      },
-      "mean_height": 7.447738281537806
-    },
-    "after": {
-      "coverage_overall": 0.9012852064533771,
-      "coverage_by_stratum": {
-        "sparse": 0.9016039732942518,
-        "mid": 0.8994668148880105,
-        "dense": 0.9027812088274044
-      },
-      "mean_height": 7.536169699006232
-    }
+  "gbm_lgbm_tuned": {
+    "mae": 4.506890069057805,
+    "mape_pct": 60.741862290334716,
+    "mase": 0.7350832077963477,
+    "rmse": 14.507397805570934
+  },
+  "gbm_mean": {
+    "mae": 4.626325819112631,
+    "mape_pct": 61.41388210495203,
+    "mase": 0.7545634287315386,
+    "rmse": 15.139666982162673
+  },
+  "gbm_tuned": {
+    "mae": 4.674128844825091,
+    "mape_pct": 61.41509044460079,
+    "mase": 0.7623602023258927,
+    "rmse": 15.189946696360625
+  },
+  "gbm_xgb_tuned": {
+    "mae": 4.514884027890506,
+    "mape_pct": 58.54857443972337,
+    "mase": 0.7363870392214976,
+    "rmse": 14.93173481790695
+  },
+  "naive_lag24": {
+    "mae": 6.517490660078139,
+    "mape_pct": 89.37153613289871,
+    "mase": 1.0630163744363401,
+    "rmse": 23.367095942143067
   },
   "paired_intervals": {
-    "method": "paired percentile bootstrap of challenger-minus-baseline MAE deltas; circular moving day blocks and whole-zone clusters on frozen test predictions",
-    "confidence_level": 0.95,
-    "n_resamples": 2000,
-    "seed": 42,
-    "day_block_length": 7,
     "comparisons": {
-      "gbm_tuned_vs_naive_lag24": {
-        "challenger": "gbm_tuned",
-        "baseline": "naive_lag24",
-        "day_block": {
-          "point_mae_delta": -1.8433618152530478,
-          "ci95": [
-            -2.304075363335419,
-            -1.2982504641578323
-          ],
-          "n_resamples": 2000,
-          "n_days": 92,
-          "block_length_days": 7
-        },
-        "zone_cluster": {
-          "point_mae_delta": -1.8433618152530478,
-          "ci95": [
-            -2.4564282730429388,
-            -1.275948082118575
-          ],
-          "n_resamples": 2000,
-          "n_zones": 265
-        }
-      },
-      "gbm_xgb_tuned_vs_naive_lag24": {
-        "challenger": "gbm_xgb_tuned",
-        "baseline": "naive_lag24",
-        "day_block": {
-          "point_mae_delta": -2.002606632187633,
-          "ci95": [
-            -2.494555799863242,
-            -1.4351008663512554
-          ],
-          "n_resamples": 2000,
-          "n_days": 92,
-          "block_length_days": 7
-        },
-        "zone_cluster": {
-          "point_mae_delta": -2.002606632187633,
-          "ci95": [
-            -2.6573829991303715,
-            -1.4019323660594973
-          ],
-          "n_resamples": 2000,
-          "n_zones": 265
-        }
-      },
       "gbm_lgbm_tuned_vs_naive_lag24": {
-        "challenger": "gbm_lgbm_tuned",
         "baseline": "naive_lag24",
+        "challenger": "gbm_lgbm_tuned",
         "day_block": {
-          "point_mae_delta": -2.010600591020334,
+          "block_length_days": 7,
           "ci95": [
             -2.4776581916635636,
             -1.4604356863152448
           ],
-          "n_resamples": 2000,
           "n_days": 92,
-          "block_length_days": 7
+          "n_resamples": 2000,
+          "point_mae_delta": -2.010600591020334
         },
         "zone_cluster": {
-          "point_mae_delta": -2.010600591020334,
           "ci95": [
             -2.6749274805523795,
             -1.3923177581863815
           ],
           "n_resamples": 2000,
-          "n_zones": 265
+          "n_zones": 265,
+          "point_mae_delta": -2.010600591020334
+        }
+      },
+      "gbm_tuned_vs_naive_lag24": {
+        "baseline": "naive_lag24",
+        "challenger": "gbm_tuned",
+        "day_block": {
+          "block_length_days": 7,
+          "ci95": [
+            -2.304075363335419,
+            -1.2982504641578323
+          ],
+          "n_days": 92,
+          "n_resamples": 2000,
+          "point_mae_delta": -1.8433618152530478
+        },
+        "zone_cluster": {
+          "ci95": [
+            -2.4564282730429388,
+            -1.275948082118575
+          ],
+          "n_resamples": 2000,
+          "n_zones": 265,
+          "point_mae_delta": -1.8433618152530478
         }
       },
       "gbm_xgb_tuned_vs_gbm_tuned": {
-        "challenger": "gbm_xgb_tuned",
         "baseline": "gbm_tuned",
+        "challenger": "gbm_xgb_tuned",
         "day_block": {
-          "point_mae_delta": -0.15924481693458511,
+          "block_length_days": 7,
           "ci95": [
             -0.20725045110634802,
             -0.10927397952947893
           ],
-          "n_resamples": 2000,
           "n_days": 92,
-          "block_length_days": 7
+          "n_resamples": 2000,
+          "point_mae_delta": -0.15924481693458511
         },
         "zone_cluster": {
-          "point_mae_delta": -0.15924481693458511,
           "ci95": [
             -0.22487041239547523,
             -0.10250521890542325
           ],
           "n_resamples": 2000,
-          "n_zones": 265
+          "n_zones": 265,
+          "point_mae_delta": -0.15924481693458511
+        }
+      },
+      "gbm_xgb_tuned_vs_naive_lag24": {
+        "baseline": "naive_lag24",
+        "challenger": "gbm_xgb_tuned",
+        "day_block": {
+          "block_length_days": 7,
+          "ci95": [
+            -2.494555799863242,
+            -1.4351008663512554
+          ],
+          "n_days": 92,
+          "n_resamples": 2000,
+          "point_mae_delta": -2.002606632187633
+        },
+        "zone_cluster": {
+          "ci95": [
+            -2.6573829991303715,
+            -1.4019323660594973
+          ],
+          "n_resamples": 2000,
+          "n_zones": 265,
+          "point_mae_delta": -2.002606632187633
         }
       }
-    }
+    },
+    "confidence_level": 0.95,
+    "day_block_length": 7,
+    "method": "paired percentile bootstrap of challenger-minus-baseline MAE deltas; circular moving day blocks and whole-zone clusters on frozen test predictions",
+    "n_resamples": 2000,
+    "seed": 42
+  },
+  "temporal_net": {
+    "mae": 6.13133736065887,
+    "mape_pct": 63.268843065365964,
+    "mase": 1.0000339626870334,
+    "rmse": 21.473262381934788
+  },
+  "temporal_net_tuned": {
+    "mae": 6.431493948978971,
+    "mape_pct": 63.066143032058186,
+    "mase": 1.048990130776945,
+    "rmse": 26.102862101642568
   }
 }

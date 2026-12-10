@@ -98,18 +98,18 @@ stages:
     deps:
     - path: data/models/
       hash: md5
-      md5: 2c7f6d9e805ff83bcf25b188c0c286a8.dir
-      size: 39663
-      nfiles: 5
+      md5: e477332330bb4c42c7f7d593fcd9f129.dir
+      size: 1196157
+      nfiles: 7
     - path: params.yaml
       hash: md5
-      md5: a6ad6b307d422f40469af5d14e219b7c
-      size: 1468
+      md5: dc89ad54dce8be9a111fbce6bac0e5a9
+      size: 1718
     - path: src/model_serving/
       hash: md5
-      md5: 95834efa02b64c06e0bd22b880c600d3.dir
-      size: 248500
-      nfiles: 32
+      md5: 5ceb077eda7c68df4d0b4456a73ff79a.dir
+      size: 297518
+      nfiles: 34
     params:
       params.yaml:
         bench:
@@ -120,7 +120,7 @@ stages:
           - 64
           requests_per_concurrency: 300
           warmup_requests: 20
-          repeats: 3
+          repeats: 5
           batch_sizes:
           - 1
           - 8
@@ -137,19 +137,19 @@ stages:
     outs:
     - path: data/bench_run.json
       hash: md5
-      md5: 14b8706eca8014e53563a22315af7e8d
-      size: 49864
+      md5: a0b17d5fb6e29320e086de00cb7563d4
+      size: 82631
   report:
     cmd: uv run --python 3.12.9 python -m model_serving.cli report --params-file
       params.yaml
     deps:
     - path: data/bench_run.json
       hash: md5
-      md5: c80674dd0cb2d69933e3cb72b38a6390
-      size: 49879
+      md5: a0b17d5fb6e29320e086de00cb7563d4
+      size: 82631
     - path: params.yaml
       hash: md5
-      md5: 59bc5f5da1e05bd85b819fec173569af
+      md5: dc89ad54dce8be9a111fbce6bac0e5a9
       size: 1718
     - path: reports/docker_run.json
       hash: md5
@@ -165,32 +165,32 @@ stages:
       size: 2367
     - path: src/model_serving/
       hash: md5
-      md5: 331d032431754c82ea6e9bf1f140e376.dir
-      size: 289634
+      md5: 5ceb077eda7c68df4d0b4456a73ff79a.dir
+      size: 297518
       nfiles: 34
     - path: story.yaml
       hash: md5
-      md5: e81f6575af46ff30cb080f7db0a727f6
-      size: 25573
+      md5: b4189303da62e30d856cbb48e5eacdf8
+      size: 26423
     outs:
     - path: reports/evaluation_metadata.json
       hash: md5
-      md5: 3a10b4b9fbee3c49794d053b7ad46f6a
-      size: 2191
+      md5: 6d1c9f259f2235622d68a67c7abadaad
+      size: 2383
     - path: reports/figures
       hash: md5
-      md5: 3e35c6673faf31c01531e96a05bc7ad3.dir
-      size: 90870
+      md5: 691130e34bf43f95bfcd9ef19b113e2a.dir
+      size: 90934
       nfiles: 8
     - path: reports/metrics.json
       hash: md5
-      md5: 5409a35ad888d3d64ee8e0e9a7b078f0
-      size: 38455
+      md5: 8c22867fcbcbfb98667321db92140205
+      size: 61922
     - path: reports/report.html
       hash: md5
-      md5: 62e1abce2d843ee86cd2bdc1a3bc8d4f
-      size: 51453
+      md5: 27d21be98be39ef967709ec4570b47ad
+      size: 51487
     - path: reports/results.md
       hash: md5
-      md5: b3af14783b181b1c3771048bbd51dcc1
-      size: 3742
+      md5: 81f33660071fe97d99b7b9d9353ecc8c
+      size: 3936
