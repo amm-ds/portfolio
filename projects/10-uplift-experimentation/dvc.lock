@@ -212,3 +212,32 @@ stages:
       hash: md5
       md5: de7c9317b9e0a5f8b92124e18d1424c3
       size: 198010
+  demo_payload:
+    cmd: uv run python -m uplift_experimentation.cli demo-payload --params-file 
+      params.yaml
+    deps:
+    - path: data/scores_multi.parquet
+      hash: md5
+      md5: 3005f8b6c43e93bb1400a1828cd52e12
+      size: 1755331
+    - path: reports/metrics.json
+      hash: md5
+      md5: 37bb2327a639a31215ac7f35c80bcc1d
+      size: 38787
+    - path: src/uplift_experimentation/
+      hash: md5
+      md5: eebb58e7995e688ac970350690b50af2.dir
+      size: 388817
+      nfiles: 31
+    params:
+      params.yaml:
+        bootstrap_reps: 1000
+        cost_per_email: 0.01
+        policy_budget: 0.25
+        revenue_per_conversion: 114.0
+        seed: 42
+    outs:
+    - path: reports/demo_payload.json
+      hash: md5
+      md5: 59813cf5e5002cfa210067e439c97332
+      size: 843034

@@ -107,4 +107,5 @@ stages:
       - cost_per_email
       - policy_budget
     outs:
-      - reports/demo_payload.json
+      - reports/demo_payload.json:
+          cache: false

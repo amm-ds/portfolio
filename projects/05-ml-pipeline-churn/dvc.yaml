@@ -89,7 +89,8 @@ stages:
       - fn_cost
       - threshold_grid
     outs:
-      - reports/models/serving
+      - reports/models/serving:
+          cache: false
 
   demo_payload:
     cmd: uv run --python 3.12.9 python -m churn_pipeline.cli demo-payload --params-file params.yaml
@@ -103,4 +104,5 @@ stages:
       - fn_cost
       - calibration_bins
     outs:
-      - reports/demo_payload.json
+      - reports/demo_payload.json:
+          cache: false

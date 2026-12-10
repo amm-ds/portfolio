@@ -27,8 +27,8 @@ stages:
       nfiles: 36
     - path: src/mobility/schemas.py
       hash: md5
-      md5: 6902bf15993e2ee3aa61bc4ad9bfafa8
-      size: 3844
+      md5: d08fbe0acfb74410e63c8d616e508dfe
+      size: 5162
     - path: src/mobility/validate.py
       hash: md5
       md5: 43da8a4b6b40e428302f32fa59b06b81
@@ -242,17 +242,17 @@ stages:
       nfiles: 4
     - path: reports/models/predictions.parquet
       hash: md5
-      md5: 7629221a32cfffdddf6ea611f7c60104
-      size: 31881665
+      md5: fd370fa500d829a6253f67df576d10c8
+      size: 22644713
     - path: src/mobility/evaluate.py
       hash: md5
-      md5: 0a8fd89f70fef438856120220f949d09
-      size: 27813
+      md5: aab40e5a05030ffb403038a45446646d
+      size: 44571
     outs:
     - path: reports/report.html
       hash: md5
-      md5: e9f8928bd199d3d670c8d46c9612f62a
-      size: 5850
+      md5: a8973a2bd41d73580f3e38d363a1fa86
+      size: 1163820
   evaluate:
     cmd: uv run python -m mobility.cli evaluate
     deps:
@@ -263,22 +263,26 @@ stages:
       nfiles: 4
     - path: reports/models/predictions.parquet
       hash: md5
-      md5: 7629221a32cfffdddf6ea611f7c60104
-      size: 31881665
+      md5: fd370fa500d829a6253f67df576d10c8
+      size: 22644713
+    - path: src/mobility/conformal.py
+      hash: md5
+      md5: 5158b50312f1edd24cbbcc166a7fd08d
+      size: 7800
     - path: src/mobility/evaluate.py
       hash: md5
-      md5: 0a8fd89f70fef438856120220f949d09
-      size: 27813
+      md5: aab40e5a05030ffb403038a45446646d
+      size: 44571
+    - path: src/mobility/geo.py
+      hash: md5
+      md5: 75fa7c2d68500b27cffc1f799912ac76
+      size: 4295
     outs:
     - path: reports/figures
       hash: md5
-      md5: d038eed74c17332818122be1da7a8e01.dir
-      size: 16523912
-      nfiles: 26
-    - path: reports/metrics.json
-      hash: md5
-      md5: bc576083185dc752f288a9eee0b42e13
-      size: 2703
+      md5: 331e5176e4499ec254d74f22b3fcab28.dir
+      size: 2328680
+      nfiles: 30
   tune:
     cmd: uv run python -m mobility.cli tune
     deps:
@@ -337,6 +341,10 @@ stages:
   serving:
     cmd: uv run python -m mobility.cli build-serving-artifact
     deps:
+    - path: data/curated/green_zone_hour_demand.parquet
+      hash: md5
+      md5: c3dfc618176bd233b3c9d3c3fd732022
+      size: 171533
     - path: data/curated/zones.parquet
       hash: md5
       md5: 67a5acda6ff58b34601d594e346dcd4b
@@ -345,24 +353,56 @@ stages:
       hash: md5
       md5: d95326c1b254ff089417e3dac4de3b31
       size: 1593198
+    - path: reports/models/gbm_lgbm_tuned.joblib
+      hash: md5
+      md5: a323676ee7be6a8dd438b62fc358ea0b
+      size: 2727903
+    - path: reports/models/gbm_p90_lgbm_tuned.joblib
+      hash: md5
+      md5: 8a19bd546f113be4373d7f315505781e
+      size: 2958371
     - path: reports/models/gbm_p90_tuned.joblib
       hash: md5
-      md5: 7938c800f247e13ac32d75091a53f636
-      size: 2723800
+      md5: 3233c61622bf17f79cbf9f1181172c7d
+      size: 2141400
+    - path: reports/models/gbm_p90_xgb_tuned.joblib
+      hash: md5
+      md5: 7a0baf84cede9e9745ec3faba92cb6f4
+      size: 76409542
     - path: reports/models/gbm_tuned.joblib
       hash: md5
-      md5: 767ff51930cef61a2907029b90a1b1e2
-      size: 4068640
+      md5: 51f37741ffaab924227f00700e7f6648
+      size: 2856448
+    - path: reports/models/gbm_xgb_tuned.joblib
+      hash: md5
+      md5: f9b1493a0310ddbf5abc594d31962212
+      size: 57655295
+    - path: reports/models/hpo_gbm.json
+      hash: md5
+      md5: 4c163f2853d3e47e9bf2fe89ba399438
+      size: 518
+    - path: reports/models/hpo_lgbm.json
+      hash: md5
+      md5: 5219f58ae15cb26a4050bf6e9d56801f
+      size: 540
+    - path: reports/models/hpo_xgb.json
+      hash: md5
+      md5: fb508cb1f8b2c83e8b1970537cba4011
+      size: 510
+    - path: src/mobility/gbm.py
+      hash: md5
+      md5: b63dec3ebfd68bfec38c24da11a225a7
+      size: 3962
     - path: src/mobility/serving.py
       hash: md5
-      md5: 42eae6a25af5ff8abf178f6c6c7dec9b
-      size: 5149
+      md5: dd6f266a20b211237173bebb6b3e75ae
+      size: 13275
     outs:
     - path: reports/models/serving
       hash: md5
-      md5: 00a84165746acbbd9ac7e1af9714b3f6.dir
-      size: 6818947
-      nfiles: 3
+      md5: 6aeeed77d2577ee88921ab8dbdf927d9.dir
+      size: 6468211
+      nfiles: 7
   train_arms:
     cmd: uv run python -m mobility.cli train-arms
     deps:
@@ -490,10 +530,40 @@ stages:
       size: 510
     - path: scripts/val_paired_intervals.py
       hash: md5
-      md5: 4a5453540a20052b231c31367d4df369
-      size: 5276
+      md5: 7b8f59bbf2ec9d8a327e1fa06d029441
+      size: 5226
     outs:
     - path: reports/validation_paired_intervals.json
       hash: md5
-      md5: 8b06ce7f963b905d213c0556180e18e9
-      size: 1792
+      md5: 6a560477b0e3dffaf285582ddfe46fcd
+      size: 1769
+  aligned_naive:
+    cmd: uv run python -m mobility.cli aligned-naive
+    deps:
+    - path: data/features
+      hash: md5
+      md5: bf2d0d0c8044827bd0f552ceee3a4b24.dir
+      size: 6146952
+      nfiles: 2
+    - path: reports/figures
+      hash: md5
+      md5: 331e5176e4499ec254d74f22b3fcab28.dir
+      size: 2328680
+      nfiles: 30
+    - path: reports/models/predictions.parquet
+      hash: md5
+      md5: fd370fa500d829a6253f67df576d10c8
+      size: 22644713
+    - path: src/mobility/aligned_naive.py
+      hash: md5
+      md5: 90c647f658af1748887dc346f8e373b3
+      size: 7379
+    - path: src/mobility/config.py
+      hash: md5
+      md5: 3b40cda106a0d566d515f2a93328ae5b
+      size: 6628
+    outs:
+    - path: reports/metrics.json
+      hash: md5
+      md5: 2a813c8852e5d1b7ee1cb3403aaeda4e
+      size: 13727

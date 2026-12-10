@@ -11,7 +11,6 @@
   "n_val_rows": 100170,
   "block_days": 1,
   "n_blocks": 16,
-  "n_zones_val": 265,
   "hpo_best_val_mae": {
     "gbm_tuned": 4.595185,
     "gbm_lgbm_tuned": 4.556505,
@@ -64,5 +63,5 @@
       "zone_cluster_crosses_zero": true
     }
   },
-  "elapsed_s": 175.84
+  "elapsed_s": 27.87
 }

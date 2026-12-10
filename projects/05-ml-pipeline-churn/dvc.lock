@@ -189,8 +189,8 @@ stages:
       size: 703
     - path: src/churn_pipeline/
       hash: md5
-      md5: 0c9d0f061f0f13676a9b7df22c93f5c2.dir
-      size: 280488
+      md5: de9ac7b731d4f4dffd5fb37d883e3333.dir
+      size: 280563
       nfiles: 23
     params:
       params.yaml:
@@ -257,21 +257,25 @@ stages:
     deps:
     - path: data/holdout.parquet
       hash: md5
-      md5: 646e9855d59ee59d30f2c33a47f7771d
-      size: 21298
+      md5: 08b161206a1628a3600d522ffbaf9bbc
+      size: 21341
     - path: data/model_selection.json
       hash: md5
-      md5: e6bb3c79d293be184c5133ed08df9cc0
-      size: 367
+      md5: cd0275d917fd932c15e8b5a20c8c45ec
+      size: 256
+    - path: data/operating_policy.json
+      hash: md5
+      md5: 06e256203d71398c3ff53c3203f0f83b
+      size: 344
     - path: data/selected_model_calibrated.pkl
       hash: md5
-      md5: 91460b24028798472fffb1382be5b39a
-      size: 489090
+      md5: 36dc1b97117e88d14469c7be9307ed79
+      size: 488878
     - path: src/churn_pipeline/
       hash: md5
-      md5: 3fbeaba416d03a331649ef84ac416987.dir
-      size: 179186
-      nfiles: 19
+      md5: de9ac7b731d4f4dffd5fb37d883e3333.dir
+      size: 280563
+      nfiles: 23
     params:
       params.yaml:
         fn_cost: 5.0
@@ -321,6 +325,37 @@ stages:
     outs:
     - path: reports/models/serving
       hash: md5
-      md5: c9610cbb44151f9058ba0854254d0f56.dir
-      size: 492965
+      md5: 5adbfc01f94d1ab40d5f7eb50bc38aec.dir
+      size: 492830
       nfiles: 2
+  demo_payload:
+    cmd: uv run --python 3.12.9 python -m churn_pipeline.cli demo-payload 
+      --params-file params.yaml
+    deps:
+    - path: data/holdout.parquet
+      hash: md5
+      md5: 08b161206a1628a3600d522ffbaf9bbc
+      size: 21341
+    - path: data/selected_model_calibrated.pkl
+      hash: md5
+      md5: 36dc1b97117e88d14469c7be9307ed79
+      size: 488878
+    - path: reports/metrics.json
+      hash: md5
+      md5: cb4c27fa451fd25ee62c68ef704376f2
+      size: 6919
+    - path: src/churn_pipeline/
+      hash: md5
+      md5: de9ac7b731d4f4dffd5fb37d883e3333.dir
+      size: 280563
+      nfiles: 23
+    params:
+      params.yaml:
+        calibration_bins: 10
+        fn_cost: 5.0
+        fp_cost: 1.0
+    outs:
+    - path: reports/demo_payload.json
+      hash: md5
+      md5: 3a212e26cf8cac11c401c2ccc4a2a65e
+      size: 24630

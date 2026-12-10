@@ -115,7 +115,8 @@ stages:
       - reports/models/predictions.parquet
       - data/curated
     outs:
-      - reports/figures
+      - reports/figures:
+          cache: false
 
   aligned_naive:
     cmd: uv run python -m mobility.cli aligned-naive
@@ -126,7 +127,8 @@ stages:
       - reports/models/predictions.parquet
       - reports/figures
     metrics:
-      - reports/metrics.json
+      - reports/metrics.json:
+          cache: false
 
   transfer:
     cmd: uv run python -m mobility.cli transfer
@@ -142,13 +144,21 @@ stages:
     deps:
       - src/mobility/serving.py
       - src/mobility/gbm.py
+      - reports/models/hpo_gbm.json
+      - reports/models/hpo_xgb.json
+      - reports/models/hpo_lgbm.json
       - reports/models/gbm_tuned.joblib
       - reports/models/gbm_p90_tuned.joblib
+      - reports/models/gbm_xgb_tuned.joblib
+      - reports/models/gbm_p90_xgb_tuned.joblib
+      - reports/models/gbm_lgbm_tuned.joblib
+      - reports/models/gbm_p90_lgbm_tuned.joblib
       - data/curated/zones.parquet
       - data/curated/green_zone_hour_demand.parquet
       - data/features/test.parquet
     outs:
-      - reports/models/serving
+      - reports/models/serving:
+          cache: false
 
   dashboard:
     cmd: uv run python -m mobility.cli dashboard
@@ -157,7 +167,8 @@ stages:
       - reports/models/predictions.parquet
       - data/curated
     outs:
-      - reports/report.html
+      - reports/report.html:
+          cache: false
 
   val_paired_intervals:
     cmd: uv run python scripts/val_paired_intervals.py

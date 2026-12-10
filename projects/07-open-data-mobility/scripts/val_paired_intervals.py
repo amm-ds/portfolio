@@ -99,7 +99,6 @@ def compute_val_paired_intervals(
         "n_val_rows": len(val_idx),
         "block_days": block_days,
         "n_blocks": len(np.unique(day_blocks)),
-        "n_zones_val": val_window["n_zones_val"],
         "hpo_best_val_mae": {
             "gbm_tuned": gbm_meta.get("best_val_mae"),
             "gbm_lgbm_tuned": lgbm_meta.get("best_val_mae"),

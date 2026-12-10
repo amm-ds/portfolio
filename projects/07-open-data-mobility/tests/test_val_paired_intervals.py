@@ -118,7 +118,7 @@ def test_val_paired_intervals_smoke(cfg: MobilityConfig) -> None:
     vw = doc["val_window"]
     assert vw["n_zones_fit"] == 5
     assert vw["n_zones_val"] == 5
-    assert doc["n_zones_val"] == 5
+    assert "n_zones_val" not in doc
     assert "n_zones" not in doc
     assert doc["block_days"] == 1
     assert doc["n_blocks"] >= 5
