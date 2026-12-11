@@ -36,10 +36,13 @@ Checks (per story.yaml):
           collapsed <details>)
   WARNING Flesch reading ease below FLESCH_MIN in a non-technical main section
           (advisory only; skipped for `training` and `evaluation`)
-  WARNING numeric-density (> 8 numeric tokens per 100 narrative prose words),
+  WARNING numeric-density (> 4 numeric tokens per 100 narrative prose words),
           figure-id-in-prose (a `figures:` stem named in narrative prose),
-          long-sentence (> 45 words or > 2 parentheticals), and
-          formulaic-transition (> 3 `(#sec-...)` links in main sections)
+          long-sentence (> 45 words or > 2 parentheticals),
+          formulaic-transition (> 3 `(#sec-...)` links in main sections),
+          bold-openers (> 3 sections opening with `**`),
+          plural-voice ("we"/"our"/"the owner"/"the author" in prose), and
+          card-numbers (> 2 numeric tokens in a trailing summary card)
 
 Reading ease is the Flesch formula (206.835 - 1.015*W/S - 84.6*Sy/W) over
 markdown-stripped prose, with sentences split on protected tokens (decimals,
@@ -67,15 +70,18 @@ GLOSSARY_JSON = REPO_ROOT / "apps" / "showcase-web" / "src" / "lib" / "glossary.
 
 # --- budgets and thresholds ---------------------------------------------------
 FIRST_SECTION_WORD_CAP = 220  # hard cap (error) on the opening section
-SECTION_WORD_BUDGET = 750  # soft per-section budget (warning, provisional), main sections
-MAIN_THREAD_WORD_BUDGET = 3600  # soft total across main sections (warning, provisional)
+SECTION_WORD_BUDGET = 700  # soft per-section budget (warning), calibrated from 01 + 10%
+RESULTS_SECTION_WORD_BUDGET = 1200  # soft budget override for results (01: 1,094 + 10%)
+MAIN_THREAD_WORD_BUDGET = 4200  # soft total across main sections (01: 3,845 + 10%)
 FLESCH_MIN = 45.0  # per-section reading-ease floor (advisory warning)
 FLESCH_SKIP_SECTIONS = frozenset({"conclusions", "training", "evaluation"})
 SUMMARY_CARD_REQUIRED_SECTIONS = frozenset({"background", "results", "conclusions"})
-NUMERIC_DENSITY_MAX_PER_100 = 8.0  # numeric tokens per 100 narrative prose words
+NUMERIC_DENSITY_MAX_PER_100 = 4.0  # numeric tokens per 100 narrative prose words
 LONG_SENTENCE_WORDS = 45
 MAX_PARENTHETICALS_PER_SENTENCE = 2
 MAX_SECTION_LINKS_MAIN = 3
+MAX_BOLD_OPENERS = 3
+MAX_CARD_NUMBERS = 2
 
 #: Trailing takeaway markers (StorySection.tsx renders the final marker paragraph
 #: as the section's summary card). New stories standardize on the business form.
@@ -112,6 +118,7 @@ _NUMERIC_TOKEN_RE = re.compile(
 )
 _SECTION_LINK_RE = re.compile(r"\(#sec-[a-z0-9_-]+\)", re.IGNORECASE)
 _PAREN_GROUP_RE = re.compile(r"\([^()\n]+\)")
+_PLURAL_VOICE_RE = re.compile(r"\b(?:we|our|the owner|the author)\b", re.IGNORECASE)
 _INLINE_MD_RE = re.compile(r"(\*\*|__|\*|_|~~)(.*?)\1")
 _HEADING_RE = re.compile(r"^\s*#{1,6}\s+", re.MULTILINE)
 _UL_ITEM_RE = re.compile(r"^\s*[-*]\s+", re.MULTILINE)
@@ -608,14 +615,15 @@ def _check_lengths(
         if not is_main:
             continue
         main_total += n
-        if n > SECTION_WORD_BUDGET:
+        budget = RESULTS_SECTION_WORD_BUDGET if sid == "results" else SECTION_WORD_BUDGET
+        if n > budget:
             warnings.append(
                 Finding(
                     "WARNING",
                     project,
                     f"section {sid}",
                     "section-budget",
-                    f"{n} words; soft budget is {SECTION_WORD_BUDGET}",
+                    f"{n} words; soft budget is {budget}",
                 )
             )
     if main_total > MAIN_THREAD_WORD_BUDGET:
@@ -647,6 +655,76 @@ def _check_reading_ease(parsed: ParsedStory, project: str, warnings: list[Findin
             )
 
 
+def _check_section_advisories(
+    sid: str,
+    raw_text: str,
+    project: str,
+    fig_re: re.Pattern[str] | None,
+    warnings: list[Finding],
+) -> None:
+    narrative = strip_markdown(raw_text, keep_code_spans=True, drop_tables=True)
+    words = _WORD_RE.findall(narrative)
+    if len(words) >= 25:
+        nums = _NUMERIC_TOKEN_RE.findall(narrative)
+        density = len(nums) / len(words) * 100.0
+        if density > NUMERIC_DENSITY_MAX_PER_100:
+            warnings.append(
+                Finding(
+                    "WARNING",
+                    project,
+                    f"section {sid}",
+                    "numeric-density",
+                    f"{density:.1f} numeric tokens per 100 prose words "
+                    f"(advisory cap {NUMERIC_DENSITY_MAX_PER_100:.0f})",
+                )
+            )
+    if fig_re is not None:
+        prose_raw = _TABLE_ROW_RE.sub(" ", blank_fenced_blocks(raw_text))
+        hits = sorted(set(fig_re.findall(prose_raw)))
+        if hits:
+            warnings.append(
+                Finding(
+                    "WARNING",
+                    project,
+                    f"section {sid}",
+                    "figure-id-in-prose",
+                    f"figure id(s) in narrative prose: {', '.join(hits)}",
+                )
+            )
+    sents = split_sentences(narrative)
+    long_count = sum(1 for s in sents if len(_WORD_RE.findall(s)) > LONG_SENTENCE_WORDS)
+    paren_count = sum(
+        1 for s in sents if len(_PAREN_GROUP_RE.findall(s)) > MAX_PARENTHETICALS_PER_SENTENCE
+    )
+    if long_count or paren_count:
+        parts = []
+        if long_count:
+            parts.append(f"{long_count} over {LONG_SENTENCE_WORDS} words")
+        if paren_count:
+            parts.append(f"{paren_count} with >{MAX_PARENTHETICALS_PER_SENTENCE} parentheticals")
+        warnings.append(
+            Finding("WARNING", project, f"section {sid}", "long-sentence", "; ".join(parts))
+        )
+
+
+def _check_card_numbers(sid: str, raw_text: str, project: str, warnings: list[Finding]) -> None:
+    blocks = re.split(r"\n\s*\n", raw_text.rstrip())
+    last_block = blocks[-1] if blocks else ""
+    if any(m in last_block.lower() for m in CARD_MARKERS):
+        card_nums = _NUMERIC_TOKEN_RE.findall(strip_markdown(last_block, keep_code_spans=True))
+        if len(card_nums) > MAX_CARD_NUMBERS:
+            warnings.append(
+                Finding(
+                    "WARNING",
+                    project,
+                    f"section {sid}",
+                    "card-numbers",
+                    f"summary card has {len(card_nums)} numeric tokens "
+                    f"(advisory cap {MAX_CARD_NUMBERS})",
+                )
+            )
+
+
 def _check_storytelling_advisories(
     parsed: ParsedStory, project: str, warnings: list[Finding]
 ) -> None:
@@ -656,64 +734,19 @@ def _check_storytelling_advisories(
         re.compile(rf"(?<![A-Za-z0-9_])(?:{fig_pattern})(?![A-Za-z0-9_])") if all_fig_ids else None
     )
     main_sec_links = 0
+    bold_openers = 0
+    plural_hits = 0
     for sid in parsed.section_ids:
+        raw_text = parsed.sections[sid]
+        if raw_text.lstrip().startswith("**"):
+            bold_openers += 1
+        _check_card_numbers(sid, raw_text, project, warnings)
+        plural_prose = strip_markdown(raw_text, keep_code_spans=False, drop_tables=True)
+        plural_hits += len(_PLURAL_VOICE_RE.findall(plural_prose))
         if sid == CHANGELOG_SECTION:
             continue
-        raw_text = parsed.sections[sid]
         main_sec_links += len(_SECTION_LINK_RE.findall(blank_fenced_blocks(raw_text)))
-        narrative = strip_markdown(raw_text, keep_code_spans=True, drop_tables=True)
-        words = _WORD_RE.findall(narrative)
-        if len(words) >= 25:
-            nums = _NUMERIC_TOKEN_RE.findall(narrative)
-            density = len(nums) / len(words) * 100.0
-            if density > NUMERIC_DENSITY_MAX_PER_100:
-                warnings.append(
-                    Finding(
-                        "WARNING",
-                        project,
-                        f"section {sid}",
-                        "numeric-density",
-                        f"{density:.1f} numeric tokens per 100 prose words "
-                        f"(advisory cap {NUMERIC_DENSITY_MAX_PER_100:.0f})",
-                    )
-                )
-        if fig_re is not None:
-            prose_raw = _TABLE_ROW_RE.sub(" ", blank_fenced_blocks(raw_text))
-            hits = sorted(set(fig_re.findall(prose_raw)))
-            if hits:
-                warnings.append(
-                    Finding(
-                        "WARNING",
-                        project,
-                        f"section {sid}",
-                        "figure-id-in-prose",
-                        f"figure id(s) in narrative prose: {', '.join(hits)}",
-                    )
-                )
-        long_count = 0
-        paren_count = 0
-        for sent in split_sentences(narrative):
-            if len(_WORD_RE.findall(sent)) > LONG_SENTENCE_WORDS:
-                long_count += 1
-            if len(_PAREN_GROUP_RE.findall(sent)) > MAX_PARENTHETICALS_PER_SENTENCE:
-                paren_count += 1
-        if long_count or paren_count:
-            parts = []
-            if long_count:
-                parts.append(f"{long_count} over {LONG_SENTENCE_WORDS} words")
-            if paren_count:
-                parts.append(
-                    f"{paren_count} with >{MAX_PARENTHETICALS_PER_SENTENCE} parentheticals"
-                )
-            warnings.append(
-                Finding(
-                    "WARNING",
-                    project,
-                    f"section {sid}",
-                    "long-sentence",
-                    "; ".join(parts),
-                )
-            )
+        _check_section_advisories(sid, raw_text, project, fig_re, warnings)
     if main_sec_links > MAX_SECTION_LINKS_MAIN:
         warnings.append(
             Finding(
@@ -723,6 +756,27 @@ def _check_storytelling_advisories(
                 "formulaic-transition",
                 f"{main_sec_links} internal section links (#sec-...) in main sections "
                 f"(advisory cap {MAX_SECTION_LINKS_MAIN})",
+            )
+        )
+    if bold_openers > MAX_BOLD_OPENERS:
+        warnings.append(
+            Finding(
+                "WARNING",
+                project,
+                "story",
+                "bold-openers",
+                f"{bold_openers} sections open with bold text (advisory cap {MAX_BOLD_OPENERS})",
+            )
+        )
+    if plural_hits:
+        warnings.append(
+            Finding(
+                "WARNING",
+                project,
+                "story",
+                "plural-voice",
+                f"{plural_hits}x first-person plural or third-person self-reference "
+                "(use first-person 'I')",
             )
         )
 

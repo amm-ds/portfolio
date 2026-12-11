@@ -387,9 +387,41 @@ def test_storytelling_advisories_warn_never_error(tmp_path):
     findings = _lint(tmp_path, body)
     assert not any(f.level == "ERROR" for f in findings)
     rules = {f.rule for f in findings}
-    assert {"numeric-density", "figure-id-in-prose", "long-sentence", "formulaic-transition"} <= (
-        rules
+    assert {
+        "numeric-density",
+        "figure-id-in-prose",
+        "long-sentence",
+        "formulaic-transition",
+        "plural-voice",
+    } <= rules
+
+
+def test_bold_openers_and_card_numbers_warn(tmp_path):
+    body = (
+        "project_id: 99-test\n"
+        "sections:\n"
+        "  - id: background\n"
+        "    text_md: |\n"
+        "      **One.** Text.\n\n"
+        "      **In plain terms:** 10 of 20 items scored 95%.\n"
+        "  - id: objectives\n"
+        "    text_md: |\n"
+        "      **Two.** Text.\n"
+        "  - id: data\n"
+        "    text_md: |\n"
+        "      **Three.** Text.\n"
+        "  - id: results\n"
+        "    text_md: |\n"
+        "      **Four.** Text.\n\n"
+        "      **In plain terms:** clean.\n"
+        "  - id: conclusions\n"
+        "    text_md: |\n"
+        "      **In plain terms:** done.\n"
     )
+    findings = _lint(tmp_path, body)
+    assert not any(f.level == "ERROR" for f in findings)
+    rules = {f.rule for f in findings}
+    assert {"bold-openers", "card-numbers"} <= rules
 
 
 def test_bare_pp_is_error_dotted_pp_is_fine(tmp_path):
