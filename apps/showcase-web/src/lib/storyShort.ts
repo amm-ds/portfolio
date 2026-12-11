@@ -8,7 +8,7 @@
 // produces byte-identical output.
 
 export const STORY_SHORT: Record<string, string | null> = {
-  "01-rag-agent": "Cited QA over 593 Wikipedia articles. final_v5 (120q) replicates on a fresh sealed set: F1 0.9302 [0.8876, 0.9655] (v3 0.9091; v4 rerun 0.8466), 28/28 refusals, 0 unsupported, recall@5 0.9565. Local qwen3.6 agrees 86.7% (kappa 0.47); single-family caveat stays.",
+  "01-rag-agent": "Cited Q&A over 593 pinned Wikipedia articles. On 120 freshly sealed questions it replicates: F1 0.9302 [0.8876, 0.9655], 28/28 out-of-scope questions refused, 0 unsupported answers. A second-family judge agreed 86.7% (kappa 0.47), so the score stays single-family.",
   "02-demand-forecasting": "M5 full panel: 30,490 series, one scored test origin (final 28 days) with official 42,840-node WRMSSE. Pooled LightGBM ensemble: 0.6211 vs seasonal-naive 0.8929 (−30.4%); level 95% CI [0.5588, 0.6974]; quiet days favor the floor.",
   "03-anomaly-detection": "Across 12 NAB series (9 with scored incidents), IsolationForest touches 16 of 17 incidents and fires 1,609 alerts. Burst-merging and daily caps cut that to 80 pages. Detector averaging halves 66 pages to 35 at equal recall (0.604). NAB standard score 51.45 (null 0, perfect 100).",
   "04-nlp-classification": "AG News: committed reference selects the cascade; replication selects transformer instead (validation macro-F1 0.9602 → 0.9577; fresh 0.9529 → 0.9519). Reference: 22/1,000 fresh reviews, $0.023671 cloud-equivalent. License: research purposes.",
