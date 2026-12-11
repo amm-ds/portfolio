@@ -118,21 +118,21 @@ def post(payload: dict[str, Any], endpoint: str) -> dict[str, Any]:
         return dict(json.load(resp))
 
 
-def ollama_model_meta() -> dict[str, str]:
+def ollama_model_meta(model: str = MODEL) -> dict[str, str]:
     tags = _get(TAGS_ENDPOINT)
     version = _get(VERSION_ENDPOINT)
     for entry in tags.get("models", []):
-        if entry.get("name") == MODEL:
+        if entry.get("name") == model:
             details = entry.get("details", {})
             return {
-                "model": MODEL,
+                "model": model,
                 "digest": str(entry.get("digest", "")),
                 "family": str(details.get("family", "")),
                 "parameter_size": str(details.get("parameter_size", "")),
                 "quantization": str(details.get("quantization_level", "")),
                 "ollama_version": str(version.get("version", "")),
             }
-    raise SystemExit(f"STOP: model {MODEL} not installed in local Ollama")
+    raise SystemExit(f"STOP: model {model} not installed in local Ollama")
 
 
 def _get(endpoint: str) -> dict[str, Any]:
@@ -143,13 +143,20 @@ def _get(endpoint: str) -> dict[str, Any]:
         return dict(json.load(resp))
 
 
-def judge_one(claim: dict[str, str], slot: str, meta: dict[str, str]) -> dict[str, Any]:
+def judge_one(
+    claim: dict[str, str],
+    slot: str,
+    meta: dict[str, str],
+    *,
+    raw_dir: Path = RAW_DIR,
+) -> dict[str, Any]:
     """One claim through the committed prompt path; raw record persisted."""
-    raw_path = RAW_DIR / f"{slot}.json"
+    raw_path = raw_dir / f"{slot}.json"
     if raw_path.exists():
         return dict(json.loads(raw_path.read_text("utf-8")))
-    payload = {
-        "model": MODEL,
+    model_name = meta["model"]
+    payload: dict[str, Any] = {
+        "model": model_name,
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": label_prompt(claim)},
@@ -157,6 +164,8 @@ def judge_one(claim: dict[str, str], slot: str, meta: dict[str, str]) -> dict[st
         "stream": False,
         "options": {"temperature": 0, "seed": SEED, "num_predict": 512},
     }
+    if model_name.startswith("qwen3"):
+        payload["think"] = False
     started = time.monotonic()
     body = post(payload, ENDPOINT)
     elapsed = time.monotonic() - started
@@ -184,7 +193,7 @@ def judge_one(claim: dict[str, str], slot: str, meta: dict[str, str]) -> dict[st
         "label": parsed.get("label"),
         "reason": parsed.get("reason"),
     }
-    RAW_DIR.mkdir(parents=True, exist_ok=True)
+    raw_dir.mkdir(parents=True, exist_ok=True)
     raw_path.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", "utf-8")
     return record
 
@@ -227,7 +236,9 @@ def meter(records: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def run_calibration(meta: dict[str, str], limit: int | None) -> dict[str, Any]:
+def run_calibration(
+    meta: dict[str, str], limit: int | None, *, out_dir: Path = OUT_DIR
+) -> dict[str, Any]:
     """Phase 1: the 30 owner-labelled claims; gate at >= 25/30 vs owner."""
     validated = json.loads(VALIDATED.read_text("utf-8"))
     sample = json.loads(OWNER_SAMPLE.read_text("utf-8"))
@@ -241,7 +252,7 @@ def run_calibration(meta: dict[str, str], limit: int | None) -> dict[str, Any]:
             "chunk_id": item["chunk_id"],
             "chunk_text": text_by_index[item["index"]],
         }
-        rec = judge_one(claim, f"cal_{item['index']:03d}", meta)
+        rec = judge_one(claim, f"cal_{item['index']:03d}", meta, raw_dir=out_dir / "raw")
         records.append(rec)
         rows.append(
             {
@@ -279,13 +290,15 @@ def run_calibration(meta: dict[str, str], limit: int | None) -> dict[str, Any]:
         "gate_passed": matches >= GATE_THRESHOLD,
         "items": rows,
     }
-    (OUT_DIR / "calibration.json").write_text(
+    (out_dir / "calibration.json").write_text(
         json.dumps(result, indent=2, ensure_ascii=False) + "\n", "utf-8"
     )
     return result
 
 
-def run_agreement(meta: dict[str, str], limit: int | None) -> dict[str, Any]:
+def run_agreement(
+    meta: dict[str, str], limit: int | None, *, out_dir: Path = OUT_DIR
+) -> dict[str, Any]:
     """Phase 2: the 147 committed judge_v2 claims vs committed kimi labels."""
     claims: list[dict[str, str]] = json.loads(CLAIMS.read_text("utf-8"))
     kimi_labels: dict[int, str] = {}
@@ -296,7 +309,7 @@ def run_agreement(meta: dict[str, str], limit: int | None) -> dict[str, Any]:
     records: list[dict[str, Any]] = []
     rows: list[dict[str, Any]] = []
     for i in indices:
-        rec = judge_one(claims[i], f"agree_{i:03d}", meta)
+        rec = judge_one(claims[i], f"agree_{i:03d}", meta, raw_dir=out_dir / "raw")
         records.append(rec)
         rows.append(
             {
@@ -340,7 +353,7 @@ def run_agreement(meta: dict[str, str], limit: int | None) -> dict[str, Any]:
         },
         "items": rows,
     }
-    (OUT_DIR / "agreement.json").write_text(
+    (out_dir / "agreement.json").write_text(
         json.dumps(result, indent=2, ensure_ascii=False) + "\n", "utf-8"
     )
     return result
@@ -349,10 +362,23 @@ def run_agreement(meta: dict[str, str], limit: int | None) -> dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--limit", type=int, default=None, help="grade only the first N items")
+    parser.add_argument("--model", type=str, default=MODEL, help="local Ollama judge model name")
+    parser.add_argument(
+        "--reports-dir",
+        type=Path,
+        default=OUT_DIR,
+        help="output directory for calibration/agreement/summary JSON",
+    )
+    parser.add_argument(
+        "--calibration-only",
+        action="store_true",
+        help="run Phase 1 (30 owner-labelled claims) only",
+    )
     args = parser.parse_args()
 
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    meta = ollama_model_meta()
+    out_dir = Path(args.reports_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    meta = ollama_model_meta(args.model)
     logger.info(
         "cross-family judge: %s (family %s, digest %s) via %s",
         meta["model"],
@@ -361,7 +387,7 @@ def main() -> int:
         ENDPOINT,
     )
 
-    calibration = run_calibration(meta, args.limit)
+    calibration = run_calibration(meta, args.limit, out_dir=out_dir)
     logger.info(
         "calibration: %d/%d agree with owner (kappa %s); gate %s",
         calibration["matches_owner"],
@@ -392,28 +418,33 @@ def main() -> int:
     if not calibration["gate_passed"]:
         summary["stop"] = (
             f"calibration {calibration['matches_owner']}/{calibration['n_items']} < "
-            f"{GATE_THRESHOLD}/30 owner agreement — STOP per spec; final_v3 NOT re-graded"
+            f"{GATE_THRESHOLD}/30 owner agreement — STOP per spec; phase 2 NOT run"
         )
-        _write_meter_and_summary(summary)
+        _write_meter_and_summary(summary, out_dir=out_dir)
         logger.error("STOP: %s", summary["stop"])
         return 1
 
-    agreement = run_agreement(meta, args.limit)
+    if args.calibration_only:
+        _write_meter_and_summary(summary, out_dir=out_dir)
+        return 0
+
+    agreement = run_agreement(meta, args.limit, out_dir=out_dir)
     summary["agreement_147"] = {k: v for k, v in agreement.items() if k != "items"}
     logger.info(
         "agreement vs committed kimi labels: %s (kappa %s)",
         agreement["vs_committed_kimi_labels"]["agreement"],
         agreement["vs_committed_kimi_labels"]["kappa"],
     )
-    _write_meter_and_summary(summary)
+    _write_meter_and_summary(summary, out_dir=out_dir)
     return 0
 
 
-def _write_meter_and_summary(summary: dict[str, Any]) -> None:
-    records = [json.loads(p.read_text("utf-8")) for p in sorted(RAW_DIR.glob("*.json"))]
+def _write_meter_and_summary(summary: dict[str, Any], *, out_dir: Path = OUT_DIR) -> None:
+    raw_dir = out_dir / "raw"
+    records = [json.loads(p.read_text("utf-8")) for p in sorted(raw_dir.glob("*.json"))]
     summary["meter"] = meter(records)
-    (OUT_DIR / "meter.json").write_text(json.dumps(summary["meter"], indent=2) + "\n", "utf-8")
-    (OUT_DIR / "summary.json").write_text(
+    (out_dir / "meter.json").write_text(json.dumps(summary["meter"], indent=2) + "\n", "utf-8")
+    (out_dir / "summary.json").write_text(
         json.dumps(summary, indent=2, ensure_ascii=False) + "\n", "utf-8"
     )
 

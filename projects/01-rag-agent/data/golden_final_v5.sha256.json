@@ -1,0 +1,13 @@
+{
+  "file": "golden_final_v5.json",
+  "sha256": "c1005cdc40e7f1c01322ff068bcf4429e9c6619c990ba8cb00e715baee9a96f7",
+  "n_questions": 120,
+  "counts": {
+    "single_hop": 68,
+    "multi_hop": 24,
+    "unanswerable": 28
+  },
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "seed": 4242,
+  "note": "Stage 2 freeze per owner directive (Stages 1-3, 2026-11-22); owner review sample pending"
+}

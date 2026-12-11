@@ -77,10 +77,11 @@ TAGS_ENDPOINT = "http://127.0.0.1:11434/api/tags"
 VERSION_ENDPOINT = "http://127.0.0.1:11434/api/version"
 
 
-def load_rows() -> list[dict[str, Any]]:
-    rows: list[dict[str, Any]] = json.loads(TRACES.read_text("utf-8"))
+def load_rows(reports_dir: Path = REPORTS_DIR) -> list[dict[str, Any]]:
+    traces_path = reports_dir / "question_traces_heldout.json"
+    rows: list[dict[str, Any]] = json.loads(traces_path.read_text("utf-8"))
     if len(rows) != 120:
-        raise SystemExit(f"expected 120 final_v4 rows, got {len(rows)}")
+        raise SystemExit(f"expected 120 rows in {traces_path}, got {len(rows)}")
     return rows
 
 
@@ -102,7 +103,9 @@ def f1_block(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def write_replication(rows: list[dict[str, Any]]) -> dict[str, Any]:
+def write_replication(
+    rows: list[dict[str, Any]], *, reports_dir: Path = REPORTS_DIR
+) -> dict[str, Any]:
     """The run's in-loop kimi rubric verdicts = the committed judging path."""
     per_question = [
         {
@@ -133,14 +136,14 @@ def write_replication(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "committed_f1_source": COMMITTED_F1_SOURCE,
         "per_question": per_question,
     }
-    (REPORTS_DIR / "judge_replication.json").write_text(
+    (reports_dir / "judge_replication.json").write_text(
         json.dumps(result, indent=2, ensure_ascii=False) + "\n", "utf-8"
     )
     return result
 
 
-def ollama_meta() -> dict[str, str] | None:
-    """qwen2.5:3b digest/family, or None when Ollama/the model is unavailable."""
+def ollama_meta(model: str = MODEL) -> dict[str, str] | None:
+    """Local Ollama model digest/family, or None when unavailable."""
     import urllib.request
 
     try:
@@ -150,28 +153,35 @@ def ollama_meta() -> dict[str, str] | None:
         print(f"cross-family: Ollama unavailable ({exc}); read not run")
         return None
     for entry in tags.get("models", []):
-        if entry.get("name") == MODEL:
+        if entry.get("name") == model:
             details = entry.get("details", {})
             return {
-                "model": MODEL,
+                "model": model,
                 "digest": str(entry.get("digest", "")),
                 "family": str(details.get("family", "")),
                 "parameter_size": str(details.get("parameter_size", "")),
                 "quantization": str(details.get("quantization_level", "")),
             }
-    print(f"cross-family: model {MODEL} not installed; read not run")
+    print(f"cross-family: model {model} not installed; read not run")
     return None
 
 
 def judge_claim(
-    claim_text: str, evidence_label: str, evidence_text: str, slot: str, meta: dict[str, str]
+    claim_text: str,
+    evidence_label: str,
+    evidence_text: str,
+    slot: str,
+    meta: dict[str, str],
+    *,
+    raw_dir: Path = RAW_DIR,
 ) -> dict[str, Any]:
     """One claim through the exact cross_family_judge prompt path; raw persisted."""
-    raw_path = RAW_DIR / f"{slot}.json"
+    raw_path = raw_dir / f"{slot}.json"
     if raw_path.exists():
         return dict(json.loads(raw_path.read_text("utf-8")))
-    payload = {
-        "model": MODEL,
+    model_name = meta["model"]
+    payload: dict[str, Any] = {
+        "model": model_name,
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {
@@ -184,6 +194,8 @@ def judge_claim(
         "stream": False,
         "options": {"temperature": 0, "seed": SEED, "num_predict": 512},
     }
+    if model_name.startswith("qwen3"):
+        payload["think"] = False
     started = time.monotonic()
     body = post(payload, ENDPOINT)
     elapsed = time.monotonic() - started
@@ -211,7 +223,7 @@ def judge_claim(
         "label": parsed.get("label"),
         "reason": parsed.get("reason"),
     }
-    RAW_DIR.mkdir(parents=True, exist_ok=True)
+    raw_dir.mkdir(parents=True, exist_ok=True)
     raw_path.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", "utf-8")
     return record
 
@@ -246,16 +258,22 @@ def needs_judging(row: dict[str, Any]) -> bool:
     )
 
 
-def write_cross_family(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    meta = ollama_meta()
+def write_cross_family(
+    rows: list[dict[str, Any]],
+    *,
+    model: str = MODEL,
+    reports_dir: Path = REPORTS_DIR,
+) -> dict[str, Any]:
+    raw_dir = reports_dir / "raw" / "cross_family"
+    meta = ollama_meta(model)
     if meta is None:
         result = {
             "generated_at": datetime.now(UTC).isoformat(),
             "status": "not_run",
-            "reason": "local Ollama qwen2.5:3b unavailable",
-            "judge": {"model": MODEL, "endpoint": ENDPOINT},
+            "reason": f"local Ollama {model} unavailable",
+            "judge": {"model": model, "endpoint": ENDPOINT},
         }
-        (REPORTS_DIR / "judge_cross_family.json").write_text(
+        (reports_dir / "judge_cross_family.json").write_text(
             json.dumps(result, indent=2, ensure_ascii=False) + "\n", "utf-8"
         )
         return result
@@ -305,7 +323,9 @@ def write_cross_family(rows: list[dict[str, Any]]) -> dict[str, Any]:
             labels: list[str | None] = []
             for ci, claim_text in enumerate(claims):
                 slot = f"q{qi:03d}_c{ci}"
-                rec = judge_claim(claim_text, evidence_label, evidence_text, slot, meta)
+                rec = judge_claim(
+                    claim_text, evidence_label, evidence_text, slot, meta, raw_dir=raw_dir
+                )
                 n_calls += 1
                 labels.append(rec["label"])
                 judged_claims.append(
@@ -352,14 +372,18 @@ def write_cross_family(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "committed_f1": COMMITTED_F1,
         "per_question": per_question,
     }
-    (REPORTS_DIR / "judge_cross_family.json").write_text(
+    (reports_dir / "judge_cross_family.json").write_text(
         json.dumps(cross_family, indent=2, ensure_ascii=False) + "\n", "utf-8"
     )
     return cross_family
 
 
 def write_agreement(
-    rows: list[dict[str, Any]], replication: dict[str, Any], cross_family: dict[str, Any]
+    rows: list[dict[str, Any]],
+    replication: dict[str, Any],
+    cross_family: dict[str, Any],
+    *,
+    reports_dir: Path = REPORTS_DIR,
 ) -> dict[str, Any]:
     rep_f1 = replication["f1"]
     result: dict[str, Any] = {
@@ -385,12 +409,17 @@ def write_agreement(
         }
     else:
         cf_f1 = cross_family["f1"]
-        result["per_judge"]["cross_family_qwen2.5_3b"] = {
+        cf_model_slug = (
+            str(cross_family.get("judge", {}).get("model", MODEL))
+            .replace(":", "_")
+            .replace("-", "_")
+        )
+        result["per_judge"][f"cross_family_{cf_model_slug}"] = {
             "f1": cf_f1["f1"],
             "precision": cf_f1["precision"],
             "recall": cf_f1["recall"],
             "delta_f1_vs_committed": cf_f1["delta_f1_vs_committed_0.9091"],
-            "reads": "weak-evidence cross-family read (local 3B model)",
+            "reads": f"cross-family read ({cross_family.get('judge', {}).get('model', MODEL)})",
         }
         rep_labels = [r["verdict"] == "correct" for r in rows]
         cf_labels = [q["verdict"] == "correct" for q in cross_family["per_question"]]
@@ -432,34 +461,36 @@ def write_agreement(
             "(local qwen2.5:3b); the replication leg is same-family and measures "
             "regeneration variance only",
         }
-    (REPORTS_DIR / "agreement.json").write_text(
+    (reports_dir / "agreement.json").write_text(
         json.dumps(result, indent=2, ensure_ascii=False) + "\n", "utf-8"
     )
     return result
 
 
-def write_meter(cross_family: dict[str, Any]) -> dict[str, Any]:
+def write_meter(cross_family: dict[str, Any], *, reports_dir: Path = REPORTS_DIR) -> dict[str, Any]:
     generation_spend = 0.0
     hosts: set[str] = set()
-    if METRICS.exists():
-        detail = json.loads(METRICS.read_text("utf-8")).get("detail", {})
+    metrics_path = reports_dir / "metrics.json"
+    raw_dir = reports_dir / "raw" / "cross_family"
+    if metrics_path.exists():
+        detail = json.loads(metrics_path.read_text("utf-8")).get("detail", {})
         for payload in detail.values():
             meter = payload.get("meter", {})
             if meter.get("active"):
                 generation_spend += float(meter["total"]["spend_usd"])
     manifest_spend = 0.0
-    if RUN_MANIFEST.exists():
+    if reports_dir == REPORTS_DIR and RUN_MANIFEST.exists():
         manifest_spend = float(
             json.loads(RUN_MANIFEST.read_text("utf-8")).get("cumulative_spend_usd", 0.0)
         )
     rows_path = RUN_MANIFEST.parent / "rows.jsonl"
-    if rows_path.exists():
+    if reports_dir == REPORTS_DIR and rows_path.exists():
         for line in rows_path.read_text("utf-8").splitlines():
             if line.strip():
                 hosts.update(json.loads(line).get("hosts", []))
     qwen_tokens = {"input": 0, "output": 0}
-    if RAW_DIR.exists():
-        for path in RAW_DIR.glob("*.json"):
+    if raw_dir.exists():
+        for path in raw_dir.glob("*.json"):
             rec = json.loads(path.read_text("utf-8"))
             qwen_tokens["input"] += int(rec["usage"]["input_tokens"])
             qwen_tokens["output"] += int(rec["usage"]["output_tokens"])
@@ -484,7 +515,7 @@ def write_meter(cross_family: dict[str, Any]) -> dict[str, Any]:
         "total_hosted_spend_usd": round(max(generation_spend, manifest_spend), 6),
         "under_cap": max(generation_spend, manifest_spend) <= HOSTED_BUDGET_CAP_USD,
     }
-    (REPORTS_DIR / "meter.json").write_text(
+    (reports_dir / "meter.json").write_text(
         json.dumps(result, indent=2, ensure_ascii=False) + "\n", "utf-8"
     )
     return result
@@ -493,20 +524,28 @@ def write_meter(cross_family: dict[str, Any]) -> dict[str, Any]:
 def main() -> int:
     os.environ.setdefault("HF_HUB_OFFLINE", "1")  # local embedding loads stay offline
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
-    rows = load_rows()
-    replication = write_replication(rows)
+    parser.add_argument("--model", type=str, default=MODEL, help="local Ollama judge model name")
+    parser.add_argument(
+        "--reports-dir",
+        type=Path,
+        default=REPORTS_DIR,
+        help="directory containing question_traces_heldout.json",
+    )
+    args = parser.parse_args()
+    reports_dir = Path(args.reports_dir)
+    rows = load_rows(reports_dir)
+    replication = write_replication(rows, reports_dir=reports_dir)
     rep_f1 = replication["f1"]
     print(f"replication F1: {rep_f1['f1']} (delta {rep_f1['delta_f1_vs_committed_0.9091']:+})")
-    cross_family = write_cross_family(rows)
+    cross_family = write_cross_family(rows, model=args.model, reports_dir=reports_dir)
     if cross_family.get("status") == "scored":
         print(
             f"cross-family F1: {cross_family['f1']['f1']} "
             f"(judged {cross_family['n_judged']}/{cross_family['n_questions']}, "
             f"parse failures {cross_family['n_parse_failures']})"
         )
-    agreement = write_agreement(rows, replication, cross_family)
-    meter = write_meter(cross_family)
+    agreement = write_agreement(rows, replication, cross_family, reports_dir=reports_dir)
+    meter = write_meter(cross_family, reports_dir=reports_dir)
     print(json.dumps(agreement["outcome_rule"], indent=2))
     print(f"total hosted spend: ${meter['total_hosted_spend_usd']} of ${HOSTED_BUDGET_CAP_USD} cap")
     return 0

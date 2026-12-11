@@ -1,0 +1,317 @@
+{
+  "n_items": 30,
+  "n_parse_failures": 0,
+  "matches_owner": 30,
+  "agreement_owner": 1.0,
+  "agreement_owner_wilson95": [
+    0.886487,
+    1.0
+  ],
+  "kappa_owner": 1.0,
+  "matches_kimi": 30,
+  "kappa_kimi": 1.0,
+  "gate_threshold": ">= 25/30 agreement with owner labels",
+  "gate_passed": true,
+  "items": [
+    {
+      "index": 2,
+      "chunk_id": "machine-learning-080#c003",
+      "owner_label": "unsupported",
+      "kimi_label": "unsupported",
+      "qwen_label": "unsupported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage states that most researchers agree deep learning involves CAP depth higher than 2, not higher than 3."
+    },
+    {
+      "index": 7,
+      "chunk_id": "renewable-energy-055#c010",
+      "owner_label": "supported",
+      "kimi_label": "supported",
+      "qwen_label": "supported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage explicitly states that 'About 80 per cent of EU citizens support wind power.'"
+    },
+    {
+      "index": 8,
+      "chunk_id": "photosynthesis-000#c010",
+      "owner_label": "unsupported",
+      "kimi_label": "unsupported",
+      "qwen_label": "unsupported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage states that kelps may reach 50 m in length, which contradicts the claim that they may reach 30 m."
+    },
+    {
+      "index": 9,
+      "chunk_id": "renewable-energy-055#c007",
+      "owner_label": "unsupported",
+      "kimi_label": "unsupported",
+      "qwen_label": "unsupported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage states the UK's total installed capacity was over 24.6 GW, not over 30 GW."
+    },
+    {
+      "index": 14,
+      "chunk_id": "photosynthesis-000#c007",
+      "owner_label": "unsupported",
+      "kimi_label": "unsupported",
+      "qwen_label": "unsupported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage states that this classification occurred 'Throughout the 20th century,' whereas the claim asserts it happened 'Throughout the 19th century.'"
+    },
+    {
+      "index": 20,
+      "chunk_id": "aviation-002#c003",
+      "owner_label": "unsupported",
+      "kimi_label": "unsupported",
+      "qwen_label": "unsupported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage states the United States Navy has 11 large nuclear-powered fleet carriers, whereas the claim asserts there are 13."
+    },
+    {
+      "index": 25,
+      "chunk_id": "climate-000#c008",
+      "owner_label": "unsupported",
+      "kimi_label": "unsupported",
+      "qwen_label": "unsupported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage states that livestock production occupies 70% of all land used for agriculture, which contradicts the claim of 50%."
+    },
+    {
+      "index": 29,
+      "chunk_id": "climate-048#c005",
+      "owner_label": "unsupported",
+      "kimi_label": "unsupported",
+      "qwen_label": "unsupported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage states that annual ski races are held on the Fourth of July, not the Fourth of August."
+    },
+    {
+      "index": 36,
+      "chunk_id": "climate-048#c002",
+      "owner_label": "supported",
+      "kimi_label": "supported",
+      "qwen_label": "supported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage explicitly states that Palm Springs averages high/low/mean temperatures of 75 °F/50 °F/63 °F during the period from November to April."
+    },
+    {
+      "index": 40,
+      "chunk_id": "machine-learning-121#c005",
+      "owner_label": "supported",
+      "kimi_label": "supported",
+      "qwen_label": "supported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage explicitly states that machine learning focuses on prediction based on known properties and data mining focuses on the discovery of previously unknown properties."
+    },
+    {
+      "index": 43,
+      "chunk_id": "climate-011#c001",
+      "owner_label": "unsupported",
+      "kimi_label": "unsupported",
+      "qwen_label": "unsupported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage states that amplified warming contributed to 'melting' permafrost, whereas the claim incorrectly states it contributed to 'freezing' permafrost."
+    },
+    {
+      "index": 45,
+      "chunk_id": "aviation-004#c005",
+      "owner_label": "unsupported",
+      "kimi_label": "unsupported",
+      "qwen_label": "unsupported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage states that hobbyists might travel 'long distances' to view the remains of withdrawn aircraft, which contradicts the claim that they may travel 'short distances'."
+    },
+    {
+      "index": 57,
+      "chunk_id": "aviation-000#c011",
+      "owner_label": "unsupported",
+      "kimi_label": "unsupported",
+      "qwen_label": "unsupported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage states that the Flettner airplane uses a rotating cylinder, whereas the claim asserts it uses a stationary cylinder."
+    },
+    {
+      "index": 65,
+      "chunk_id": "renewable-energy-043#c002",
+      "owner_label": "unsupported",
+      "kimi_label": "unsupported",
+      "qwen_label": "unsupported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage explicitly states that the Éolienne Bollée is an example of a Diffuser-Augmented Wind Turbine (DAWT), not a conventional wind turbine."
+    },
+    {
+      "index": 74,
+      "chunk_id": "renewable-energy-055#c007",
+      "owner_label": "supported",
+      "kimi_label": "supported",
+      "qwen_label": "supported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage explicitly states that by the beginning of March 2022, the UK had 11,091 wind turbines with a total installed capacity of over 24.6 gigawatts."
+    },
+    {
+      "index": 75,
+      "chunk_id": "climate-032#c007",
+      "owner_label": "unsupported",
+      "kimi_label": "unsupported",
+      "qwen_label": "unsupported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage explicitly states that the two main ways of measuring GHG emissions are 'conflicting,' whereas the claim describes them as 'complementary.'"
+    },
+    {
+      "index": 77,
+      "chunk_id": "machine-learning-121#c009",
+      "owner_label": "unsupported",
+      "kimi_label": "unsupported",
+      "qwen_label": "unsupported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage states that a computation is considered feasible if it can be done in polynomial time, which contradicts the claim that it is feasible if done in exponential time."
+    },
+    {
+      "index": 79,
+      "chunk_id": "machine-learning-000#c009",
+      "owner_label": "unsupported",
+      "kimi_label": "unsupported",
+      "qwen_label": "unsupported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage states that affective computing comprises systems that recognize, interpret, process, or simulate 'human' feeling, emotion, and mood, not 'animal' feeling."
+    },
+    {
+      "index": 83,
+      "chunk_id": "renewable-energy-050#c006",
+      "owner_label": "unsupported",
+      "kimi_label": "unsupported",
+      "qwen_label": "unsupported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage explicitly states that the Program Time Unit (PTU) on the balancing market is of 15 minutes, which contradicts the claim of 30 minutes."
+    },
+    {
+      "index": 91,
+      "chunk_id": "photosynthesis-000#c003",
+      "owner_label": "unsupported",
+      "kimi_label": "unsupported",
+      "qwen_label": "unsupported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage states that a 2020 review found the role of algae in carbon sequestration, which contradicts the claim's date of 2015."
+    },
+    {
+      "index": 96,
+      "chunk_id": "climate-003#c000",
+      "owner_label": "unsupported",
+      "kimi_label": "unsupported",
+      "qwen_label": "unsupported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage states that adaptation actions are classified in 'four ways', whereas the claim incorrectly states they are classified into 'three categories'."
+    },
+    {
+      "index": 97,
+      "chunk_id": "machine-learning-075#c001",
+      "owner_label": "supported",
+      "kimi_label": "supported",
+      "qwen_label": "supported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage explicitly states that in the operations research and control literature, reinforcement learning is called approximate dynamic programming, or neuro-dynamic programming."
+    },
+    {
+      "index": 103,
+      "chunk_id": "photosynthesis-028#c009",
+      "owner_label": "unsupported",
+      "kimi_label": "unsupported",
+      "qwen_label": "unsupported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage explicitly states that cytokinesis is incomplete in red algae, whereas the claim asserts it is complete."
+    },
+    {
+      "index": 104,
+      "chunk_id": "climate-032#c007",
+      "owner_label": "supported",
+      "kimi_label": "supported",
+      "qwen_label": "supported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage explicitly states that there are two main, conflicting ways of measuring GHG emissions: production-based and consumption-based."
+    },
+    {
+      "index": 107,
+      "chunk_id": "climate-032#c009",
+      "owner_label": "supported",
+      "kimi_label": "supported",
+      "qwen_label": "supported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage explicitly states that MRIO allows a product to be traced across its production cycle and that this enables the calculation of total emissions for which the final consumer is allocated responsibility."
+    },
+    {
+      "index": 131,
+      "chunk_id": "climate-003#c002",
+      "owner_label": "unsupported",
+      "kimi_label": "unsupported",
+      "qwen_label": "unsupported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage states that research has been ongoing since the 1990s, which contradicts the claim that it started in the 2000s."
+    },
+    {
+      "index": 133,
+      "chunk_id": "photosynthesis-000#c007",
+      "owner_label": "supported",
+      "kimi_label": "supported",
+      "qwen_label": "supported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage explicitly lists both cyanophytes and chlorophytes among the groups treated as divisions or classes of algae throughout the 20th century."
+    },
+    {
+      "index": 138,
+      "chunk_id": "machine-learning-075#c009",
+      "owner_label": "supported",
+      "kimi_label": "supported",
+      "qwen_label": "supported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The claim is explicitly stated in the final sentence of the evidence passage."
+    },
+    {
+      "index": 140,
+      "chunk_id": "renewable-energy-050#c006",
+      "owner_label": "supported",
+      "kimi_label": "supported",
+      "qwen_label": "supported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage explicitly states that 'The Program Time Unit (PTU) on the balancing market is of 15 minutes.'"
+    },
+    {
+      "index": 143,
+      "chunk_id": "climate-048#c005",
+      "owner_label": "supported",
+      "kimi_label": "supported",
+      "qwen_label": "supported",
+      "agree_owner": true,
+      "agree_kimi": true,
+      "reason": "The passage explicitly states that substantial snowfall leads to 'annual ski races on the Fourth of July' in the context of high mountains like the Sierra Nevada and Cascade Range."
+    }
+  ]
+}

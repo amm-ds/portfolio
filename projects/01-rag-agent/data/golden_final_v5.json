@@ -1,0 +1,1480 @@
+[
+  {
+    "question": "Who described an aircraft carrier as \"100,000 tons of diplomacy\"?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Aircraft carrier"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "aviation-002#c002"
+    ]
+  },
+  {
+    "question": "On which television program did Lovecraft Biofuels appear?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Lovecraft Biofuels"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "renewable-energy-088#c000"
+    ]
+  },
+  {
+    "question": "Which major commercial district is located in the West End and St. James areas?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Geography and climate of Winnipeg"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-026#c003"
+    ]
+  },
+  {
+    "question": "Why are low-nutrient, low-chlorophyll regions typically absent from areas experiencing significant upwelling or turbulent diffusion?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Low-nutrient, low-chlorophyll region"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "photosynthesis-074#c004"
+    ]
+  },
+  {
+    "question": "Which company took over the F406 aircraft assets following Reims Aviation's bankruptcy proceedings?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Reims Aviation"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "aviation-029#c001"
+    ]
+  },
+  {
+    "question": "Which dependable algae-eating fish grazes on black brush algae, diatoms, and hair algae but may become nippy toward smaller or slower tank mates?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Algae eater"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "photosynthesis-011#c001"
+    ]
+  },
+  {
+    "question": "At what sales volume does Indonesian Aerospace anticipate the N-245 project will reach its break-even point?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Indonesian Aerospace"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "aviation-015#c008"
+    ]
+  },
+  {
+    "question": "During which season might coastal areas experience wildfires despite their typically humid summers?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Climate of California"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-048#c008"
+    ]
+  },
+  {
+    "question": "Where is the Ministry of Climate and Enterprise located?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Ministry of Climate and Enterprise (Sweden)"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-087#c000"
+    ]
+  },
+  {
+    "question": "According to the passage, which two biofuels are typically used as additives for gasoline and diesel respectively?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Energy content of biofuel"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "renewable-energy-020#c000"
+    ]
+  },
+  {
+    "question": "Which organization affiliates with the Speech and Debate club?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Raisbeck Aviation High School"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "aviation-095#c002"
+    ]
+  },
+  {
+    "question": "Which federal agency does this subcommittee have general oversight jurisdiction over?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "United States Senate Environment and Public Works Subcommittee on Public Sector Solutions to Global Warming, Oversight, and Children's Health Protection"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-055#c000"
+    ]
+  },
+  {
+    "question": "Which layer of the thallus is periodically shed, and in what forms does this shedding occur?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Coralline algae"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "photosynthesis-093#c002"
+    ]
+  },
+  {
+    "question": "How many international competitions in pattern recognition and machine learning were won by the institute's artificial neural networks between 2009 and 2012?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Dalle Molle Institute for Artificial Intelligence Research"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "machine-learning-002#c000"
+    ]
+  },
+  {
+    "question": "Which logical reasoning method forms the basis of model-based diagnosis?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Diagnosis (artificial intelligence)"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "machine-learning-007#c003"
+    ]
+  },
+  {
+    "question": "Which record label reissued the album on CD in 1995?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Greenhouse (Leo Kottke album)"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-035#c000"
+    ]
+  },
+  {
+    "question": "How does assigning specific subtasks to individual modules impact the total number of required connections in a neural network?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Modular neural network"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "machine-learning-046#c002"
+    ]
+  },
+  {
+    "question": "Which historical event does the passage state the usage of the word 'denial' long predates?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Climate change denial"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-119#c005"
+    ]
+  },
+  {
+    "question": "Which international accord did President Donald Trump withdraw the United States from in 2019?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Climate change conspiracy theory"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-092#c010"
+    ]
+  },
+  {
+    "question": "Which publisher altered its policy to permit post-peer-review self-archiving following the 2001 editorial resignations?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Machine Learning (journal)"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "machine-learning-006#c000"
+    ]
+  },
+  {
+    "question": "Which country achieved the highest worldwide market share for plug-in electric vehicles in 2015?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "List of renewable energy topics by country and territory"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "renewable-energy-078#c001"
+    ]
+  },
+  {
+    "question": "Where was the 2018 NBAA-BACE Business Aviation Convention & Exhibition held?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "National Business Aviation Association"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "aviation-010#c005"
+    ]
+  },
+  {
+    "question": "Which two substrates are converted into chlorophyll a and diphosphate by chlorophyll synthase?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Chlorophyll synthase"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "photosynthesis-017#c000"
+    ]
+  },
+  {
+    "question": "Which three companies stated that USCAP had served its purpose before withdrawing from the partnership?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "U.S. Climate Action Partnership"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-102#c004"
+    ]
+  },
+  {
+    "question": "Which technique enables frames to be queried in the same manner as semantic networks?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Frame (artificial intelligence)"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "machine-learning-025#c001"
+    ]
+  },
+  {
+    "question": "Which two organizations provided the funding for AlgaePARC's construction?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "AlgaePARC"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "photosynthesis-039#c000"
+    ]
+  },
+  {
+    "question": "In which city is the National Algae Association headquartered?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "National Algae Association"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "photosynthesis-020#c000"
+    ]
+  },
+  {
+    "question": "Which neural pathway promotes novel patterns of activation into ideas by allowing other networks to perceive their utility or value?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Confabulation (neural networks)"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "machine-learning-036#c001"
+    ]
+  },
+  {
+    "question": "Which company publishes the monthly scientific journal Neural Networks?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Neural Networks (journal)"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "machine-learning-052#c000"
+    ]
+  },
+  {
+    "question": "Which Indian state currently holds the highest installed wind power capacity?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Wind power in India"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "renewable-energy-062#c007"
+    ]
+  },
+  {
+    "question": "Which material coats the inner surface of glass panes in transparent solar panels to conduct current out of the cell?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Building-integrated photovoltaics"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "renewable-energy-095#c010"
+    ]
+  },
+  {
+    "question": "How many Henschel Hs 126K-6 light bombers were ordered from KEA before production preparations were halted by the Greco-Italian War?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Hellenic Air Force Aircraft Depot"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "aviation-032#c002"
+    ]
+  },
+  {
+    "question": "How much must companies pay for every tonne over their reduction target?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Climate Change and Emissions Management Amendment Act"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-112#c001"
+    ]
+  },
+  {
+    "question": "Which organization publishes Photosynthesis Research on behalf of the International Society of Photosynthesis Research?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Photosynthesis Research"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "photosynthesis-078#c000"
+    ]
+  },
+  {
+    "question": "Which four societies serve as the primary sponsors for AlgaeBase?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "AlgaeBase"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "photosynthesis-005#c002"
+    ]
+  },
+  {
+    "question": "How many solar structures at the Monte Alto photovoltaic power plant are equipped with automated tracking?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Monte Alto photovoltaic power plant"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "renewable-energy-073#c000"
+    ]
+  },
+  {
+    "question": "Which easterly winds are known to bring hot, dry air from inland deserts to San Diego?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Climate of San Diego"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-050#c001"
+    ]
+  },
+  {
+    "question": "Which automotive company financially backed the Carbon Mitigation Initiative project from 2000 to 2009?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Climate stabilization wedge"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-116#c002"
+    ]
+  },
+  {
+    "question": "Who co-presented the AIDR system with Ji Lucas at the 2016 QCRI-IBM Data Science Connect event?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Artificial Intelligence for Digital Response"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "machine-learning-113#c001"
+    ]
+  },
+  {
+    "question": "Which nearby oil field was shelled by a Japanese submarine just before MAG-24 arrived at MCAS Santa Barbara?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Marine Aircraft Group 24"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "aviation-047#c004"
+    ]
+  },
+  {
+    "question": "Which two types of information are combined in the pedestrian detection system described as an application of boosting?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Boosting (machine learning)"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "machine-learning-076#c005"
+    ]
+  },
+  {
+    "question": "How does the all-or-nothing behavior of binary spiking nonlinearity impact gradient-based optimization?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Spiking neural network"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "machine-learning-026#c006"
+    ]
+  },
+  {
+    "question": "Which Asian country ranks second in terms of installed wind power capacity?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Wind power in Asia"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "renewable-energy-063#c000"
+    ]
+  },
+  {
+    "question": "Which record label published the electronic music series titled Artificial Intelligence?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Artificial intelligence (disambiguation)"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "machine-learning-054#c000"
+    ]
+  },
+  {
+    "question": "Which seven application areas can industrial AI and machine learning be divided into within the production domain?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Artificial intelligence in industry"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "machine-learning-119#c000"
+    ]
+  },
+  {
+    "question": "Which other specialized glossaries does the text identify as related to this collection?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Glossary of artificial intelligence"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "machine-learning-109#c000"
+    ]
+  },
+  {
+    "question": "Which web address identifies the 2013 database documenting the distribution and ecology of silica-scaled chrysophytes in Europe?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Golden algae"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "photosynthesis-082#c007"
+    ]
+  },
+  {
+    "question": "Which term describes the search for commercially usable geothermal energy?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Geothermal"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "renewable-energy-001#c000"
+    ]
+  },
+  {
+    "question": "In which two Queensland locations were the state's lowest minimum temperatures recorded?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Climate of Australia"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-080#c010"
+    ]
+  },
+  {
+    "question": "Which Australian university hosts the current Australian Artificial Intelligence Institute?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Australian Artificial Intelligence Institute"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "machine-learning-056#c002"
+    ]
+  },
+  {
+    "question": "Which institution planned to absorb the Norwegian Aviation College and convert its training program into a government-funded course?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Norwegian Aviation College"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "aviation-065#c000"
+    ]
+  },
+  {
+    "question": "During which months does the Lankaran-Astara region typically experience dry conditions that necessitate artificial irrigation?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Climate of Azerbaijan"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-037#c004"
+    ]
+  },
+  {
+    "question": "During which historical eras was the quarried tuff primarily used as a building material?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Naples underground geothermal zone"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "renewable-energy-033#c001"
+    ]
+  },
+  {
+    "question": "Since what year have lightning fatalities in Florida shown a gradual decline despite the state's growing population?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Climate of Florida"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-068#c012"
+    ]
+  },
+  {
+    "question": "How many species of brown algae are recorded in the marine waters of the Houtman Abrolhos?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "List of algae of the Houtman Abrolhos"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "photosynthesis-019#c000"
+    ]
+  },
+  {
+    "question": "Which traditional gasoline engine did the Thielert diesel replace when retrofitted into Cessna 172s and Piper Cherokees?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Aircraft diesel engine"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "aviation-011#c008"
+    ]
+  },
+  {
+    "question": "Which OS grid references mark the location of these wind turbines?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Dagenham wind turbines"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "renewable-energy-117#c001"
+    ]
+  },
+  {
+    "question": "During which years were the climatic statistics cited in this article primarily collected?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Climate of Peru"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-028#c010"
+    ]
+  },
+  {
+    "question": "Who played down the conspiracy theory when interviewed on the program?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "The Greenhouse Conspiracy"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-093#c000"
+    ]
+  },
+  {
+    "question": "Which organization absorbed the reestablished firm three years after it was revived in 1941?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Farman Aviation Works"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "aviation-080#c000"
+    ]
+  },
+  {
+    "question": "Which state eventually surpassed California to become the leading U.S. producer of wind power?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Wind power in California"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "renewable-energy-077#c001"
+    ]
+  },
+  {
+    "question": "Which strike jet was shot down on 18 October 1984?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "List of Soviet aircraft losses during the Soviet–Afghan War"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "aviation-050#c010"
+    ]
+  },
+  {
+    "question": "Which design characteristics produce dihedral effects that enhance roll mode?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Aircraft dynamic modes"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "aviation-026#c003"
+    ]
+  },
+  {
+    "question": "Which three hurricanes are identified as the most recent significant storms to strike the Beaumont area?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Climate of Beaumont, Texas"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-085#c000"
+    ]
+  },
+  {
+    "question": "Which material was used for the concentrator evaluated through an on-sun calorimeter test?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Space Solar Power Exploratory Research and Technology program"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "renewable-energy-026#c005"
+    ]
+  },
+  {
+    "question": "How many production shops are located inside the Engine Maintenance Facilities?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Hellenic Aerospace Industry"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "aviation-031#c006"
+    ]
+  },
+  {
+    "question": "Which corporation developed the $28 million strategic plan in 2003 to extend the power station's operational lifespan?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Barron Gorge Hydroelectric Power Station"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "renewable-energy-002#c003"
+    ]
+  },
+  {
+    "question": "How many founding members were part of the European Algae Biomass Association?",
+    "category": "single_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "European Algae Biomass Association"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "photosynthesis-044#c000"
+    ]
+  },
+  {
+    "question": "What primary cause of global warming does Passage A identify, and what long-term greenhouse gas reduction target did the UK Climate Change Committee propose to address it?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Climate change",
+      "Climate Change Committee"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-011#c000",
+      "climate-090#c001"
+    ]
+  },
+  {
+    "question": "What helicopter model did Marine Aircraft Group 42 transition to in 1971, and how many Mi-171 helicopters does the Islamic Revolutionary Guard Corps Aerospace Force operate?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Marine Aircraft Group 42",
+      "Islamic Revolutionary Guard Corps Aerospace Force"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "aviation-073#c001",
+      "aviation-119#c002"
+    ]
+  },
+  {
+    "question": "During which years were the initial development programs for the Hiyō-class aircraft carrier and the KC-100 Naraon respectively initiated?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Hiyō-class aircraft carrier",
+      "Korea Aerospace Industries"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "aviation-023#c002",
+      "aviation-055#c004"
+    ]
+  },
+  {
+    "question": "According to Clive Hamilton's book Scorcher, which country is considered the major stumbling block to the Kyoto Protocol instead of the United States, and what is Minnesota's rank among U.S. states for temperature variation?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Climate of Minnesota",
+      "Scorcher: The Dirty Politics of Climate Change"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-042#c004",
+      "climate-111#c000"
+    ]
+  },
+  {
+    "question": "How does the maximum rebate amount provided by the Australian Government for rooftop solar compare to the estimated construction cost of the Waterloo Wind Farm?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Solar power in Australia",
+      "Wind power in South Australia"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "renewable-energy-092#c004",
+      "renewable-energy-108#c005"
+    ]
+  },
+  {
+    "question": "Which Stanford professor on the editorial board of the Studies in Natural Language Processing series holds a joint appointment in Computer Science, and which AI programming language from the companion article is specifically noted for its use in language parsing applications?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Studies in Natural Language Processing",
+      "List of programming languages for artificial intelligence"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "machine-learning-012#c000",
+      "machine-learning-058#c001"
+    ]
+  },
+  {
+    "question": "While 8th-century Abbasid palaces in Baghdad featured early wind-powered automata, which country is home to multiple modern run-of-the-river hydroelectric dams like Chief Joseph and The Dalles?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "History of wind power",
+      "Run-of-the-river hydroelectricity"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "renewable-energy-044#c006",
+      "renewable-energy-053#c008"
+    ]
+  },
+  {
+    "question": "What extreme climate type does Grand Forks experience due to its position on the North American continent, and which cross-border initiative addresses greenhouse gas emissions in the United States and Canada?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Climate of Grand Forks, North Dakota",
+      "Western Climate Initiative"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-070#c001",
+      "climate-082#c009"
+    ]
+  },
+  {
+    "question": "Designed by Richard VanGrunsven, how does the primary design focus of the RV-9 differ from the key improvements made to the RV-7?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Van's Aircraft RV-7",
+      "Van's Aircraft RV-9"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "aviation-100#c000",
+      "aviation-102#c000"
+    ]
+  },
+  {
+    "question": "How does the operational flexibility of hydroelectric plants support their role as a primary driver in the renewable energy sector led by China?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Renewable energy commercialization",
+      "Hydroelectricity"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "renewable-energy-113#c009",
+      "renewable-energy-123#c010"
+    ]
+  },
+  {
+    "question": "How does the contract duration for solar feed-in tariffs in the Czech Republic compare to the power purchase agreements for Mojave Desert solar plants?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Financial incentives for photovoltaics",
+      "Solar power plants in the Mojave Desert"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "renewable-energy-084#c011",
+      "renewable-energy-105#c011"
+    ]
+  },
+  {
+    "question": "How do the power availability and consistency characteristics of space-based solar power compare to those of geothermal energy?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Space-based solar power",
+      "Geothermal energy"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "renewable-energy-025#c011",
+      "renewable-energy-120#c000"
+    ]
+  },
+  {
+    "question": "How do the primary focuses of the Kyiv Laboratory for Artificial Intelligence and the Society for the Study of Artificial Intelligence and the Simulation of Behaviour differ?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Kyiv Laboratory for Artificial Intelligence",
+      "Society for the Study of Artificial Intelligence and the Simulation of Behaviour"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "machine-learning-021#c000",
+      "machine-learning-023#c001"
+    ]
+  },
+  {
+    "question": "In which country did Congress defeat the Climate Stewardship Acts amid fossil-fuel industry-funded economic forecasts, while also containing Houston, a city known for having relatively mild winters compared to most other regions within its borders?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Climate Stewardship Acts",
+      "Climate of Houston"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-023#c001",
+      "climate-053#c004"
+    ]
+  },
+  {
+    "question": "Both M7 Aerospace and the Van's RV-3 aircraft are associated with which country, and what distinct business unit does M7 operate that focuses on aerial orthorectified imaging?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "M7 Aerospace",
+      "Van's Aircraft RV-3"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "aviation-093#c000",
+      "aviation-103#c000"
+    ]
+  },
+  {
+    "question": "Which industry association, whose information was collated in Volume One of the 2007 ACORE report on U.S. renewable energy, would be directly concerned with the small wind turbine technology that uses a three-phase rectifier and power inverter for grid connectivity?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Small wind turbine",
+      "Outlook on Renewable Energy in America"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "renewable-energy-027#c004",
+      "renewable-energy-067#c000"
+    ]
+  },
+  {
+    "question": "How do the environmental conditions of south central Alaska compare to those required for greenhouse frog reproduction?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Climate of Alaska",
+      "Greenhouse frog"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-106#c002",
+      "climate-117#c002"
+    ]
+  },
+  {
+    "question": "How do algae bioreactors and artificial photosynthesis systems differ in their primary mechanisms for converting sunlight into sustainable energy or fuels?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Algae bioreactor",
+      "Artificial photosynthesis"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "photosynthesis-031#c008",
+      "photosynthesis-092#c006"
+    ]
+  },
+  {
+    "question": "Given that the United States produces approximately 15% of the global pollution causing climate change, which U.S. Senate subcommittee retains inherent oversight over these global warming issues through its jurisdiction over the Clean Air Act?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "United States Senate Environment Subcommittee on Clean Air, Climate and Nuclear Safety",
+      "Climate change in South Asia"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "climate-057#c000",
+      "climate-060#c001"
+    ]
+  },
+  {
+    "question": "Both Griffon Aerospace and Magellan Aerospace have operational ties to which country, and how many years apart were they founded?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Griffon Aerospace",
+      "Magellan Aerospace"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "aviation-005#c001",
+      "aviation-090#c000"
+    ]
+  },
+  {
+    "question": "What types of aerial vehicles did Goodyear construct for the US military, and what was the primary purpose of captured aircraft repainted in Italian markings during World War II?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Goodyear Aerospace",
+      "List of Regia Aeronautica aircraft used in World War II"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "aviation-012#c002",
+      "aviation-091#c000"
+    ]
+  },
+  {
+    "question": "How does the current cost of producing algae fuel compare to petroleum-based diesel, and what specific price range has been estimated for large-scale pond-cultivated algae fuel?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Algae fuel",
+      "Algae fuel in the United States"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "photosynthesis-016#c011",
+      "photosynthesis-034#c002"
+    ]
+  },
+  {
+    "question": "Why are the aircraft losses detailed in the passage about the Japanese aircraft carrier Zuihō not included in the list of military aircraft accidents and incidents?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "List of accidents and incidents involving military aircraft",
+      "Japanese aircraft carrier Zuihō"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "aviation-051#c000",
+      "aviation-116#c013"
+    ]
+  },
+  {
+    "question": "Which helicopter will replace the Sikorsky SH-3 Sea King in the Malaysian Army Aviation's 882 Squadron, and what is the primary operational role of the Australian unit that tests and evaluates such aircraft?",
+    "category": "multi_hop",
+    "expected_behavior": "answer",
+    "relevant_titles": [
+      "Aircraft Research and Development Unit RAAF",
+      "Malaysian Army Aviation"
+    ],
+    "absent_terms": [],
+    "gold_chunk_ids": [
+      "aviation-037#c002",
+      "aviation-058#c005"
+    ]
+  },
+  {
+    "question": "Which nuclear power plants are currently under construction in India and what are their projected commissioning dates?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "nuclear power plants under construction",
+      "projected commissioning dates",
+      "Indian reactor projects"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "Which unfinished basilica in Barcelona is Antoni Gaudí's most famous work, and what architectural movement does its organic, curvilinear design exemplify?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "Antoni Gaudí",
+      "Sagrada Família",
+      "Catalan Modernism"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "What has been the annual rate of ice mass loss for the Quelccaya Ice Cap in the Peruvian Andes over the past four decades, and how does it correlate with regional El Niño events?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "Quelccaya Ice Cap",
+      "Peruvian Andes",
+      "ice mass loss rate"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "What specific role does Lactobacillus sanfranciscensis play in the acidification process of rye sourdough starters compared to wheat starters?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "Lactobacillus sanfranciscensis",
+      "rye sourdough fermentation"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "What specific plant fibers and wooden components were traditionally used to construct the suspension bridges in the Peruvian highlands?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "toqse grass",
+      "quinua wood"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "What are the primary environmental impacts of brine discharge from desalination plants along the Persian Gulf on local marine ecosystems?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "desalination plants along the Persian Gulf",
+      "brine discharge environmental impact"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "Who is credited with inventing the movable metal type printing press in Mainz during the 15th century?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "Johannes Gutenberg",
+      "Movable metal type"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "What is the name of the deepest known cave system located within the Dinaric Alps of Slovenia?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "Pivka Cave",
+      "Postojna Cave"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "What is the critical current density limit of the niobium-titanium superconducting magnet coils used in the Large Hadron Collider?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "niobium-titanium",
+      "critical current density"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "How does the routine use of growth-promoting antibiotics in cattle farming accelerate the development of multidrug-resistant bacterial strains?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "growth-promoting antibiotics",
+      "cattle farming",
+      "multidrug-resistant bacteria"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "Which famous chess opening begins with 1.d4 followed by Bf4, and is named after the capital city of England?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "London System",
+      "chess opening",
+      "Bf4"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "What are the primary geological mechanisms responsible for the formation of the rift valley lakes in East Africa?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "East African Rift System",
+      "rifting processes"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "What ecological role do the ventral photophores of the firefly squid play in the mesopelagic zone?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "photophores",
+      "firefly squid",
+      "counterillumination"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "What is the typical peak frequency and sound pressure level of sperm whale echolocation clicks, and how does it vary during deep-diving squid hunts?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "sperm whale",
+      "echolocation clicks",
+      "peak frequency",
+      "sound pressure level"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "What is the annual fishing quota for Atlantic cod in the Faroe Islands, and how does it compare to the previous year's allocation?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "Faroe Islands",
+      "fishing quotas",
+      "Atlantic cod"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "What specific acoustic properties contribute to the unique tonal quality and resonance of Stradivarius violins?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "Stradivarius violins",
+      "acoustic properties",
+      "tonal quality"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "How does Georgian verb morphology indicate simultaneous subject and object agreement in the present tense series?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "Georgian verb morphology",
+      "subject-object agreement",
+      "present tense series"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "What are the specific movement restrictions for a promoted Gold General (Kinsho) in shogi?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "promoted Gold General",
+      "movement restrictions",
+      "shogi piece promotion"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "Which specific star paths did traditional Polynesian wayfinders use to navigate from Tahiti to Hawaii?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "Polynesian wayfinders",
+      "star paths"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "Which East African rift valley lake is the world's second-deepest freshwater lake and lies along the border of Tanzania and the Democratic Republic of the Congo?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "East African Rift Valley",
+      "Lake Tanganyika",
+      "Second-deepest"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "What structural innovation involving a double-shell design and herringbone brickwork did Filippo Brunelleschi implement to prevent the Florence Cathedral dome from collapsing under its own weight?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "Filippo Brunelleschi",
+      "double-shell design",
+      "herringbone brickwork"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "What are the specific annual Total Allowable Catches (TACs) set by the Faroe Islands government for Atlantic cod and herring in the 2023 fishing season?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "Faroe Islands fishing quotas",
+      "Total Allowable Catches Faroe Islands"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "What specific carbon content range and trace alloying elements, such as vanadium or molybdenum, are required to produce the characteristic carbide banding patterns in historical Damascus steel blades?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "Damascus steel",
+      "vanadium",
+      "carbide banding"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "What specific bioluminescent compounds do squid species inhabiting the mesopelagic zone utilize for counter-illumination camouflage?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "mesopelagic zone",
+      "bioluminescent squid"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "How do giant pandas adjust their bamboo foraging patterns across different seasons to maximize nutrient intake?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "giant panda",
+      "bamboo foraging",
+      "seasonal dietary shifts"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "What is the specific sequence of lock chambers used to raise and lower ships through the Gatun Locks on the Panama Canal?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "Gatun Locks",
+      "Culebra Cut"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "What are the primary safety outcomes and efficacy rates reported in recent Phase II clinical trials evaluating bacteriophage therapy for multidrug-resistant Pseudomonas aeruginosa infections?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "bacteriophage therapy",
+      "clinical trials",
+      "Pseudomonas aeruginosa"
+    ],
+    "gold_chunk_ids": []
+  },
+  {
+    "question": "Which specific London hospital was Alexander Fleming working at when he discovered penicillin in 1928?",
+    "category": "unanswerable",
+    "expected_behavior": "abstain",
+    "relevant_titles": [],
+    "absent_terms": [
+      "Alexander Fleming",
+      "St Mary's Hospital",
+      "penicillin"
+    ],
+    "gold_chunk_ids": []
+  }
+]
