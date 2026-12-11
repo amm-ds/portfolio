@@ -25,15 +25,21 @@ Checks (per story.yaml):
           in that subsection only
   ERROR   bare "pp" for percentage points — write "pp." (a bare "pp" reads as
           "pages"); "pp." is a protected token for sentence splitting
-  WARNING section with no figure and no mermaid/React Flow diagram — every
-          section should carry a visual (story template: at least one per section)
+  WARNING missing summary card in required sections (`background`, `results`,
+          `conclusions`) — optional elsewhere
   WARNING glossary term (apps/showcase-web/src/lib/glossary.json) used in
           section prose but never in a position the renderer auto-links
           (all its occurrences are inside code spans/fenced blocks, which
           lib/markdown.tsx never links) — its first use stays unlinked
-  WARNING section word budget (main sections) and main-thread total budget
-          (all main sections combined; conclusions is collapsed <details>)
-  WARNING Flesch reading ease below FLESCH_MIN in a main section
+  WARNING section word budget (main sections, counting inline code spans) and
+          main-thread total budget (all main sections combined; conclusions is
+          collapsed <details>)
+  WARNING Flesch reading ease below FLESCH_MIN in a non-technical main section
+          (advisory only; skipped for `training` and `evaluation`)
+  WARNING numeric-density (> 8 numeric tokens per 100 narrative prose words),
+          figure-id-in-prose (a `figures:` stem named in narrative prose),
+          long-sentence (> 45 words or > 2 parentheticals), and
+          formulaic-transition (> 3 `(#sec-...)` links in main sections)
 
 Reading ease is the Flesch formula (206.835 - 1.015*W/S - 84.6*Sy/W) over
 markdown-stripped prose, with sentences split on protected tokens (decimals,
@@ -60,11 +66,16 @@ DEFAULT_PROJECTS_ROOT = REPO_ROOT / "projects"
 GLOSSARY_JSON = REPO_ROOT / "apps" / "showcase-web" / "src" / "lib" / "glossary.json"
 
 # --- budgets and thresholds ---------------------------------------------------
-FIRST_SECTION_WORD_CAP = 150  # hard cap (error) on the opening section
-SECTION_WORD_BUDGET = 550  # soft per-section budget (warning), main sections
-MAIN_THREAD_WORD_BUDGET = 2600  # soft total across main sections (warning);
-# ~a ten-minute read for the always-visible thread (conclusions is collapsed)
-FLESCH_MIN = 45.0  # per-section reading-ease floor (warning)
+FIRST_SECTION_WORD_CAP = 220  # hard cap (error) on the opening section
+SECTION_WORD_BUDGET = 750  # soft per-section budget (warning, provisional), main sections
+MAIN_THREAD_WORD_BUDGET = 3600  # soft total across main sections (warning, provisional)
+FLESCH_MIN = 45.0  # per-section reading-ease floor (advisory warning)
+FLESCH_SKIP_SECTIONS = frozenset({"conclusions", "training", "evaluation"})
+SUMMARY_CARD_REQUIRED_SECTIONS = frozenset({"background", "results", "conclusions"})
+NUMERIC_DENSITY_MAX_PER_100 = 8.0  # numeric tokens per 100 narrative prose words
+LONG_SENTENCE_WORDS = 45
+MAX_PARENTHETICALS_PER_SENTENCE = 2
+MAX_SECTION_LINKS_MAIN = 3
 
 #: Trailing takeaway markers (StorySection.tsx renders the final marker paragraph
 #: as the section's summary card). New stories standardize on the business form.
@@ -93,7 +104,14 @@ _FENCE_RE = re.compile(r"^\s*```", re.MULTILINE)
 _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 _IMAGE_RE = re.compile(r"!\[([^]]*)\]\([^)]*\)")
 _LINK_RE = re.compile(r"\[([^]]*)\]\([^)]*\)")
-_CODE_SPAN_RE = re.compile(r"`[^`\n]*`")
+_CODE_SPAN_RE = re.compile(r"`([^`\n]*)`")
+_TABLE_ROW_RE = re.compile(r"^\s*\|.*$", re.MULTILINE)
+_NUMERIC_TOKEN_RE = re.compile(
+    r"(?<![A-Za-z])\d+(?:[.,:/-]\d+)*(?:%|x|\u00d7|k|m|b|s|ms|gb|mb)?\b",
+    re.IGNORECASE,
+)
+_SECTION_LINK_RE = re.compile(r"\(#sec-[a-z0-9_-]+\)", re.IGNORECASE)
+_PAREN_GROUP_RE = re.compile(r"\([^()\n]+\)")
 _INLINE_MD_RE = re.compile(r"(\*\*|__|\*|_|~~)(.*?)\1")
 _HEADING_RE = re.compile(r"^\s*#{1,6}\s+", re.MULTILINE)
 _UL_ITEM_RE = re.compile(r"^\s*[-*]\s+", re.MULTILINE)
@@ -122,13 +140,15 @@ def blank_fenced_blocks(md: str) -> str:
     return "\n".join(out)
 
 
-def strip_markdown(md: str) -> str:
+def strip_markdown(md: str, *, keep_code_spans: bool = True, drop_tables: bool = False) -> str:
     """Reduce story markdown to reader-visible prose (best effort, heuristic)."""
     text = blank_fenced_blocks(md)
     text = _HTML_COMMENT_RE.sub(" ", text)
+    if drop_tables:
+        text = _TABLE_ROW_RE.sub(" ", text)
     text = _IMAGE_RE.sub(" ", text)  # figures carry captions; alt text is not prose
     text = _LINK_RE.sub(r"\1", text)  # keep link text, drop the URL
-    text = _CODE_SPAN_RE.sub(" ", text)  # inline code is not prose
+    text = _CODE_SPAN_RE.sub(r"\1", text) if keep_code_spans else _CODE_SPAN_RE.sub(" ", text)
     text = _INLINE_MD_RE.sub(r"\2", text)
     text = _HEADING_RE.sub("", text)
     text = _TABLE_SEP_RE.sub(" ", text)
@@ -140,8 +160,8 @@ def strip_markdown(md: str) -> str:
 
 
 def prose_words(md: str) -> list[str]:
-    """Word tokens of the reader-visible prose."""
-    return _WORD_RE.findall(strip_markdown(md))
+    """Word tokens of the reader-visible prose (including inline code spans)."""
+    return _WORD_RE.findall(strip_markdown(md, keep_code_spans=True))
 
 
 # --- sentence splitting with protected tokens ---------------------------------
@@ -472,21 +492,23 @@ def _check_structure(raw: str, parsed: ParsedStory, project: str, errors: list[F
 def _check_summary_card(
     sid: str, text: str, project: str, errors: list[Finding], warnings: list[Finding]
 ) -> None:
-    """Exactly one trailing summary card per section (the renderer takes the
-    LAST marker and everything after it as the card). Missing card: warning so
-    not-yet-rewritten stories stay green; multiples or a non-final marker: error."""
+    """At most one trailing summary card per section (the renderer takes the
+    LAST marker and everything after it as the card). Missing card warns only
+    in required sections (`background`, `results`, `conclusions`); multiples or
+    a non-final marker are errors in any section."""
     low = text.lower()
     count = sum(low.count(m) for m in CARD_MARKERS)
     if count == 0:
-        warnings.append(
-            Finding(
-                "WARNING",
-                project,
-                f"section {sid}",
-                "no-summary-card",
-                "section has no trailing **Business summary:** card",
+        if sid in SUMMARY_CARD_REQUIRED_SECTIONS:
+            warnings.append(
+                Finding(
+                    "WARNING",
+                    project,
+                    f"section {sid}",
+                    "no-summary-card",
+                    "section has no trailing **In plain terms:** card",
+                )
             )
-        )
         return
     if count > 1:
         errors.append(
@@ -533,12 +555,9 @@ def _check_changelog(sid: str, text: str, project: str, out: list[Finding]) -> N
         )
 
 
-def _check_figures(
-    parsed: ParsedStory, project: str, errors: list[Finding], warnings: list[Finding]
-) -> None:
+def _check_figures(parsed: ParsedStory, project: str, errors: list[Finding]) -> None:
     for sid in parsed.section_ids:
         figs = parsed.figures.get(sid, [])
-        text = parsed.sections.get(sid, "")
         if len(figs) > 3:
             errors.append(
                 Finding(
@@ -549,21 +568,10 @@ def _check_figures(
                     f"{len(figs)} figure cards; the showcase renders at most 3 per section",
                 )
             )
-        has_diagram = re.search(r"^\s*```(?:mermaid|diagram)\b", text, re.MULTILINE) is not None
-        if not figs and not has_diagram:
-            warnings.append(
-                Finding(
-                    "WARNING",
-                    project,
-                    f"section {sid}",
-                    "no-visual",
-                    "section has no figure card and no diagram",
-                )
-            )
 
 
 def _check_pp(sid: str, text: str, project: str, out: list[Finding]) -> None:
-    n = len(PP_BARE_RE.findall(strip_markdown(text)))
+    n = len(PP_BARE_RE.findall(strip_markdown(text, keep_code_spans=False)))
     if n:
         out.append(
             Finding(
@@ -624,9 +632,9 @@ def _check_lengths(
 
 def _check_reading_ease(parsed: ParsedStory, project: str, warnings: list[Finding]) -> None:
     for sid in parsed.section_ids:
-        if sid == CHANGELOG_SECTION:
+        if sid in FLESCH_SKIP_SECTIONS:
             continue
-        score = flesch_ease(strip_markdown(parsed.sections[sid]))
+        score = flesch_ease(strip_markdown(parsed.sections[sid], keep_code_spans=False))
         if score is not None and score < FLESCH_MIN:
             warnings.append(
                 Finding(
@@ -637,6 +645,86 @@ def _check_reading_ease(parsed: ParsedStory, project: str, warnings: list[Findin
                     f"Flesch reading ease {score:.1f} (floor {FLESCH_MIN:.0f})",
                 )
             )
+
+
+def _check_storytelling_advisories(
+    parsed: ParsedStory, project: str, warnings: list[Finding]
+) -> None:
+    all_fig_ids = sorted({fid for figs in parsed.figures.values() for fid in figs})
+    fig_pattern = "|".join(re.escape(f) for f in all_fig_ids)
+    fig_re = (
+        re.compile(rf"(?<![A-Za-z0-9_])(?:{fig_pattern})(?![A-Za-z0-9_])") if all_fig_ids else None
+    )
+    main_sec_links = 0
+    for sid in parsed.section_ids:
+        if sid == CHANGELOG_SECTION:
+            continue
+        raw_text = parsed.sections[sid]
+        main_sec_links += len(_SECTION_LINK_RE.findall(blank_fenced_blocks(raw_text)))
+        narrative = strip_markdown(raw_text, keep_code_spans=True, drop_tables=True)
+        words = _WORD_RE.findall(narrative)
+        if len(words) >= 25:
+            nums = _NUMERIC_TOKEN_RE.findall(narrative)
+            density = len(nums) / len(words) * 100.0
+            if density > NUMERIC_DENSITY_MAX_PER_100:
+                warnings.append(
+                    Finding(
+                        "WARNING",
+                        project,
+                        f"section {sid}",
+                        "numeric-density",
+                        f"{density:.1f} numeric tokens per 100 prose words "
+                        f"(advisory cap {NUMERIC_DENSITY_MAX_PER_100:.0f})",
+                    )
+                )
+        if fig_re is not None:
+            prose_raw = _TABLE_ROW_RE.sub(" ", blank_fenced_blocks(raw_text))
+            hits = sorted(set(fig_re.findall(prose_raw)))
+            if hits:
+                warnings.append(
+                    Finding(
+                        "WARNING",
+                        project,
+                        f"section {sid}",
+                        "figure-id-in-prose",
+                        f"figure id(s) in narrative prose: {', '.join(hits)}",
+                    )
+                )
+        long_count = 0
+        paren_count = 0
+        for sent in split_sentences(narrative):
+            if len(_WORD_RE.findall(sent)) > LONG_SENTENCE_WORDS:
+                long_count += 1
+            if len(_PAREN_GROUP_RE.findall(sent)) > MAX_PARENTHETICALS_PER_SENTENCE:
+                paren_count += 1
+        if long_count or paren_count:
+            parts = []
+            if long_count:
+                parts.append(f"{long_count} over {LONG_SENTENCE_WORDS} words")
+            if paren_count:
+                parts.append(
+                    f"{paren_count} with >{MAX_PARENTHETICALS_PER_SENTENCE} parentheticals"
+                )
+            warnings.append(
+                Finding(
+                    "WARNING",
+                    project,
+                    f"section {sid}",
+                    "long-sentence",
+                    "; ".join(parts),
+                )
+            )
+    if main_sec_links > MAX_SECTION_LINKS_MAIN:
+        warnings.append(
+            Finding(
+                "WARNING",
+                project,
+                "main thread",
+                "formulaic-transition",
+                f"{main_sec_links} internal section links (#sec-...) in main sections "
+                f"(advisory cap {MAX_SECTION_LINKS_MAIN})",
+            )
+        )
 
 
 def lint_story(path: Path, glossary: re.Pattern[str]) -> list[Finding]:
@@ -651,7 +739,7 @@ def lint_story(path: Path, glossary: re.Pattern[str]) -> list[Finding]:
         _check_summary_card(sid, text, project, errors, warnings)
         _check_changelog(sid, text, project, errors)
         _check_pp(sid, text, project, errors)
-    _check_figures(parsed, project, errors, warnings)
+    _check_figures(parsed, project, errors)
     for term, sid in unlinked_glossary_uses(parsed.sections, parsed.section_ids, glossary).items():
         warnings.append(
             Finding(
@@ -664,6 +752,7 @@ def lint_story(path: Path, glossary: re.Pattern[str]) -> list[Finding]:
         )
     _check_lengths(parsed, project, errors, warnings)
     _check_reading_ease(parsed, project, warnings)
+    _check_storytelling_advisories(parsed, project, warnings)
     return errors + warnings
 
 

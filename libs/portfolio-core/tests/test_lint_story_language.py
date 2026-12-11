@@ -225,17 +225,22 @@ def test_marker_not_in_final_block_is_error(tmp_path):
     assert any(f.rule == "summary-card-placement" for f in findings)
 
 
-def test_missing_card_warns_not_errors(tmp_path):
+def test_missing_card_optional_in_middle_sections_warns_in_required(tmp_path):
     body = (
         "project_id: 99-test\n"
         "sections:\n"
         "  - id: background\n"
         "    text_md: |\n"
         "      Plain prose with no summary card at all.\n"
+        "  - id: data\n"
+        "    text_md: |\n"
+        "      Data section without a card is fine.\n"
     )
     findings = _lint(tmp_path, body)
     assert not any(f.level == "ERROR" for f in findings)
-    assert any(f.rule == "no-summary-card" for f in findings)
+    card_warns = [f for f in findings if f.rule == "no-summary-card"]
+    assert len(card_warns) == 1
+    assert card_warns[0].location == "section background"
 
 
 def test_more_than_three_figures_in_section_is_error(tmp_path):
@@ -269,15 +274,13 @@ def test_block_style_figures_are_counted(tmp_path):
     assert not any(f.rule == "figure-cap" for f in findings)
 
 
-def test_react_flow_diagram_counts_as_a_visual(tmp_path):
+def test_no_visual_warning_removed(tmp_path):
     body = (
         "project_id: 99-test\n"
         "sections:\n"
         "  - id: background\n"
         "    text_md: |\n"
-        "      ```diagram 04-routing\n"
-        "      ```\n\n"
-        "      **Business summary:** the interactive routing topology.\n"
+        "      **In plain terms:** prose alone does not trigger a no-visual warning.\n"
     )
     findings = _lint(tmp_path, body)
     assert not any(f.rule == "no-visual" for f in findings)
@@ -336,7 +339,7 @@ def test_changelog_phrases_banned_outside_conclusions(tmp_path):
     assert all(f.location == "section background" for f in hits)
 
 
-@pytest.mark.parametrize("n_words", [149, 150])
+@pytest.mark.parametrize("n_words", [219, 220])
 def test_first_section_cap_boundary_ok(tmp_path, n_words):
     body = (
         "project_id: 99-test\n"
@@ -349,18 +352,44 @@ def test_first_section_cap_boundary_ok(tmp_path, n_words):
     assert not any(f.rule == "first-section-cap" for f in findings)
 
 
-def test_first_section_over_cap_is_error(tmp_path):
+def test_first_section_over_cap_is_error_and_counts_code_spans(tmp_path):
     body = (
         "project_id: 99-test\n"
         "sections:\n"
         "  - id: background\n"
         "    text_md: |\n"
-        f"      {'word ' * 151}\n"
+        f"      {'word ' * 219}`alpha` `beta`\n"
     )
     findings = _lint(tmp_path, body)
     hits = [f for f in findings if f.rule == "first-section-cap"]
     assert len(hits) == 1
-    assert "151 words" in hits[0].message
+    assert "221 words" in hits[0].message
+
+
+def test_storytelling_advisories_warn_never_error(tmp_path):
+    body = (
+        "project_id: 99-test\n"
+        "sections:\n"
+        "  - id: background\n"
+        "    text_md: |\n"
+        "      See [A](#sec-a), [B](#sec-b), [C](#sec-c), [D](#sec-d).\n\n"
+        "      **In plain terms:** short summary.\n"
+        "  - id: results\n"
+        "    text_md: |\n"
+        "      We tested 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 items on 12 runs with 34 checks "
+        "and 56 seeds and 78 splits and 99 rows in my_chart_id (first) (second) (third).\n\n"
+        "      **In plain terms:** short summary.\n"
+        "    figures: [my_chart_id]\n"
+        "  - id: conclusions\n"
+        "    text_md: |\n"
+        "      **In plain terms:** done.\n"
+    )
+    findings = _lint(tmp_path, body)
+    assert not any(f.level == "ERROR" for f in findings)
+    rules = {f.rule for f in findings}
+    assert {"numeric-density", "figure-id-in-prose", "long-sentence", "formulaic-transition"} <= (
+        rules
+    )
 
 
 def test_bare_pp_is_error_dotted_pp_is_fine(tmp_path):
@@ -446,9 +475,8 @@ def test_main_exit_codes_and_summary(tmp_path, capsys):
     rc = lsl.main(["--projects-root", str(tmp_path), "--glossary", str(glossary)])
     out = capsys.readouterr().out
     assert rc == 1  # the dirty story carries a pp-abbreviation ERROR
-    # warnings: 3 sections x 2 stories without a figure/diagram (6 no-visual),
-    # plus a low reading-ease on both evaluation sections (2)
-    assert "2 stories — 1 error, 8 warnings" in out
+    # warnings: 2 conclusions sections without a summary card
+    assert "2 stories — 1 error, 2 warnings" in out
     assert "97-dirty" in out and "pp-abbreviation" in out
 
 

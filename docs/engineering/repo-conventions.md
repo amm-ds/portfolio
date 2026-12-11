@@ -27,6 +27,35 @@ conclusions`. Renderer behavior depends on the ids — keep them stable.
 - Every `data` section links its dataset card, e.g.
   `https://amm-ds.github.io/portfolio/data-registry/nyc-tlc/`.
 
+## Storytelling
+
+Case-study prose (`projects/*/story.yaml` and `docs/projects/*.md`) is written
+for a human reader first while keeping 100% truth-in-copy:
+
+- **Voice:** First-person **"I"** — a senior engineer explaining their own work
+  to a colleague (never "the owner" or "the author" in public prose). Tell each
+  design choice as *failure → fix → concrete example → evidence*.
+- **Two layers, one truth:** Narrative prose carries the story and at most 4
+  rounded numbers per paragraph; the headline metric appears with its interval
+  once in `background` and once in `results`. Exact figures, full CIs, and
+  version ledgers live in tables, figure captions, `Limits` (each caveat stated
+  once, fully), and the collapsed `Exact numbers` block in `conclusions`.
+- **Varied structure:** Vary section openings (bold first-line slogan in at
+  most 3 of 8 sections); use backticks only for code; keep raw figure IDs and
+  file paths out of narrative prose; anchor every section from `data` onward
+  with a concrete committed example.
+- **Takeaway cards:** Standardize on `**In plain terms:**` stating the
+  consequence or decision (at most 2 numbers, no CIs or run codes, never
+  repeating the section's opening). Required in `background`, `results`, and
+  `conclusions`; optional elsewhere when the final paragraph already lands the
+  point.
+- **Advisory lint vs. editorial gate:** `scripts/lint_story_language.py`
+  warnings (word budgets, Flesch reading ease, numeric density, figure IDs in
+  prose, long sentences, formulaic transitions) are advisory diagnostics — never
+  require "0 warnings" as an acceptance criterion in handoffs. Editorial review
+  is the quality gate for prose. The full style guide (`storytelling-guide.md`)
+  will be codified from the approved `01-rag-agent` pilot.
+
 ## Truth in copy
 
 - Numbers in any copy surface must exist in the project's committed
@@ -37,7 +66,9 @@ conclusions`. Renderer behavior depends on the ids — keep them stable.
   outcomes, or capabilities — the repository is public.
 - Terminology: metric names define themselves at first use or link the
   glossary; round for people (95%, not 0.9460) and keep full precision in
-  tables.
+  tables. Skip common computing terms. Prefer a glossary link to an inline
+  definition. Define project-specific terms in a clause, not a standalone
+  sentence.
 
 ## Site copy surfaces
 
@@ -86,11 +117,15 @@ conclusions`. Renderer behavior depends on the ids — keep them stable.
   evidence snapshot, `story.yaml` is the case study, and DESIGN.md holds history
   and alternatives. Use short openings, put reproduction near the top, keep one
   idea per paragraph, and write active, present-tense, evidence-led prose.
-  Metrics include units, baseline, and split. Remove wave/changelog prose from
-  public READMEs and preserve useful history in DESIGN.md changelogs.
-- Avoid em-dash clause joining by default, not dashes themselves. Preserve
-  numeric ranges, math, arrows, YAML front matter, and table delimiters. Never
-  manually edit generated copy; use its generator and `--check` mode.
+  Metrics include units, baseline, and split in tables and README results; in
+  story prose, round for people and let the table carry precision. Remove
+  wave/changelog prose from public READMEs and preserve useful history in
+  DESIGN.md changelogs.
+- Avoid em-dash clause joining by default, not dashes themselves. Prefer a
+  comma, colon, or connective ("because", "so") to splitting into two
+  sentences. Preserve numeric ranges, math, arrows, YAML front matter, and
+  table delimiters. Never manually edit generated copy; use its generator and
+  `--check` mode.
 - Project READMEs follow one skeleton: What it is / Why / Quickstart /
   Results / Limits / Reproduce (heading wording may vary — map equivalents;
   rename only when a section is genuinely missing).
