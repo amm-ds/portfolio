@@ -47,7 +47,7 @@ logger = get_logger(__name__)
 #: re-pick fails here loudly instead of silently shipping other series).
 SAMPLE_SERIES: tuple[tuple[str, str], ...] = (
     ("FOODS_3_090_CA_3", "top-units (rank 0 by last-28-day units)"),
-    ("HOUSEHOLD_1_336_CA_3", "hardest intermittent (ADI 105.9, rank 0)"),
+    ("HOUSEHOLD_1_336_CA_3", "hardest intermittent (rank 0)"),
     ("HOUSEHOLD_1_110_TX_2", "mid-volume (rank 260 of 30,490, smooth dense)"),
 )
 
@@ -180,54 +180,72 @@ def fig_candidate_ranking(
     vals = [test[c]["official_wrmsse"] for c in ranked]
     rel = [100.0 * (v / test[NAIVE]["official_wrmsse"] - 1.0) for v in vals]
     has_whisker = headline_interval is not None and "ci95" in headline_interval
-    bar_texts = [
-        "" if (has_whisker and c == "convex_ensemble") else f"{v:.4f} ({r:+.1f}%)"
-        for c, v, r in zip(ranked, vals, rel, strict=True)
-    ]
-    bar_kwargs: dict[str, Any] = {
-        "x": [DISPLAY[c] for c in ranked],
-        "y": vals,
-        "text": bar_texts,
-        "textposition": "outside",
-        "showlegend": False,
-        "marker_color": [
-            "#64748b" if c == NAIVE else "#fbbf24" if c == "convex_ensemble" else "#2dd4bf"
-            for c in ranked
-        ],
-    }
+    labels = [DISPLAY[c] for c in ranked]
     if has_whisker and headline_interval is not None:
         lo, hi = headline_interval["ci95"]
-        err_plus = [
-            max(0.0, float(hi) - v) if c == "convex_ensemble" else 0.0
-            for c, v in zip(ranked, vals, strict=True)
-        ]
-        err_minus = [
-            max(0.0, v - float(lo)) if c == "convex_ensemble" else 0.0
-            for c, v in zip(ranked, vals, strict=True)
-        ]
-        bar_kwargs["error_y"] = {
-            "type": "data",
-            "symmetric": False,
-            "array": err_plus,
-            "arrayminus": err_minus,
-            "color": "#e2e8f0",
-            "thickness": 1.5,
-            "width": 5,
-        }
-    fig = go.Figure(data=go.Bar(**bar_kwargs))
-    if has_whisker and headline_interval is not None:
-        _, hi = headline_interval["ci95"]
         ens_idx = ranked.index("convex_ensemble")
+        ens_val = vals[ens_idx]
+        other_pairs = [
+            (c, v, r) for c, v, r in zip(ranked, vals, rel, strict=True) if c != "convex_ensemble"
+        ]
+        # Separate the blend bar into its own trace so Plotly renders no
+        # zero-length error-bar caps on the non-blend bars.
+        fig = go.Figure(
+            data=[
+                go.Bar(
+                    x=[DISPLAY["convex_ensemble"]],
+                    y=[ens_val],
+                    text=[""],
+                    textposition="outside",
+                    showlegend=False,
+                    marker_color=["#fbbf24"],
+                    error_y={
+                        "type": "data",
+                        "symmetric": False,
+                        "array": [max(0.0, float(hi) - ens_val)],
+                        "arrayminus": [max(0.0, ens_val - float(lo))],
+                        "color": "#e2e8f0",
+                        "thickness": 1.5,
+                        "width": 5,
+                    },
+                ),
+                go.Bar(
+                    x=[DISPLAY[c] for c, _, _ in other_pairs],
+                    y=[v for _, v, _ in other_pairs],
+                    text=[f"{v:.4f} ({r:+.1f}%)" for _, v, r in other_pairs],
+                    textposition="outside",
+                    showlegend=False,
+                    marker_color=[
+                        "#64748b" if c == NAIVE else "#2dd4bf" for c, _, _ in other_pairs
+                    ],
+                ),
+            ]
+        )
         fig.add_annotation(
             x=DISPLAY["convex_ensemble"],
             y=float(hi) + 0.032,
-            text=f"{vals[ens_idx]:.4f} ({rel[ens_idx]:+.1f}%)",
+            text=f"{ens_val:.4f} ({rel[ens_idx]:+.1f}%)",
             showarrow=False,
             font={"size": 12, "color": "#e2e8f0"},
         )
+    else:
+        fig = go.Figure(
+            data=go.Bar(
+                x=labels,
+                y=vals,
+                text=[f"{v:.4f} ({r:+.1f}%)" for v, r in zip(vals, rel, strict=True)],
+                textposition="outside",
+                showlegend=False,
+                marker_color=[
+                    "#64748b" if c == NAIVE else "#fbbf24" if c == "convex_ensemble" else "#2dd4bf"
+                    for c in ranked
+                ],
+            )
+        )
     fig.update_layout(
         title="Official WRMSSE on the competition window, ranked (42,840 nodes)",
-        xaxis_title="candidate",
+        barmode="overlay",
+        xaxis={"title": "candidate", "categoryorder": "array", "categoryarray": labels},
         yaxis_title="official WRMSSE (lower is better)",
         yaxis={"range": [0, max(vals) * 1.15]},
     )

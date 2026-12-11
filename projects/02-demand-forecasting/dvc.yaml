@@ -2,7 +2,15 @@ stages:
   prepare:
     cmd: uv run python -m demand_forecasting.cli prepare
     deps:
-      - src/demand_forecasting
+      - src/demand_forecasting/cli.py
+      - src/demand_forecasting/config.py
+      - src/demand_forecasting/data.py
+      - src/demand_forecasting/evaluate.py
+      - src/demand_forecasting/features.py
+      - src/demand_forecasting/model.py
+      - src/demand_forecasting/probabilistic.py
+      - src/demand_forecasting/reconcile.py
+      - src/demand_forecasting/serving.py
       - params.yaml
     outs:
       - data/panel.parquet
@@ -10,15 +18,34 @@ stages:
   features:
     cmd: uv run python -m demand_forecasting.cli features
     deps:
-      - src/demand_forecasting
+      - src/demand_forecasting/cli.py
+      - src/demand_forecasting/config.py
+      - src/demand_forecasting/data.py
+      - src/demand_forecasting/evaluate.py
+      - src/demand_forecasting/features.py
+      - src/demand_forecasting/model.py
+      - src/demand_forecasting/probabilistic.py
+      - src/demand_forecasting/reconcile.py
+      - src/demand_forecasting/serving.py
       - params.yaml
       - data/panel.parquet
     outs:
       - data/features.parquet
   hpo:
     cmd: uv run python -m demand_forecasting.cli hpo
+    # frozen: outputs from a2719cdb; re-run = 50 Optuna trials (only m5_* modules changed since lock)
+    frozen: true
     deps:
-      - src/demand_forecasting
+      - src/demand_forecasting/cli.py
+      - src/demand_forecasting/config.py
+      - src/demand_forecasting/data.py
+      - src/demand_forecasting/evaluate.py
+      - src/demand_forecasting/features.py
+      - src/demand_forecasting/hpo.py
+      - src/demand_forecasting/model.py
+      - src/demand_forecasting/probabilistic.py
+      - src/demand_forecasting/reconcile.py
+      - src/demand_forecasting/serving.py
       - params.yaml
       - data/features.parquet
     outs:
@@ -28,8 +55,18 @@ stages:
       - data/hpo_study.db
   train:
     cmd: uv run python -m demand_forecasting.cli train
+    # frozen: outputs from a2719cdb; re-run = full model training (only m5_* modules changed since lock)
+    frozen: true
     deps:
-      - src/demand_forecasting
+      - src/demand_forecasting/cli.py
+      - src/demand_forecasting/config.py
+      - src/demand_forecasting/data.py
+      - src/demand_forecasting/evaluate.py
+      - src/demand_forecasting/features.py
+      - src/demand_forecasting/model.py
+      - src/demand_forecasting/probabilistic.py
+      - src/demand_forecasting/reconcile.py
+      - src/demand_forecasting/serving.py
       - params.yaml
       - data/features.parquet
     outs:
@@ -37,22 +74,42 @@ stages:
   evaluate:
     cmd: uv run python -m demand_forecasting.cli evaluate
     deps:
-      - src/demand_forecasting
+      - src/demand_forecasting/cli.py
+      - src/demand_forecasting/config.py
+      - src/demand_forecasting/data.py
+      - src/demand_forecasting/evaluate.py
+      - src/demand_forecasting/features.py
+      - src/demand_forecasting/model.py
+      - src/demand_forecasting/probabilistic.py
+      - src/demand_forecasting/reconcile.py
+      - src/demand_forecasting/serving.py
       - params.yaml
       - data/panel.parquet
       - data/features.parquet
     outs:
-      - reports/report.html
-      - reports/figures
-      - reports/evaluation_metadata.json
+      - reports/report.html:
+          cache: false
+      - reports/figures:
+          cache: false
+      - reports/evaluation_metadata.json:
+          cache: false
 
     metrics:
-      - reports/metrics.json
+      - reports/metrics.json:
+          cache: false
 
   serving:
     cmd: uv run python -m demand_forecasting.cli build-serving
     deps:
-      - src/demand_forecasting
+      - src/demand_forecasting/cli.py
+      - src/demand_forecasting/config.py
+      - src/demand_forecasting/data.py
+      - src/demand_forecasting/evaluate.py
+      - src/demand_forecasting/features.py
+      - src/demand_forecasting/model.py
+      - src/demand_forecasting/probabilistic.py
+      - src/demand_forecasting/reconcile.py
+      - src/demand_forecasting/serving.py
       - params.yaml
       - data/models.pkl
       - data/hpo_best.json
@@ -60,10 +117,12 @@ stages:
       - data/hpo_best_lgbm.json
       - data/features.parquet
     outs:
-      - reports/models/serving
+      - reports/models/serving:
+          cache: false
 
   evaluate_m5_full:
     cmd: uv run python -m demand_forecasting.cli evaluate-m5-full
+    # frozen: outputs from a2719cdb; re-run = multi-hour full M5 30,490-series evaluation
     frozen: true
     deps:
       - src/demand_forecasting
@@ -77,4 +136,13 @@ stages:
           cache: false
     metrics:
       - reports_m5_full/metrics.json:
+          cache: false
+
+  figures_m5_full:
+    cmd: uv run python -m demand_forecasting.cli build-figures-m5-full
+    deps:
+      - reports_m5_full/metrics.json
+      - src/demand_forecasting/m5_full_figures.py
+    outs:
+      - reports_m5_full/figures:
           cache: false

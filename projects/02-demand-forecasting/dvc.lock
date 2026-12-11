@@ -5,13 +5,44 @@ stages:
     deps:
     - path: params.yaml
       hash: md5
-      md5: 197ab51b93ba026a003b6c5685c6eab4
-      size: 1231
-    - path: src/demand_forecasting
+      md5: 55e2dabee23c16d252ddca646026dff8
+      size: 3428
+    - path: src/demand_forecasting/cli.py
       hash: md5
-      md5: ae3bae852e17ea00a183a2e9b60aca06.dir
-      size: 249053
-      nfiles: 27
+      md5: 2f6058286607d294f0fcdc0997bdb7b1
+      size: 22357
+    - path: src/demand_forecasting/config.py
+      hash: md5
+      md5: 07cb39f4f34a4c5527fc307ad555eb68
+      size: 10447
+    - path: src/demand_forecasting/data.py
+      hash: md5
+      md5: 0f087fc34e4f9172bd2950d177b82086
+      size: 4764
+    - path: src/demand_forecasting/evaluate.py
+      hash: md5
+      md5: c4a55378cad60ce4df0a24561b02d5af
+      size: 33443
+    - path: src/demand_forecasting/features.py
+      hash: md5
+      md5: c5cfd36fdca7a2a69226d8dad052d322
+      size: 2714
+    - path: src/demand_forecasting/model.py
+      hash: md5
+      md5: af16387452c94cdbfc589d4257730963
+      size: 12899
+    - path: src/demand_forecasting/probabilistic.py
+      hash: md5
+      md5: 64e1e817918a9f1752fdea059d7b2e1f
+      size: 21963
+    - path: src/demand_forecasting/reconcile.py
+      hash: md5
+      md5: a0f77f3b820274384ba9200f9d5bbcf9
+      size: 11828
+    - path: src/demand_forecasting/serving.py
+      hash: md5
+      md5: 8594d67fba51bb309a29157da0cb4074
+      size: 6510
     outs:
     - path: data/dataset.json
       hash: md5
@@ -30,13 +61,44 @@ stages:
       size: 21882
     - path: params.yaml
       hash: md5
-      md5: 197ab51b93ba026a003b6c5685c6eab4
-      size: 1231
-    - path: src/demand_forecasting
+      md5: 55e2dabee23c16d252ddca646026dff8
+      size: 3428
+    - path: src/demand_forecasting/cli.py
       hash: md5
-      md5: ae3bae852e17ea00a183a2e9b60aca06.dir
-      size: 249053
-      nfiles: 27
+      md5: 2f6058286607d294f0fcdc0997bdb7b1
+      size: 22357
+    - path: src/demand_forecasting/config.py
+      hash: md5
+      md5: 07cb39f4f34a4c5527fc307ad555eb68
+      size: 10447
+    - path: src/demand_forecasting/data.py
+      hash: md5
+      md5: 0f087fc34e4f9172bd2950d177b82086
+      size: 4764
+    - path: src/demand_forecasting/evaluate.py
+      hash: md5
+      md5: c4a55378cad60ce4df0a24561b02d5af
+      size: 33443
+    - path: src/demand_forecasting/features.py
+      hash: md5
+      md5: c5cfd36fdca7a2a69226d8dad052d322
+      size: 2714
+    - path: src/demand_forecasting/model.py
+      hash: md5
+      md5: af16387452c94cdbfc589d4257730963
+      size: 12899
+    - path: src/demand_forecasting/probabilistic.py
+      hash: md5
+      md5: 64e1e817918a9f1752fdea059d7b2e1f
+      size: 21963
+    - path: src/demand_forecasting/reconcile.py
+      hash: md5
+      md5: a0f77f3b820274384ba9200f9d5bbcf9
+      size: 11828
+    - path: src/demand_forecasting/serving.py
+      hash: md5
+      md5: 8594d67fba51bb309a29157da0cb4074
+      size: 6510
     outs:
     - path: data/features.parquet
       hash: md5
@@ -51,13 +113,44 @@ stages:
       size: 112084
     - path: params.yaml
       hash: md5
-      md5: 197ab51b93ba026a003b6c5685c6eab4
-      size: 1231
-    - path: src/demand_forecasting
+      md5: 55e2dabee23c16d252ddca646026dff8
+      size: 3428
+    - path: src/demand_forecasting/cli.py
       hash: md5
-      md5: ae3bae852e17ea00a183a2e9b60aca06.dir
-      size: 249053
-      nfiles: 27
+      md5: 2f6058286607d294f0fcdc0997bdb7b1
+      size: 22357
+    - path: src/demand_forecasting/config.py
+      hash: md5
+      md5: 07cb39f4f34a4c5527fc307ad555eb68
+      size: 10447
+    - path: src/demand_forecasting/data.py
+      hash: md5
+      md5: 0f087fc34e4f9172bd2950d177b82086
+      size: 4764
+    - path: src/demand_forecasting/evaluate.py
+      hash: md5
+      md5: c4a55378cad60ce4df0a24561b02d5af
+      size: 33443
+    - path: src/demand_forecasting/features.py
+      hash: md5
+      md5: c5cfd36fdca7a2a69226d8dad052d322
+      size: 2714
+    - path: src/demand_forecasting/model.py
+      hash: md5
+      md5: af16387452c94cdbfc589d4257730963
+      size: 12899
+    - path: src/demand_forecasting/probabilistic.py
+      hash: md5
+      md5: 64e1e817918a9f1752fdea059d7b2e1f
+      size: 21963
+    - path: src/demand_forecasting/reconcile.py
+      hash: md5
+      md5: a0f77f3b820274384ba9200f9d5bbcf9
+      size: 11828
+    - path: src/demand_forecasting/serving.py
+      hash: md5
+      md5: 8594d67fba51bb309a29157da0cb4074
+      size: 6510
     outs:
     - path: data/models.pkl
       hash: md5
@@ -106,13 +199,48 @@ stages:
       size: 112084
     - path: params.yaml
       hash: md5
-      md5: 197ab51b93ba026a003b6c5685c6eab4
-      size: 1231
-    - path: src/demand_forecasting
+      md5: 55e2dabee23c16d252ddca646026dff8
+      size: 3428
+    - path: src/demand_forecasting/cli.py
       hash: md5
-      md5: ae3bae852e17ea00a183a2e9b60aca06.dir
-      size: 249053
-      nfiles: 27
+      md5: 2f6058286607d294f0fcdc0997bdb7b1
+      size: 22357
+    - path: src/demand_forecasting/config.py
+      hash: md5
+      md5: 07cb39f4f34a4c5527fc307ad555eb68
+      size: 10447
+    - path: src/demand_forecasting/data.py
+      hash: md5
+      md5: 0f087fc34e4f9172bd2950d177b82086
+      size: 4764
+    - path: src/demand_forecasting/evaluate.py
+      hash: md5
+      md5: c4a55378cad60ce4df0a24561b02d5af
+      size: 33443
+    - path: src/demand_forecasting/features.py
+      hash: md5
+      md5: c5cfd36fdca7a2a69226d8dad052d322
+      size: 2714
+    - path: src/demand_forecasting/hpo.py
+      hash: md5
+      md5: 85ddd3be2a2f445b540c71c2c96a04fd
+      size: 23908
+    - path: src/demand_forecasting/model.py
+      hash: md5
+      md5: af16387452c94cdbfc589d4257730963
+      size: 12899
+    - path: src/demand_forecasting/probabilistic.py
+      hash: md5
+      md5: 64e1e817918a9f1752fdea059d7b2e1f
+      size: 21963
+    - path: src/demand_forecasting/reconcile.py
+      hash: md5
+      md5: a0f77f3b820274384ba9200f9d5bbcf9
+      size: 11828
+    - path: src/demand_forecasting/serving.py
+      hash: md5
+      md5: 8594d67fba51bb309a29157da0cb4074
+      size: 6510
     outs:
     - path: data/hpo_best.json
       hash: md5
@@ -193,9 +321,9 @@ stages:
       size: 3428
     - path: src/demand_forecasting
       hash: md5
-      md5: 35fdf3b78554679f801eba41e0478e2d.dir
-      size: 1736725
-      nfiles: 72
+      md5: 45f36eba0110fa4b57e5ae009e2576b1.dir
+      size: 1764762
+      nfiles: 90
     outs:
     - path: reports_m5_full/evaluation_metadata.json
       hash: md5
@@ -205,3 +333,20 @@ stages:
       hash: md5
       md5: 3bce63c20f725882bcc515800d700b69
       size: 21755
+  figures_m5_full:
+    cmd: uv run python -m demand_forecasting.cli build-figures-m5-full
+    deps:
+    - path: reports_m5_full/metrics.json
+      hash: md5
+      md5: 3bce63c20f725882bcc515800d700b69
+      size: 21755
+    - path: src/demand_forecasting/m5_full_figures.py
+      hash: md5
+      md5: 48a60fba17aa2e4cc7105c68df411e43
+      size: 15806
+    outs:
+    - path: reports_m5_full/figures
+      hash: md5
+      md5: 19276745524bd20a5ac52cd697b6b617.dir
+      size: 138569
+      nfiles: 10
