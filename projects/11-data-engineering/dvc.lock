@@ -132,7 +132,7 @@ stages:
       size: 12039
     - path: reports/metrics.json
       hash: md5
-      md5: 26ecdd5cc78e25c761ca340abd729ef5
+      md5: aacddf5daf3601941ad066ddddcebb0d
       size: 185886
     - path: reports/report.html
       hash: md5

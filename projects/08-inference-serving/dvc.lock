@@ -62,7 +62,7 @@ stages:
       nfiles: 8
     - path: reports/metrics.json
       hash: md5
-      md5: 5a47c778094d081c21786ce53fe7b10d
+      md5: d2ee3b3f505c6d2d4ef0557671980a49
       size: 10635
     - path: reports/report.html
       hash: md5

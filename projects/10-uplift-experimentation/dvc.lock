@@ -210,7 +210,7 @@ stages:
       size: 9730
     - path: reports/metrics.json
       hash: md5
-      md5: 37bb2327a639a31215ac7f35c80bcc1d
+      md5: d05177a05248567efb5ba33cfb70c620
       size: 38787
     - path: reports/report.html
       hash: md5
@@ -226,7 +226,7 @@ stages:
       size: 1755331
     - path: reports/metrics.json
       hash: md5
-      md5: 37bb2327a639a31215ac7f35c80bcc1d
+      md5: d05177a05248567efb5ba33cfb70c620
       size: 38787
     - path: src/uplift_experimentation/
       hash: md5

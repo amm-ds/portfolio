@@ -245,7 +245,7 @@ stages:
     outs:
     - path: reports/metrics.json
       hash: md5
-      md5: cb4c27fa451fd25ee62c68ef704376f2
+      md5: 4e13d0e1d54aaa4b9cecf100e40d06a4
       size: 6919
     - path: reports/report.html
       hash: md5
@@ -342,7 +342,7 @@ stages:
       size: 488878
     - path: reports/metrics.json
       hash: md5
-      md5: cb4c27fa451fd25ee62c68ef704376f2
+      md5: 4e13d0e1d54aaa4b9cecf100e40d06a4
       size: 6919
     - path: src/churn_pipeline/
       hash: md5

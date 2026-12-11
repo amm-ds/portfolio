@@ -331,14 +331,14 @@ stages:
       size: 7175
     - path: reports_m5_full/metrics.json
       hash: md5
-      md5: 3bce63c20f725882bcc515800d700b69
+      md5: 97036b7b5cda1f44fb73df04b966ed94
       size: 21755
   figures_m5_full:
     cmd: uv run python -m demand_forecasting.cli build-figures-m5-full
     deps:
     - path: reports_m5_full/metrics.json
       hash: md5
-      md5: 3bce63c20f725882bcc515800d700b69
+      md5: 97036b7b5cda1f44fb73df04b966ed94
       size: 21755
     - path: src/demand_forecasting/m5_full_figures.py
       hash: md5
