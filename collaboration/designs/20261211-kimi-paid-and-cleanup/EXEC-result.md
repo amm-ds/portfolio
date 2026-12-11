@@ -233,3 +233,8 @@ registry/*.dvc (9 unpulled datasets; telco-churn & bike-sharing checksums untouc
 - [x] 02: five PNGs re-exported and viewed (plus `01` `rerun_comparison.png`); no zero-length caps; modules ≤ 766 lines with byte-identical figure JSON.
 - [x] `MAINTENANCE.md` updated; cron installed on Hetzner and output logged.
 - [x] All gates green; `stamp_metrics_meta --check` passes after C8.
+- [x] Pushed `a2719cdb..003c0612` to `origin/main` and deployed `003c061` to Hetzner VPS:
+  - Pre-build disk prune: freed `7.93 GB` build cache + dropped non-running `c74cc70` (`7.18 GB`); `df -h /` moved `72% → 38%` (`23G` free) pre-build and settled at `72%` (`11G` free, `a2719cd` kept for rollback) post-rollout.
+  - Live `/health` sha: `003c061240a03901721a383470af9dffcdf21854` (`ready: true`).
+  - Live HTTP 200 verified on `/`, `/projects`, `/projects/01-rag-agent`, `/projects/02-demand-forecasting`, `/projects/04-nlp-classification`, `/projects/09-agentic-workflows`; live `01` `rerun_comparison.json` serves `[0.9091, 0.8466, 0.9302]` (`24/28`, `11/28`, `28/28`); live `02` `m5_full_candidate_ranking.json` serves `[True, False]` error_y traces.
+  - Headroom: api `92.25 MiB / 1 GiB`, caddy `24.58 MiB / 256 MiB`. Logged in `deploy/DEPLOYMENT-REPORT.md`.

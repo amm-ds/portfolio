@@ -1,5 +1,14 @@
 # Deployment Report — alejandromerida.dev
 
+**2026-12-11 — Kimi paid round (P1/P2/P3) + DVC/02/Hetzner cleanup release.**
+
+- Deployed `003c061` (`a2719cdb..003c0612`, commits C1–C8): WP-C1 repo-wide DVC cleanup (`64 → 10` known-stale stages, `cache: false` on all tracked outs), WP-C2 Project 02 module split + N1/N2 figure fixes + `figures_m5_full` stage, WP-C3 `MAINTENANCE.md` + `amm` crontab, P3 Project 04 full-test cascade (`$0.037022`), P2 Project 09 plain baseline vs graph (`$0.603036`), P1 Project 01 fresh sealed `final_v5` (`$1.392747`) + local `qwen3.6:35b` cross-family judge (`$0.00`), and single `_meta` restamp across all 17 `metrics.json` artifacts (`003c0612`). Total cloud-equivalent ledger spend: `$2.032805` of `$13.00` cap (`$3.00` reserve untouched).
+- Pre-build disk maintenance per `HETZNER.md`: `df -h /` showed `72%` (`11G` free, `< 12 GB`), so pruned `7.93 GB` of Docker build cache (`docker builder prune -af`) and removed oldest non-running tag `c74cc70` (`7.18 GB`, keeping running `a2719cd` for rollback); disk moved `72% → 38%` (`23G` free) pre-build and settled at `72%` (`11G` free, 4 images `14.22 GB`, build cache `7.949 GB`) post-rollout.
+- Live verification on `003c0612`: `/health` reports `003c061240a03901721a383470af9dffcdf21854` and `ready: true`; HTTP 200 on `/`, `/projects`, `/projects/01-rag-agent`, `/projects/02-demand-forecasting`, `/projects/04-nlp-classification`, and `/projects/09-agentic-workflows`; live `/projects/01-rag-agent/figures/rerun_comparison.json` serves `[0.9091, 0.8466, 0.9302]` (`24/28`, `11/28`, `28/28`) and live `/projects/02-demand-forecasting/figures/m5_full_candidate_ranking.json` serves the two-trace N1 fix (`error_y: [True, False]`).
+- Memory: api `92.25 MiB / 1 GiB` (`9.01%`), caddy `24.58 MiB / 256 MiB` (`9.60%`) — co-tenant headroom healthy.
+
+---
+
 **2026-12-10 — post-Wave-3 fixes, follow-up round, and Track 1/2 release.**
 
 - Deployed `c74cc70` (`2c23aa2..c74cc70`, covering payload `20501844`, `_meta` + `dvc.lock` restamp `ff4a5e49`, and Track 1 `c74cc70`) followed by the Track 2 `02` M5 figure & `02`/`05` DVC lock release.
