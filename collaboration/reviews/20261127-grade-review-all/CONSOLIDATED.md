@@ -58,7 +58,7 @@ Copy defects to fix before commit: the items listed per project above.
 
 ## Current status (2026-11-30)
 
-The **Scores** table below is the original 2026-11-27 review and is kept for the record. The current scores are in the last section, **Committed-tree regrade at `a2719cdb` (2026-12-11)**: 13 of 14 at or above 9.0. The paragraph that follows describes the 2026-11-30 state and is kept for history. Seven projects are at 9.0 or above (03, 06, 08, 09, 11, 12, 15). 07 dropped to 8.8 on a newly found validation-split defect (F1). Recorded grades are unchanged and remain the owner's decision. Open fixes: 07's non-temporal validation split (F1); 01 and 10 copy (F2, F3); 13's thread-matched rerun (R10); 02's blend-edge interval (R3); 05's figures.
+The **Scores** table below is the original 2026-11-27 review and is kept for the record. The current scores are in the last section, **Kimi paid round and cleanup regrade at `42aa702b` (live `003c0612`, 2026-12-11)**: 14 of 14 at or above 9.0, mean 9.08. The paragraph that follows describes the 2026-11-30 state and is kept for history. Seven projects are at 9.0 or above (03, 06, 08, 09, 11, 12, 15). 07 dropped to 8.8 on a newly found validation-split defect (F1). Recorded grades are unchanged and remain the owner's decision. Open fixes: 07's non-temporal validation split (F1); 01 and 10 copy (F2, F3); 13's thread-matched rerun (R10); 02's blend-edge interval (R3); 05's figures.
 
 ## Scores
 
@@ -345,3 +345,57 @@ Still open:
 - VPS maintenance.
 
 Next round: `collaboration/designs/20261211-kimi-paid-and-cleanup/03-implementation-handoff.md`. It has a $13.00 Kimi budget (01 R9, 09 baseline arm, 04 full-test cascade, plus a reserve) and zero-cost cleanup work packages.
+
+## Kimi paid round and cleanup regrade at `42aa702b` (live `003c0612`, 2026-12-11)
+
+Source: `collaboration/designs/20261211-kimi-paid-and-cleanup/POST-EXEC-REVIEW.md`.
+- Graded on `42aa702b`, which is `main` = `origin/main`, clean. Live `/health` reports sha `003c0612…`.
+- Method unchanged.
+- The **Record** column is unchanged; recording the grades is the owner's call.
+- **Verdict: approved with nits.** One ops fix is required: the image-retention cron line in `deploy/MAINTENANCE.md` does not parse under `/bin/sh` (F1).
+- **Spend:** $2.032805 of the $13.00 ledger cap (04 $0.037022, 09 $0.603036, 01 $1.392747). The $3.00 reserve is untouched.
+- **Paid results, each read once, with the gate wording on every surface:**
+  - 01 `final_v5`: F1 0.9302 [0.8876, 0.9655] replicates 0.9091 (G1 pass). The cross-family κ is 0.47, so G2 missed and the single-family caveat stays.
+  - 09: the graph is not distinguishable from a plain tool-calling agent on 19 tasks (+0.053 [−0.032, +0.158]) at 1.53× the cost.
+  - 04: the full-test cascade is not distinguishable at n = 6,600 (+0.0018 [−0.0003, +0.0042]).
+- **Independent checks:**
+  - I reproduced the 04 and 09 intervals exactly from the committed rows.
+  - The 01 seal holds: C6 precedes C7, the sha256 matches in three places, and the run manifest records C6.
+  - Root `dvc status` shows only the 10 documented known-stale stages (it was 64 before the round). No git-tracked out is cached.
+  - All gates are green.
+  - pytest: 01 192, 02 218, 04 97, 09 112.
+
+| Project | C | L | R | S | Q | T | V | Unrounded | a2719cdb | **42aa702b** | At 9.0? |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 01 RAG | 9.0 | 9.1 | 9.1 | 9.0 | 8.9 | 9.0 | 8.9 | 8.9875 | 8.9 | **9.0** | yes (round-up) |
+| 02 Demand | 9.1 | 9.1 | 9.0 | 8.9 | 9.1 | 8.9 | 9.1 | 9.0375 | 9.0 | **9.0** | yes |
+| 03 Anomaly | 9.2 | 9.2 | 9.2 | 8.9 | 9.2 | 9.1 | 9.0 | 9.100 | 9.1 | **9.1** | yes |
+| 04 NLP | 9.0 | 9.1 | 9.1 | 9.0 | 9.0 | 9.1 | 9.0 | 9.0375 | 9.0 | **9.0** | yes |
+| 05 Churn | 9.1 | 9.1 | 9.0 | 8.9 | 9.0 | 9.0 | 9.0 | 9.0125 | 9.0 | **9.0** | yes |
+| 06 Routing | 9.2 | 9.3 | 9.1 | 9.0 | 9.1 | 9.1 | 8.9 | 9.075 | 9.1 | **9.1** | yes |
+| 07 Mobility | 9.1 | 9.1 | 9.1 | 9.0 | 9.1 | 9.1 | 9.1 | 9.0875 | 9.1 | **9.1** | yes |
+| 08 Serving | 9.1 | 9.2 | 8.9 | 8.8 | 9.1 | 9.0 | 9.2 | 9.0625 | 9.0 | **9.1** | yes |
+| 09 Agentic | 9.2 | 9.3 | 9.3 | 9.1 | 9.3 | 9.2 | 9.2 | 9.225 | 9.2 | **9.2** | yes |
+| 10 Uplift | 9.0 | 9.1 | 8.9 | 8.8 | 8.9 | 9.1 | 9.0 | 8.975 | 9.0 | **9.0** | yes (round-up) |
+| 11 Data eng | 9.1 | 9.1 | 9.2 | 9.0 | 9.2 | 9.2 | 9.1 | 9.125 | 9.1 | **9.1** | yes (midpoint, rounded down) |
+| 12 Tabular | 9.1 | 9.2 | 9.1 | 9.1 | 9.2 | 9.0 | 9.1 | 9.1125 | 9.1 | **9.1** | yes |
+| 13 Serving | 9.1 | 9.0 | 9.1 | 8.9 | 9.1 | 9.1 | 9.0 | 9.0375 | 9.0 | **9.0** | yes |
+| 15 RL | 9.4 | 9.5 | 9.4 | 9.2 | 9.2 | 9.1 | 9.3 | 9.300 | 9.3 | **9.3** | yes |
+
+**Count: 14 of 14 at or above 9.0, up from 13.** 01 crossed and 08 rose to 9.1. The mean of the rounded overalls is 9.06 → **9.08** (unrounded 9.084).
+
+What changed:
+- 01: S 8.7 → 9.0 (fresh sealed read that replicates; the judge-family cap remains). R 9.0 → 9.1. T 8.9 → 9.0 (locks). V 8.8 → 8.9.
+- 02: V 9.0 → 9.1 (N1 and N2 fixed). T 8.8 → 8.9 (split, N3, figures stage; held below 9.0 by the `evaluate`/`serving` drift).
+- 04: R and S +0.1 (powered paired null), T +0.1 (0 stale).
+- 09: S 8.9 → 9.1 (baseline arm), R +0.1, T −0.1 (`evaluate` cannot reproduce `metrics.json`).
+- 06, 08, 10, 11, 13: T +0.1 each (0 stale stages).
+
+Still open:
+- **F1 (required, ops):** quote the `<none>` case pattern in the retention cron, then verify `crontab -l` on the host before 2026-12-14 04:32.
+- **N1:** 01 builder deviations to disclose; OQ-P1-1 to close; a G3 set-construction caveat.
+- **N2:** 04's 6,600 rows include the 1,000-row fresh holdout. On the 5,600 untouched rows the result is still a null: +0.0020 [−0.0006, +0.0047].
+- **N4:** `evaluate`/`calibrate` stages in 03, 09, 12 and 15 cannot reproduce their committed artifacts (15 `calibrate` would overwrite sealed splits).
+- **N5:** there is no off-host disk alert.
+- **OQ-DVC-3:** the telco-churn registry checksum.
+- Thin margins: 01 (8.9875) and 10 (8.975) are round-ups.
