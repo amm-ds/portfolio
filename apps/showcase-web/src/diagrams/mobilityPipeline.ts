@@ -49,7 +49,7 @@ export const MOBILITY_PIPELINE_SPEC = {
       kind: "tool",
       facts: [
         "Everything on a feature row precedes the prediction instant — no leakage.",
-        "Permutation importance: lag_168 (0.80) > lag_24 (0.64) > lag_1 (0.55).",
+        "Permutation importance: lag_168 (3.59) > lag_1 (3.38) > lag_24 (2.38).",
       ],
     },
     {

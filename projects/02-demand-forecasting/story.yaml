@@ -1,107 +1,106 @@
 project_id: 02-demand-forecasting
-short_version: 'M5 full panel: 30,490 series, one scored test origin (final 28 days) with official 42,840-node WRMSSE. Pooled
-  LightGBM ensemble: 0.6211 vs seasonal-naive 0.8929 (−30.4%); level 95% CI [0.5588, 0.6974]; quiet days favor the
-  floor.'
+short_version: "Forecasts for all 30,490 Walmart M5 item-store series. A pooled LightGBM blend scores official WRMSSE 0.6211 (95% CI 0.5588 to 0.6974) against 0.8929 for repeating last week's sales, a 30.4% cut. On zero-sale days, last week's sales still win."
 sections:
 - id: background
   text_md: |
-    **How far can a learned forecaster beat last week's sales on Walmart's full `M5` panel?**
-    The panel tracks `30,490` daily item-store series over `1,969` days, scored across `42,840` hierarchy nodes by `WRMSSE` (revenue-weighted error).
+    On a day when an item sells nothing, repeating last week's sales is right more often than my model is. In Walmart's M5 data most items sell nothing on most days, and a rule that copies last week's zeros forward is hard to beat on exactly those days.
+
+    I built a forecaster for every item in every store of that panel, four weeks ahead, and scored it the way the competition did: errors roll up from single shelf items to the company total and are weighted by revenue (WRMSSE). Nine earlier cutoffs chose a blend of pooled LightGBM models before the final four weeks were scored.
 
     ```diagram 02-m5-pipeline
     ```
 
-    Follow the pipeline in three steps:
+    The final window enters only after the blend is frozen, so the headline reads data the choice never saw.
 
-    - **Pool & fit:** Compare eight candidates, including five `LightGBM` fits, on nine past origins.
-    - **Blend & hold out:** Select three pooled members, although the winning weights leave only two active; reserve the final `28` days for the headline.
-    - **Outcome:** The blend reaches `0.6211` `WRMSSE` versus `0.8929` for `seasonal_naive` (`−30.4%`).
+    On that window the blend scores **0.6211** (95% interval 0.5588 to 0.6974) against 0.8929 for repeating last week's sales, a 30.4% cut. The caveat is the one the opening promised: on zero-sale days the simple rule is right 66.6% of the time, the blend 57.2%.
 
-    Next, we set the contract behind that score ([Objectives →](#sec-objectives)).
-
-    **In plain terms:** Across 30,490 Walmart product series, a 95/5 blend of two pooled models cuts forecast error by 30.4% compared with repeating last week's sales.
+    **In plain terms:** Against the rule a store would use without a model, this forecaster removes about a third of the error across the whole business. For items that rarely sell, the simple rule should stay in the loop.
   figures: []
 - id: objectives
   text_md: |
-    **A replenishment planner must be able to defend the forecast.** The model must beat a simple seasonal rule across the full panel. The test must be repeatable. One lucky split is not enough.
-
-    ```diagram auto-02-demand-forecasting-1
-    ```
-
-    Nine earlier cutoffs select members and weights. Their rule combines mean error and variation. The final window does not affect that choice. A later challenger gate did reread the test window. We disclose that exception and its negative result.
-
-    | target | committed result |
-    |---|---|
-    | Beat the seasonal-naive floor | `0.6211` versus `0.8929` `WRMSSE` |
-    | Use only information available before each forecast | Lags, rolling features, and dated origins |
-    | Separate selection from the headline | `9` selection origins plus `1` test origin |
-    | Report where the floor still wins | Zero-day accuracy: `66.6%` floor, `57.2%` blend |
-
-    Next, we pin the panel and its time splits so every candidate faces the same input ([Data →](#sec-data)).
-
-    **In plain terms:** Nine past dates choose the model and one final 28-day window supplies the headline. The checks cover both revenue-weighted error and quiet zero-sale days.
-  figures: []
-- id: data
-  text_md: |
-    **The complete panel has a fixed time split.** The input is the full Walmart `M5` accuracy panel:
-
-    - `30,490` daily store-item series across `10` stores, `3` categories, and `7` departments. Dates run from 2011-01-29 to 2016-06-19, with `47,649,940` rows and `59.5%` zero-demand days.
-    - The source is the Nixtla `datasetsforecast` mirror of the competition archive. A pinned `SHA-256` checksum keeps the source fixed. See [Makridakis et al., IJF 2022](https://doi.org/10.1016/j.ijforecast.2021.11.013) and the [dataset card](https://amm-ds.github.io/portfolio/data-registry/m5-nixtla-mirror/).
-    - The hierarchy aggregates the bottom series through `12` levels, producing `42,840` nodes. Each level receives equal total weight, with revenue weights within it.
+    The tempting way to run this comparison is to fit every model, score them all on the last four weeks, and ship the winner. With eight candidates and one window, that picks whichever model happened to suit those four weeks, and the score it reports is no longer a test. So before fitting anything I split the job in two: earlier cutoffs choose, and the final window only grades.
 
     ```diagram auto-02-demand-forecasting-2
     ```
 
-    An origin is a cutoff between training history and the next `28` forecast days. Nine weekly origins from 2016-03-20 through 2016-05-15 select ensemble members and weights. The origin on 2016-05-22 starts the final competition window used for the champion's headline score. This dated separation prevents random splits from mixing future information into training.
+    Every choice in the diagram is made on dates before the scored window, which is what lets the headline count as one read.
 
-    Next, we audit intermittent demand and the quiet-day risk it creates ([EDA →](#sec-eda)).
+    **Beat the rule a planner already has.** The floor repeats each item's last seven days of sales forward. It costs nothing and already captures the weekly rhythm of a supermarket, so a model that cannot beat it across the whole hierarchy has no place in a replenishment system.
 
-    **In plain terms:** All 30,490 Walmart product series follow one timeline: nine past cutoffs choose the blend, and the final 28 days measure its headline result.
+    **Prefer a steady model to a lucky one.** A model that is excellent on six cutoffs and poor on three is riskier to ship than one that is good on all nine. So candidates are ranked by their average error across the cutoffs plus one standard deviation of it. A wide swing costs as much as a worse average.
+
+    **Use only what was known at the time.** Every feature is shifted within its own series, so a forecast made at a cutoff sees nothing from after it.
+
+    **Report where the floor still wins.** The official score weights items by revenue, so thousands of cheap, quiet items barely move it. Accuracy on zero-sale days is reported beside it so that weakness cannot hide in the average.
+
+    I kept to this split for the headline. After it was fixed, I read the final window once more to judge a challenger, and the results say what that cost.
+
+    | Target | Why this bar | Result |
+    |---|---|---|
+    | Beat the seasonal-naive floor across all 12 levels | The rule a planner uses with no model | 0.6211 against 0.8929 official WRMSSE |
+    | Use only information available before each forecast | A forecast cannot see its own future | Lags, rolling features and dated cutoffs |
+    | Separate selection from the headline | One window cannot both choose and grade | 9 selection cutoffs plus 1 scored window |
+    | Report where the floor still wins | Revenue weights hide quiet items | Zero-day accuracy: 66.6% floor, 57.2% blend |
+  figures: []
+- id: data
+  text_md: |
+    The panel is Walmart's M5 accuracy data: daily unit sales for 3,049 products in 10 stores across California, Texas and Wisconsin, over more than five years. Each product in each store is one series, 30,490 in all, and every model here forecasts all of them.
+
+    Two series from the same California store show the range. The panel's best seller over the scored window, `FOODS_3_090_CA_3`, sold 3,454 units in those 28 days, well over a hundred a day. The panel's most intermittent series, `HOUSEHOLD_1_336_CA_3`, had gone about 106 days between sales on average, and in the eight weeks before the final cutoff it sold on just four days. Most series sit far closer to the second than the first, and well over half of all series-days are zero.
+
+    The hard part of the data is its shape, not its size. Those series roll up through 12 levels, from item-in-store to item, department, category, store and state, up to a single company total, which makes 42,840 nodes to forecast at once. Each level carries equal total weight, and inside a level each node is weighted by its revenue over the previous four weeks. A miss on the company total therefore counts as much as all 30,490 item-store misses together.
+
+    The cutoffs are weekly. Nine of them, from March to mid-May 2016, each leave at least three years of history and ask for the next four weeks; they choose the models and the blend weights. The tenth, on 22 May 2016, starts the literal M5 competition window, and only the frozen blend is read there. Weekly spacing matters because demand moves with paydays, holidays and seasons, and nine cutoffs spread over two months show whether a model is steady or just right once.
+
+    The source is the Nixtla mirror of the competition archive, pinned by checksum, so a changed byte forces a rebuild rather than a quietly different score. The [dataset card](https://amm-ds.github.io/portfolio/data-registry/m5-nixtla-mirror/) and [Makridakis et al., IJF 2022](https://doi.org/10.1016/j.ijforecast.2021.11.013) describe the original competition.
+
+    | Panel property | Value |
+    |---|---|
+    | Bottom series (item × store) | 30,490 |
+    | Days | 1,969 (2011-01-29 to 2016-06-19) |
+    | Rows | 47,649,940 |
+    | Zero-demand share | 59.5% |
+    | Hierarchy | 12 levels, 42,840 nodes |
+    | Stores / categories / departments | 10 / 3 / 7 |
   figures: []
 - id: eda
   text_md: |
-    **Most series have long quiet stretches.** Intermittent demand means that
-    sales occur only occasionally. The Syntetos-Boylan rule classifies these
-    patterns with two measures. ADI, or average demand interval, is the typical
-    gap between nonzero sales. CV², or squared coefficient of variation,
-    measures how much nonzero sales vary around their average.
+    The finding that shaped the project was how few series sell regularly. I classified every series by how long it usually goes between sales and how much its sales swing when they happen (the Syntetos-Boylan rule). On history up to the last selection cutoff, 27,736 of the 30,490 series, about 91%, are intermittent. Only 2,754 sell often enough to count as dense.
 
-    Using thresholds of `1.32` for ADI and `0.49` for CV² on history up to the last
-    selection origin, `27,736` of `30,490` series are intermittent. That is 91%.
-    Only `2,754` are dense, meaning they sell regularly. Across the panel, `59.5%`
-    of days have zero demand.
+    That number changed what I measured and what I fitted. Revenue weighting means a cheap item that sells twice a month barely moves the official score, so a model could do badly on most of the panel and still score well. Zero-day accuracy became a reported check beside the headline, not an afterthought. On the modelling side, it is why the candidates include a variant trained with a loss built for sparse counts with many zeros (Tweedie),.
 
-    The `m5_full_sample_series` figure makes the panel-wide patterns concrete
-    at the series level: the top-units
-    series has a strong weekly shape that a model can learn, the hardest
-    intermittent series stays at zero for weeks, and the mid-volume example is
-    smooth with no zero days.
+    The three series in the chart beside this section make the classes concrete. The best seller from the data section rises and falls with a clear weekly shape and never hits zero in the eight weeks shown, yet the rule still counts it as erratic because its daily sales swing so widely. The intermittent series is a flat line at zero broken by single sales. A mid-volume household item in a Texas store, `HOUSEHOLD_1_110_TX_2`, is the smooth case, selling around fifteen units a day with no long gaps.
 
-    Those quiet stretches explain why zero-day accuracy needs a separate
-    check. On days with zero actual sales, zero-day accuracy is `66.6%` for the
-    floor against `57.2%` for the ensemble. That caveat is not visible in
-    aggregate error metrics, so it must sit beside the headline result.
+    Those three shapes ask different things of one model. My reading of what follows is that a model fitted across many series hedges on the quiet ones, predicting a fraction of a unit every day rather than committing to zero. Whenever that hedge reaches half a unit on a day that ends at zero, it counts as a miss. That is where the floor's quiet-day advantage comes from, and it never fully went away.
 
-    The quiet-stretch caveat frames the candidate design. The eight
-    candidates and the stability screen come next ([Training →](#sec-training)).
-
-    **In plain terms:** 91% of products sell only sporadically and nearly 60% of all days have zero sales—making quiet days hard to beat with complex models.
+    **In plain terms:** Nine in ten of these products sell only now and then, so a single error score cannot tell the whole story. Quiet days needed their own check from the start.
   figures: [m5_full_sample_series]
 - id: training
   text_md: |
-    **Eight candidates share one selection rule.** They do not share one forecasting strategy. Five candidates use `LightGBM`. The others are the seasonal floor, `AutoETS`, and the convex ensemble.
+    My first plan was one global LightGBM model across all 30,490 series. One model has to serve a product that sells a hundred units a day and one that sells every few months, using the same trees, and it scored worst of the five LightGBM fits on the test window.
 
-    - The global `LightGBM` fit spans all `30,490` series and forecasts recursively, feeding earlier predictions into later days. Its inputs include lags `1/7/14/21/28`. Rolling means use windows `7/28/56/84`. Rolling standard deviations use `7/28` at lag `1` and `7` at lag `7`. Other inputs are an expanding mean, calendar fields, price, events, and food assistance. The tuned settings use seed `42`.
-    - A `Tweedie` twin uses an objective suited to sparse counts with many zeros.
-    - Three pooled fits share rows within each store (`10` groups), store×category cell (`30`), or department (`7`). Each pooled arm fits one model per forecast horizon. The global arm instead feeds its predictions back recursively. Their score gap therefore mixes grouping with strategy. It does not isolate pooling.
-    - Per-series `AutoETS` supplies a statistical challenger. The eighth candidate is the convex ensemble, whose non-negative weights sum to one.
+    ### Pooled models per group
+
+    The fix I tested was pooling: fit separate models for groups of related series, so a store's or a department's patterns are not averaged away by the whole panel. I fitted three versions: one model for each of the 10 stores, one for each of the 30 store-and-category cells, and one for each of the 7 departments. All three beat the global model on the test window, the best by about 0.04 in official score.
+
+    That gap does not prove pooling is the cause, and I want to be exact about why. The pooled models are direct: they fit one model for each day ahead. The global model is recursive: it forecasts tomorrow, then feeds that forecast back in to predict the day after. The comparison changes grouping and strategy at once. It also reverses an earlier result on a 600-series subset of dense, top-volume items, where pooling left each group too little data, which is why I state the pooling result at full scale only.
+
+    Two other candidates round out the field. A Tweedie variant of the global model, trained for sparse counts, landed between the global model and the pooled ones. Per-series AutoETS, a classical statistical method fitted to each series alone, was the weakest learned model but still well ahead of the floor.
+
+    ### A screen that punishes lucky cutoffs
+
+    A blend chosen by average error alone would favour whichever models happened to suit the nine cutoffs. The screen ranks each of the six eligible candidates by its mean error across the cutoffs plus one standard deviation, keeps the best three, then searches blend weights in steps of 0.05 to minimise the same screen for the blend itself.
+
+    The global model shows how the screen behaves. It was the steadiest of the six by a wide margin, with the smallest swing across cutoffs, but its average was too high, and the per-department model edged it out of the top three by under 0.001 on the screen. Steadiness earns credit; it does not buy a place on its own.
+
+    The weight search then gave 0.95 to the store-and-category model, 0.05 to the per-department model, and nothing to the per-store model, because adding it never lowered the blend's screen. On the nine cutoffs the blend's screen beat its main member's by less than 0.001, so this was always going to be a blend that mostly is one model.
 
     ```diagram auto-02-demand-forecasting-3
     ```
 
-    Six eligible candidates receive `WRMSSE` scores at nine selection origins. The rank is mean score plus `1.0` times the score spread. The best three enter a `0.05` weight grid. This produces the `0.95/0.00/0.05` ensemble. Selection never reads the test origin.
+    The screen in the diagram reads only the nine selection cutoffs, and the weights it produces are the ones the final window scores.
 
-    The code combines bottom-level forecasts before scoring that blend across the hierarchy; it never averages member scores.
+    The selection code combines forecasts before scoring them, so the blend is scored through the full hierarchy like any other candidate rather than by averaging member scores:
 
     ```python
     def _screen(vals: np.ndarray) -> float:
@@ -122,108 +121,157 @@ sections:
         return out
     ```
 
-    This [selection code](https://github.com/amm-ds/portfolio/blob/main/projects/02-demand-forecasting/src/demand_forecasting/m5_full.py) uses fixed seeds, a fixed group order, pinned packages, and single-threaded LightGBM. A re-run reproduced the committed member and blend scores to under `1e-6` (`evaluation_metadata.json` `e9_blend_refit.reproduction`); cross-platform bit identity is not tested.
+    Excerpt from [m5_full.py](https://github.com/amm-ds/portfolio/blob/main/projects/02-demand-forecasting/src/demand_forecasting/m5_full.py). Fixed seeds, a fixed group order, pinned packages and single-threaded LightGBM let a re-run reproduce every member and blend score to under one millionth; I have not tested bit identity across platforms.
 
-    In `m5_full_pooling_panel`, positive bias means over-forecasting and a zero-day forecast below `0.5` counts as correct. The floor leads quiet-day accuracy at `66.6%`, versus `57.2%` for the blend. The committed metadata records `1,348,530.6` seconds of summed runtime. It does not support a single-machine wall-clock estimate.
-
-    Next, we use the official score and supporting checks to locate the gain ([Evaluation →](#sec-evaluation)).
-
-    **In plain terms:** Nine past dates select three pooled candidates, but one receives zero weight. The shipped forecast is therefore a 95/5 blend of two models, chosen without reading the final 28 days.
+    The chart beside this section shows what learning costs on quiet days: every LightGBM model over-forecasts slightly, and every learned model loses zero-sale days to the floor.
   figures: [m5_full_pooling_panel]
 - id: evaluation
   text_md: |
-    **One official score needs several supporting checks.** `WRMSSE` scales each node's error by its past spread. Higher-sales nodes weigh more. All `12` levels carry equal weight across `42,840` nodes. Lower is better.
+    A forecast can look good for reasons that have nothing to do with forecasting. Before trusting the score, I listed the ways it could flatter the model and put a control against each.
 
-    Bottom `WAPE` divides total error by total actual sales. Bias shows whether forecasts run high or low. Origin spread tracks selection stability. Per-level scores locate gains. Zero-day accuracy checks days with no sales.
+    **The metric could reward the wrong items.** A plain average error treats a pack of gum like the best seller. The official M5 score scales each node's error by how much that node normally moves from day to day, so a volatile series is not punished just for being volatile, then weights by revenue and gives each level equal total weight. Every candidate, the floor included, passes through the same 42,840 nodes and the same weights.
 
     ```diagram auto-02-demand-forecasting-4
     ```
 
-    The `30,490` bottom forecasts aggregate through all `12` levels. At each node, root mean squared scaled error compares error with past variation. Revenue weights then produce one `WRMSSE` score. Every candidate uses the same metric, hierarchy, and final window. We claim no external leaderboard equivalence.
+    Because the aggregation and weights are identical for every candidate, the ranking compares models, not scoring choices.
 
-    The M5 winner used the same final window but a different training protocol; [Nixtla's M5 evaluation](https://nixtlaverse.nixtla.io/datasetsforecast/m5.html.md) reports about `0.520` `WRMSSE` against `0.621` here, roughly `19%` worse for this project.
+    **The average could hide the quiet days.** Beside the official score I report zero-day accuracy, where a forecast below half a unit on a day that sells nothing counts as correct, plus signed bias and the error at the item-store level alone. These are the checks that showed the floor's advantage, which the official score alone would have hidden.
 
-    `m5_full_per_level_wrmsse` separates relative and absolute gains. At total level, the blend scores `0.314` against the floor's `0.560`. That is a `43.9%` relative cut and an absolute gap of `0.246`. The item-store level has the largest absolute gap, about `0.341`. At the three item-grain levels, learned candidates score between `1.04` and `1.15`. The floor sits at `1.38`–`1.39`.
+    **One window could be lucky.** A single four-week window is one draw from a seasonal year. The nine selection cutoffs show how the blend behaves across two months, and the stability screen penalises a model whose score swings between them. They are support, not independent tests, because they chose the model.
 
-    Neither the diagram nor the figure measures savings. Stockouts, promotions, and returns sit outside the model. No safety-stock or cost claim follows.
+    **The interval could be read as more than it is.** The interval around the headline resamples the hierarchy nodes of the one scored window. It says how much the score depends on which nodes happen to be in the panel, not how it would vary from month to month. For comparisons between models I used paired intervals over the same nodes, which is the fair way to ask whether one model beats another.
 
-    Next, we compare the final ranking with the two measured challengers and their rejection gates ([Results →](#sec-results)).
+    **The comparison could flatter the result.** The M5 winner used the same final window under a different training protocol, and [Nixtla's M5 evaluation](https://nixtlaverse.nixtla.io/datasetsforecast/m5.html.md) reports about 0.520 for it against 0.621 here, roughly 19% worse for this project. I claim no leaderboard standing; the supported comparison is against the floor on identical inputs.
 
-    **In plain terms:** The blend beats last week's sales overall, but not at every level or on every check. The largest proportional gain is at company total; the largest absolute gain is at item-store level.
-  figures: [m5_full_per_level_wrmsse]
+    **A score could be mistaken for savings.** Stockouts, promotions and returns sit outside the model, so nothing here measures money saved or safety stock avoided.
+  figures: []
 - id: results
   text_md: |
-    **The blend leads the best single fit by under `0.001` `WRMSSE`.** On the competition window, `m5_full_candidate_ranking` gives convex ensemble `0.6211`, best single `0.6219`, and floor `0.8929` official `WRMSSE`.
+    The blend beat the floor clearly, and almost all of that came from one model. On the competition window, scored once after the blend was frozen, it reaches official WRMSSE **0.6211** (95% node-bootstrap interval 0.5588 to 0.6974) against 0.8929 for repeating last week's sales, a 30.4% cut. The paired interval on that gap runs from a 27.6% to a 33.6% cut, so the win over the floor is not in doubt.
 
-    - The three pooled arms score `0.6219` / `0.6225` / `0.6459`, ahead of the global model's `0.6601`. Because the pooled arms are direct and the global arm recursive, this comparison does not isolate pooling as the cause.
-    - The Tweedie arm scores `0.6473` and `AutoETS` scores `0.7093`.
-    - The blend combines `0.95` store×category + `0.00` store + `0.05` department. Its edge over the best single (`lgbm_pool_store`) is `−0.00087` with paired 95% CI `[−0.00615, +0.00361]` (spanning zero — a near-tie). The single fit also has slightly better bottom `WAPE` (`0.7617` versus `0.7623`) and bias (`+0.0177` versus `+0.0222`).
+    The test result also lands where the selection cutoffs pointed. The blend beat the floor at all nine of them, by 23.6% to 41.6%, and the test cut sits inside that range. Those cutoffs chose the model, so this is consistency, not independent confirmation.
 
-    `m5_full_selection_origins` plots the blend, best single fit, and floor at each of the nine selection origins. These are the scores used for selection, not independent test confirmations.
+    **The gain is largest at the top of the hierarchy.** At the company total the blend's error is 44% below the floor's. At the item-store leaves the cut is about a quarter in relative terms but the largest in absolute terms, and every learned model lands within a few hundredths of the others there. Single items in single stores stay noisy for everyone.
 
-    A spike-capture variant for erratic series was rejected on the test window (`+0.0025` `WRMSSE`, CI `[0.0018, 0.0031]`, about `3.9` times the noise band). An earlier capped run of `2,000` series on the same window also regressed (`+0.0204`). On the nine committed selection origins the routed arm was marginally better (screen `0.6922` versus `0.6938`), so selection alone would not have rejected it. That test-window adoption check was a second use of the window; the headline model did not change.
+    The best seller from the data section shows what that looks like on one series. The blend follows its weekly rise and fall closely, but its forecasts for the 28 days add up to about 2,850 units against 3,454 sold, roughly a sixth short. The panel as a whole runs slightly the other way, about 2% over.
 
-    A later `Huber` variant never reached the test window. Screening stopped it after the first of nine selection origins, at `0.8683` against `0.7409` for the champion. Neither challenger appears in the main candidate ranking; only spike capture has a full test result, while the `Huber` claim is limited to that one origin.
+    **The best single model on the test window got zero weight.** The per-store model, the one the weight search dropped, scored 0.6219, behind the blend by under 0.001. The paired interval on that gap runs from 0.0062 in the blend's favour to 0.0036 against it, so the two are tied.
 
-    Next, we consolidate the exact values, protocol exceptions, and limits behind the recommendation ([Conclusions →](#sec-conclusions)).
+    The dropped model even has slightly lower bottom-level error and bias. The member that carries 0.95 of the weight scored 0.6225, and against that member the blend's small edge does hold up.
 
-    **In plain terms:** A 95/5 blend of two pooled models cuts overall error by 30.4% against last week's sales, but its edge over the best single model is tiny. Two attempts to improve erratic products were rejected.
-  figures: [m5_full_candidate_ranking, m5_full_selection_origins]
+    Nothing went wrong in the selection. On the nine cutoffs the per-store model averaged clearly worse than the store-and-category model, and the screen followed that evidence. The test window reversed the order of two near-identical models, which no screen can prevent.
+
+    **On quiet days, the floor still wins.** On days with zero sales, repeating last week is right 66.6% of the time against 57.2% for the blend, and every learned candidate trails the floor. Revenue weights keep this out of the official score, which is why it is reported beside it, and it is the caveat to carry with the headline.
+
+    The intermittent series from the data section shows the blend's side of the trade. It predicts a flat 0.3 to 0.5 units every day of the window. That scores nearly all of its zero days as correct, but it never commits to a sale on the seven days that did sell, the busiest of them five units.
+
+    **One challenger looked better until the final window.** The goal was to catch the spikes in erratic series, which sell regularly but swing widely. I built an arm that up-weights each series' busiest days and routed 674 of them to it, a choice made on the selection cutoffs alone. There it looked marginally better than the champion.
+
+    The adoption gate then scored it on the final window: a regression of 0.0025 in official score, with an interval of 0.0018 to 0.0031, about four times the noise band. I rejected it, and the champion did not change. That check was a second use of the scored window after the headline was fixed. I report it because the window is no longer untouched, even though it only confirmed the result. A later Huber-loss challenger never got that far: it lost badly on the first selection cutoff and was stopped there.
+
+    The whole committed evaluation logged about 375 hours of summed compute across all fits, which is not wall-clock time.
+
+    The tables give every candidate on the scored window and the paired differences behind the claims above. The charts rank the candidates, break the score down by hierarchy level, and plot the nine selection cutoffs.
+
+    | Candidate | Official WRMSSE | vs floor | Bottom WAPE | Bias | Zero-day accuracy |
+    |---|---:|---:|---:|---:|---:|
+    | Blend (`convex_ensemble`) | **0.6211** | **−30.4%** | 0.7623 | +0.0222 | 57.2% |
+    | Per store (`lgbm_pool_store`, weight 0.00) | 0.6219 | −30.3% | 0.7617 | +0.0177 | 57.8% |
+    | Per store × category (`lgbm_pool_storecat`, weight 0.95) | 0.6225 | −30.3% | 0.7626 | +0.0228 | 57.2% |
+    | Per department (`lgbm_pool_dept`, weight 0.05) | 0.6459 | −27.7% | 0.7615 | +0.0116 | 57.4% |
+    | Tweedie global (`lgbm_tweedie`) | 0.6473 | −27.5% | 0.7642 | +0.0122 | 56.6% |
+    | Global, recursive (`lgbm`) | 0.6601 | −26.1% | 0.7626 | +0.0041 | 58.1% |
+    | AutoETS (`auto_ets`) | 0.7093 | −20.6% | 0.7710 | −0.0063 | 60.9% |
+    | Floor (`seasonal_naive`) | 0.8929 | — | 0.9159 | −0.0120 | 66.6% |
+
+    | Paired difference, blend minus … (41,957 nodes, 2,000 resamples) | Point | 95% interval | Reading |
+    |---|---:|---:|---|
+    | Floor | −0.2718 | [−0.3000, −0.2461] | Clear win (relative −33.6% to −27.6%) |
+    | Per department | −0.02481 | [−0.04428, −0.00938] | Small, real edge |
+    | Per store × category (0.95 member) | −0.00147 | [−0.00208, −0.00084] | Tiny, real edge |
+    | Per store (zero weight) | −0.00087 | [−0.00615, +0.00361] | Spans zero: a near-tie |
+
+    **In plain terms:** The blend is a safe default for forecasting this hierarchy, because it beats the simple rule at every level by a wide margin. It does not beat the best single pooled model by any margin I can measure, and for items that rarely sell the simple rule is still the better guess.
+  figures: [m5_full_candidate_ranking, m5_full_per_level_wrmsse, m5_full_selection_origins]
 - id: conclusions
   text_md: |
-    ## Results summary
+    ## What I would reuse
 
-    **Use the screened pooled blend for this internal full-panel baseline, with its quiet-day and selection limits attached.** Across `30,490` series and `42,840` hierarchy nodes, official `WRMSSE` is `0.6211` against the seasonal-naive floor's `0.8929` on the competition window. This is not evidence of external leaderboard rank. See the [full evaluation report](https://amm-ds.github.io/portfolio/projects/02-demand-forecasting/) or [try the live demo](https://amm-ds.github.io/portfolio/demos/forecast-workbench/). The demo and sample curves show the scored `0.6211` blend; earlier blend history is recorded in `DESIGN.md`.
+    The spike-capture challenger taught the most expensive lesson. On the nine selection cutoffs it beat the champion's screen, narrowly, so selection alone would have shipped it. Only the final window showed it regressing beyond noise, and reading that window to find out spent the one clean test I had. **If you add a challenger after the headline is fixed, gate it on cutoffs before the test window, or accept that checking it spends the window.** The later Huber challenger followed that rule and was stopped on the first selection cutoff, at no cost to the test.
 
-    ## What the experiment taught
+    **Report zero-day accuracy beside the aggregate.** When most series are intermittent, a revenue-weighted score can improve while the model gets worse on most of the catalogue. Here the floor wins quiet days by about nine points, and only the separate check shows it.
 
-    - Three direct pooled fits beat the recursive global fit, but that comparison changes grouping and forecasting strategy together.
-    - The nine-origin stability screen selected three members; zero weight on one makes the result an effectively two-model `95/5` blend.
-    - The blend's edge of under `0.001` over the best single is marginal, and the single fit has slightly better bottom `WAPE` and bias.
-    - The floor remains better on zero-actual days. Full-scale `WRMSSE` does not remove that operational trade-off.
-    - Spike capture was rejected on the test window, whose second use is explicitly disclosed. The later `Huber` arm failed on its first selection origin and never reached test.
+    **A stability screen guards against lucky cutoffs, not near-ties.** The screen picked a sound blend, and the test window still preferred a model it had dropped, by under 0.001. If two candidates sit that close, report the paired interval against the best single model and call it a tie when it spans zero.
+
+    **Change one thing at a time when comparing model families.** The pooled models beat the global one, but they also switched from recursive to direct forecasting, so I cannot credit pooling alone. On a 600-series subset the result ran the other way. A structural claim needs a controlled comparison at the scale where it will be used.
+
+    **Pin everything that can drift.** A checksum on the data, pinned packages, fixed seeds and single-threaded fitting made a full re-run reproduce every score to under one millionth. That is what let the demo serve exactly the blend that was scored.
 
     ## Limits
 
-    - Members and weights use nine selection origins. The headline blend level carries a seeded node-bootstrap interval of `[0.5588, 0.6974]` over the `41,957` valid nodes (`2,000` resamples, `headline_interval.json`), and paired node bootstraps over the same nodes (`paired_intervals.json`) bound the blend-minus-floor gap at `-0.2718` (`[-0.3000, -0.2461]`, relative `-33.6%` to `-27.6%`, seed `3643`), blend minus `lgbm_pool_storecat` at `-0.00147` (`[-0.00208, -0.00084]`, seed `3644`), blend minus `lgbm_pool_dept` at `-0.02481` (`[-0.04428, -0.00938]`, seed `3645`), and blend minus `lgbm_pool_store` at `-0.00087` (`[-0.00615, +0.00361]`, seed `3646`, spanning zero — a near-tie). The separate spike-capture challenger does have a paired interval of `[0.00178, 0.00307]` for its regression. On the nine earlier origins used to select it, the blend beat the floor every time, by 23.6% to 41.6%; those origins are not independent tests.
-    - On zero-actual days the floor still wins, `66.6%` versus `57.2%` accuracy. Scaling the hierarchy does not solve intermittent demand.
-    - The demo band is the per-day minimum/maximum envelope of blend members, not a calibrated prediction interval with measured coverage.
-    - `N-HiTS`, `TFT`, and Chronos-class foundation models are not benchmarked. The M5 headline has no hierarchical reconciliation (`MinT`/`ERM`) arm; forecasts aggregate bottom-up only. Stockouts, promotions, and returns are unmodeled, so no savings or safety-stock claim follows.
+    - **One scored window.** Members and weights were chosen on nine selection cutoffs, and the headline comes from a single 28-day window. Its node-bootstrap interval [0.5588, 0.6974] (41,957 valid nodes, 2,000 resamples) covers which nodes are in the panel, not variation across months. On the nine selection cutoffs the blend beat the floor every time, by 23.6% to 41.6%; those cutoffs are not independent tests.
+    - **Near-tie with the best single model.** The blend's edge over the zero-weight per-store model is −0.00087 with paired 95% interval [−0.00615, +0.00361] (seed 3646), spanning zero. Against the floor the paired gap is −0.2718 [−0.3000, −0.2461].
+    - **Second use of the test window.** The spike-capture adoption gate read the scored window after the headline was fixed: +0.0025 WRMSSE, interval [0.0018, 0.0031]. The champion did not change, but the window is no longer untouched.
+    - **Quiet days.** On zero-actual days the floor is right 66.6% of the time against 57.2% for the blend. Scaling to the full hierarchy does not solve intermittent demand.
+    - **Pooling is not isolated.** Pooled arms are direct and the global arm is recursive, so their gap mixes grouping with forecasting strategy. A 600-series subset of dense, top-volume items measured the opposite.
+    - **Demo band.** The demo and sample-series band is the per-day minimum and maximum of the blend members, not a calibrated prediction interval with measured coverage. The two weighted members were refit under the scored configuration; the zero-weight member and the other comparison curves carry over from an earlier catalogue run with recursive pooled fits.
+    - **Not benchmarked.** N-HiTS, TFT and Chronos-class foundation models are not tested. There is no hierarchical reconciliation arm (MinT or ERM); forecasts aggregate bottom-up only.
+    - **No external rank.** Nixtla reports the M5 winner at about 0.520 against 0.621 here, under a different training protocol. No leaderboard equivalence is claimed.
+    - **No savings claim.** Stockouts, promotions and returns are unmodelled, so no savings or safety-stock claim follows.
 
-    ```diagram auto-02-demand-forecasting-5
-    ```
+    The [full evaluation report](https://amm-ds.github.io/portfolio/projects/02-demand-forecasting/) holds every supporting chart, and the [live demo](https://amm-ds.github.io/portfolio/demos/forecast-workbench/) serves the scored 0.6211 blend on 48 catalogue series. Earlier blend history is recorded in DESIGN.md.
 
     ## Exact numbers
 
-    Headline candidates on the test origin. Vs floor is the relative reduction; stability is population standard deviation over nine selection origins; `lgbm` is the recursive global fit.
+    Scored window (origin 2016-05-22, days 2016-05-23 to 2016-06-19): blend official WRMSSE 0.6211 (0.62105) against seasonal-naive 0.8929, −30.4%; node-bootstrap level 95% CI [0.5588, 0.6974] over 41,957 valid nodes (2,000 resamples, seed 3543, `headline_interval.json`). Paired node bootstraps over the same nodes (`paired_intervals.json`): blend minus floor −0.2718 [−0.3000, −0.2461], relative −30.4% [−33.6%, −27.6%] (seed 3643); minus `lgbm_pool_storecat` −0.00147 [−0.00208, −0.00084] (seed 3644); minus `lgbm_pool_dept` −0.02481 [−0.04428, −0.00938] (seed 3645); minus `lgbm_pool_store` −0.00087 [−0.00615, +0.00361] (seed 3646, spanning zero, a near-tie).
 
-    | candidate | official WRMSSE | vs floor | bottom WAPE | bias | stability |
-    |---|---|---|---|---|---|
-    | **convex_ensemble (champion)** | **0.6211** | **−30.4%** | **0.7623** | **+0.0222** | **0.0538** |
-    | lgbm_pool_store (best single) | 0.6219 | −30.3% | 0.7617 | +0.0177 | 0.0549 |
-    | lgbm | 0.6601 | −26.1% | 0.7626 | +0.0041 | 0.0347 |
-    | auto_ets | 0.7093 | −20.6% | 0.7710 | −0.0063 | 0.0525 |
-    | seasonal_naive (floor) | 0.8929 | — | 0.9159 | −0.0120 | 0.0577 |
+    Ensemble: `lgbm_pool_storecat × 0.95 + lgbm_pool_store × 0.00 + lgbm_pool_dept × 0.05`, the best three of six eligible candidates by mean + 1.0 × population standard deviation of per-cutoff official WRMSSE over nine cutoffs; a 0.05 simplex grid minimises the same screen. Selection screens: `lgbm_pool_storecat` 0.6939 (mean 0.6400, spread 0.0540), `lgbm_pool_store` 0.7073, `lgbm_pool_dept` 0.7278, `lgbm` 0.7287 (spread 0.0347, the smallest), `lgbm_tweedie` 0.7603, `auto_ets` 0.8042; blend 0.6938. Spread (population standard deviation over the nine cutoffs): blend 0.0538, `lgbm_pool_store` 0.0549, `lgbm_pool_storecat` 0.0540, `lgbm_pool_dept` 0.0470, `lgbm_tweedie` 0.0555, `lgbm` 0.0347, `auto_ets` 0.0525, `seasonal_naive` 0.0577 (screen 1.0196). Blend-vs-floor reduction on the nine selection cutoffs: 23.6% to 41.6%.
 
-    The ensemble is `lgbm_pool_storecat × 0.95 + lgbm_pool_store × 0.00 + lgbm_pool_dept × 0.05`. These are the best three of six eligible candidates by mean + `1.0 ×` population standard deviation over nine origins. A `0.05` simplex grid minimizes the same screen.
+    Official WRMSSE by hierarchy level on the scored window:
+
+    | Level | Blend | Per store (best single) | Floor |
+    |---|---:|---:|---:|
+    | Total | 0.314 | 0.298 | 0.560 |
+    | State | 0.406 | 0.396 | 0.673 |
+    | Store | 0.461 | 0.456 | 0.718 |
+    | Category | 0.366 | 0.365 | 0.623 |
+    | Department | 0.461 | 0.475 | 0.708 |
+    | State × category | 0.482 | 0.484 | 0.760 |
+    | State × department | 0.565 | 0.577 | 0.829 |
+    | Store × category | 0.541 | 0.542 | 0.801 |
+    | Store × department | 0.636 | 0.643 | 0.888 |
+    | Item | 1.110 | 1.115 | 1.392 |
+    | State × item | 1.070 | 1.071 | 1.380 |
+    | Item × store | 1.042 | 1.041 | 1.383 |
+
+    Total has the largest relative cut against the floor (43.9%, an absolute gap of 0.246); item × store has the largest absolute gap (about 0.341). At the three item-grain levels learned candidates score 1.04 to 1.15 (AutoETS 1.15 at item level) and the floor 1.38 to 1.39. Zero-day accuracy: floor 66.6%, blend 57.2%; blend bias +2.2% of mean actual sales.
+
+    Spike-capture challenger (`erratic_refinement` in `metrics.json`): peak arm up-weights each series' top-decile demand days (weight 3.0 chosen on the selection screen, 0.6792 vs 0.6844 for 2.0); 674 of 2,288 erratic dense series (ADI < 1.32, CV² ≥ 0.49) routed to it on selection cutoffs only. Selection screen 0.6922 (routed) vs 0.6938 (champion). Scored window: routed 0.6235 vs 0.6211, +0.0025 (0.00249) [0.0018, 0.0031] (paired bootstrap seed 3343, [0.00178, 0.00307]), noise band 0.00064, about 3.9 times over; erratic win rate vs floor 82.5% vs 82.6% (1,887 vs 1,890 of 2,288). Gate rejected; champion kept. Huber challenger (`erratic_challenger.json`): 0.8683 vs 0.7409 for the champion at the first selection cutoff (2016-03-20); stopped there. An earlier capped run (2,000 series, recursive) also regressed: +0.0204 against a noise band of about ±0.0106.
+
+    Compute: `evaluation_metadata.json` records 1,348,530.6 seconds of summed runtime across candidates and cutoffs; no supported single-machine wall-clock duration is committed. Reproduction: a refit of the two weighted members at the scored cutoff matched member and blend scores to under `1e-6` (`evaluation_metadata.json` `e9_blend_refit.reproduction`, absolute delta 0.0).
+
+    Worked-example series (`catalog_meta.json`, `figures/m5_full_sample_series.json`): `FOODS_3_090_CA_3`, volume rank 0, 3,454 units in the scored window, erratic (ADI 1.23, CV² 0.68), blend total 2,854.7; `HOUSEHOLD_1_336_CA_3`, intermittency rank 0, ADI 105.86, 4 selling days of 56 before the cutoff, 18 units on 7 of 28 scored days, blend 0.31 to 0.51 units a day (below 0.5 on 20 of its 21 zero days, at most 0.47 on selling days); `HOUSEHOLD_1_110_TX_2`, volume rank 260, smooth (ADI 1.10), 408 units in the scored window.
 
     ## Protocol
 
-    - Full `M5` panel: `30,490` bottom series × `1,969` days; `12` hierarchy levels and `42,840` revenue-weighted nodes.
-    - Origins: `10` weekly cutoffs with `7`-day spacing. Nine origins from 2016-03-20 through 2016-05-15 select; 2016-05-22 starts the `28`-day test window. Minimum training history is `1,096` days.
-    - Candidates: eight total, with five `LightGBM` fits. The global arm is recursive; pooled arms are direct. `AutoETS`, `seasonal_naive`, and the convex ensemble complete the set.
-    - Metrics: official hierarchical `WRMSSE`, bottom `WAPE`, bias, stability, per-level `WRMSSE`, and zero-day accuracy. Syntetos-Boylan thresholds `1.32` / `0.49` identify `2,754` dense and `27,736` intermittent series.
-    - Runtime metadata records `1,348,530.6` seconds of summed compute. No supported single-machine wall-clock duration is committed. With pinned packages and single-threaded LightGBM, a re-run reproduced member and blend scores to under `1e-6`; cross-platform bit identity is not tested.
+    - Panel (`m5_full_v1`): 30,490 bottom series × 1,969 days, 47,649,940 rows, 59.5% zero days; 12 hierarchy levels and 42,840 revenue-weighted nodes. Source: Nixtla `datasetsforecast` mirror, pinned by `SHA-256` in `data_m5/`.
+    - Cutoffs: 10 weekly origins with 7-day spacing. Nine from 2016-03-20 through 2016-05-15 select; 2016-05-22 starts the 28-day scored window. Minimum training history is 1,096 days.
+    - Candidates: eight in total, five of them LightGBM. The global arm (`lgbm`) is recursive; the pooled arms (10 store, 30 store × category and 7 department groups) are direct, one model per horizon day. `lgbm_tweedie`, `auto_ets`, `seasonal_naive` (the last seven days repeated) and `convex_ensemble` complete the set.
+    - Features: lags 1/7/14/21/28; rolling means over 7/28/56/84 days; rolling standard deviations over 7/28 days at lag 1 and 7 days at lag 7; an expanding mean; calendar fields, price, events and SNAP food-assistance flags. Tuned settings use seed 42; LightGBM runs single-threaded with fixed group order.
+    - Metrics: official hierarchical WRMSSE (per-node RMSSE against train-window day-to-day variation, weights from revenue over the preceding 28 days, equal total per level), bottom WAPE, signed bias, stability (population standard deviation over the nine cutoffs), per-level WRMSSE, and zero-day accuracy (a forecast below 0.5 on a zero-actual day is correct). Syntetos-Boylan thresholds 1.32 (ADI) and 0.49 (CV²) identify 2,754 dense and 27,736 intermittent series on history to the last selection cutoff.
+    - Intervals: seeded node bootstraps over the 41,957 valid nodes of the scored window, 2,000 resamples, percentile 2.5/97.5; paired versions resample (weight, RMSSE, RMSSE) triples together.
+    - Files: `reports_m5_full/metrics.json`, `evaluation_metadata.json`, `headline_interval.json`, `paired_intervals.json`, `erratic_challenger.json`; worked examples from `catalog_meta.json` and `figures/m5_full_sample_series.json`. The demo catalog is 48 series (24 top-volume, 24 hardest-intermittent); its `catalog_forecasts.parquet` is local-only.
 
-    **In plain terms:** A 95/5 blend of two pooled models cuts overall Walmart forecast error by 30.4%. The gain over one good model is tiny, and last week's sales still handle quiet days better.
+    **In plain terms:** For a hierarchy like Walmart's, a screened blend of pooled models is a sound replacement for repeating last week's sales everywhere except the quietest shelves. The open work is a challenger that beats it on the selection cutoffs without giving back quiet-day accuracy, tested before the final window is read.
   figures: []
 key_concepts:
-- '**Official hierarchical WRMSSE**: The competition metric scales each node''s error by train-window volatility, applies revenue weights, and averages with equal total weight per level across all 42,840 nodes.'
-- '**Multi-level pooling**: Direct LightGBM fits per store, store×category cell, or department beat the recursive global fit; the comparison does not isolate pooling from forecasting strategy.'
-- '**Tweedie loss**: A training objective based on a compound-Poisson-style likelihood for intermittent counts, used as a diverse candidate in the internal model comparison.'
-- '**Stability-screened selection**: Members are chosen by mean + 1.0×std of per-origin scores across nine selection origins, favoring a stable blend over a lucky one.'
-- '**Intermittent demand**: Sales occur only occasionally. This describes 91% of the panel''s series, while 59.5% of days are zero. Quiet days strongly affect accuracy, and the floor still wins them.'
-- '**Test-window disclosure**: The champion is selected on nine past origins and scored on the final window. A later challenger gate reread that window and is reported separately.'
+- "**Official hierarchical WRMSSE:** The competition score rolls every forecast up through 12 levels, scales each node's error by how much it normally moves, and weights nodes by revenue with equal total weight per level."
+- "**Seasonal-naive floor:** Repeating each series' last seven days of sales forward. It costs nothing, captures the weekly rhythm, and still wins most zero-sale days."
+- "**Pooled models:** One LightGBM model per store, per store-and-category cell or per department. They beat the single global model here, but they also forecast directly rather than recursively, so pooling alone is not proven to be the cause."
+- "**Stability screen:** Candidates are ranked by mean error across nine past cutoffs plus one standard deviation, so a model that is steady beats one that was right once."
+- "**Intermittent demand:** A series that sells only now and then. About nine in ten series here are intermittent, which is why zero-day accuracy is reported beside the headline."
+- "**Test-window disclosure:** The headline comes from one scored read of the final window. A later challenger check read it again; that second use is reported, and the champion did not change."
 roadmap:
 - status: shipped
   title: Pin the full M5 panel
@@ -241,8 +289,8 @@ roadmap:
   title: Gate a new erratic challenger
   detail: 'Gate: beat 0.7409 on origin 1 with no zero-day accuracy loss.'
 figure_captions:
-  m5_full_candidate_ranking: 'All 8 candidates ranked by official hierarchical WRMSSE on the competition window across 42,840 revenue-weighted nodes. Lower bars are better. The convex ensemble leads at 0.6211, the best single pooled fit scores 0.6219, and the seasonal-naive floor scores 0.8929. Whisker: node-bootstrap 95% CI of the blend level; other bars have none.'
-  m5_full_sample_series: 'Three catalog series at the 2016-05-22 test origin: 56-day history, 28-day actuals, and the committed 0.6211 blend (weights 0.95 store×category / 0.05 department) with its member-envelope band. The envelope is the per-day min/max of the blend members, not a calibrated interval.'
-  m5_full_per_level_wrmsse: 'Official WRMSSE by hierarchy level for the convex ensemble, seasonal-naive floor, and best single fit. Each level receives equal total weight. Total has the largest relative cut against the floor (43.9%); item-store has the largest absolute gap (about 0.341).'
-  m5_full_pooling_panel: 'All eight candidates on the full M5 test panel. Left: signed bias as a percentage of mean actual sales; positive means over-forecasting. Right: accuracy on zero-actual days, where a forecast below 0.5 is correct. The floor leads at 66.6% versus 57.2% for the blend.'
-  m5_full_selection_origins: 'Official hierarchical WRMSSE at each of the nine selection origins for the convex ensemble, best single fit, and seasonal-naive floor. These origins selected the model and are not independent test confirmations.'
+  m5_full_candidate_ranking: "All 8 candidates ranked by official hierarchical WRMSSE on the competition window across 42,840 revenue-weighted nodes; lower is better. The blend leads at 0.6211, the best single pooled model scores 0.6219, and repeating last week's sales scores 0.8929. Whisker: node-bootstrap 95% interval of the blend's score; other bars have none."
+  m5_full_sample_series: "Three catalogue series at the 2016-05-22 cutoff: the panel's best seller, its most intermittent series and a smooth mid-volume item, each with 56 days of history, the 28 actual days and the scored 0.6211 blend. The shaded band is the per-day minimum and maximum of the blend members, not a calibrated interval."
+  m5_full_per_level_wrmsse: "Official WRMSSE at each of the 12 hierarchy levels for the blend, the floor and the best single model. Each level carries equal total weight. The company total has the largest relative cut against the floor (43.9%); item-in-store has the largest absolute gap (about 0.341)."
+  m5_full_pooling_panel: "All eight candidates on the scored window. Left: signed bias as a percentage of mean actual sales, where positive means over-forecasting. Right: accuracy on zero-sale days, where a forecast below 0.5 counts as correct. The floor leads at 66.6% against 57.2% for the blend."
+  m5_full_selection_origins: "Official WRMSSE at each of the nine selection cutoffs for the blend, the best single model on test and the floor. These cutoffs chose the model, so they are selection evidence, not independent tests."
