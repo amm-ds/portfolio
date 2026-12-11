@@ -174,3 +174,76 @@ The other projects are unchanged: 01 8.9, 06 9.1, 08 9.0, 09 9.2, 10 9.0, 11 9.1
   2. `stamp_metrics_meta.py` for 05, 07, 10 and 13, then `dvc commit -f` on those stages.
   3. `stamp_metrics_meta --check` green.
   4. Commit.
+
+---
+
+# Committed-tree re-review and regrade at `a2719cdb` (2026-12-11)
+
+Tree: `a2719cdb` = `main` = `origin/main`, clean. Live `/health` reports `a2719cdb084c…`, `ready: true` (checked 2026-12-11).
+Commits reviewed: `c74cc702` (Track 1: 07/10/05 DVC + 05/07 nits) and `a2719cdb` (Track 2: 02 M5 figures, 02/05 locks, deploy log). F12 landed earlier in `20501844`.
+Status: **approved.** No blocking findings. Three small new nits (N1–N3) and the DVC-lock backlog go into `collaboration/designs/20261211-kimi-paid-and-cleanup/03-implementation-handoff.md`.
+
+## What I checked
+
+| Item | Result |
+|---|---|
+| 07 F12 | Fixed. `docs/projects/07-open-data-mobility.md:52-63` now cites 16 one-day blocks, the HPO vs refit `val_mae` split, and says `gbm_tuned − xgb` crosses zero on 1-day blocks. It matches README and `story.yaml`. |
+| 07 `serving.deps` | Fixed. All three arms' `hpo_*.json` and the six `*_tuned.joblib` files are deps (`dvc.yaml:144-157`). |
+| 07 `cache: false` + lock | `figures`, `metrics.json`, `serving`, `report.html` are `cache: false`. Root `dvc status`: **0 stale stages** for 07. |
+| 07 `n_zones_val` dedupe | Fixed. It is only in `val_window`, and the test asserts that the top-level key is absent. The numbers are unchanged; only `elapsed_s` moved. |
+| 05 `fairness_slices.png` | **Viewed.** The vertical `0 / n=9` label sits in the raw-recall slot and no longer touches the served-precision bar. Raw cost is `#a78bfa`, distinct from raw-recall grey. The title is data-driven ("catches 2/9 … raw missed all 9"). |
+| 05 lock | Full `dvc.lock` with `cache: false` on `serving` and `demo_payload`. **0 stale stages.** No git-tracked out is cached. `metrics.json` is 246 lines (F6 holds). |
+| 02 M5 PNGs | **All five viewed** under `docs/assets/projects/02-demand-forecasting/`. They are embedded in `docs/projects/02-demand-forecasting.md:88-98` and linked from `README.md:197-207`. Ranking: the duplicate legend is gone (`showlegend=False`), the blend label sits above the whisker, and the subtitle wraps. Sample series: the x ticks are rotated, the takeaway wraps, and the margins clear the titles. Pooling panel: the x-titles clear the tilted ticks. Per-level and origins charts are clean. |
+| 02 `evaluate_m5_full` lock | Recorded. The lock's out md5s equal the committed `reports_m5_full/metrics.json` (`3bce63c2…`) and `evaluation_metadata.json` (`1c3dc496…`). The stage stays `frozen: true`. O2 is closed. |
+| 10 `demo_payload` | `cache: false`, and it is locked. `prepare` and `train` are still stale (see the handoff). |
+
+Gates I re-ran on `a2719cdb`:
+- ruff check;
+- ruff format (1,215 files);
+- `lint_story_language`, `check_docs`, `check_short_copy`, `check_demo_contract` and `check_diagram_fences`;
+- `gen_static_registry`, `gen_story_short` and `gen_route_manifest --check`;
+- `check_headline_numbers` (24 claims, 0 findings);
+- `stamp_metrics_meta --check` (17 artifacts).
+
+All green. pytest: 05 70 · 07 75 · 10 73 · 02 figure and payload tests 11, all passed. I did not re-run the full 02 suite, `npm` or `mkdocs`.
+
+## New nits (none blocking)
+
+| ID | Severity | Finding | Resolution |
+|---|---|---|---|
+| N1 | nit (V, 02) | `m5_full_candidate_ranking.png` draws a zero-length whisker cap on every non-blend bar, because `error_y.array` uses `0.0`, which still renders the 5-px cap. That visually contradicts "other bars have none". | Use `None` (or NaN) for the non-blend entries in `array` and `arrayminus`, then re-export the PNG. |
+| N2 | nit (V, 02) | Sample-series subplot titles repeat ADI ("ADI 105.9, rank 0 · … (ADI 105.86)"), and the x-axis mixes `d-55…d0` offsets with dates. | Drop the second ADI. Optionally label the history ticks as dates too. |
+| N3 | minor (T, 02) | (a) Every UCI stage depends on the whole `src/demand_forecasting` directory, so the M5-only figure edit made all 6 UCI stages stale. (b) The `evaluate` and `serving` outs are git-tracked but cached. (c) The M5 figure JSON and HTML are built by `build-figures-m5-full`, which has no DVC stage. (d) `m5_track.py` (2,342 lines) and `m5_full.py` (2,132 lines) are still oversized. | See WP-C1 and WP-C2 in the handoff. |
+
+## Regrade at `a2719cdb`
+
+Convention unchanged: axis = mean of its two sub-scores; overall = mean of four axes, one decimal, exact midpoints round down. Rows marked "carried" have no change since their last graded state.
+
+| Project | C | L | R | S | Q | T | V | Unrounded | Overall | 12/10 | Change | Why |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 01 RAG | 9.0 | 9.1 | 9.0 | 8.7 | 8.9 | 8.9 | 8.8 | 8.900 | **8.9** | 8.9 | 0 | carried. R9 caps S. |
+| 02 Demand | 9.1 | 9.1 | 9.0 | 8.9 | 9.1 | 8.8 | 9.0 | 9.000 | **9.0** | 8.9 | **+0.1** | V 8.8 → 9.0: five M5 PNGs rendered, viewed, embedded and legible (N1 and N2 are nits). T 8.7 → 8.8: `evaluate_m5_full` locked and the exporter wired. N3 holds T below 9.0. |
+| 03 Anomaly | 9.2 | 9.2 | 9.2 | 8.9 | 9.2 | 9.1 | 9.0 | 9.100 | **9.1** | 9.1 | 0 | carried |
+| 04 NLP | 9.0 | 9.1 | 9.0 | 8.9 | 9.0 | 9.0 | 9.0 | 9.000 | **9.0** | 9.0 | 0 | carried |
+| 05 Churn | 9.1 | 9.1 | 9.0 | 8.9 | 9.0 | 9.0 | 9.0 | 9.0125 | **9.0** | 8.9 | **+0.1** | V 8.9 → 9.0: both F11 follow-up nits fixed (viewed). T 8.6 → 9.0: full lock, 0 stale stages, no cached git-tracked outs. That was the last T cap from the 12/04 list. |
+| 06 Routing | 9.2 | 9.3 | 9.1 | 9.0 | 9.1 | 9.0 | 8.9 | 9.0625 | **9.1** | 9.1 | 0 | carried |
+| 07 Mobility | 9.1 | 9.1 | 9.1 | 9.0 | 9.1 | 9.1 | 9.1 | 9.0875 | **9.1** | 9.0 | **+0.1** | L 8.9 → 9.1: F12 is fixed in docs. T 9.0 → 9.1: serving deps cover all three arms, `cache: false`, 0 stale stages, and the duplicate key is removed. |
+| 08 Serving | 9.1 | 9.2 | 8.9 | 8.8 | 9.1 | 8.9 | 9.2 | 9.050 | **9.0** | 9.0 | 0 | carried. A midpoint, rounded down. |
+| 09 Agentic | 9.2 | 9.3 | 9.2 | 8.9 | 9.3 | 9.3 | 9.2 | 9.200 | **9.2** | 9.2 | 0 | carried |
+| 10 Uplift | 9.0 | 9.1 | 8.9 | 8.8 | 8.9 | 9.0 | 9.0 | 8.9625 | **9.0** | 9.0 | 0 | `demo_payload` locked. `prepare` and `train` are still stale, so T stays 9.0. Still a round-up. |
+| 11 Data eng | 9.1 | 9.1 | 9.2 | 9.0 | 9.2 | 9.1 | 9.1 | 9.1125 | **9.1** | 9.1 | 0 | carried |
+| 12 Tabular | 9.1 | 9.2 | 9.1 | 9.1 | 9.2 | 9.0 | 9.1 | 9.1125 | **9.1** | 9.1 | 0 | carried |
+| 13 Serving | 9.1 | 9.0 | 9.1 | 8.9 | 9.1 | 9.0 | 9.0 | 9.025 | **9.0** | 9.0 | 0 | carried |
+| 15 RL | 9.4 | 9.5 | 9.4 | 9.2 | 9.2 | 9.1 | 9.3 | 9.300 | **9.3** | 9.3 | 0 | carried. 5 of 6 stages have no lock entry (WP-C1). |
+
+**Result: 13 of 14 projects are at or above 9.0. 02 and 05 crossed, and 07 rose to 9.1.** Only 01 is below, at 8.90 (R9).
+- Mean of the rounded overalls: 9.05 → **9.06**.
+- Thin margins:
+  - 02 at exactly 9.000;
+  - 05 at 9.0125;
+  - 10 at 8.9625, a round-up;
+  - 04 at 9.000;
+  - 13 at 9.025.
+- Any T or V regression on 02 drops it back to 8.9. Fixing N1 and N3 is what protects it.
+
+**01's path to 9.0:** R9 alone (S 8.7 → 9.1) gives 8.95, which rounds down to 8.9. 01 also needs T at 9.0 (its WP-C1 lock cleanup, 8.9625 → 9.0) or V at 9.0. Both are in the handoff.

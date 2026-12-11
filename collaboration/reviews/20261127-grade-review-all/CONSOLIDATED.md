@@ -58,7 +58,7 @@ Copy defects to fix before commit: the items listed per project above.
 
 ## Current status (2026-11-30)
 
-The **Scores** table below is the original 2026-11-27 review and is kept for the record. The current scores are in the last section, **Post-Phase-2 / Wave-3 re-review scores (2026-12-09)**: graded on the committed and pushed tree at `484c4aca`. Seven projects are at 9.0 or above (03, 06, 08, 09, 11, 12, 15). 07 dropped to 8.8 on a newly found validation-split defect (F1). Recorded grades are unchanged and remain the owner's decision. Open fixes: 07's non-temporal validation split (F1); 01 and 10 copy (F2, F3); 13's thread-matched rerun (R10); 02's blend-edge interval (R3); 05's figures.
+The **Scores** table below is the original 2026-11-27 review and is kept for the record. The current scores are in the last section, **Committed-tree regrade at `a2719cdb` (2026-12-11)**: 13 of 14 at or above 9.0. The paragraph that follows describes the 2026-11-30 state and is kept for history. Seven projects are at 9.0 or above (03, 06, 08, 09, 11, 12, 15). 07 dropped to 8.8 on a newly found validation-split defect (F1). Recorded grades are unchanged and remain the owner's decision. Open fixes: 07's non-temporal validation split (F1); 01 and 10 copy (F2, F3); 13's thread-matched rerun (R10); 02's blend-edge interval (R3); 05's figures.
 
 ## Scores
 
@@ -306,3 +306,42 @@ See `20261209-post-wave3-rereview/POST-EXEC-REVIEW.md`, section "Follow-up round
 - F8–F11, OQ-1 and OQ-2 are fixed. The 02 store edge is a near-tie: −0.00087 [−0.00615, +0.00361], from an exact refit.
 - Grades are unchanged after rounding (11 of 14 at or above 9.0; mean 9.04), but 04, 07 and 13 now clear 9.0 without rounding up.
 - One new copy finding, F12: the validation CIs on the 07 docs page are stale. Fixing it lifts 07 to 9.1 and the mean to 9.05.
+
+## Committed-tree regrade at `a2719cdb` (2026-12-11)
+
+Source: `../20261209-post-wave3-rereview/POST-EXEC-REVIEW.md`, last section.
+- Graded on `a2719cdb`, which is `main` = `origin/main`, clean, and live (`/health` sha `a2719cdb`).
+- Method unchanged.
+- The **Record** column is unchanged; recording the grades is the owner's call.
+
+| Project | C | L | R | S | Q | T | V | Unrounded | 12/10 (working tree) | **a2719cdb** | At 9.0? |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 01 RAG | 9.0 | 9.1 | 9.0 | 8.7 | 8.9 | 8.9 | 8.8 | 8.900 | 8.9 | **8.9** | no (R9) |
+| 02 Demand | 9.1 | 9.1 | 9.0 | 8.9 | 9.1 | 8.8 | 9.0 | 9.000 | 8.9 | **9.0** | yes (exact) |
+| 03 Anomaly | 9.2 | 9.2 | 9.2 | 8.9 | 9.2 | 9.1 | 9.0 | 9.100 | 9.1 | **9.1** | yes |
+| 04 NLP | 9.0 | 9.1 | 9.0 | 8.9 | 9.0 | 9.0 | 9.0 | 9.000 | 9.0 | **9.0** | yes (exact) |
+| 05 Churn | 9.1 | 9.1 | 9.0 | 8.9 | 9.0 | 9.0 | 9.0 | 9.0125 | 8.9 | **9.0** | yes |
+| 06 Routing | 9.2 | 9.3 | 9.1 | 9.0 | 9.1 | 9.0 | 8.9 | 9.0625 | 9.1 | **9.1** | yes |
+| 07 Mobility | 9.1 | 9.1 | 9.1 | 9.0 | 9.1 | 9.1 | 9.1 | 9.0875 | 9.0 | **9.1** | yes |
+| 08 Serving | 9.1 | 9.2 | 8.9 | 8.8 | 9.1 | 8.9 | 9.2 | 9.050 | 9.0 | **9.0** | yes (midpoint, rounded down) |
+| 09 Agentic | 9.2 | 9.3 | 9.2 | 8.9 | 9.3 | 9.3 | 9.2 | 9.200 | 9.2 | **9.2** | yes |
+| 10 Uplift | 9.0 | 9.1 | 8.9 | 8.8 | 8.9 | 9.0 | 9.0 | 8.9625 | 9.0 | **9.0** | yes (round-up) |
+| 11 Data eng | 9.1 | 9.1 | 9.2 | 9.0 | 9.2 | 9.1 | 9.1 | 9.1125 | 9.1 | **9.1** | yes |
+| 12 Tabular | 9.1 | 9.2 | 9.1 | 9.1 | 9.2 | 9.0 | 9.1 | 9.1125 | 9.1 | **9.1** | yes |
+| 13 Serving | 9.1 | 9.0 | 9.1 | 8.9 | 9.1 | 9.0 | 9.0 | 9.025 | 9.0 | **9.0** | yes |
+| 15 RL | 9.4 | 9.5 | 9.4 | 9.2 | 9.2 | 9.1 | 9.3 | 9.300 | 9.3 | **9.3** | yes |
+
+**Count: 13 of 14 at or above 9.0, up from 11.** 02 and 05 crossed; 07 moved to 9.1. The mean of the rounded overalls is 9.06.
+
+What changed:
+- 02: V 8.8 → 9.0 (five M5 PNGs viewed and embedded) and T 8.7 → 8.8 (`evaluate_m5_full` locked).
+- 05: V 8.9 → 9.0 and T 8.6 → 9.0 (full lock, 0 stale stages).
+- 07: L 8.9 → 9.1 (F12) and T 9.0 → 9.1 (serving deps, locks).
+
+Still open:
+- 01 R9.
+- 02 N1–N3: whisker caps, a subplot title, the whole-package DVC deps, and oversized modules.
+- DVC lock staleness in 01, 02, 03, 04, 06, 08, 09, 10, 11, 12, 13 and 15.
+- VPS maintenance.
+
+Next round: `collaboration/designs/20261211-kimi-paid-and-cleanup/03-implementation-handoff.md`. It has a $13.00 Kimi budget (01 R9, 09 baseline arm, 04 full-test cascade, plus a reserve) and zero-cost cleanup work packages.
