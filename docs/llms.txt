@@ -36,6 +36,7 @@ conclusions), with the honest delta vs the naive baseline:
 - [engineering-playbook.md](engineering-playbook.md) — review culture and the PR bar.
 - [site/how-this-was-built.md](site/how-this-was-built.md) — the tools-and-process story, first person.
 - [engineering/statistical-intervals.md](engineering/statistical-intervals.md) — the interval methods behind the reported deltas.
+- [engineering/storytelling-guide.md](engineering/storytelling-guide.md) — first-person case-study writing standard, rules, and 7-item editorial rubric.
 
 ## Architecture (explanation + reference)
 

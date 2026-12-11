@@ -53,8 +53,9 @@ for a human reader first while keeping 100% truth-in-copy:
   warnings (word budgets, Flesch reading ease, numeric density, figure IDs in
   prose, long sentences, formulaic transitions) are advisory diagnostics — never
   require "0 warnings" as an acceptance criterion in handoffs. Editorial review
-  is the quality gate for prose. The full style guide (`storytelling-guide.md`)
-  will be codified from the approved `01-rag-agent` pilot.
+  is the quality gate for prose. See [storytelling-guide.md](storytelling-guide.md)
+  for the full style guide, Good/Bad examples from `01-rag-agent`, and the
+  7-item editorial rubric.
 
 ## Truth in copy
 

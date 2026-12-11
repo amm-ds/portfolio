@@ -68,6 +68,7 @@ nav:
       - Playbook: engineering-playbook.md
       - How this was built: site/how-this-was-built.md
       - Statistical intervals: engineering/statistical-intervals.md
+      - Storytelling guide: engineering/storytelling-guide.md
   - Projects:
       - projects/index.md
   - Apps:
