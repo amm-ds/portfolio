@@ -33,7 +33,7 @@ MAILTO=ops@example.com
 # Image retention every Monday at 04:32: keep the newest 2 `amm-ds-portfolio`
 # tags (current + previous for rollback) and never touch any image currently
 # used by a running container (`docker ps --format '{{.Image}}'`).
-32 4 * * 1 root running=$(docker ps --format '{{.Image}}'); docker images --format '{{.Repository}}:{{.Tag}}' amm-ds-portfolio | awk 'NR > 2' | while read -r img; do case "$img" in *:<none>) continue ;; esac; printf '%s\n' "$running" | grep -Fxq "$img" || docker rmi "$img"; done
+32 4 * * 1 root running=$(docker ps --format '{{.Image}}'); docker images --format '{{.Repository}}:{{.Tag}}' amm-ds-portfolio | awk 'NR > 2' | while read -r img; do case "$img" in *":<none>") continue ;; esac; printf '%s\n' "$running" | grep -Fxq "$img" || docker rmi "$img"; done
 ```
 
 The disk check fires every 15 minutes while usage remains at or above 80%. On
