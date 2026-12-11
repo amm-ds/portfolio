@@ -31,6 +31,8 @@ stages:
 
   benchmark:
     cmd: uv run --python 3.12.9 python -m model_serving.cli benchmark --params-file params.yaml
+    # frozen: outputs from 05ad899c; re-run = live latency benchmark (13:train verified abs_diff=0.0; only model metadata bytes in data/models changed)
+    frozen: true
     deps:
       - src/model_serving/
       - params.yaml
@@ -44,6 +46,8 @@ stages:
 
   docker:
     cmd: uv run --python 3.12.9 python -m model_serving.cli docker --params-file params.yaml
+    # frozen: outputs from 05ad899c; re-run = Docker image build + footprint probe (Dockerfile/compose unchanged; only find_repo_root/report/figures edited)
+    frozen: true
     deps:
       - src/model_serving/
       - params.yaml

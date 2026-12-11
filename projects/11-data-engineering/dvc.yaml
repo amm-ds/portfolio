@@ -1,6 +1,8 @@
 stages:
   fetch:
     cmd: uv run python -m data_engineering.cli fetch-data --params-file params.yaml
+    # frozen: outputs from fc81118e; re-run = network NYC TLC parquet fetch (later edits are dead-code/docstring cleanup)
+    frozen: true
     deps:
       - src/data_engineering/
       - params.yaml
@@ -20,6 +22,8 @@ stages:
 
   evaluate:
     cmd: uv run python -m data_engineering.cli evaluate --params-file params.yaml
+    # frozen: outputs from fc81118e (restamped 484c4aca); re-run = timing benchmark (later edits are docstrings/typing/figure polish)
+    frozen: true
     deps:
       - src/data_engineering/
       - params.yaml
@@ -32,17 +36,31 @@ stages:
       - repeats
       - memory_probes
     outs:
-      - reports/metrics.json
-      - reports/evaluation_metadata.json
-      - reports/report.html
-      - reports/results.md
-      - reports/figures/task_times_dotplot.html
-      - reports/figures/task_times_dotplot.json
-      - reports/figures/speedup_overview.html
-      - reports/figures/speedup_overview.json
-      - reports/figures/scalability_lines.html
-      - reports/figures/scalability_lines.json
-      - reports/figures/memory_lollipop.html
-      - reports/figures/memory_lollipop.json
-      - reports/figures/normalized_heatmap.html
-      - reports/figures/normalized_heatmap.json
+      - reports/metrics.json:
+          cache: false
+      - reports/evaluation_metadata.json:
+          cache: false
+      - reports/report.html:
+          cache: false
+      - reports/results.md:
+          cache: false
+      - reports/figures/task_times_dotplot.html:
+          cache: false
+      - reports/figures/task_times_dotplot.json:
+          cache: false
+      - reports/figures/speedup_overview.html:
+          cache: false
+      - reports/figures/speedup_overview.json:
+          cache: false
+      - reports/figures/scalability_lines.html:
+          cache: false
+      - reports/figures/scalability_lines.json:
+          cache: false
+      - reports/figures/memory_lollipop.html:
+          cache: false
+      - reports/figures/memory_lollipop.json:
+          cache: false
+      - reports/figures/normalized_heatmap.html:
+          cache: false
+      - reports/figures/normalized_heatmap.json:
+          cache: false

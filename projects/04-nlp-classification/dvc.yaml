@@ -1,6 +1,8 @@
 stages:
   prepare:
     cmd: uv run python -m nlp_classification.cli prepare
+    # frozen: outputs from b6032387; re-run = HF dataset download (data/train rows identical; only HF map cache file added)
+    frozen: true
     deps:
       - src/nlp_classification
       - params.yaml
@@ -12,6 +14,8 @@ stages:
       - data/dataset_contract.json
   train-baseline:
     cmd: uv run python -m nlp_classification.cli train-baseline
+    # frozen: outputs from b6032387; re-run = model training (data/train rows and train logic unchanged)
+    frozen: true
     deps:
       - src/nlp_classification
       - params.yaml
@@ -21,6 +25,8 @@ stages:
       - reports/models/baseline.joblib
   train-nn:
     cmd: uv run python -m nlp_classification.cli train-nn
+    # frozen: outputs from b6032387; re-run = GPU/MPS transformer fine-tuning (train logic unchanged)
+    frozen: true
     deps:
       - src/nlp_classification
       - params.yaml
@@ -32,6 +38,8 @@ stages:
       - reports/history.json
   hpo:
     cmd: uv run python -m nlp_classification.cli hpo
+    # frozen: outputs from b6032387; re-run = GPU/MPS Optuna HPO (hpo.py only changed figure title text)
+    frozen: true
     deps:
       - src/nlp_classification
       - params.yaml
@@ -45,6 +53,8 @@ stages:
       # (a directory and its contents cannot both be stage outputs)
   hpo-seeds:
     cmd: uv run python -m nlp_classification.cli hpo-seeds
+    # frozen: outputs from b6032387; re-run = multi-seed transformer training (train/hpo logic unchanged)
+    frozen: true
     deps:
       - src/nlp_classification
       - params.yaml
@@ -55,6 +65,8 @@ stages:
       - reports/hpo_seeds.json
   train-tuned:
     cmd: uv run python -m nlp_classification.cli train-tuned
+    # frozen: outputs from b6032387; re-run = GPU/MPS transformer fine-tuning (train logic unchanged)
+    frozen: true
     deps:
       - src/nlp_classification
       - params.yaml
@@ -67,6 +79,8 @@ stages:
       - reports/history_tuned.json
   train-encoder-b:
     cmd: uv run python -m nlp_classification.cli train-encoder-b
+    # frozen: outputs from b6032387; re-run = GPU/MPS DeBERTa fine-tuning (train logic unchanged)
+    frozen: true
     deps:
       - src/nlp_classification
       - params.yaml
@@ -78,6 +92,8 @@ stages:
       - reports/history_encoder_b.json
   evaluate:
     cmd: uv run python -m nlp_classification.cli evaluate
+    # frozen: outputs from 59c65e95 (restamped 484c4aca); re-run = transformer inference over test split (later edits are figure labels + D0 _meta refactor)
+    frozen: true
     deps:
       - src/nlp_classification
       - params.yaml
@@ -92,30 +108,41 @@ stages:
       - reports/history.json
       - reports/hpo_study.json
     outs:
-      - reports/report.html
+      - reports/report.html:
+          cache: false
       - reports/error_analysis.md
       - reports/selection.json
       - reports/figures/confusion_matrix_selected.html
-      - reports/figures/confusion_matrix_selected.json
+      - reports/figures/confusion_matrix_selected.json:
+          cache: false
       - reports/figures/eda_class_balance.html
-      - reports/figures/eda_class_balance.json
+      - reports/figures/eda_class_balance.json:
+          cache: false
       - reports/figures/hpo_history.html
-      - reports/figures/hpo_history.json
+      - reports/figures/hpo_history.json:
+          cache: false
       - reports/figures/hpo_importance.html
-      - reports/figures/hpo_importance.json
+      - reports/figures/hpo_importance.json:
+          cache: false
       - reports/figures/per_class_f1_comparison.html
-      - reports/figures/per_class_f1_comparison.json
+      - reports/figures/per_class_f1_comparison.json:
+          cache: false
       - reports/figures/scale_ladder.html
-      - reports/figures/scale_ladder.json
+      - reports/figures/scale_ladder.json:
+          cache: false
       - reports/figures/training_curve.html
-      - reports/figures/training_curve.json
+      - reports/figures/training_curve.json:
+          cache: false
     metrics:
-      - reports/metrics.json
+      - reports/metrics.json:
+          cache: false
 
   # Manual selective-review stage (run explicitly via `dvc repro llm_cascade`).
   # Threshold fitting uses validation only; test/fresh are scored once.
   llm_cascade:
     cmd: uv run python -m nlp_classification.cli llm-cascade
+    # frozen: outputs from b13b877b (protected bounded-test cascade); re-run = paid Kimi call (later edits are lazy agent init + replication helpers)
+    frozen: true
     deps:
       - src/nlp_classification
       - params.yaml
@@ -124,9 +151,11 @@ stages:
       - data/label_names.json
       - reports/models/distilbert_fulldata.pt
     outs:
-      - reports/figures/llm_cascade_comparison.json
+      - reports/figures/llm_cascade_comparison.json:
+          cache: false
     metrics:
-      - reports/llm_cascade.json
+      - reports/llm_cascade.json:
+          cache: false
 
   # Manual stage (run explicitly via `dvc repro fresh_holdout` or the CLI).
   # Roadmap diagnostics over persisted artifacts — no retraining/reselection:
@@ -134,6 +163,8 @@ stages:
   # the candidate already frozen by validation selection.
   fresh_holdout:
     cmd: uv run python -m nlp_classification.cli fresh-holdout
+    # frozen: outputs from 59c65e95; re-run = full-split transformer inference (fresh_holdout.py unchanged since 59c65e95)
+    frozen: true
     deps:
       - src/nlp_classification
       - params.yaml

@@ -14,6 +14,8 @@ stages:
           cache: false
   baselines:
     cmd: uv run python -m dynamic_pricing.cli tune-baselines
+    # frozen: outputs from fc00e61a; re-run = baseline grid tuning (only downstream training/eval/figures added since fc00e61a)
+    frozen: true
     deps:
       - src/dynamic_pricing
       - params.yaml
@@ -24,6 +26,8 @@ stages:
           cache: false
   train:
     cmd: uv run python -m dynamic_pricing.cli train
+    # frozen: outputs from 3fd1f98a; re-run = multi-seed 3M-step PPO training (only analyse_gap_by_slice.py + figures.py changed since 3fd1f98a)
+    frozen: true
     deps:
       - src/dynamic_pricing
       - params.yaml
@@ -37,6 +41,8 @@ stages:
           cache: false
   seal_read:
     cmd: uv run python -m dynamic_pricing.cli seal-read
+    # frozen: outputs from 3fd1f98a; re-run = SEALED score-once read (never re-run; only analyse_gap_by_slice.py + figures.py changed since 3fd1f98a)
+    frozen: true
     deps:
       - src/dynamic_pricing
       - params.yaml

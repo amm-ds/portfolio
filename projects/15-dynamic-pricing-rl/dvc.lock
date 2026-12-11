@@ -11,26 +11,147 @@ stages:
       hash: md5
       md5: 80d69ba7187286f70a19747f8d2d1e47
       size: 2730
+    - path: reports/gap_by_slice.json
+      hash: md5
+      md5: ce309f6c221fbf695f5a2b0ad98305fd
+      size: 1805
     - path: reports/metrics.json
       hash: md5
-      md5: 3403a7603e61b455649fcf8c9febef8b
-      size: 13828
+      md5: 5254f8d2d7990e3fd94cb58621004eaf
+      size: 13851
     - path: reports/test_episodes.json
       hash: md5
       md5: 4f07258fb4699e2690584fea63c4fec3
       size: 1297936
     - path: src/dynamic_pricing
       hash: md5
-      md5: 7fdeeb037808db11c4716f910a054f06.dir
-      size: 147250
-      nfiles: 25
+      md5: 21a96a33253a54b78049c1912464f7c6.dir
+      size: 243957
+      nfiles: 35
     outs:
     - path: reports/figures
       hash: md5
-      md5: 9a5c7e40a80ead876890be57ebb836c5.dir
-      size: 147184
-      nfiles: 8
+      md5: 9ea67cb995e8dfd9348b2b442386e3f2.dir
+      size: 172123
+      nfiles: 10
     - path: reports/report.html
       hash: md5
-      md5: 9ee759c369a05ca26be227df03270da5
-      size: 77116
+      md5: bcfab36a426b8a21f058d3bd2036d259
+      size: 89736
+  baselines:
+    cmd: uv run python -m dynamic_pricing.cli tune-baselines
+    deps:
+    - path: data/calibration.json
+      hash: md5
+      md5: 047a9716e3bebb541eb7eee8ca979a31
+      size: 169815
+    - path: data/splits.json
+      hash: md5
+      md5: 8610ddbea902cfb38dc9d1d096c66471
+      size: 623260
+    - path: params.yaml
+      hash: md5
+      md5: 80d69ba7187286f70a19747f8d2d1e47
+      size: 2730
+    - path: src/dynamic_pricing
+      hash: md5
+      md5: 21a96a33253a54b78049c1912464f7c6.dir
+      size: 243957
+      nfiles: 35
+    outs:
+    - path: reports/baselines_val.json
+      hash: md5
+      md5: 8d9de279bfd6082b2e3340e8095e0fe4
+      size: 4345
+  train:
+    cmd: uv run python -m dynamic_pricing.cli train
+    deps:
+    - path: data/calibration.json
+      hash: md5
+      md5: 047a9716e3bebb541eb7eee8ca979a31
+      size: 169815
+    - path: data/splits.json
+      hash: md5
+      md5: 8610ddbea902cfb38dc9d1d096c66471
+      size: 623260
+    - path: params.yaml
+      hash: md5
+      md5: 80d69ba7187286f70a19747f8d2d1e47
+      size: 2730
+    - path: src/dynamic_pricing
+      hash: md5
+      md5: 21a96a33253a54b78049c1912464f7c6.dir
+      size: 243957
+      nfiles: 35
+    outs:
+    - path: reports/models
+      hash: md5
+      md5: 31b9f7a1ea34d491d54141aaafe9e156.dir
+      size: 455939
+      nfiles: 1
+    - path: reports/ppo_val.json
+      hash: md5
+      md5: 573fe7eea8f5dbfb30174e99237555c4
+      size: 2126
+    - path: reports/train_curves.json
+      hash: md5
+      md5: 788066a7d43b5f93f5df60f2d8c0142e
+      size: 57094
+  seal_read:
+    cmd: uv run python -m dynamic_pricing.cli seal-read
+    deps:
+    - path: data/calibration.json
+      hash: md5
+      md5: 047a9716e3bebb541eb7eee8ca979a31
+      size: 169815
+    - path: data/splits.json
+      hash: md5
+      md5: 8610ddbea902cfb38dc9d1d096c66471
+      size: 623260
+    - path: params.yaml
+      hash: md5
+      md5: 80d69ba7187286f70a19747f8d2d1e47
+      size: 2730
+    - path: reports/models
+      hash: md5
+      md5: 31b9f7a1ea34d491d54141aaafe9e156.dir
+      size: 455939
+      nfiles: 1
+    - path: src/dynamic_pricing
+      hash: md5
+      md5: 21a96a33253a54b78049c1912464f7c6.dir
+      size: 243957
+      nfiles: 35
+    outs:
+    - path: reports/metrics.json
+      hash: md5
+      md5: 5254f8d2d7990e3fd94cb58621004eaf
+      size: 13851
+    - path: reports/sealed_access.json
+      hash: md5
+      md5: 19c6a45ca1ab68db183473002f13605b
+      size: 831
+    - path: reports/test_episodes.json
+      hash: md5
+      md5: 4f07258fb4699e2690584fea63c4fec3
+      size: 1297936
+  analyse_gap_by_slice:
+    cmd: uv run python -m dynamic_pricing.analyse_gap_by_slice
+    deps:
+    - path: reports/sealed_access.json
+      hash: md5
+      md5: 19c6a45ca1ab68db183473002f13605b
+      size: 831
+    - path: reports/test_episodes.json
+      hash: md5
+      md5: 4f07258fb4699e2690584fea63c4fec3
+      size: 1297936
+    - path: src/dynamic_pricing/analyse_gap_by_slice.py
+      hash: md5
+      md5: bb5f865c6ce1dda602cd06ef486b5c75
+      size: 4410
+    outs:
+    - path: reports/gap_by_slice.json
+      hash: md5
+      md5: ce309f6c221fbf695f5a2b0ad98305fd
+      size: 1805

@@ -5,13 +5,13 @@ stages:
     deps:
     - path: params.yaml
       hash: md5
-      md5: 826023cfbde5fa94de04dc82409de814
-      size: 1733
+      md5: 8828beeee5ec5151c2deea6f36b8866d
+      size: 1445
     - path: src/inference_serving
       hash: md5
-      md5: fd2bcedee17d2e4cd849915854e86c61.dir
-      size: 95713
-      nfiles: 21
+      md5: 8969aeca681c1010d9fa34acf7bfdfe6.dir
+      size: 141036
+      nfiles: 22
     outs:
     - path: data/prompts.json
       hash: md5
@@ -26,13 +26,13 @@ stages:
       size: 1643
     - path: params.yaml
       hash: md5
-      md5: 826023cfbde5fa94de04dc82409de814
-      size: 1733
+      md5: 8828beeee5ec5151c2deea6f36b8866d
+      size: 1445
     - path: src/inference_serving
       hash: md5
-      md5: fd2bcedee17d2e4cd849915854e86c61.dir
-      size: 95713
-      nfiles: 21
+      md5: 8969aeca681c1010d9fa34acf7bfdfe6.dir
+      size: 141036
+      nfiles: 22
     outs:
     - path: data/bench_run.json
       hash: md5
@@ -47,24 +47,24 @@ stages:
       size: 219432
     - path: params.yaml
       hash: md5
-      md5: 826023cfbde5fa94de04dc82409de814
-      size: 1733
+      md5: 8828beeee5ec5151c2deea6f36b8866d
+      size: 1445
     - path: src/inference_serving
       hash: md5
-      md5: fd2bcedee17d2e4cd849915854e86c61.dir
-      size: 95713
-      nfiles: 21
+      md5: 8969aeca681c1010d9fa34acf7bfdfe6.dir
+      size: 141036
+      nfiles: 22
     outs:
     - path: reports/figures
       hash: md5
-      md5: f0340ec522ce1fd5238fb6b25e32e21f.dir
-      size: 70598
+      md5: b710210f3a8670fe617f11205e6c2f67.dir
+      size: 86058
       nfiles: 8
     - path: reports/metrics.json
       hash: md5
-      md5: 420780ae7d1b54e6a7ee6e737ef980e5
-      size: 10257
+      md5: 5a47c778094d081c21786ce53fe7b10d
+      size: 10635
     - path: reports/report.html
       hash: md5
-      md5: 5adcf47ba0d86b167163b96652f529fb
-      size: 5231
+      md5: 6258ceee09f954cb3db848b6e7b2131e
+      size: 49698

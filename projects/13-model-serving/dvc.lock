@@ -6,12 +6,12 @@ stages:
     deps:
     - path: params.yaml
       hash: md5
-      md5: 59bc5f5da1e05bd85b819fec173569af
+      md5: dc89ad54dce8be9a111fbce6bac0e5a9
       size: 1718
     - path: src/model_serving/
       hash: md5
-      md5: 331d032431754c82ea6e9bf1f140e376.dir
-      size: 289634
+      md5: 5ceb077eda7c68df4d0b4456a73ff79a.dir
+      size: 297518
       nfiles: 34
     params:
       params.yaml:
@@ -45,9 +45,9 @@ stages:
     outs:
     - path: data/models/
       hash: md5
-      md5: e477332330bb4c42c7f7d593fcd9f129.dir
-      size: 1196157
-      nfiles: 7
+      md5: 6216cd885c126cfe9f31e40ff5cad670.dir
+      size: 1176362
+      nfiles: 4
     - path: reports/train_run.json
       hash: md5
       md5: ab477a3807f9560959fb0ede64a2d3da
@@ -71,12 +71,12 @@ stages:
       size: 1226
     - path: params.yaml
       hash: md5
-      md5: 59bc5f5da1e05bd85b819fec173569af
+      md5: dc89ad54dce8be9a111fbce6bac0e5a9
       size: 1718
     - path: src/model_serving/
       hash: md5
-      md5: 331d032431754c82ea6e9bf1f140e376.dir
-      size: 289634
+      md5: 5ceb077eda7c68df4d0b4456a73ff79a.dir
+      size: 297518
       nfiles: 34
     params:
       params.yaml:
@@ -98,9 +98,9 @@ stages:
     deps:
     - path: data/models/
       hash: md5
-      md5: e477332330bb4c42c7f7d593fcd9f129.dir
-      size: 1196157
-      nfiles: 7
+      md5: 6216cd885c126cfe9f31e40ff5cad670.dir
+      size: 1176362
+      nfiles: 4
     - path: params.yaml
       hash: md5
       md5: dc89ad54dce8be9a111fbce6bac0e5a9

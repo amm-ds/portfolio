@@ -5,13 +5,13 @@ stages:
     deps:
     - path: params.yaml
       hash: md5
-      md5: 3830ef058ad8c70bd467e7f3a9d02b5f
-      size: 958
+      md5: 7268569477a89d59713e60aa61268fa9
+      size: 1294
     - path: src/nlp_classification
       hash: md5
-      md5: 88462e84461473f2d345757708f8aabf.dir
-      size: 186031
-      nfiles: 19
+      md5: dcda28ffc08f2b6bb939a84877ad02c2.dir
+      size: 395363
+      nfiles: 31
     outs:
     - path: data/dataset_contract.json
       hash: md5
@@ -28,9 +28,9 @@ stages:
       nfiles: 5
     - path: data/train
       hash: md5
-      md5: d9c895b03f27d14182c2768746d44fd7.dir
-      size: 10604933
-      nfiles: 6
+      md5: 35d73b99a678de69579400c4e27c9e7f.dir
+      size: 12405685
+      nfiles: 7
     - path: data/val
       hash: md5
       md5: 48842bf1ab2efe7267f78ddbeb3ac7fa.dir
@@ -41,9 +41,9 @@ stages:
     deps:
     - path: data/train
       hash: md5
-      md5: d9c895b03f27d14182c2768746d44fd7.dir
-      size: 10604933
-      nfiles: 6
+      md5: 35d73b99a678de69579400c4e27c9e7f.dir
+      size: 12405685
+      nfiles: 7
     - path: data/val
       hash: md5
       md5: 48842bf1ab2efe7267f78ddbeb3ac7fa.dir
@@ -51,13 +51,13 @@ stages:
       nfiles: 6
     - path: params.yaml
       hash: md5
-      md5: 3830ef058ad8c70bd467e7f3a9d02b5f
-      size: 958
+      md5: 7268569477a89d59713e60aa61268fa9
+      size: 1294
     - path: src/nlp_classification
       hash: md5
-      md5: 88462e84461473f2d345757708f8aabf.dir
-      size: 186031
-      nfiles: 19
+      md5: dcda28ffc08f2b6bb939a84877ad02c2.dir
+      size: 395363
+      nfiles: 31
     outs:
     - path: reports/models/baseline.joblib
       hash: md5
@@ -72,9 +72,9 @@ stages:
       size: 43
     - path: data/train
       hash: md5
-      md5: d9c895b03f27d14182c2768746d44fd7.dir
-      size: 10604933
-      nfiles: 6
+      md5: 35d73b99a678de69579400c4e27c9e7f.dir
+      size: 12405685
+      nfiles: 7
     - path: data/val
       hash: md5
       md5: 48842bf1ab2efe7267f78ddbeb3ac7fa.dir
@@ -82,13 +82,13 @@ stages:
       nfiles: 6
     - path: params.yaml
       hash: md5
-      md5: 3830ef058ad8c70bd467e7f3a9d02b5f
-      size: 958
+      md5: 7268569477a89d59713e60aa61268fa9
+      size: 1294
     - path: src/nlp_classification
       hash: md5
-      md5: 88462e84461473f2d345757708f8aabf.dir
-      size: 186031
-      nfiles: 19
+      md5: dcda28ffc08f2b6bb939a84877ad02c2.dir
+      size: 395363
+      nfiles: 31
     outs:
     - path: reports/history.json
       hash: md5
@@ -112,9 +112,9 @@ stages:
       nfiles: 5
     - path: data/train
       hash: md5
-      md5: d9c895b03f27d14182c2768746d44fd7.dir
-      size: 10604933
-      nfiles: 6
+      md5: 35d73b99a678de69579400c4e27c9e7f.dir
+      size: 12405685
+      nfiles: 7
     - path: data/val
       hash: md5
       md5: 48842bf1ab2efe7267f78ddbeb3ac7fa.dir
@@ -122,8 +122,8 @@ stages:
       nfiles: 6
     - path: params.yaml
       hash: md5
-      md5: 3830ef058ad8c70bd467e7f3a9d02b5f
-      size: 958
+      md5: 7268569477a89d59713e60aa61268fa9
+      size: 1294
     - path: reports/history.json
       hash: md5
       md5: 90927fd7a3dea3e654d1fbafe4c9700d
@@ -150,31 +150,82 @@ stages:
       size: 498675723
     - path: src/nlp_classification
       hash: md5
-      md5: 88462e84461473f2d345757708f8aabf.dir
-      size: 186031
-      nfiles: 19
+      md5: dcda28ffc08f2b6bb939a84877ad02c2.dir
+      size: 395363
+      nfiles: 31
     outs:
     - path: reports/error_analysis.md
       hash: md5
-      md5: f34df25c99b40370968bbc1b50eb257b
+      md5: 8b67d4cc1b7042ac74147670a6d85acd
       size: 690
-    - path: reports/figures
+    - path: reports/figures/confusion_matrix_selected.html
       hash: md5
-      md5: 7e095fb090659066e513efac01695a0a.dir
-      size: 122104
-      nfiles: 12
+      md5: ba837ae8b387329a5957df4e4e7744ad
+      size: 10444
+    - path: reports/figures/confusion_matrix_selected.json
+      hash: md5
+      md5: 5fa5fc4978472e65703aa6fd0873f3d1
+      size: 9567
+    - path: reports/figures/eda_class_balance.html
+      hash: md5
+      md5: 7ee0b546cb55a3d705db804d542f7665
+      size: 21777
+    - path: reports/figures/eda_class_balance.json
+      hash: md5
+      md5: 9a0111dd40f7cd23b7969b10c5815ca7
+      size: 20748
+    - path: reports/figures/hpo_history.html
+      hash: md5
+      md5: 4d947bae9cec2a9dc3195e730314dc76
+      size: 10455
+    - path: reports/figures/hpo_history.json
+      hash: md5
+      md5: 3febf8f604ae3f9bf88a587d5c76b09d
+      size: 9472
+    - path: reports/figures/hpo_importance.html
+      hash: md5
+      md5: dc4f1580af70c9e2a27c451e49668d74
+      size: 9952
+    - path: reports/figures/hpo_importance.json
+      hash: md5
+      md5: de2e23141e46f156fae0f3ee2b4380ce
+      size: 8955
+    - path: reports/figures/per_class_f1_comparison.html
+      hash: md5
+      md5: bd766e6b1314822417aff14639be8db1
+      size: 10853
+    - path: reports/figures/per_class_f1_comparison.json
+      hash: md5
+      md5: 0badaae497a2bf5567f8c57bf9b7d898
+      size: 9839
+    - path: reports/figures/scale_ladder.html
+      hash: md5
+      md5: 4a335d939ec56a7ac437d344d29fbf5f
+      size: 10387
+    - path: reports/figures/scale_ladder.json
+      hash: md5
+      md5: bdbd1363b7d5de13deb4a71e9f8caf02
+      size: 9390
+    - path: reports/figures/training_curve.html
+      hash: md5
+      md5: a9195644a37bc2fcece69c779653ff9e
+      size: 12211
+    - path: reports/figures/training_curve.json
+      hash: md5
+      md5: ea3644ca95e4717a1bc7367d31bf481c
+      size: 11198
     - path: reports/metrics.json
       hash: md5
-      md5: 1dd827fb6cdadf7f5bf34356229a10b9
-      size: 1858
+      md5: f775cd9084f610a6e9ad0439cb4f0adc
+      size: 2457
     - path: reports/report.html
       hash: md5
-      md5: a829e62051b69e19d6bf250a72bd1b96
-      size: 2415
+      md5: 5a08c236a1c66dba8c45a8f76cda93be
+      size: 85445
     - path: reports/selection.json
       hash: md5
-      md5: 7d632994bac3b1fe7aa79a10c5bb840f
-      size: 591
+      md5: 2d1e843fb7b83350df6830d97a04640a
+      size: 951
   hpo:
     cmd: uv run python -m nlp_classification.cli hpo
     deps:
@@ -184,9 +235,9 @@ stages:
       size: 43
     - path: data/train
       hash: md5
-      md5: d9c895b03f27d14182c2768746d44fd7.dir
-      size: 10604933
-      nfiles: 6
+      md5: 35d73b99a678de69579400c4e27c9e7f.dir
+      size: 12405685
+      nfiles: 7
     - path: data/val
       hash: md5
       md5: 48842bf1ab2efe7267f78ddbeb3ac7fa.dir
@@ -194,13 +245,13 @@ stages:
       nfiles: 6
     - path: params.yaml
       hash: md5
-      md5: 3830ef058ad8c70bd467e7f3a9d02b5f
-      size: 958
+      md5: 7268569477a89d59713e60aa61268fa9
+      size: 1294
     - path: src/nlp_classification
       hash: md5
-      md5: 88462e84461473f2d345757708f8aabf.dir
-      size: 186031
-      nfiles: 19
+      md5: dcda28ffc08f2b6bb939a84877ad02c2.dir
+      size: 395363
+      nfiles: 31
     outs:
     - path: reports/hpo_best.json
       hash: md5
@@ -219,9 +270,9 @@ stages:
       size: 43
     - path: data/train
       hash: md5
-      md5: d9c895b03f27d14182c2768746d44fd7.dir
-      size: 10604933
-      nfiles: 6
+      md5: 35d73b99a678de69579400c4e27c9e7f.dir
+      size: 12405685
+      nfiles: 7
     - path: data/val
       hash: md5
       md5: 48842bf1ab2efe7267f78ddbeb3ac7fa.dir
@@ -229,17 +280,17 @@ stages:
       nfiles: 6
     - path: params.yaml
       hash: md5
-      md5: 3830ef058ad8c70bd467e7f3a9d02b5f
-      size: 958
+      md5: 7268569477a89d59713e60aa61268fa9
+      size: 1294
     - path: reports/hpo_best.json
       hash: md5
       md5: a3b3e0ae23f5be448d6fd22c7891be48
       size: 182
     - path: src/nlp_classification
       hash: md5
-      md5: 88462e84461473f2d345757708f8aabf.dir
-      size: 186031
-      nfiles: 19
+      md5: dcda28ffc08f2b6bb939a84877ad02c2.dir
+      size: 395363
+      nfiles: 31
     outs:
     - path: reports/history_tuned.json
       hash: md5
@@ -258,9 +309,9 @@ stages:
       size: 43
     - path: data/train
       hash: md5
-      md5: d9c895b03f27d14182c2768746d44fd7.dir
-      size: 10604933
-      nfiles: 6
+      md5: 35d73b99a678de69579400c4e27c9e7f.dir
+      size: 12405685
+      nfiles: 7
     - path: data/val
       hash: md5
       md5: 48842bf1ab2efe7267f78ddbeb3ac7fa.dir
@@ -268,13 +319,13 @@ stages:
       nfiles: 6
     - path: params.yaml
       hash: md5
-      md5: 3830ef058ad8c70bd467e7f3a9d02b5f
-      size: 958
+      md5: 7268569477a89d59713e60aa61268fa9
+      size: 1294
     - path: src/nlp_classification
       hash: md5
-      md5: 88462e84461473f2d345757708f8aabf.dir
-      size: 186031
-      nfiles: 19
+      md5: dcda28ffc08f2b6bb939a84877ad02c2.dir
+      size: 395363
+      nfiles: 31
     outs:
     - path: reports/history_encoder_b.json
       hash: md5
@@ -293,9 +344,9 @@ stages:
       size: 43
     - path: data/train
       hash: md5
-      md5: d9c895b03f27d14182c2768746d44fd7.dir
-      size: 10604933
-      nfiles: 6
+      md5: 35d73b99a678de69579400c4e27c9e7f.dir
+      size: 12405685
+      nfiles: 7
     - path: data/val
       hash: md5
       md5: 48842bf1ab2efe7267f78ddbeb3ac7fa.dir
@@ -303,13 +354,13 @@ stages:
       nfiles: 6
     - path: params.yaml
       hash: md5
-      md5: 3830ef058ad8c70bd467e7f3a9d02b5f
-      size: 958
+      md5: 7268569477a89d59713e60aa61268fa9
+      size: 1294
     - path: src/nlp_classification
       hash: md5
-      md5: 88462e84461473f2d345757708f8aabf.dir
-      size: 186031
-      nfiles: 19
+      md5: dcda28ffc08f2b6bb939a84877ad02c2.dir
+      size: 395363
+      nfiles: 31
     outs:
     - path: reports/hpo_seeds.json
       hash: md5
@@ -359,15 +410,54 @@ stages:
       size: 498675723
     - path: reports/selection.json
       hash: md5
-      md5: 7d632994bac3b1fe7aa79a10c5bb840f
-      size: 591
+      md5: 2d1e843fb7b83350df6830d97a04640a
+      size: 951
     - path: src/nlp_classification
       hash: md5
-      md5: 7dbced0e1b4a73e0552f946ce7803269.dir
-      size: 287637
-      nfiles: 25
+      md5: dcda28ffc08f2b6bb939a84877ad02c2.dir
+      size: 395363
+      nfiles: 31
     outs:
     - path: reports/fresh_holdout.json
       hash: md5
-      md5: f46aa47c56a89cca843a808be962c626
-      size: 4551
+      md5: 1345963daac692f283fcd8e27418dbc2
+      size: 4205
+  llm_cascade:
+    cmd: uv run python -m nlp_classification.cli llm-cascade
+    deps:
+    - path: data/label_names.json
+      hash: md5
+      md5: 7eea068586088c3bb50b948dc46cbb6f
+      size: 43
+    - path: data/test
+      hash: md5
+      md5: df4fd99f20135b89b05f7e54603c9f80.dir
+      size: 2041508
+      nfiles: 5
+    - path: data/val
+      hash: md5
+      md5: 48842bf1ab2efe7267f78ddbeb3ac7fa.dir
+      size: 1169653
+      nfiles: 6
+    - path: params.yaml
+      hash: md5
+      md5: 7268569477a89d59713e60aa61268fa9
+      size: 1294
+    - path: reports/models/distilbert_fulldata.pt
+      hash: md5
+      md5: 2a448a310e83b8ffb2f3e7eaf8835fb0
+      size: 267867927
+    - path: src/nlp_classification
+      hash: md5
+      md5: dcda28ffc08f2b6bb939a84877ad02c2.dir
+      size: 395363
+      nfiles: 31
+    outs:
+    - path: reports/figures/llm_cascade_comparison.json
+      hash: md5
+      md5: 18ceeb0d2c2e477bac16e669a8899c2f
+      size: 10869
+    - path: reports/llm_cascade.json
+      hash: md5
+      md5: a041b2180bce6302e339cfb4f73bf9ba
+      size: 1308

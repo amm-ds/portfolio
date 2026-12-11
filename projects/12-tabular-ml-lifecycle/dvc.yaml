@@ -22,9 +22,12 @@ stages:
       - params.yaml
       - data/hour.parquet
     outs:
-      - reports/figures/rentals_by_hour_season.json
-      - reports/figures/temp_vs_rentals.json
-      - reports/figures/correlation_heatmap.json
+      - reports/figures/rentals_by_hour_season.json:
+          cache: false
+      - reports/figures/temp_vs_rentals.json:
+          cache: false
+      - reports/figures/correlation_heatmap.json:
+          cache: false
 
   features:
     cmd: uv run --python 3.12.9 python -m tabular_ml_lifecycle.cli features --params-file params.yaml
@@ -43,8 +46,10 @@ stages:
       - data/features_train.parquet
       - data/features_val.parquet
       - data/features_test.parquet
-      - data/feature_selection.json
-      - reports/figures/mi_lollipop.json
+      - data/feature_selection.json:
+          cache: false
+      - reports/figures/mi_lollipop.json:
+          cache: false
 
   train:
     cmd: uv run --python 3.12.9 python -m tabular_ml_lifecycle.cli train --params-file params.yaml
@@ -70,9 +75,12 @@ stages:
     outs:
       - data/models/
       - reports/train_runs.json
-      - reports/figures/mlp_loss_curves.json
-      - reports/figures/learning_curves.json
-      - reports/figures/ablation_dotplot.json
+      - reports/figures/mlp_loss_curves.json:
+          cache: false
+      - reports/figures/learning_curves.json:
+          cache: false
+      - reports/figures/ablation_dotplot.json:
+          cache: false
 
   evaluate:
     cmd: uv run --python 3.12.9 python -m tabular_ml_lifecycle.cli evaluate --params-file params.yaml
@@ -114,5 +122,7 @@ stages:
       - reports/evaluation_metadata.json
       - reports/train_runs.json
     outs:
-      - reports/report.html
-      - reports/results.md
+      - reports/report.html:
+          cache: false
+      - reports/results.md:
+          cache: false

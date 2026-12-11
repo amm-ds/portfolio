@@ -6,13 +6,13 @@ stages:
     deps:
     - path: params.yaml
       hash: md5
-      md5: f37acc4c76910adefb4550f8754f816b
-      size: 707
+      md5: 1d5bc0702d981ba71a26b01ca1948736
+      size: 1063
     - path: src/tabular_ml_lifecycle/
       hash: md5
-      md5: 2e78a15ee40a2e9f9a1a17163c88d48c.dir
-      size: 217585
-      nfiles: 23
+      md5: 7662832406485045293977a86eec3ba5.dir
+      size: 302035
+      nfiles: 26
     params:
       params.yaml:
         data_source: uci
@@ -25,7 +25,7 @@ stages:
     outs:
     - path: data/dataset_contract.json
       hash: md5
-      md5: 26f715948a3a8143cf22f51db8c140f0
+      md5: 4919f8e7af9300e034950c1605f6d2b2
       size: 362
     - path: data/hour.parquet
       hash: md5
@@ -33,8 +33,8 @@ stages:
       size: 251011
     - path: reports/dq_report.md
       hash: md5
-      md5: 06ff2b3cd09f1e2a1e4b9aae6dfe63b6
-      size: 2179
+      md5: ef0f405b2c97ecf461bada4601587512
+      size: 2190
   features:
     cmd: uv run --python 3.12.9 python -m tabular_ml_lifecycle.cli features 
       --params-file params.yaml
@@ -45,13 +45,13 @@ stages:
       size: 251011
     - path: params.yaml
       hash: md5
-      md5: f37acc4c76910adefb4550f8754f816b
-      size: 707
+      md5: 1d5bc0702d981ba71a26b01ca1948736
+      size: 1063
     - path: src/tabular_ml_lifecycle/
       hash: md5
-      md5: 2e78a15ee40a2e9f9a1a17163c88d48c.dir
-      size: 217585
-      nfiles: 23
+      md5: 7662832406485045293977a86eec3ba5.dir
+      size: 302035
+      nfiles: 26
     params:
       params.yaml:
         corr_threshold: 0.9
@@ -65,57 +65,57 @@ stages:
     outs:
     - path: data/feature_selection.json
       hash: md5
-      md5: 03d433b29615658e88c5951534fcc688
-      size: 3391
+      md5: 163aecb2072037bb202d7b772744913e
+      size: 4057
     - path: data/features_test.parquet
       hash: md5
-      md5: c426c86d1e24fe5f645d7febbf16fc4f
-      size: 45674
+      md5: 33c945eb1ffc6a9a9bdf76332cbf506b
+      size: 45651
     - path: data/features_train.parquet
       hash: md5
-      md5: 5d065fa49e7d6ba98af786b5d0b225dc
-      size: 282155
+      md5: 3400e1758a88521e24855b420383dcce
+      size: 278651
     - path: data/features_val.parquet
       hash: md5
-      md5: 1a285724118a7c389e1c31f65d1db1dc
-      size: 48207
+      md5: 445c8a46717c623f1909ba411232eb1a
+      size: 47385
     - path: data/series.parquet
       hash: md5
       md5: c1c52ecb37553f8beb1aaed969491f29
       size: 186018
     - path: reports/figures/mi_lollipop.json
       hash: md5
-      md5: 48a458eb0b936564d744a1502d3e5a15
-      size: 12252
+      md5: f56e7c4b5ad84b4e056c6fb4e9301a67
+      size: 14262
   train:
     cmd: uv run --python 3.12.9 python -m tabular_ml_lifecycle.cli train 
       --params-file params.yaml
     deps:
     - path: data/feature_selection.json
       hash: md5
-      md5: 03d433b29615658e88c5951534fcc688
-      size: 3391
+      md5: 163aecb2072037bb202d7b772744913e
+      size: 4057
     - path: data/features_train.parquet
       hash: md5
-      md5: 5d065fa49e7d6ba98af786b5d0b225dc
-      size: 282155
+      md5: 3400e1758a88521e24855b420383dcce
+      size: 278651
     - path: data/features_val.parquet
       hash: md5
-      md5: 1a285724118a7c389e1c31f65d1db1dc
-      size: 48207
+      md5: 445c8a46717c623f1909ba411232eb1a
+      size: 47385
     - path: data/series.parquet
       hash: md5
       md5: c1c52ecb37553f8beb1aaed969491f29
       size: 186018
     - path: params.yaml
       hash: md5
-      md5: f37acc4c76910adefb4550f8754f816b
-      size: 707
+      md5: 1d5bc0702d981ba71a26b01ca1948736
+      size: 1063
     - path: src/tabular_ml_lifecycle/
       hash: md5
-      md5: 2e78a15ee40a2e9f9a1a17163c88d48c.dir
-      size: 217585
-      nfiles: 23
+      md5: 7662832406485045293977a86eec3ba5.dir
+      size: 302035
+      nfiles: 26
     params:
       params.yaml:
         hpo_time_budget_s: 240
@@ -148,25 +148,25 @@ stages:
     outs:
     - path: data/models/
       hash: md5
-      md5: d0ac83fbfdb055bcd13b0dcde9b95cc0.dir
-      size: 367765023
+      md5: 9e4d2ff23d60bfaa92eb20bfc47df7ec.dir
+      size: 362034539
       nfiles: 5
     - path: reports/figures/ablation_dotplot.json
       hash: md5
-      md5: 6c1a39ec036a3c8cd6b9e56d492406b0
-      size: 9534
+      md5: b8bf3c7c2112d9b620608beb18253083
+      size: 9535
     - path: reports/figures/learning_curves.json
       hash: md5
-      md5: 5dae51290e38b4cf399c17f76fc02947
-      size: 9345
+      md5: 5b5842ce2962da3e8101e068d2ef53f0
+      size: 9370
     - path: reports/figures/mlp_loss_curves.json
       hash: md5
-      md5: 11bde59759280cc66035953b18d5f0b8
-      size: 11695
+      md5: fa5de277f863364517d897db5ecae91e
+      size: 10355
     - path: reports/train_runs.json
       hash: md5
-      md5: 3a350de0e49bd03e04c9ad5647bc97d8
-      size: 6628
+      md5: ca8ff91893e520e28cb14c0d5bca2df2
+      size: 5065
   evaluate:
     cmd: uv run --python 3.12.9 python -m tabular_ml_lifecycle.cli evaluate 
       --params-file params.yaml
@@ -294,22 +294,22 @@ stages:
       size: 251011
     - path: params.yaml
       hash: md5
-      md5: f37acc4c76910adefb4550f8754f816b
-      size: 707
+      md5: 1d5bc0702d981ba71a26b01ca1948736
+      size: 1063
     - path: src/tabular_ml_lifecycle/
       hash: md5
-      md5: 2e78a15ee40a2e9f9a1a17163c88d48c.dir
-      size: 217585
-      nfiles: 23
+      md5: 7662832406485045293977a86eec3ba5.dir
+      size: 302035
+      nfiles: 26
     outs:
     - path: reports/figures/correlation_heatmap.json
       hash: md5
-      md5: 48f21ce0bcbbac1d211a9426d4705143
-      size: 10724
+      md5: b915527a520d3ce4a25f507d82881597
+      size: 10743
     - path: reports/figures/rentals_by_hour_season.json
       hash: md5
-      md5: bbda723fa094d184697e5de52ce68951
-      size: 12376
+      md5: 4844be5a1ec9e78827aa9bd3c884c35d
+      size: 12332
     - path: reports/figures/temp_vs_rentals.json
       hash: md5
       md5: 3e692413a88652aa30aa080496bf8ce9

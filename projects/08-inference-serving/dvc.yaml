@@ -9,12 +9,15 @@ stages:
 
   bench:
     cmd: uv run python -m inference_serving.cli bench --full
+    # frozen: outputs from b1cd1a59; re-run = live hardware latency benchmark (later edits are offline bootstrap helper + engine/concurrency record tags)
+    frozen: true
     deps:
       - src/inference_serving
       - params.yaml
       - data/prompts.json
     outs:
-      - data/bench_run.json
+      - data/bench_run.json:
+          cache: false
 
   report:
     cmd: uv run python -m inference_serving.cli report
@@ -23,7 +26,10 @@ stages:
       - params.yaml
       - data/bench_run.json
     outs:
-      - reports/report.html
-      - reports/figures
+      - reports/report.html:
+          cache: false
+      - reports/figures:
+          cache: false
     metrics:
-      - reports/metrics.json
+      - reports/metrics.json:
+          cache: false

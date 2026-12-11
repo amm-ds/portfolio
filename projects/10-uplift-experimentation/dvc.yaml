@@ -17,7 +17,8 @@ stages:
       - data/dataset_contract.json
       - reports/segment_summary.json
       - reports/figures/eda_segment_profile.html
-      - reports/figures/eda_segment_profile.json
+      - reports/figures/eda_segment_profile.json:
+          cache: false
 
   train:
     cmd: uv run python -m uplift_experimentation.cli train --params-file params.yaml

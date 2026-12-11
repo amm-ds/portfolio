@@ -10,9 +10,9 @@ stages:
       size: 1149
     - path: src/data_engineering/
       hash: md5
-      md5: 07a7652b7692038c368152aa24d0090c.dir
-      size: 262535
-      nfiles: 29
+      md5: 134a3b19089388ea875d7d4738dcda81.dir
+      size: 271025
+      nfiles: 30
     params:
       params.yaml:
         seed: 42
@@ -77,9 +77,9 @@ stages:
       size: 1149
     - path: src/data_engineering/
       hash: md5
-      md5: 07a7652b7692038c368152aa24d0090c.dir
-      size: 262535
-      nfiles: 29
+      md5: 134a3b19089388ea875d7d4738dcda81.dir
+      size: 271025
+      nfiles: 30
     params:
       params.yaml:
         memory_probes: 1
@@ -92,53 +92,53 @@ stages:
       size: 78310
     - path: reports/figures/memory_lollipop.html
       hash: md5
-      md5: 99c0383783ba465b4b0227e9bc0fed87
-      size: 12765
+      md5: 8c9eeaeccfba015e0a822e84ec8971e9
+      size: 12793
     - path: reports/figures/memory_lollipop.json
       hash: md5
-      md5: cfcaaee164776bd9003df7bb332ab3e4
-      size: 11768
+      md5: cb0c45dfa66617dd088991a30fc7d19a
+      size: 11796
     - path: reports/figures/normalized_heatmap.html
       hash: md5
-      md5: fdf60499ff5306353b405a3b1d1f8772
-      size: 11335
+      md5: 5df073a706db0a3326c7efd8d8983a67
+      size: 11137
     - path: reports/figures/normalized_heatmap.json
       hash: md5
-      md5: 094fc38051c53e2e0792ee2d48d57cf3
-      size: 10338
+      md5: 37224bff196b72d90aa018604ad1911c
+      size: 10140
     - path: reports/figures/scalability_lines.html
       hash: md5
-      md5: cfe9dd72c779edd8b814abe2d9e9bb38
-      size: 17826
+      md5: d1e217b31146bf00db7e1a2bcb540aa7
+      size: 12848
     - path: reports/figures/scalability_lines.json
       hash: md5
-      md5: efb6b8cd8afe8e30f16e79dc3fc43896
-      size: 16829
+      md5: 4fec0c59ef8b6deb95cc838f258b5087
+      size: 11851
     - path: reports/figures/speedup_overview.html
       hash: md5
-      md5: 4fb6753b3d1064ee1095c2bb76a2ddf8
-      size: 12846
+      md5: 1dabbc8fafb62ad52c0fb32d1e511412
+      size: 12906
     - path: reports/figures/speedup_overview.json
       hash: md5
-      md5: e78a428654d80dc95efbf40199e2db54
-      size: 11849
+      md5: 24d7542afa26988fc96080c0504b68ad
+      size: 11909
     - path: reports/figures/task_times_dotplot.html
       hash: md5
-      md5: 2f37fec839f630e1c71536b02fd77068
-      size: 12985
+      md5: f51f63ac77d3ce852d48f260a59a5987
+      size: 13036
     - path: reports/figures/task_times_dotplot.json
       hash: md5
-      md5: 5dccb71032e841a0453646e2a1baa360
-      size: 11988
+      md5: b73a1d32658dc74ff2a5b7200ec600df
+      size: 12039
     - path: reports/metrics.json
       hash: md5
-      md5: ce5305a549b8840c759e8d77cf5a336a
-      size: 178015
+      md5: 26ecdd5cc78e25c761ca340abd729ef5
+      size: 185886
     - path: reports/report.html
       hash: md5
-      md5: a0cd2a749f06783e5e57f6f69f1e7510
-      size: 76163
+      md5: 91bd9b9506ca921b86703edc2a32c59a
+      size: 68999
     - path: reports/results.md
       hash: md5
-      md5: 9458068b7ed2198e1ae2440b266072a1
-      size: 3689
+      md5: 46e1e4d32aae46545b78bafdc01ad3fd
+      size: 3809

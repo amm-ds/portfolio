@@ -5,7 +5,8 @@ stages:
       - src/agentic_workflows
       - params.yaml
     outs:
-      - data/tasks.json
+      - data/tasks.json:
+          cache: false
 
   run:
     cmd: uv run python -m agentic_workflows.cli run-all
@@ -14,7 +15,8 @@ stages:
       - src/agentic_workflows
       - params.yaml
     outs:
-      - data/run_records.json
+      - data/run_records.json:
+          cache: false
 
   evaluate:
     cmd: uv run python -m agentic_workflows.cli evaluate
@@ -27,9 +29,27 @@ stages:
       # reports/report.html is intentionally NOT a DVC out: it is committed to
       # git (the showcase API serves it at /projects/<id>/report) — tracking it
       # in both places makes dvc commit refuse to record hashes.
-      - reports/figures
+      # Individual figure files avoid overlapping with evaluate_kimi's
+      # reports/figures/kimi_workflow_comparison.json.
+      - reports/figures/cost_latency_bars.html:
+          cache: false
+      - reports/figures/cost_latency_bars.json:
+          cache: false
+      - reports/figures/node_waterfall.html:
+          cache: false
+      - reports/figures/node_waterfall.json:
+          cache: false
+      - reports/figures/suite_summary.html:
+          cache: false
+      - reports/figures/suite_summary.json:
+          cache: false
+      - reports/figures/tool_usage_matrix.html:
+          cache: false
+      - reports/figures/tool_usage_matrix.json:
+          cache: false
     metrics:
-      - reports/metrics.json
+      - reports/metrics.json:
+          cache: false
 
   evaluate_kimi:
     cmd: uv run python -m agentic_workflows.cli run-all --records-path data/kimi_run_records.json && uv run python -m agentic_workflows.cli run-all --heldout --records-path data/kimi_heldout_records.json && uv run python -m agentic_workflows.cli evaluate --records-path data/kimi_run_records.json --reports-dir reports/kimi-for-coding && uv run python -m agentic_workflows.cli evaluate --heldout --records-path data/kimi_heldout_records.json --reports-dir reports/kimi-for-coding && uv run python -m agentic_workflows.cli compare-challenger
@@ -39,9 +59,14 @@ stages:
       - src/agentic_workflows
       - params.yaml
     outs:
-      - data/kimi_run_records.json
-      - data/kimi_heldout_records.json
-      - reports/kimi-for-coding
-      - reports/figures/kimi_workflow_comparison.json
+      - data/kimi_run_records.json:
+          cache: false
+      - data/kimi_heldout_records.json:
+          cache: false
+      - reports/kimi-for-coding:
+          cache: false
+      - reports/figures/kimi_workflow_comparison.json:
+          cache: false
     metrics:
-      - reports/kimi_comparison.json
+      - reports/kimi_comparison.json:
+          cache: false

@@ -5,18 +5,18 @@ stages:
     deps:
     - path: params.yaml
       hash: md5
-      md5: a748e24efc508f2ff1ca85b7d97a16df
-      size: 390
+      md5: ae0d950881913060010df1f121971c2e
+      size: 389
     - path: src/agentic_workflows
       hash: md5
-      md5: 18312602aba0d8a44d99e70d1283631e.dir
-      size: 255855
-      nfiles: 19
+      md5: 5733ecbe0d9067ad87538a3eac0f9aae.dir
+      size: 373850
+      nfiles: 27
     outs:
     - path: data/tasks.json
       hash: md5
-      md5: ed535d37cb86cf1f05e71a34d18b8214
-      size: 4987
+      md5: 42410866b8c31b34acc74f79694bc022
+      size: 5550
   run:
     cmd: uv run python -m agentic_workflows.cli run-all
     deps:

@@ -33,6 +33,8 @@ stages:
       - data/models
   tune:
     cmd: uv run python -m anomaly_detection.cli tune
+    # frozen: outputs from 0803ddfd; re-run = Optuna HPO (only nab-vus CLI + range_pr/nab_vus added since 0803ddfd)
+    frozen: true
     deps:
       - src/anomaly_detection
       - params.yaml
@@ -49,11 +51,15 @@ stages:
       - data/models
       - data/models_tuned
     outs:
-      - reports/report.html
-      - reports/champion_selection.json
-      - reports/figures
+      - reports/report.html:
+          cache: false
+      - reports/champion_selection.json:
+          cache: false
+      - reports/figures:
+          cache: false
     metrics:
-      - reports/metrics.json
+      - reports/metrics.json:
+          cache: false
   detect:
     cmd: uv run python -m anomaly_detection.cli detect --adaptive
     deps:
@@ -87,7 +93,8 @@ stages:
       - params.yaml
     outs:
       - data/nab
-      - reports/nab_metrics.json
+      - reports/nab_metrics.json:
+          cache: false
   nab_sweep:
     cmd: uv run python -m anomaly_detection.cli nab-sweep
     deps:
@@ -95,16 +102,20 @@ stages:
       - params.yaml
       - data/nab
     outs:
-      - reports/nab_sweep.json
+      - reports/nab_sweep.json:
+          cache: false
   nab_tune:
     cmd: uv run python -m anomaly_detection.cli nab-tune
+    # frozen: outputs from 0803ddfd; re-run = NAB Optuna HPO (only nab-vus CLI + range_pr/nab_vus added since 0803ddfd)
+    frozen: true
     deps:
       - src/anomaly_detection
       - params.yaml
       - data/nab
       - reports/nab_sweep.json
     outs:
-      - reports/nab_tune.json
+      - reports/nab_tune.json:
+          cache: false
   nab_refine:
     cmd: uv run python -m anomaly_detection.cli nab-refine
     deps:
@@ -112,7 +123,8 @@ stages:
       - params.yaml
       - data/nab
     outs:
-      - reports/nab_refinement.json
+      - reports/nab_refinement.json:
+          cache: false
   nab_official:
     cmd: uv run python -m anomaly_detection.cli nab-official
     deps:
@@ -121,8 +133,10 @@ stages:
       - data/nab
       - reports/nab_metrics.json
     outs:
-      - reports/nab_official_score.json
-      - reports/nab_official_scores.json
+      - reports/nab_official_score.json:
+          cache: false
+      - reports/nab_official_scores.json:
+          cache: false
   nab_page_analysis:
     cmd: uv run python -m anomaly_detection.cli nab-page-analysis
     deps:

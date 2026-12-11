@@ -1,19 +1,25 @@
 stages:
   download:
     cmd: uv run python -m routing_optimization.cli download
+    # frozen: outputs from bfb2b2a8; re-run = Solomon benchmark download (data/raw unchanged; only downstream solver/eval edited)
+    frozen: true
     deps:
     - src/routing_optimization
     - params.yaml
     outs:
-    - data/raw
+    - data/raw:
+        cache: false
   solve:
     cmd: uv run python -m routing_optimization.cli solve
+    # frozen: outputs from b1cd1a59; re-run = wall-clock-bounded ALNS/CP-SAT run (9d008135 added optional anytime frontier helpers only)
+    frozen: true
     deps:
     - src/routing_optimization
     - params.yaml
     - data/raw
     outs:
-    - reports/solutions.json
+    - reports/solutions.json:
+        cache: false
     - reports/dq.md
   evaluate:
     cmd: uv run python -m routing_optimization.cli evaluate
@@ -25,6 +31,9 @@ stages:
     - best_known_supplement.csv
     outs:
     - reports/results.md
-    - reports/metrics.json
-    - reports/report.html
-    - reports/figures
+    - reports/metrics.json:
+        cache: false
+    - reports/report.html:
+        cache: false
+    - reports/figures:
+        cache: false

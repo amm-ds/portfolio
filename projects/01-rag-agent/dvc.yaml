@@ -1,6 +1,8 @@
 stages:
   prepare_corpus:
     cmd: uv run python -m rag_agent.cli prepare-corpus
+    # frozen: outputs from 05ad899c; re-run = network HF fetch (corpus.py only lint loop rewrite, params unchanged)
+    frozen: true
     deps:
       - src/rag_agent/corpus.py
       - src/rag_agent/config.py
@@ -16,6 +18,8 @@ stages:
 
   build_index:
     cmd: uv run python -m rag_agent.cli build-index
+    # frozen: outputs from 05ad899c; re-run = embedding index rebuild (chunks_200/400/800 untouched; tournament/sweep subdirs added under data/index)
+    frozen: true
     deps:
       - data/raw
       - src/rag_agent/index.py
@@ -31,6 +35,8 @@ stages:
 
   evaluate_retrieval:
     cmd: uv run python -m rag_agent.cli evaluate
+    # frozen: outputs from 05ad899c (restamped 484c4aca); re-run = live LLM agent run (no --offline flag)
+    frozen: true
     deps:
       - data/index
       - data/raw
@@ -84,6 +90,7 @@ stages:
       - params.yaml
     outs:
       - reports/kimi-for-coding
-      - reports/figures/kimi_generation_comparison.json
+      - reports/figures/kimi_generation_comparison.json:
+          cache: false
     metrics:
       - reports/kimi_comparison.json

@@ -5,24 +5,24 @@ stages:
     deps:
     - path: params.yaml
       hash: md5
-      md5: 8e00c644f7ab6a86a84cebd00fefcb56
-      size: 1980
+      md5: 402a7a01e1997216c5527719f30ca8b0
+      size: 3372
     - path: src/rag_agent/chunking.py
       hash: md5
-      md5: ac1fc4061f917bd2e78cf0d3427a82ef
-      size: 4805
+      md5: 8f1e41e60ccbab286b1bc556dcfe8142
+      size: 7038
     - path: src/rag_agent/config.py
       hash: md5
-      md5: de48db3316d44796d17caf09723d7369
-      size: 6784
+      md5: d435fc0436d38159fe435406e51224ff
+      size: 8851
     - path: src/rag_agent/corpus.py
       hash: md5
-      md5: e37e7ae1fad26ccabaa693c730ee9aa0
-      size: 12439
+      md5: 76781d470314a88b8f28c730758e2596
+      size: 12407
     - path: src/rag_agent/schemas.py
       hash: md5
-      md5: 88475837212f02907dc729181c6c39bf
-      size: 2163
+      md5: ba3dad0a7472769ded7f3b01846669e8
+      size: 4088
     params:
       params.yaml:
         articles_per_topic: 120
@@ -49,20 +49,20 @@ stages:
       nfiles: 2
     - path: params.yaml
       hash: md5
-      md5: 8e00c644f7ab6a86a84cebd00fefcb56
-      size: 1980
+      md5: 402a7a01e1997216c5527719f30ca8b0
+      size: 3372
     - path: src/rag_agent/chunking.py
       hash: md5
-      md5: ac1fc4061f917bd2e78cf0d3427a82ef
-      size: 4805
+      md5: 8f1e41e60ccbab286b1bc556dcfe8142
+      size: 7038
     - path: src/rag_agent/config.py
       hash: md5
-      md5: de48db3316d44796d17caf09723d7369
-      size: 6784
+      md5: d435fc0436d38159fe435406e51224ff
+      size: 8851
     - path: src/rag_agent/index.py
       hash: md5
-      md5: 98e1e5267317cd46ba7d5bd0d57d7974
-      size: 9844
+      md5: 240b000b68f5ed42ca51b428dd5b9270
+      size: 12892
     params:
       params.yaml:
         chunk_overlap: 40
@@ -74,17 +74,17 @@ stages:
     outs:
     - path: data/index
       hash: md5
-      md5: aa9f5dc667f5c6a3317efc1f2ab9f321.dir
-      size: 30576156
-      nfiles: 8
+      md5: c0465fea524eb8c6cb0ec5521b6b0929.dir
+      size: 176566809
+      nfiles: 45
   evaluate_retrieval:
     cmd: uv run python -m rag_agent.cli evaluate
     deps:
     - path: data/index
       hash: md5
-      md5: 0def6274ec86b0a82ba205a616d07117.dir
-      size: 166967730
-      nfiles: 42
+      md5: c0465fea524eb8c6cb0ec5521b6b0929.dir
+      size: 176566809
+      nfiles: 45
     - path: data/raw
       hash: md5
       md5: d09f058e2b81753758915eb2f833d616.dir
@@ -174,7 +174,7 @@ stages:
       size: 9328
     - path: reports/metrics.json
       hash: md5
-      md5: 397e56e81c5bd017b48542ddbe698ccb
+      md5: b384db969d60b656bc0b5020a75f81c6
       size: 49056
     - path: reports/report.html
       hash: md5

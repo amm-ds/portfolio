@@ -6,13 +6,13 @@ stages:
     deps:
     - path: params.yaml
       hash: md5
-      md5: da01d6b2877fccf1a7c0ff8da06a6a70
-      size: 1369
+      md5: 55ed42330b8c58c8aca962002d3d09fb
+      size: 1560
     - path: src/uplift_experimentation/
       hash: md5
-      md5: 32ecee090942925f5016053438fd2d66.dir
-      size: 161087
-      nfiles: 23
+      md5: eebb58e7995e688ac970350690b50af2.dir
+      size: 388817
+      nfiles: 31
     params:
       params.yaml:
         control_segment: No E-Mail
@@ -25,24 +25,28 @@ stages:
     outs:
     - path: data/dataset_contract.json
       hash: md5
-      md5: 6492fa6e63ec4523d2f3e974045187e9
+      md5: aff08930393bbc3be632f8fb94d9e803
       size: 420
     - path: data/hillstrom.parquet
       hash: md5
       md5: 78f7c56f7d877b21f2894478651377cf
       size: 464287
+    - path: data/hillstrom_multi.parquet
+      hash: md5
+      md5: 52b4dd32c179d7213f1c2b1b5bc5cc43
+      size: 691644
     - path: data/raw/hillstrom.csv
       hash: md5
       md5: 0af45f3c7ee495ed5654b398b1aab809
       size: 3964977
     - path: reports/figures/eda_segment_profile.html
       hash: md5
-      md5: e308504a772a6d6c33751a9d697be28b
-      size: 10263
+      md5: a0408d8692e78c1d7238f8de6a16b23a
+      size: 11591
     - path: reports/figures/eda_segment_profile.json
       hash: md5
-      md5: 4ad4bf40f321ef0df24b0a253b4e197e
-      size: 9266
+      md5: c6c81074b5577559d60e6314b053c0d0
+      size: 10594
     - path: reports/segment_summary.json
       hash: md5
       md5: c510abda79aea910ed0e9f21004d08e2
@@ -65,8 +69,8 @@ stages:
       size: 1560
     - path: src/uplift_experimentation/
       hash: md5
-      md5: 8a3a8b2d5b3c42d3d3a7b97afa919753.dir
-      size: 388153
+      md5: eebb58e7995e688ac970350690b50af2.dir
+      size: 388817
       nfiles: 31
     params:
       params.yaml:
