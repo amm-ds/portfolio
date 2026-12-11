@@ -1,0 +1,19 @@
+{
+  "slot": "q059_c1",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "The Farman brothers reestablished their company in 1941 as the Société Anonyme des Usines Farman (SAUF), and three years later it was absorbed by Sud-Ouest.",
+  "evidence_chunk_ids": "aviation-080#c000+aviation-012#c003+aviation-009#c001+aviation-037#c002+aviation-109#c002",
+  "usage": {
+    "input_tokens": 1563,
+    "output_tokens": 51
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 3.99,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that in 1941 the Farman brothers reestablished the firm as SAUF, and three years later it was absorbed by Sud-Ouest.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that in 1941 the Farman brothers reestablished the firm as SAUF, and three years later it was absorbed by Sud-Ouest."
+}

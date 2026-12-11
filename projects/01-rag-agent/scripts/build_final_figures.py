@@ -144,14 +144,25 @@ def build_final_outcome(traces: list[QuestionTrace]) -> None:
 def build_rerun_comparison() -> None:
     committed = _load(REPORTS / "final_v3_e2e" / "f1_summary.json")
     rerun = _load(REPORTS / "final_v4_rerun" / "judge_replication.json")["f1"]
-    _expect(committed["n_questions"] == rerun["n_questions"] == 120, "question count drifted")
+    fresh_v5 = _load(REPORTS / "final_v5" / "f1_summary.json")
+    _expect(
+        committed["n_questions"] == rerun["n_questions"] == fresh_v5["n_questions"] == 120,
+        "question count drifted",
+    )
     _expect(committed["errors"]["budget_terminated"] == 4, "v3 budget count drifted")
     _expect(rerun["errors"]["budget_terminated"] == 24, "rerun budget count drifted")
-    _expect((committed["tn"], rerun["tn"]) == (24, 11), "unanswerable counts drifted")
-    fig = rerun_comparison_figure(committed, rerun)
+    _expect(fresh_v5["errors"]["budget_terminated"] == 1, "v5 budget count drifted")
+    _expect(
+        (committed["tn"], rerun["tn"], fresh_v5["tn"]) == (24, 11, 28),
+        "unanswerable counts drifted",
+    )
+    fig = rerun_comparison_figure(committed, rerun, fresh_v5)
     save_json(fig, FIGURES / "rerun_comparison.json")
     save_html(fig, FIGURES / "rerun_comparison.html", title="rerun_comparison")
-    print("wrote rerun_comparison (F1 0.9091/0.8466; budget 4/24; refusals 24/11)")
+    print(
+        f"wrote rerun_comparison (F1 0.9091/0.8466/{fresh_v5['f1']:.4f}; "
+        "budget 4/24/1; refusals 24/11/28)"
+    )
 
 
 def build_verify_funnel() -> None:

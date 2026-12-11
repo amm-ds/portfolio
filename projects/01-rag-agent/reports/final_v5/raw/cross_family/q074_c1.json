@@ -1,0 +1,19 @@
+{
+  "slot": "q074_c1",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "This contrasts with the mid-8th-century wind-powered automata documented in the Round City of Baghdad and Abbasid palaces.",
+  "evidence_chunk_ids": "renewable-energy-044#c006+renewable-energy-044#c004+renewable-energy-053#c008+renewable-energy-053#c001+renewable-energy-100#c003",
+  "usage": {
+    "input_tokens": 872,
+    "output_tokens": 54
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.27,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that wind-powered automata are known from the mid-8th century in the Round City of Baghdad and Abbasid palaces, which aligns with the claim's description.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that wind-powered automata are known from the mid-8th century in the Round City of Baghdad and Abbasid palaces, which aligns with the claim's description."
+}

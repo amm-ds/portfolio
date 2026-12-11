@@ -1,0 +1,19 @@
+{
+  "slot": "q075_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "Grand Forks experiences an extreme continental climate because it lies in the middle of the North American continent on low-lying, flat land in the Great Plains, resulting in great differences between summer and winter temperatures.",
+  "evidence_chunk_ids": "climate-070#c001+climate-070#c000+climate-026#c007+climate-082#c001+climate-082#c004",
+  "usage": {
+    "input_tokens": 1242,
+    "output_tokens": 60
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.31,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that Grand Forks lies in the middle of the North American continent on low-lying, flat land in the Great Plains, has an extreme continental climate, and experiences great differences between summer and winter temperatures.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that Grand Forks lies in the middle of the North American continent on low-lying, flat land in the Great Plains, has an extreme continental climate, and experiences great differences between summer and winter temperatures."
+}

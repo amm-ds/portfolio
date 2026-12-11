@@ -1,0 +1,19 @@
+{
+  "slot": "q055_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "The Thielert diesel engine replaced the Lycoming O-320 Avgas engine when retrofitted into Cessna 172s and Piper Cherokees.",
+  "evidence_chunk_ids": "aviation-011#c008+aviation-011#c009+aviation-007#c002+aviation-065#c001+aviation-015#c005",
+  "usage": {
+    "input_tokens": 1668,
+    "output_tokens": 58
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 3.8,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that the Thielert engine was certified for retrofitting to Cessna 172s and Piper Cherokees, replacing the Lycoming O-320 Avgas engine.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that the Thielert engine was certified for retrofitting to Cessna 172s and Piper Cherokees, replacing the Lycoming O-320 Avgas engine."
+}

@@ -1,0 +1,19 @@
+{
+  "slot": "q081_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "The United States.",
+  "evidence_chunk_ids": "climate-023#c001+climate-023#c000+climate-119#c013+climate-053#c005+climate-053#c013",
+  "usage": {
+    "input_tokens": 907,
+    "output_tokens": 35
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 1.22,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"unsupported\",\n\"reason\": \"The claim is an incomplete sentence fragment and does not assert any verifiable fact supported by the text.\"\n}",
+  "label": "unsupported",
+  "reason": "The claim is an incomplete sentence fragment and does not assert any verifiable fact supported by the text."
+}

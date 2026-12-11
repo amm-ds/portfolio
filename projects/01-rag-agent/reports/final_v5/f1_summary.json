@@ -1,0 +1,245 @@
+{
+  "n_questions": 120,
+  "tp": 80,
+  "fp": 0,
+  "tn": 28,
+  "fn": 12,
+  "precision": 1.0,
+  "recall": 0.8696,
+  "f1": 0.9302,
+  "overall_accuracy": 0.9,
+  "overall_accuracy_wilson95": [
+    0.8333,
+    0.9419
+  ],
+  "errors": {
+    "unsupported_claim": 0,
+    "false_abstention": 8,
+    "wrong_abstention": 0,
+    "budget_terminated": 1,
+    "format_failure": 0,
+    "uncited_relevant": 7
+  },
+  "f1_bootstrap95": [
+    0.8876,
+    0.9655
+  ],
+  "precision_bootstrap95": [
+    1.0,
+    1.0
+  ],
+  "recall_bootstrap95": [
+    0.7979,
+    0.9333
+  ],
+  "bootstrap_config": {
+    "seed": 42,
+    "resamples": 2000
+  },
+  "comparison_f1_bootstrap95": {
+    "final_v3": [
+      0.859,
+      0.9514
+    ],
+    "final_v4_rerun": [
+      0.7869,
+      0.8969
+    ],
+    "final_v5": [
+      0.8876,
+      0.9655
+    ],
+    "final_v5_cross_family": [
+      0.7517,
+      0.881
+    ]
+  },
+  "refusals": {
+    "final_v5": {
+      "correct": 28,
+      "total": 28,
+      "rate": 1.0,
+      "wilson95": [
+        0.8794,
+        1.0
+      ]
+    },
+    "final_v3": {
+      "correct": 24,
+      "total": 28,
+      "rate": 0.8571,
+      "wilson95": [
+        0.6851,
+        0.943
+      ]
+    },
+    "final_v4_rerun": {
+      "correct": 11,
+      "total": 28,
+      "rate": 0.3929,
+      "wilson95": [
+        0.2357,
+        0.5759
+      ]
+    }
+  },
+  "budget_terminated_wilson95": [
+    0.0015,
+    0.0457
+  ],
+  "unsupported_claim_wilson95": [
+    0.0,
+    0.031
+  ],
+  "slices": {
+    "single_hop": {
+      "correct": 60,
+      "total": 68,
+      "rate": 0.8824,
+      "wilson95": [
+        0.7847,
+        0.9392
+      ]
+    },
+    "multi_hop": {
+      "correct": 20,
+      "total": 24,
+      "rate": 0.8333,
+      "wilson95": [
+        0.6415,
+        0.9332
+      ]
+    },
+    "unanswerable": {
+      "correct": 28,
+      "total": 28,
+      "rate": 1.0,
+      "wilson95": [
+        0.8794,
+        1.0
+      ]
+    }
+  },
+  "retrieval": {
+    "n_answerable": 92,
+    "exact_gold_chunk_recall_at_5": 0.9565,
+    "exact_gold_chunk_hits": 88,
+    "exact_gold_chunk_recall_at_5_wilson95": [
+      0.8935,
+      0.983
+    ],
+    "article_recall_at_5": 1.0,
+    "article_hits": 92,
+    "article_recall_at_5_wilson95": [
+      0.9599,
+      1.0
+    ],
+    "all_articles_at_5": 0.9565,
+    "all_articles_hits": 88,
+    "all_articles_at_5_wilson95": [
+      0.8935,
+      0.983
+    ],
+    "operational_all_120_recall_at_5": 0.7667
+  },
+  "cross_family": {
+    "model": "qwen3.6:35b-a3b-q4_K_M",
+    "calibration_owner_agreement": "30/30",
+    "calibration_kappa": 1.0,
+    "calibration_wilson95": [
+      0.8865,
+      1.0
+    ],
+    "f1": 0.8205,
+    "f1_bootstrap95": [
+      0.7517,
+      0.881
+    ],
+    "overall_agreement": 0.8667,
+    "overall_agreement_wilson95": [
+      0.7944,
+      0.9162
+    ],
+    "overall_kappa": 0.4711,
+    "answered_n": 83,
+    "answered_agreement": 0.8072,
+    "answered_agreement_wilson95": [
+      0.7096,
+      0.8777
+    ],
+    "answered_kappa": 0.0,
+    "n_parse_failures": 6,
+    "disagreements": {
+      "total": 16,
+      "multi_hop": 12,
+      "single_hop": 4,
+      "rows_with_parse_failure": 5
+    }
+  },
+  "meter": {
+    "active": true,
+    "model": "kimi-for-coding",
+    "cost_basis": "cloud-equivalent estimate at the kimi-k2.8-preview reference card ($1.00/Mtok input, $4.00/Mtok output, cached reads 30%); the hosted key is membership-quota, not pay-per-token — never a billed amount",
+    "phases": {
+      "agent": {
+        "calls": 119,
+        "input_tokens": 974815,
+        "output_tokens": 72341,
+        "cached_input_tokens": 706816,
+        "spend_usd": 0.769415
+      },
+      "judge": {
+        "calls": 238,
+        "input_tokens": 342295,
+        "output_tokens": 23282,
+        "cached_input_tokens": 512,
+        "spend_usd": 0.435065
+      },
+      "verify": {
+        "calls": 123,
+        "input_tokens": 107958,
+        "output_tokens": 23347,
+        "cached_input_tokens": 18688,
+        "spend_usd": 0.188267
+      },
+      "ragas": {
+        "calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cached_input_tokens": 0,
+        "spend_usd": 0.0
+      }
+    },
+    "total": {
+      "calls": 480,
+      "input_tokens": 1425068,
+      "output_tokens": 118970,
+      "cached_input_tokens": 726016,
+      "spend_usd": 1.392747
+    },
+    "ledger_spend_usd": 1.392747,
+    "budget_usd": 6.5
+  },
+  "gates": {
+    "G1": {
+      "rule": "|F1(final_v5) - 0.9091| <= 0.03",
+      "delta": 0.0211,
+      "passed": true,
+      "copy_rule": "replicates on a fresh sealed set"
+    },
+    "G2": {
+      "rule": "verdict_agreement >= 0.80 and cohens_kappa >= 0.60",
+      "agreement": 0.8667,
+      "kappa": 0.4711,
+      "passed": false,
+      "copy_rule": "report disagreement and keep single-family caveat"
+    },
+    "G3": {
+      "rule": "report refusals vs 24/28 (v3) and 11/28 (v4); claim only if Wilson CIs separate",
+      "separates_from_v3": false,
+      "separates_from_v4_rerun": true
+    }
+  },
+  "generated_at": "2026-12-11T08:45:08.476695+00:00",
+  "source_traces": "reports/final_v5"
+}

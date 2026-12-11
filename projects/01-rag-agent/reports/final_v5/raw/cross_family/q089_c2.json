@@ -1,0 +1,19 @@
+{
+  "slot": "q089_c2",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "For large-scale pond-cultivated algae fuel, current economic assessments cite prices ranging from $0.42 to $7.50 per liter, while a 2012 economic analysis of commercialization potential and cost optimization determined a narrower range of $0.42 to $0.97 per liter.",
+  "evidence_chunk_ids": "photosynthesis-034#c002+photosynthesis-016#c002+photosynthesis-016#c006+photosynthesis-034#c001+photosynthesis-039#c001",
+  "usage": {
+    "input_tokens": 1447,
+    "output_tokens": 65
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.6,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that current economic assessments cite prices from $0.42 to $7.50 per Liter and a 2012 analysis determined a range of $0.42 to $0.97 per Liter.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that current economic assessments cite prices from $0.42 to $7.50 per Liter and a 2012 analysis determined a range of $0.42 to $0.97 per Liter."
+}

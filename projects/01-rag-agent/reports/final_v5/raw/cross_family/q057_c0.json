@@ -1,0 +1,19 @@
+{
+  "slot": "q057_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "The climatic statistics cited in the article were primarily collected for the period 1982–2012.",
+  "evidence_chunk_ids": "climate-028#c010+climate-009#c000+climate-014#c001+climate-014#c000+climate-010#c005",
+  "usage": {
+    "input_tokens": 1126,
+    "output_tokens": 45
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.58,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that 'Climatic statistics cited in this article are for the period 1982-2012'.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that 'Climatic statistics cited in this article are for the period 1982-2012'."
+}

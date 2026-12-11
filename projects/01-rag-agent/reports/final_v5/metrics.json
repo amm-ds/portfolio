@@ -1,0 +1,138 @@
+{
+  "detail": {
+    "final_v5": {
+      "n_questions": 120,
+      "composition": {
+        "single_hop/answer": 68,
+        "multi_hop/answer": 24,
+        "unanswerable/abstain": 28
+      },
+      "retrieval": {
+        "recall@5": 0.7666666666666667,
+        "recall@10": 0.7666666666666667,
+        "mrr@5": 0.75,
+        "n_questions": 120,
+        "random_recall@5": 0.016666666666666666,
+        "random_mrr@5": 0.00486111111111111,
+        "delta_mrr@5_vs_random": 0.7451388888888889
+      },
+      "rag": {
+        "n_questions": 92,
+        "faithfulness": 0.9181318681318681,
+        "answer_relevance": null,
+        "context_recall": 1.0
+      },
+      "faithfulness": {
+        "mean": 0.9181318681318681,
+        "ci95": [
+          0.8651,
+          0.9626
+        ]
+      },
+      "taxonomy": {
+        "counts": {
+          "correct": 111,
+          "empty-answer": 8,
+          "budget-terminated": 1
+        },
+        "correct_share": 0.925,
+        "correct_share_ci95": [
+          0.875,
+          0.9667
+        ]
+      },
+      "abstention": {
+        "n_unanswerable": 28,
+        "n_answerable": 92,
+        "refusal_accuracy": 1.0,
+        "cite_when_expected": 0.9239130434782609,
+        "false_abstention_rate": 0.08695652173913043
+      },
+      "verify": {
+        "enabled": true,
+        "min_support": 0.6,
+        "max_repair_calls": 2,
+        "n_answers_verified": 119,
+        "n_verify_abstentions": 5,
+        "n_verify_skipped": 31,
+        "n_verifier_failures": 0,
+        "total_repair_calls": 21,
+        "mean_support_fraction": 0.9595,
+        "mean_verify_latency_s": 2.963,
+        "verify_latency_share_of_answer": 0.2426,
+        "diagnose_mech": false,
+        "n_drafted": 132,
+        "n_mechanical_fail": 13,
+        "n_judged": 119,
+        "n_judge_supported": 109,
+        "n_surviving": 124,
+        "n_dropped": 8,
+        "n_verification_error": 0,
+        "n_accepted_original": 109,
+        "n_accepted_repaired": 15,
+        "n_dropped_original": 2,
+        "n_dropped_repaired": 6,
+        "claim_retention_rate": 0.9394,
+        "claim_repair_rate": 0.1591,
+        "claim_drop_rate": 0.0606,
+        "mechanical_false_rejections": 0
+      },
+      "ops": {
+        "backend": "env:kimi-for-coding",
+        "p50_latency_s": 11.498572167009115,
+        "p95_latency_s": 18.355183750012657
+      },
+      "meter": {
+        "active": true,
+        "model": "kimi-for-coding",
+        "cost_basis": "cloud-equivalent estimate at the kimi-k2.8-preview reference card ($1.00/Mtok input, $4.00/Mtok output, cached reads 30%); the hosted key is membership-quota, not pay-per-token \u2014 never a billed amount",
+        "phases": {
+          "agent": {
+            "calls": 119,
+            "input_tokens": 974815,
+            "output_tokens": 72341,
+            "cached_input_tokens": 706816,
+            "spend_usd": 0.769415
+          },
+          "judge": {
+            "calls": 238,
+            "input_tokens": 342295,
+            "output_tokens": 23282,
+            "cached_input_tokens": 512,
+            "spend_usd": 0.435065
+          },
+          "verify": {
+            "calls": 123,
+            "input_tokens": 107958,
+            "output_tokens": 23347,
+            "cached_input_tokens": 18688,
+            "spend_usd": 0.188267
+          },
+          "ragas": {
+            "calls": 0,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cached_input_tokens": 0,
+            "spend_usd": 0.0
+          }
+        },
+        "total": {
+          "calls": 480,
+          "input_tokens": 1425068,
+          "output_tokens": 118970,
+          "cached_input_tokens": 726016,
+          "spend_usd": 1.392747
+        },
+        "ledger_spend_usd": 1.392747,
+        "budget_usd": 6.5
+      },
+      "traces_path": "reports/final_v5/question_traces_heldout.json",
+      "checkpoint": {
+        "run_dir": "reports/runs/final_v5-c1005cdc40e7",
+        "resumed_rows": 120
+      },
+      "note": "final_v5 run under --reports-dir; never writes detail.heldout"
+    }
+  },
+  "ragas_version": "0.3.1"
+}

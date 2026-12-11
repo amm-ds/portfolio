@@ -1,0 +1,19 @@
+{
+  "slot": "q077_c1",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "A hydroelectric power station with a dam and reservoir can adjust electricity output in seconds or minutes to match varying demand, complementing China's 2013 renewable energy capacity of 378 GW, which was mainly from hydroelectric and wind power and led the world in renewable energy production.",
+  "evidence_chunk_ids": "renewable-energy-113#c009+renewable-energy-123#c001+renewable-energy-123#c000+renewable-energy-081#c010+renewable-energy-075#c003",
+  "usage": {
+    "input_tokens": 1373,
+    "output_tokens": 73
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.98,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage confirms that a hydroelectric power station with a dam and reservoir can adjust output in seconds or minutes, and states that in 2013 China led the world in renewable energy production with a total capacity of 378 GW, mainly from hydroelectric and wind power.\"\n}",
+  "label": "supported",
+  "reason": "The passage confirms that a hydroelectric power station with a dam and reservoir can adjust output in seconds or minutes, and states that in 2013 China led the world in renewable energy production with a total capacity of 378 GW, mainly from hydroelectric and wind power."
+}

@@ -1,0 +1,19 @@
+{
+  "slot": "q002_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "1. Polo Park is the major commercial district located in the West End and St. James areas of Winnipeg.",
+  "evidence_chunk_ids": "climate-026#c003+aviation-021#c000+climate-026#c002+aviation-075#c000+climate-007#c000",
+  "usage": {
+    "input_tokens": 1385,
+    "output_tokens": 41
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 1.37,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly lists 'Polo Park (West End and St. James)' under the section describing major commercial areas in Winnipeg.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly lists 'Polo Park (West End and St. James)' under the section describing major commercial areas in Winnipeg."
+}

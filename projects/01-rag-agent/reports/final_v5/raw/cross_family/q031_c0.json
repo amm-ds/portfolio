@@ -1,0 +1,19 @@
+{
+  "slot": "q031_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "90 Henschel Hs 126K-6 light bombers were ordered from KEA; production preparations were never completed due to the outbreak of the Greco-Italian War in October 1940.",
+  "evidence_chunk_ids": "aviation-032#c002+aviation-096#c009+aviation-032#c003+aviation-043#c003+aviation-031#c002",
+  "usage": {
+    "input_tokens": 1518,
+    "output_tokens": 74
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.27,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that an order of 90 units of the Henschel Hs 126K-6 was made to KEA and that preparations for its production were never completed due to the outbreak of the Greco-Italian War in October 1940.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that an order of 90 units of the Henschel Hs 126K-6 was made to KEA and that preparations for its production were never completed due to the outbreak of the Greco-Italian War in October 1940."
+}

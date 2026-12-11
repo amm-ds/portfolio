@@ -1,0 +1,19 @@
+{
+  "slot": "q050_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "The University of Tromsø planned to take over the Norwegian Aviation College and make it part of the university, thereby turning its educational course into a government offer.",
+  "evidence_chunk_ids": "aviation-065#c000+aviation-065#c001+aviation-089#c000+aviation-089#c002+aviation-034#c000",
+  "usage": {
+    "input_tokens": 1436,
+    "output_tokens": 50
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.82,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that 'The University of Tromsø was planning to take over and make the college a part of the university thus making this educational course a government offer.'\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that 'The University of Tromsø was planning to take over and make the college a part of the university thus making this educational course a government offer.'"
+}

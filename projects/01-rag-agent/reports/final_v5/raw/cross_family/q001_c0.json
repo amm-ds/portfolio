@@ -1,0 +1,19 @@
+{
+  "slot": "q001_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "Lovecraft Biofuels appeared on the History Channel's show Modern Marvels: Renewable Energy Sources.",
+  "evidence_chunk_ids": "renewable-energy-088#c000+photosynthesis-016#c004+renewable-energy-121#c000+photosynthesis-034#c000+renewable-energy-121#c012",
+  "usage": {
+    "input_tokens": 1154,
+    "output_tokens": 41
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 1.22,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that Lovecraft Biofuels was featured on the History Channel's show Modern Marvels: Renewable Energy Sources.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that Lovecraft Biofuels was featured on the History Channel's show Modern Marvels: Renewable Energy Sources."
+}

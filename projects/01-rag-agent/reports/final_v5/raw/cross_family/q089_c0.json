@@ -1,0 +1,19 @@
+{
+  "slot": "q089_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "Algae fuel is currently more expensive to produce than petroleum-based fuels: the costs of biomass produced from algae for biofuels are still ten times too high to compete with today's other fuels.",
+  "evidence_chunk_ids": "photosynthesis-034#c002+photosynthesis-016#c002+photosynthesis-016#c006+photosynthesis-034#c001+photosynthesis-039#c001",
+  "usage": {
+    "input_tokens": 1420,
+    "output_tokens": 58
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.5,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that 'The costs of biomass produced from algae for biofuels are still ten times too high to be able to compete with today’s other fuels,' which supports the claim regarding cost and competitiveness.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that 'The costs of biomass produced from algae for biofuels are still ten times too high to be able to compete with today’s other fuels,' which supports the claim regarding cost and competitiveness."
+}

@@ -6,20 +6,27 @@ returns structured, cited answers. The promoted retriever is S3: title-anchored
 chunks, dense FAISS fused with BM25 by reciprocal rank fusion, cross-encoder
 reranking, and a per-article diversity cap.
 
-Cited question answering over 593 Wikipedia articles. Hybrid search finds a correct passage in the top five 94.6% of the time (recall@5 0.946). Final 120-question test: F1 0.9091, precision 0.952 (answerable-positive; defined in Results), one unsupported answer. This F1 is the original `final_v3` result; `final_v4_rerun` generated fresh answers to the same 120 questions and scored F1 0.8466. The judge agreed with all 30 hand-labelled checks after seven audit corrections; pre-correction labels are not committed.
+Cited QA over 593 Wikipedia articles. final_v5 (120q) replicates on a fresh sealed set: F1 0.9302 [0.8876, 0.9655] (v3 0.9091; v4 rerun 0.8466), 28/28 refusals, 0 unsupported, recall@5 0.9565. Local qwen3.6 agrees 86.7% (kappa 0.47); single-family caveat stays.
 
 The runtime default is local Ollama (`qwen3.6:35b-a3b-q4_K_M`); any
 OpenAI-compatible endpoint uses the same path. There is no runtime mock.
 **`kimi-for-coding` is the selected provider for the reported evaluation**.
-The end-to-end pass scores the 120-question `final_v3` set (read four times
-across baseline, S3 gate, held-out, and E2E passes):
-**F1 0.9091, precision 0.9524 (answerable-positive; defined in Results), faithfulness 0.8717, 1 of 120 answers
-keeping an unsupported claim**. The F1 caveat comes from `final_v4_rerun`:
-the same 120 questions with fresh answers scored 0.8466. The earlier
-65-question tuning and 55-question held-out numbers below are prior baselines.
-The current production configuration adds the grounding-hardening verify loop
-and a bounded agent loop; earlier stress and independent-set results are
-reported separately below.
+On the newly sealed 120-question `final_v5` set (`0/116` sealed-title overlap,
+preregistered in `reports/final_v5/PREREG.md` before scoring), the end-to-end
+pipeline **replicates on a fresh sealed set**: **F1 0.9302** (2,000-resample
+bootstrap 95% CI `[0.8876, 0.9655]`, `Δ = +0.0211` vs `final_v3`'s `0.9091`),
+precision **1.0000** (answerable-positive; defined in Results), recall **0.8696**,
+**28/28** refusals (`[0.8794, 1.0000]`), **0 of 120** unsupported answers,
+**1** budget stop, and exact gold-chunk `recall@5` **0.9565** (`[0.8935, 0.9830]`;
+`final_v3`: `0.946`). Local cross-family `qwen3.6:35b-a3b-q4_K_M` (`$0`) passed
+owner calibration (`30/30`, `κ = 1.0`) and reached **86.7%** overall verdict
+agreement on `final_v5`, but Cohen's **`κ = 0.47`** misses the pre-set `0.60`
+gate (`F1 0.8205 [0.7517, 0.8810]`, `16` disagreements incl. `12` multi-hop and
+`6` claim JSON parse failures across `5` rows), so the **single-family** caveat
+stays. Prior consumed `final_v3` scored F1 `0.9091` (`1/120` unsupported, `24/28`
+refusals) and `final_v4_rerun` (fresh answers on `v3`) scored `0.8466` (`11/28`
+refusals, `24` budget stops). The earlier 65-question tuning and 55-question
+held-out numbers below are prior baselines.
 
 - Design record and history: [DESIGN.md](DESIGN.md)
 - Evidence: `reports/metrics.json`, `reports/final_v3_e2e/metrics.json` (`meter` block),
@@ -91,33 +98,57 @@ judging follow DESIGN.md and ADR-0004.
 
 ## Results
 
-### Final pass (final_v3, 120 questions)
+### Final passes (`final_v5` fresh sealed & `final_v3` prior, 120 questions each)
 
-The single official end-to-end pass over `data/golden_final_v3.json` uses the
-promoted S3 retriever, the verify loop, and the bounded agent loop (12
-requests, 16 tool calls, 200,000 input tokens, with a soft in-tool ceiling).
-It is checkpointed under `reports/runs/final_v3-432d6b705715/`.
-Disclosure: final_v3 retrieval results were read more than once (R0 baseline,
-S3 promotion gate, held-out validation, and this pass) and the S3 promotion
-was confirmed on this set, so the set is **consumed**. The committed
-`data/golden_final_v4.json` is a byte-identical copy of those same 120
-questions, not a fresh split; any future retrieval or agent change requires a
-newly sealed set.
+The fresh sealed end-to-end pass scores `data/golden_final_v5.json` (`120`
+questions: `68` single-hop, `24` multi-hop, `28` unanswerable; `0/116`
+sealed-title overlap vs `sealed_v2` and `final_v3`; preregistered in
+`reports/final_v5/PREREG.md` before scoring) once with the promoted S3
+retriever, verify loop, and bounded agent loop (`reports/final_v5/`). It
+**replicates on a fresh sealed set** (`|0.9302 − 0.9091| = 0.0211 <= 0.03`,
+gate G1).
 
-| metric | final_v3 result |
-|---|---:|
-| F1 / precision / recall | **0.9091 / 0.9524 / 0.8696** (`final_v4_rerun`: same 120 questions, fresh answers, F1 0.8466) |
-| overall accuracy (95% CI) | **0.8667 [0.7944, 0.9162]** |
-| faithfulness (95% CI) | **0.8717 [0.8092, 0.9304]** |
-| failure taxonomy | 104 correct / 1 unsupported-claim / 10 empty-answer / 1 retrieval-miss / 4 budget-terminated |
-| single_hop / multi_hop / unanswerable correct | 60/68 / 20/24 / 24/28 |
-| judge sample agreement (hand-labelled blind, then seven audit corrections; pre-correction labels not committed) | 30/30 [0.8865, 1.0] |
-| final pass meter (answer path / incl. judging) | $1.014 ($0.0084/q) / $1.458 ($0.0121/q) |
+For cross-family validation, local Ollama `qwen3.6:35b-a3b-q4_K_M` (`$0`) first
+cleared owner-label calibration at **30/30** (`κ = 1.0`, Wilson 95%
+`[0.8865, 1.0000]`, `reports/cross_family_judge_qwen36_20261211/`), then
+re-judged all `83` answered `final_v5` rows against single-query top-3
+retrieval context (`reports/final_v5/agreement.json`). Overall verdict
+agreement is **86.7%** (`104/120`, Wilson `[0.7944, 0.9162]`) and answered
+agreement is **80.7%** (`67/83`, `[0.7096, 0.8777]`, `κ = 0.00`), but overall
+Cohen's **`κ = 0.47`** (`0.4711`) misses the pre-set `0.60` gate (G2;
+cross-family F1 `0.8205 [0.7517, 0.8810]`, `16` disagreements: `12` multi-hop
+and `4` single-hop, including `6` claim JSON parse failures across `5` rows).
+Because G2 missed, the **single-family** caveat remains on both `0.9302` and
+`0.9091`.
 
-Precision uses *answerable* as the positive class: TP 80 and FN 12 give 92
-actual positives. TP 80 + FP 4 give 84 predicted positives and precision
-80/84 = 0.9524. The 4 false positives are 4 of the 84 rows the system treated
-as answerable, not the percentage of shipped answers that were correct.
+On the prior consumed `final_v3` pass (`reports/final_v3_e2e/`, checkpointed
+under `reports/runs/final_v3-432d6b705715/`), retrieval was read four times
+(R0 baseline, S3 gate, held-out validation, and E2E pass), and
+`data/golden_final_v4.json` repeated those same 120 questions.
+
+| metric (`n = 120`) | `final_v5` (fresh sealed, single-family) | `final_v3` (prior, consumed) |
+|---|---:|---:|
+| F1 (bootstrap 95% CI, 2,000 resamples, seed 42) | **0.9302 [0.8876, 0.9655]** | **0.9091 [0.8590, 0.9514]** (`final_v4_rerun`: `0.8466 [0.7869, 0.8969]`) |
+| precision / recall (answerable-positive) | **1.0000** [1.0000, 1.0000] / **0.8696** [0.7979, 0.9333] | 0.9524 / 0.8696 |
+| strict accuracy (Wilson 95% CI) | **0.9000 [0.8333, 0.9419]** (`108/120`; rubric correct `111/120`) | **0.8667 [0.7944, 0.9162]** |
+| faithfulness (`n = 92`, 95% CI) | **0.9181 [0.8651, 0.9626]** | **0.8717 [0.8092, 0.9304]** |
+| retrieval recall@5 (`n = 92` answerable, gold chunk) | **0.9565 [0.8935, 0.9830]** (article `1.0000 [0.9599, 1.0000]`) | **0.9457** (`87/92`; R0 `0.9239`) |
+| unanswerable refusals (Wilson 95% CI) | **28/28 [0.8794, 1.0000]** | 24/28 [0.6851, 0.9430] (`v4` rerun: 11/28 [0.2357, 0.5759]) |
+| budget-terminated / unsupported answers | **1/120** [0.0015, 0.0457] / **0/120** [0.0000, 0.0310] | 4/120 / 1/120 (`v4` rerun: 24/120 / 2/120) |
+| single_hop / multi_hop / unanswerable strict | 60/68 / 20/24 / 28/28 | 60/68 / 20/24 / 24/28 |
+| cross-family check (`qwen3.6:35b-a3b-q4_K_M`, `$0`) | 30/30 cal; **86.7%** [0.7944, 0.9162], **κ 0.47**, F1 0.8205 | — (v3 answers not persisted) |
+| latency p50 / p95 | 11.5 s / 18.4 s | 16.5 s / 40.5 s |
+| meter (agent / verify / judge / total, cloud-equiv.) | `$0.7694 / $0.1883 / $0.4351` = **`$1.3927`** (`$0.0080/q` ans, `$0.0116/q` tot) | `$0.781 / $0.233 / $0.444` = `$1.458` (`$0.0084/q` ans, `$0.0121/q` tot) |
+
+Refusal comparison (gate G3): `final_v5` (`28/28`, Wilson `[0.8794, 1.0000]`)
+overlaps `final_v3` (`24/28`, `[0.6851, 0.9430]`, so no claim of superiority
+over `v3`), while both separate from `final_v4_rerun` (`11/28`,
+`[0.2357, 0.5759]`). Precision uses *answerable* as the positive class: on
+`final_v5`, `TP = 80`, `FP = 0`, `TN = 28`, `FN = 12` (`8` empty answers, `1`
+budget stop, `3` correct answers missing a gold-article citation); on
+`final_v3`, `TP = 80`, `FP = 4` (4 budget stops that shipped no answer),
+`TN = 24`, `FN = 12` — so precision is not the percentage of shipped answers
+that were correct.
 
 ### Tuning baseline (65 questions, prior)
 
@@ -256,17 +287,20 @@ Exact telemetry is in `reports/metrics.json → detail.heldout.meter`.
 | per-query latency | [reports/figures/latency_histogram.html](reports/figures/latency_histogram.html) |
 | selected-provider comparison | [reports/figures/kimi_generation_comparison.html](reports/figures/kimi_generation_comparison.html) |
 | failure taxonomy | [reports/figures/failure_taxonomy.html](reports/figures/failure_taxonomy.html) |
-| v3 vs fresh-answer rerun | [reports/figures/rerun_comparison.html](reports/figures/rerun_comparison.html) |
+| v3 / v4 rerun / v5 fresh comparison | [reports/figures/rerun_comparison.html](reports/figures/rerun_comparison.html) |
 | dense / BM25 / RRF comparison | [reports/figures/fusion_arm_comparison.html](reports/figures/fusion_arm_comparison.html) |
 | full report | [reports/report.html](reports/report.html) |
 
 ## Limits
 
-Answers are not trustworthy unattended: the final pass still has 1
-unsupported answer in 120, 10 answerable questions return empty answers, and
-4 unanswerable rows stop at the tool budget. The final test set was read four
-times during development and is consumed, so the headline numbers are an
-upper-bound estimate. On the promotion run (92 answerable `final_v3` questions),
+Answers are not trustworthy unattended: even on fresh sealed `final_v5` (`0/120`
+unsupported answers, `28/28` refusals, `1` budget stop), `8` answerable
+questions still returned empty answers and `3` correct answers missed a gold
+article citation (`final_v3` had `1` unsupported, `10` empty, `4` budget stops;
+`final_v4_rerun` had `2` unsupported and `24` budget stops with `11/28`
+refusals). `final_v3` was read four times and is consumed, and `final_v5` is
+now also consumed after its single preregistered read. On the promotion run
+(92 answerable `final_v3` questions),
 hybrid `S3` moves `recall@5` from `85` to `87` of 92 and `all-articles@5`
 reaches `0.8804`. A paired retrieval-only replay re-ran both retrievers
 (`reports/retrieval_r0_vs_s3_mcnemar.json`). It measured S3 at 88/92 recall@5
@@ -274,23 +308,25 @@ and 0.891 all-articles@5, one question more than the promotion run on each. On
 that replay, recall@5 is not significant (`p = 0.375`; 4 vs 1 discordant; 95%
 CI `[−0.011, 0.087]`), and all-articles@5 moves `0.815` → `0.891` (9 vs 2;
 `p = 0.065`; CI `[0.011, 0.152]`).
-Generation, verification, and judging all use
-`kimi-for-coding`, so the generator and its graders share blind spots;
-the 30-claim owner-labelled audit is the current counter, and a cross-judge
-check from another model family (local `qwen2.5:3b`) agrees with 28/30
-hand-labelled claims and 95.9% of 147 committed claim labels (kappa 0.92,
-`reports/cross_family_judge_2026-11-26/`). `final_v4_rerun` generated fresh
-answers to the same 120 questions and was re-graded twice: the same-family
-replication judge scored F1 0.8466 vs the committed 0.9091, with 24 agent runs
-hitting the 12-request loop rail (4 in the committed run). The refusal result
-did not reproduce: correct unanswerable refusals fell from 24/28 to 11/28, and
-17 unanswerable rows stopped at the budget. The weak local-3B cross-family read
-scored 0.6626 with verdict agreement 78.3% / kappa 0.55 overall (0.09 on
-answered questions). The rerun does not confirm the headline within the pre-set
-0.03 tolerance, so 0.9091 remains a single-family result. No published external
-comparison exists for this custom question set and agent configuration.
-Broader corpus quality and always-on public chat remain unproven;
-`RAG_CHAT_ENABLED=1` stays opt-in and hosted calls require an explicit budget.
+Generation, verification, and primary judging all use
+`kimi-for-coding`, so the generator and its graders share blind spots.
+Cross-family checks give mixed evidence: on the committed 147-claim audit,
+local `qwen2.5:3b` agrees with 28/30 hand-labelled claims and 95.9% of
+committed claim labels (kappa 0.92, `reports/cross_family_judge_2026-11-26/`),
+and local `qwen3.6:35b-a3b-q4_K_M` agrees with 30/30 owner labels (`κ = 1.0`,
+`reports/cross_family_judge_qwen36_20261211/`). On end-to-end answers,
+`final_v4_rerun` scored same-family F1 0.8466 (`24` budget stops, `11/28`
+refusals; weak local-3B read 0.6626, 78.3% agreement / kappa 0.55). On fresh
+sealed `final_v5`, `qwen3.6:35b-a3b-q4_K_M` re-judging against single-query
+top-3 retrieval context reached **86.7%** overall agreement (`[0.7944, 0.9162]`)
+but **κ = 0.47** (`80.7%` / `κ = 0.00` on `83` answered rows, cross-family F1
+`0.8205 [0.7517, 0.8810]`, `16` disagreements: `12` multi-hop, `4` single-hop,
+including `6` claim JSON parse failures across `5` rows). Because `κ < 0.60`,
+both `0.9302` (`final_v5`) and `0.9091` (`final_v3`) remain single-family
+results. No published external comparison exists for this custom question set
+and agent configuration. Broader corpus quality and always-on public chat
+remain unproven; `RAG_CHAT_ENABLED=1` stays opt-in and hosted calls require an
+explicit budget.
 
 ## Client-corpus onboarding
 

@@ -70,6 +70,17 @@ def _m01_cross_family_judge() -> list[str]:
     ]
 
 
+def _m01_final_v5() -> list[str]:
+    """Fresh sealed final_v5 headline F1, refusals, and cross-family check (R9)."""
+    s = _load("projects/01-rag-agent/reports/final_v5/f1_summary.json")
+    return [
+        _fmt(s["f1"], 4),
+        f"{s['refusals']['final_v5']['correct']}/{s['refusals']['final_v5']['total']}",
+        f"{s['cross_family']['overall_agreement'] * 100:.1f}",
+        _fmt(s["cross_family"]["overall_kappa"], 2),
+    ]
+
+
 def _m02() -> list[str]:
     m = _load("projects/02-demand-forecasting/reports_m5_full/metrics.json")
     v = m["test"]["convex_ensemble"]["official_wrmsse"]
@@ -320,6 +331,12 @@ CLAIMS: list[dict[str, Any]] = [
         "label": "cross-family judge calibration + claim agreement",
         "values": _m01_cross_family_judge,
         "surfaces": ["README.md", "story.yaml"],
+    },
+    {
+        "project": "01-rag-agent",
+        "label": "final_v5 fresh sealed F1 + refusals + cross-family check",
+        "values": _m01_final_v5,
+        "surfaces": ["README.md", "story.yaml", "//docs/projects/01-rag-agent.md"],
     },
     {
         "project": "02-demand-forecasting",

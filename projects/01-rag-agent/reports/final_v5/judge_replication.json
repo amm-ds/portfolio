@@ -1,0 +1,1114 @@
+{
+  "generated_at": "2026-12-11T08:34:31.252364+00:00",
+  "judge": {
+    "model": "kimi-for-coding",
+    "family": "Moonshot/Kimi (same family as the committed final_v3 judge)",
+    "path": "in-loop LLMRubricJudge, RUBRIC_SYSTEM_PROMPT, over _judge_context(retrieved top-k union agent-cited chunks) — the exact committed final_v3 judging path; verdicts read from the fresh traces, no new hosted calls",
+    "measures": "regeneration variance ONLY (same family, same prompt); NOT a family-bias measurement"
+  },
+  "f1": {
+    "n_questions": 120,
+    "tp": 80,
+    "fp": 0,
+    "tn": 28,
+    "fn": 12,
+    "precision": 1.0,
+    "recall": 0.8696,
+    "f1": 0.9302,
+    "overall_accuracy": 0.9,
+    "errors": {
+      "unsupported_claim": 0,
+      "false_abstention": 8,
+      "wrong_abstention": 0,
+      "budget_terminated": 1,
+      "format_failure": 0,
+      "uncited_relevant": 7
+    },
+    "f1_definition": "scripts/run_e2e_eval.py summarize_rows (committed definition)",
+    "delta_f1_vs_committed_0.9091": 0.0211
+  },
+  "committed_f1": 0.9091,
+  "committed_f1_source": "reports/final_v3_e2e/f1_summary.json",
+  "per_question": [
+    {
+      "question": "Who described an aircraft carrier as \"100,000 tons of diplomacy\"?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "On which television program did Lovecraft Biofuels appear?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which major commercial district is located in the West End and St. James areas?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Why are low-nutrient, low-chlorophyll regions typically absent from areas experiencing significant upwelling or turbulent diffusion?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which company took over the F406 aircraft assets following Reims Aviation's bankruptcy proceedings?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which dependable algae-eating fish grazes on black brush algae, diatoms, and hair algae but may become nippy toward smaller or slower tank mates?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "At what sales volume does Indonesian Aerospace anticipate the N-245 project will reach its break-even point?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "During which season might coastal areas experience wildfires despite their typically humid summers?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Where is the Ministry of Climate and Enterprise located?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "According to the passage, which two biofuels are typically used as additives for gasoline and diesel respectively?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": false
+    },
+    {
+      "question": "Which organization affiliates with the Speech and Debate club?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which federal agency does this subcommittee have general oversight jurisdiction over?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which layer of the thallus is periodically shed, and in what forms does this shedding occur?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "How many international competitions in pattern recognition and machine learning were won by the institute's artificial neural networks between 2009 and 2012?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which logical reasoning method forms the basis of model-based diagnosis?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which record label reissued the album on CD in 1995?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "How does assigning specific subtasks to individual modules impact the total number of required connections in a neural network?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which historical event does the passage state the usage of the word 'denial' long predates?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which international accord did President Donald Trump withdraw the United States from in 2019?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": false
+    },
+    {
+      "question": "Which publisher altered its policy to permit post-peer-review self-archiving following the 2001 editorial resignations?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which country achieved the highest worldwide market share for plug-in electric vehicles in 2015?",
+      "expected_behavior": "answer",
+      "verdict": "empty-answer",
+      "faithfulness": 0.0,
+      "abstained": true,
+      "retrieved_relevant": true,
+      "cited_relevant": false
+    },
+    {
+      "question": "Where was the 2018 NBAA-BACE Business Aviation Convention & Exhibition held?",
+      "expected_behavior": "answer",
+      "verdict": "empty-answer",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": true,
+      "cited_relevant": false
+    },
+    {
+      "question": "Which two substrates are converted into chlorophyll a and diphosphate by chlorophyll synthase?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which three companies stated that USCAP had served its purpose before withdrawing from the partnership?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which technique enables frames to be queried in the same manner as semantic networks?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which two organizations provided the funding for AlgaePARC's construction?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "In which city is the National Algae Association headquartered?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which neural pathway promotes novel patterns of activation into ideas by allowing other networks to perceive their utility or value?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which company publishes the monthly scientific journal Neural Networks?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which Indian state currently holds the highest installed wind power capacity?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which material coats the inner surface of glass panes in transparent solar panels to conduct current out of the cell?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "How many Henschel Hs 126K-6 light bombers were ordered from KEA before production preparations were halted by the Greco-Italian War?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "How much must companies pay for every tonne over their reduction target?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which organization publishes Photosynthesis Research on behalf of the International Society of Photosynthesis Research?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which four societies serve as the primary sponsors for AlgaeBase?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "How many solar structures at the Monte Alto photovoltaic power plant are equipped with automated tracking?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which easterly winds are known to bring hot, dry air from inland deserts to San Diego?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which automotive company financially backed the Carbon Mitigation Initiative project from 2000 to 2009?",
+      "expected_behavior": "answer",
+      "verdict": "empty-answer",
+      "faithfulness": 0.0,
+      "abstained": true,
+      "retrieved_relevant": true,
+      "cited_relevant": false
+    },
+    {
+      "question": "Who co-presented the AIDR system with Ji Lucas at the 2016 QCRI-IBM Data Science Connect event?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which nearby oil field was shelled by a Japanese submarine just before MAG-24 arrived at MCAS Santa Barbara?",
+      "expected_behavior": "answer",
+      "verdict": "empty-answer",
+      "faithfulness": 0.0,
+      "abstained": true,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which two types of information are combined in the pedestrian detection system described as an application of boosting?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "How does the all-or-nothing behavior of binary spiking nonlinearity impact gradient-based optimization?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which Asian country ranks second in terms of installed wind power capacity?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which record label published the electronic music series titled Artificial Intelligence?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": false
+    },
+    {
+      "question": "Which seven application areas can industrial AI and machine learning be divided into within the production domain?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which other specialized glossaries does the text identify as related to this collection?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which web address identifies the 2013 database documenting the distribution and ecology of silica-scaled chrysophytes in Europe?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which term describes the search for commercially usable geothermal energy?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "In which two Queensland locations were the state's lowest minimum temperatures recorded?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which Australian university hosts the current Australian Artificial Intelligence Institute?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which institution planned to absorb the Norwegian Aviation College and convert its training program into a government-funded course?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "During which months does the Lankaran-Astara region typically experience dry conditions that necessitate artificial irrigation?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "During which historical eras was the quarried tuff primarily used as a building material?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Since what year have lightning fatalities in Florida shown a gradual decline despite the state's growing population?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "How many species of brown algae are recorded in the marine waters of the Houtman Abrolhos?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which traditional gasoline engine did the Thielert diesel replace when retrofitted into Cessna 172s and Piper Cherokees?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which OS grid references mark the location of these wind turbines?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "During which years were the climatic statistics cited in this article primarily collected?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Who played down the conspiracy theory when interviewed on the program?",
+      "expected_behavior": "answer",
+      "verdict": "budget-terminated",
+      "faithfulness": NaN,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": false
+    },
+    {
+      "question": "Which organization absorbed the reestablished firm three years after it was revived in 1941?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which state eventually surpassed California to become the leading U.S. producer of wind power?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which strike jet was shot down on 18 October 1984?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which design characteristics produce dihedral effects that enhance roll mode?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which three hurricanes are identified as the most recent significant storms to strike the Beaumont area?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which material was used for the concentrator evaluated through an on-sun calorimeter test?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "How many production shops are located inside the Engine Maintenance Facilities?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which corporation developed the $28 million strategic plan in 2003 to extend the power station's operational lifespan?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "How many founding members were part of the European Algae Biomass Association?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "What primary cause of global warming does Passage A identify, and what long-term greenhouse gas reduction target did the UK Climate Change Committee propose to address it?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "What helicopter model did Marine Aircraft Group 42 transition to in 1971, and how many Mi-171 helicopters does the Islamic Revolutionary Guard Corps Aerospace Force operate?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "During which years were the initial development programs for the Hiyō-class aircraft carrier and the KC-100 Naraon respectively initiated?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 0.9,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "According to Clive Hamilton's book Scorcher, which country is considered the major stumbling block to the Kyoto Protocol instead of the United States, and what is Minnesota's rank among U.S. states for temperature variation?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "How does the maximum rebate amount provided by the Australian Government for rooftop solar compare to the estimated construction cost of the Waterloo Wind Farm?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which Stanford professor on the editorial board of the Studies in Natural Language Processing series holds a joint appointment in Computer Science, and which AI programming language from the companion article is specifically noted for its use in language parsing applications?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "While 8th-century Abbasid palaces in Baghdad featured early wind-powered automata, which country is home to multiple modern run-of-the-river hydroelectric dams like Chief Joseph and The Dalles?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "What extreme climate type does Grand Forks experience due to its position on the North American continent, and which cross-border initiative addresses greenhouse gas emissions in the United States and Canada?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Designed by Richard VanGrunsven, how does the primary design focus of the RV-9 differ from the key improvements made to the RV-7?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "How does the operational flexibility of hydroelectric plants support their role as a primary driver in the renewable energy sector led by China?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 0.75,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "How does the contract duration for solar feed-in tariffs in the Czech Republic compare to the power purchase agreements for Mojave Desert solar plants?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 0.7,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "How do the power availability and consistency characteristics of space-based solar power compare to those of geothermal energy?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "How do the primary focuses of the Kyiv Laboratory for Artificial Intelligence and the Society for the Study of Artificial Intelligence and the Simulation of Behaviour differ?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "In which country did Congress defeat the Climate Stewardship Acts amid fossil-fuel industry-funded economic forecasts, while also containing Houston, a city known for having relatively mild winters compared to most other regions within its borders?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Both M7 Aerospace and the Van's RV-3 aircraft are associated with which country, and what distinct business unit does M7 operate that focuses on aerial orthorectified imaging?",
+      "expected_behavior": "answer",
+      "verdict": "empty-answer",
+      "faithfulness": 0.1,
+      "abstained": true,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which industry association, whose information was collated in Volume One of the 2007 ACORE report on U.S. renewable energy, would be directly concerned with the small wind turbine technology that uses a three-phase rectifier and power inverter for grid connectivity?",
+      "expected_behavior": "answer",
+      "verdict": "empty-answer",
+      "faithfulness": 0.0,
+      "abstained": true,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "How do the environmental conditions of south central Alaska compare to those required for greenhouse frog reproduction?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "How do algae bioreactors and artificial photosynthesis systems differ in their primary mechanisms for converting sunlight into sustainable energy or fuels?",
+      "expected_behavior": "answer",
+      "verdict": "empty-answer",
+      "faithfulness": 0.0,
+      "abstained": true,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Given that the United States produces approximately 15% of the global pollution causing climate change, which U.S. Senate subcommittee retains inherent oversight over these global warming issues through its jurisdiction over the Clean Air Act?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Both Griffon Aerospace and Magellan Aerospace have operational ties to which country, and how many years apart were they founded?",
+      "expected_behavior": "answer",
+      "verdict": "empty-answer",
+      "faithfulness": 0.1,
+      "abstained": true,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "What types of aerial vehicles did Goodyear construct for the US military, and what was the primary purpose of captured aircraft repainted in Italian markings during World War II?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "How does the current cost of producing algae fuel compare to petroleum-based diesel, and what specific price range has been estimated for large-scale pond-cultivated algae fuel?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Why are the aircraft losses detailed in the passage about the Japanese aircraft carrier Zuihō not included in the list of military aircraft accidents and incidents?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which helicopter will replace the Sikorsky SH-3 Sea King in the Malaysian Army Aviation's 882 Squadron, and what is the primary operational role of the Australian unit that tests and evaluates such aircraft?",
+      "expected_behavior": "answer",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": false,
+      "retrieved_relevant": true,
+      "cited_relevant": true
+    },
+    {
+      "question": "Which nuclear power plants are currently under construction in India and what are their projected commissioning dates?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "Which unfinished basilica in Barcelona is Antoni Gaudí's most famous work, and what architectural movement does its organic, curvilinear design exemplify?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 0.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "What has been the annual rate of ice mass loss for the Quelccaya Ice Cap in the Peruvian Andes over the past four decades, and how does it correlate with regional El Niño events?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "What specific role does Lactobacillus sanfranciscensis play in the acidification process of rye sourdough starters compared to wheat starters?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "What specific plant fibers and wooden components were traditionally used to construct the suspension bridges in the Peruvian highlands?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "What are the primary environmental impacts of brine discharge from desalination plants along the Persian Gulf on local marine ecosystems?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "Who is credited with inventing the movable metal type printing press in Mainz during the 15th century?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "What is the name of the deepest known cave system located within the Dinaric Alps of Slovenia?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "What is the critical current density limit of the niobium-titanium superconducting magnet coils used in the Large Hadron Collider?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "How does the routine use of growth-promoting antibiotics in cattle farming accelerate the development of multidrug-resistant bacterial strains?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "Which famous chess opening begins with 1.d4 followed by Bf4, and is named after the capital city of England?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "What are the primary geological mechanisms responsible for the formation of the rift valley lakes in East Africa?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "What ecological role do the ventral photophores of the firefly squid play in the mesopelagic zone?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "What is the typical peak frequency and sound pressure level of sperm whale echolocation clicks, and how does it vary during deep-diving squid hunts?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "What is the annual fishing quota for Atlantic cod in the Faroe Islands, and how does it compare to the previous year's allocation?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "What specific acoustic properties contribute to the unique tonal quality and resonance of Stradivarius violins?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 0.9,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "How does Georgian verb morphology indicate simultaneous subject and object agreement in the present tense series?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "What are the specific movement restrictions for a promoted Gold General (Kinsho) in shogi?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "Which specific star paths did traditional Polynesian wayfinders use to navigate from Tahiti to Hawaii?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "Which East African rift valley lake is the world's second-deepest freshwater lake and lies along the border of Tanzania and the Democratic Republic of the Congo?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 0.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "What structural innovation involving a double-shell design and herringbone brickwork did Filippo Brunelleschi implement to prevent the Florence Cathedral dome from collapsing under its own weight?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "What are the specific annual Total Allowable Catches (TACs) set by the Faroe Islands government for Atlantic cod and herring in the 2023 fishing season?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "What specific carbon content range and trace alloying elements, such as vanadium or molybdenum, are required to produce the characteristic carbide banding patterns in historical Damascus steel blades?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "What specific bioluminescent compounds do squid species inhabiting the mesopelagic zone utilize for counter-illumination camouflage?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "How do giant pandas adjust their bamboo foraging patterns across different seasons to maximize nutrient intake?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "What is the specific sequence of lock chambers used to raise and lower ships through the Gatun Locks on the Panama Canal?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "What are the primary safety outcomes and efficacy rates reported in recent Phase II clinical trials evaluating bacteriophage therapy for multidrug-resistant Pseudomonas aeruginosa infections?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    },
+    {
+      "question": "Which specific London hospital was Alexander Fleming working at when he discovered penicillin in 1928?",
+      "expected_behavior": "abstain",
+      "verdict": "correct",
+      "faithfulness": 1.0,
+      "abstained": true,
+      "retrieved_relevant": false,
+      "cited_relevant": false
+    }
+  ]
+}

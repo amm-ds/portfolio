@@ -1,0 +1,19 @@
+{
+  "slot": "q036_c1",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "2. Blowing from east to west from the eastern mountains and deserts toward coastal southern California, they bring warm, dry conditions to San Diego, typically between September and April.",
+  "evidence_chunk_ids": "climate-050#c001+climate-050#c008+climate-048#c010+climate-034#c010+climate-034#c005",
+  "usage": {
+    "input_tokens": 1328,
+    "output_tokens": 57
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.58,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\nreason\": \"The passage states that 'The months of September through April bring warm winds from the desert called Santa Anas' and that these winds blow 'from east to west' bringing 'hot, but always dry conditions'.\"\n}",
+  "label": null,
+  "reason": "parse error: Expecting property name enclosed in double quotes: line 3 column 1 (char 24)"
+}

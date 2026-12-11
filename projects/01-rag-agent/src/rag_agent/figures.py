@@ -677,50 +677,80 @@ def final_outcome_figure(summary: dict[str, Any], slices: dict[str, tuple[int, i
     )
 
 
-def rerun_comparison_figure(committed: dict[str, Any], rerun: dict[str, Any]) -> go.Figure:
-    """Compare the original v3 outcomes with fresh answers on the same questions."""
+def rerun_comparison_figure(
+    committed: dict[str, Any],
+    rerun: dict[str, Any],
+    fresh_v5: dict[str, Any] | None = None,
+) -> go.Figure:
+    """Compare v3 original, v4 same-question rerun, and fresh sealed v5."""
     from plotly.subplots import make_subplots
     from portfolio_eval.intervals import wilson_interval
 
+    f1_subtitle = "F1 (bootstrap 95%)" if fresh_v5 is not None else "F1"
     fig = make_subplots(
         rows=1,
         cols=3,
-        subplot_titles=("F1", "budget stops", "correct unanswerable (Wilson 95%)"),
+        subplot_titles=(f1_subtitle, "budget stops", "correct unanswerable (Wilson 95%)"),
         horizontal_spacing=0.1,
     )
-    run_names = ["v3 original", "v4 rerun"]
-    colors = ["#94a3b8", "#2dd4bf"]
-    panels = [
-        ([committed["f1"], rerun["f1"]], [f"{committed['f1']:.4f}", f"{rerun['f1']:.4f}"]),
+    runs: list[tuple[str, str, dict[str, Any]]] = [
+        ("v3 original", "#94a3b8", committed),
+        ("v4 rerun", "#fbbf24" if fresh_v5 is not None else "#2dd4bf", rerun),
+    ]
+    if fresh_v5 is not None:
+        runs.append(("v5 fresh", "#2dd4bf", fresh_v5))
+
+    f1_cis: dict[str, list[float]] = {}
+    if fresh_v5 is not None and "comparison_f1_bootstrap95" in fresh_v5:
+        comp = fresh_v5["comparison_f1_bootstrap95"]
+        f1_cis = {
+            "v3 original": comp["final_v3"],
+            "v4 rerun": comp["final_v4_rerun"],
+            "v5 fresh": comp["final_v5"],
+        }
+
+    panels: list[tuple[list[float], list[str]]] = [
+        ([r["f1"] for _, _, r in runs], [f"{r['f1']:.4f}" for _, _, r in runs]),
         (
-            [committed["errors"]["budget_terminated"], rerun["errors"]["budget_terminated"]],
-            [
-                str(committed["errors"]["budget_terminated"]),
-                str(rerun["errors"]["budget_terminated"]),
-            ],
+            [r["errors"]["budget_terminated"] for _, _, r in runs],
+            [str(r["errors"]["budget_terminated"]) for _, _, r in runs],
         ),
-        ([committed["tn"], rerun["tn"]], [f"{committed['tn']}/28", f"{rerun['tn']}/28"]),
+        ([r["tn"] for _, _, r in runs], [f"{r['tn']}/28" for _, _, r in runs]),
     ]
     for col, (values, labels) in enumerate(panels, start=1):
-        for run_name, color, value, label in zip(run_names, colors, values, labels, strict=True):
+        for (run_name, color, _), value, label in zip(runs, values, labels, strict=True):
             error_y = None
-            if col == 3:
-                lo, hi = wilson_interval(int(value), 28)
+            if col == 1 and run_name in f1_cis:
+                lo, hi = f1_cis[run_name]
                 error_y = {
                     "type": "data",
-                    "array": [hi * 28 - value],
-                    "arrayminus": [value - lo * 28],
-                    "color": "#94a3b8",
+                    "array": [max(0.0, hi - value)],
+                    "arrayminus": [max(0.0, value - lo)],
+                    "color": "#cbd5e1",
                     "thickness": 1.5,
                     "width": 5,
                 }
+            elif col == 3:
+                lo, hi = wilson_interval(int(value), 28)
+                error_y = {
+                    "type": "data",
+                    "array": [max(0.0, hi * 28 - value)],
+                    "arrayminus": [max(0.0, value - lo * 28)],
+                    "color": "#cbd5e1",
+                    "thickness": 1.5,
+                    "width": 5,
+                }
+            has_whisker = error_y is not None
+            text_color = "#0f172a" if (has_whisker and color != "#94a3b8") else "#f8fafc"
             fig.add_trace(
                 go.Bar(
                     name=run_name,
                     x=[run_name],
                     y=[value],
                     text=[label],
-                    textposition="outside",
+                    textposition="inside" if has_whisker else "outside",
+                    insidetextanchor="start" if has_whisker else None,
+                    textfont={"color": text_color, "size": 12} if has_whisker else None,
                     marker_color=color,
                     error_y=error_y,
                     showlegend=col == 1,
@@ -728,21 +758,33 @@ def rerun_comparison_figure(committed: dict[str, Any], rerun: dict[str, Any]) ->
                 row=1,
                 col=col,
             )
-    fig.update_layout(
-        title="Fresh answers did not reproduce the v3 refusal result",
-        yaxis={"range": [0, 1.08]},
-        yaxis2={"title": "questions", "range": [0, 30]},
-        yaxis3={"title": "questions (of 28)", "range": [0, 30]},
-        margin={"t": 130},
-    )
-    return _finish_themed(
-        fig,
-        takeaway=(
+
+    if fresh_v5 is not None:
+        title = (
+            f"Fresh sealed v5 replicates v3 F1 ({fresh_v5['f1']:.4f} vs {committed['f1']:.4f}); "
+            f"refusals {fresh_v5['tn']}/28 vs {committed['tn']}/28 and {rerun['tn']}/28"
+        )
+        takeaway = (
+            "v3 & v4 share 120 consumed questions; v5 is newly sealed "
+            "(single-family Kimi judge).<br>"
+            "F1: bootstrap 95% (2,000 resamples, seed 42); refusals: Wilson 95% (n=28). "
+            "Sources: final_v3_e2e, final_v4_rerun, final_v5."
+        )
+    else:
+        title = "Fresh answers did not reproduce the v3 refusal result"
+        takeaway = (
             "same 120 questions; v4 generated fresh answers.<br>"
             "Correct-unanswerable whiskers are Wilson 95% intervals over 28 questions.<br>"
             "Sources: final_v3_e2e/f1_summary.json + final_v4_rerun/judge_replication.json"
-        ),
+        )
+    fig.update_layout(
+        title=title,
+        yaxis={"range": [0, 1.08]},
+        yaxis2={"title": "questions", "range": [0, 30]},
+        yaxis3={"title": "questions (of 28)", "range": [0, 31]},
+        margin={"t": 155},
     )
+    return _finish_themed(fig, takeaway=takeaway)
 
 
 def verify_funnel_figure(verify: dict[str, Any]) -> go.Figure:

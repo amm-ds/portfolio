@@ -1,0 +1,19 @@
+{
+  "slot": "q070_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "The Hiyō-class ships were ordered in late 1938, while development of the KC-100 Naraon was formally launched during 2008.",
+  "evidence_chunk_ids": "aviation-055#c004+aviation-023#c000+aviation-023#c011+aviation-022#c000+aviation-022#c006",
+  "usage": {
+    "input_tokens": 1260,
+    "output_tokens": 45
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.39,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"unsupported\",\n\"reason\": \"The passage states Hiyō was originally planned as an ocean liner in 1939, not ordered in late 1938.\"\n}",
+  "label": "unsupported",
+  "reason": "The passage states Hiyō was originally planned as an ocean liner in 1939, not ordered in late 1938."
+}

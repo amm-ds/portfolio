@@ -1,0 +1,19 @@
+{
+  "slot": "q084_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "South central Alaska has a subarctic climate (Köppen Dfc) due to its short, cool summers, whereas the greenhouse frog lays eggs in concealed, damp locations and hatching may occur on the 13th day of development in warm conditions.",
+  "evidence_chunk_ids": "climate-106#c002+climate-117#c002+climate-106#c005+climate-117#c001+photosynthesis-095#c008",
+  "usage": {
+    "input_tokens": 1354,
+    "output_tokens": 70
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.03,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that south central Alaska has a subarctic climate (Köppen Dfc) due to short, cool summers, and that greenhouse frog hatching may occur on the 13th day in warm conditions with eggs laid in concealed, damp locations.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that south central Alaska has a subarctic climate (Köppen Dfc) due to short, cool summers, and that greenhouse frog hatching may occur on the 13th day in warm conditions with eggs laid in concealed, damp locations."
+}

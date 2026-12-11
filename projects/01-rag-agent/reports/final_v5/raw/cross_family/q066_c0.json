@@ -1,0 +1,19 @@
+{
+  "slot": "q066_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "Stanwell Corporation Limited developed the $28 million strategic plan in 2003 to extend the operational lifespan of the Barron Gorge Hydroelectric Power Station by 40 years.",
+  "evidence_chunk_ids": "renewable-energy-002#c003+climate-074#c009+renewable-energy-008#c008+climate-010#c001+renewable-energy-028#c010",
+  "usage": {
+    "input_tokens": 1553,
+    "output_tokens": 54
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 3.23,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that in 2003 Stanwell Corporation Limited developed a $28 million strategic plan to extend the life of Barron Gorge Hydro for 40 years.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that in 2003 Stanwell Corporation Limited developed a $28 million strategic plan to extend the life of Barron Gorge Hydro for 40 years."
+}

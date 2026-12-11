@@ -1,0 +1,19 @@
+{
+  "slot": "q038_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "Abdelkader Lattab co-presented the AIDR system with Ji Lucas at the 2016 QCRI-IBM Data Science Connect event.",
+  "evidence_chunk_ids": "machine-learning-113#c001+machine-learning-113#c000+machine-learning-028#c003+machine-learning-055#c000+machine-learning-041#c005",
+  "usage": {
+    "input_tokens": 1320,
+    "output_tokens": 52
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.19,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The evidence passage explicitly states that 'Abdelkader Lattab and Ji Lucas also presented the system at the 2016 QCRI-IBM Data Science Connect event.'\"\n}",
+  "label": "supported",
+  "reason": "The evidence passage explicitly states that 'Abdelkader Lattab and Ji Lucas also presented the system at the 2016 QCRI-IBM Data Science Connect event.'"
+}

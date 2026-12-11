@@ -1,0 +1,19 @@
+{
+  "slot": "q042_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "India ranks second in Asia in terms of installed wind power capacity, with 25,088 MW, behind China (145,362 MW), as of April 2016.",
+  "evidence_chunk_ids": "renewable-energy-063#c000+renewable-energy-055#c006+renewable-energy-062#c009+renewable-energy-081#c011+renewable-energy-062#c000",
+  "usage": {
+    "input_tokens": 1563,
+    "output_tokens": 63
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.84,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that as of April 2016, India is the second largest in Asia with an installed capacity of 25,088 MW, behind China's 145,362 MW.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that as of April 2016, India is the second largest in Asia with an installed capacity of 25,088 MW, behind China's 145,362 MW."
+}

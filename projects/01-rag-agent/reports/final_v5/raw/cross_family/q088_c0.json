@@ -1,0 +1,19 @@
+{
+  "slot": "q088_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "Goodyear constructed rigid (zeppelins) and non-rigid (blimps) dirigibles for the US military, including huge rigid airships for the US Navy such as the USS Akron and USS Macon.",
+  "evidence_chunk_ids": "aviation-012#c003+aviation-012#c002+aviation-091#c000+aviation-003#c006+aviation-084#c000",
+  "usage": {
+    "input_tokens": 1642,
+    "output_tokens": 74
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.84,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\nreason\": \"The passage explicitly states that Goodyear constructed rigid (zeppelins) and non-rigid (blimps) dirigibles for the US military and that its giant hangar was constructed where huge rigid airships for the US Navy, including the USS Akron and USS Macon, were constructed.\"\n}",
+  "label": null,
+  "reason": "parse error: Expecting property name enclosed in double quotes: line 3 column 1 (char 24)"
+}

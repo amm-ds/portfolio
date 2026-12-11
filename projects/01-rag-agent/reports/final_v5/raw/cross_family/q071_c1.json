@@ -1,0 +1,19 @@
+{
+  "slot": "q071_c1",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "Minnesota's variation between its highest and lowest temperature is the eleventh largest variation of any U.S. state.",
+  "evidence_chunk_ids": "climate-111#c000+climate-111#c001+climate-049#c004+climate-082#c003+climate-065#c007",
+  "usage": {
+    "input_tokens": 1227,
+    "output_tokens": 47
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.57,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"unsupported\",\n\"reason\": \"The provided text discusses climate change books, political figures, and policy agreements, but contains no information regarding Minnesota's temperature variations or rankings among U.S. states.\"\n}",
+  "label": "unsupported",
+  "reason": "The provided text discusses climate change books, political figures, and policy agreements, but contains no information regarding Minnesota's temperature variations or rankings among U.S. states."
+}

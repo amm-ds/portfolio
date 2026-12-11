@@ -1,0 +1,19 @@
+{
+  "slot": "q091_c1",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "The Australian unit responsible for testing and evaluating such aircraft is the Royal Australian Air Force's Aircraft Research and Development Unit (ARDU), whose primary operational role is to plan, conduct, and analyse the results of ground and flight testing of existing and new Air Force aircraft.",
+  "evidence_chunk_ids": "aviation-058#c004+aviation-058#c005+aviation-037#c003+aviation-020#c001+aviation-053#c000",
+  "usage": {
+    "input_tokens": 2105,
+    "output_tokens": 48
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 3.04,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"unsupported\",\n\"reason\": \"The provided text lists ARDU's history and equipment but does not state its primary operational role or describe it as responsible for planning, conducting, and analyzing test results.\"\n}",
+  "label": "unsupported",
+  "reason": "The provided text lists ARDU's history and equipment but does not state its primary operational role or describe it as responsible for planning, conducting, and analyzing test results."
+}

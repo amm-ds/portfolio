@@ -1,0 +1,19 @@
+{
+  "slot": "q075_c1",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "The Western Climate Initiative (WCI) is the cross-border initiative addressing greenhouse gas emissions in the United States and Canada; it was founded by western U.S. states with the goal of developing a multi-sector, market-based program to reduce greenhouse gas emissions and expanded to include Canadian provinces.",
+  "evidence_chunk_ids": "climate-070#c001+climate-070#c000+climate-026#c007+climate-082#c001+climate-082#c004",
+  "usage": {
+    "input_tokens": 1258,
+    "output_tokens": 53
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.61,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\nreason\": \"The passage confirms WCI is a cross-border initiative involving U.S. states and Canadian provinces, founded by western U.S. governors to reduce greenhouse gas emissions, and expanded to include Canadian provinces.\"\n}",
+  "label": null,
+  "reason": "parse error: Expecting property name enclosed in double quotes: line 3 column 1 (char 24)"
+}

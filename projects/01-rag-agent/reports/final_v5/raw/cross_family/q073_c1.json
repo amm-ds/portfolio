@@ -1,0 +1,19 @@
+{
+  "slot": "q073_c1",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "2. The AI programming language specifically noted for its use in language parsing applications is Prolog, which is described as particularly useful for symbolic reasoning, database and language parsing applications.",
+  "evidence_chunk_ids": "machine-learning-012#c000+machine-learning-100#c000+machine-learning-088#c000+machine-learning-088#c006+machine-learning-053#c000",
+  "usage": {
+    "input_tokens": 1499,
+    "output_tokens": 35
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.63,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"unsupported\",\n\"reason\": \"The provided text does not mention the programming language Prolog or its specific use in language parsing applications.\"\n}",
+  "label": "unsupported",
+  "reason": "The provided text does not mention the programming language Prolog or its specific use in language parsing applications."
+}

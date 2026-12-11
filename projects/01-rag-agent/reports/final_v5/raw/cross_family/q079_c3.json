@@ -1,0 +1,19 @@
+{
+  "slot": "q079_c3",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "It is dispatchable—available whenever needed and able to quickly adjust output to match demand—and new geothermal plants have the highest capacity factor of any new electrical generation type at 92%, compared with 25% for solar photovoltaic and 34% for onshore wind.",
+  "evidence_chunk_ids": "renewable-energy-025#c000+renewable-energy-025#c009+renewable-energy-026#c001+renewable-energy-071#c006+renewable-energy-120#c000",
+  "usage": {
+    "input_tokens": 1314,
+    "output_tokens": 62
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.59,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\nreason\": \"The passage explicitly states that geothermal energy is dispatchable, has the highest capacity factor among new electrical generation plants at 92%, and compares this to solar photovoltaic (25%) and onshore wind (34%).\"\n}",
+  "label": null,
+  "reason": "parse error: Expecting property name enclosed in double quotes: line 3 column 1 (char 24)"
+}

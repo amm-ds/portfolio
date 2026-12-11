@@ -1,0 +1,1808 @@
+{
+  "generated_at": "2026-12-11T08:40:27.675071+00:00",
+  "status": "scored",
+  "judge": {
+    "model": "qwen3.6:35b-a3b-q4_K_M",
+    "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+    "family": "qwen35moe",
+    "parameter_size": "36.0B",
+    "quantization": "Q4_K_M",
+    "endpoint": "http://127.0.0.1:11434/api/chat",
+    "temperature": 0,
+    "seed": 44,
+    "family_note": "Qwen family (Alibaba) vs the committed Moonshot/Kimi judge — a cross-family read by a LOCAL 3B model: weak evidence, never a strong one"
+  },
+  "prompt_path": "scripts/cross_family_judge.py SYSTEM_PROMPT + label_prompt (imported verbatim; the E8 path calibrated 28/30 vs owner labels)",
+  "evidence": "production retrieval context retriever.search(question, top_k=config.top_k) rebuilt locally; answer supported iff EVERY surviving claim is supported",
+  "n_questions": 120,
+  "n_judged": 83,
+  "n_judge_calls": 120,
+  "n_parse_failures": 6,
+  "f1": {
+    "n_questions": 120,
+    "tp": 64,
+    "fp": 0,
+    "tn": 28,
+    "fn": 28,
+    "precision": 1.0,
+    "recall": 0.6957,
+    "f1": 0.8205,
+    "overall_accuracy": 0.7667,
+    "errors": {
+      "unsupported_claim": 16,
+      "false_abstention": 8,
+      "wrong_abstention": 0,
+      "budget_terminated": 1,
+      "format_failure": 0,
+      "uncited_relevant": 7
+    },
+    "f1_definition": "scripts/run_e2e_eval.py summarize_rows (committed definition)",
+    "delta_f1_vs_committed_0.9091": -0.0886
+  },
+  "committed_f1": 0.9091,
+  "per_question": [
+    {
+      "question": "Who described an aircraft carrier as \"100,000 tons of diplomacy\"?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "1. Henry Kissinger, while serving as United States Secretary of State, described an aircraft carrier as \"100,000 tons of diplomacy.\"",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that Henry Kissinger, while United States Secretary of State, said: 'An aircraft carrier is 100,000 tons of diplomacy.'"
+        }
+      ]
+    },
+    {
+      "question": "On which television program did Lovecraft Biofuels appear?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Lovecraft Biofuels appeared on the History Channel's show Modern Marvels: Renewable Energy Sources.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that Lovecraft Biofuels was featured on the History Channel's show Modern Marvels: Renewable Energy Sources."
+        }
+      ]
+    },
+    {
+      "question": "Which major commercial district is located in the West End and St. James areas?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "1. Polo Park is the major commercial district located in the West End and St. James areas of Winnipeg.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly lists 'Polo Park (West End and St. James)' under the section describing major commercial areas in Winnipeg."
+        }
+      ]
+    },
+    {
+      "question": "Why are low-nutrient, low-chlorophyll regions typically absent from areas experiencing significant upwelling or turbulent diffusion?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": false,
+      "verdict": "unsupported-claim",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Low-nutrient, low-chlorophyll (LNLC) regions are typically absent from areas with significant upwelling or turbulent diffusion because these ocean mixing processes bring deep, nutrient-rich waters back to the ocean surface.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that LNLCs do not generally occur in regions with significant upwelling or turbulent diffusion because these processes bring nutrient-rich waters to the surface, increasing nutrient availability."
+        },
+        {
+          "claim": "This reintroduces nutrients below the pycnocline to the surface, increasing nutrient availability and stimulating primary production.",
+          "qwen_label": "unsupported",
+          "reason": "The passage states that ocean mixing processes bring deep, nutrient-rich waters back to the surface, not that they reintroduce nutrients below the pycnocline to the surface."
+        }
+      ]
+    },
+    {
+      "question": "Which company took over the F406 aircraft assets following Reims Aviation's bankruptcy proceedings?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "1. Continental Motors, Inc. took over Reims Aviation's F406 aircraft assets following the company's bankruptcy proceedings.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that on 25 March 2014, the Commercial Court of Reims approved the transfer of Reims Aviation's F406 assets to Continental Motors, Inc."
+        },
+        {
+          "claim": "2. On 25 March 2014, the Commercial Court of Reims approved the transfer of its F406 assets to Continental Motors, Inc., which indicated plans to continue production of the F406 in Mobile, Alabama.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that on 25 March 2014, the Commercial Court of Reims approved the transfer of F406 assets to Continental Motors, Inc., and that Continental plans to continue production in Mobile, Alabama."
+        }
+      ]
+    },
+    {
+      "question": "Which dependable algae-eating fish grazes on black brush algae, diatoms, and hair algae but may become nippy toward smaller or slower tank mates?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": null,
+      "verdict": "unsupported-claim",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The fish is the American-flag fish (Jordanella floridae), described as a dependable algae-eating fish that grazes on black brush algae as well as diatoms and hair algae, but can be nippy toward smaller or slower fish.",
+          "qwen_label": null,
+          "reason": "parse error: Expecting property name enclosed in double quotes: line 3 column 1 (char 24)"
+        }
+      ]
+    },
+    {
+      "question": "At what sales volume does Indonesian Aerospace anticipate the N-245 project will reach its break-even point?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Indonesian Aerospace anticipates the N-245 project will reach its break-even point at 50–70 aircraft sales.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that for the N-245, there is 'an expected break even point of 50–70 aircraft sales.'"
+        }
+      ]
+    },
+    {
+      "question": "During which season might coastal areas experience wildfires despite their typically humid summers?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Coastal areas in California might experience wildfires in autumn, when the marine layer is less common, making temperatures warmer and causing humidity to drop significantly.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that wildfires can occur in coastal California in autumn when the marine layer is less common, leading to warmer temperatures and significantly dropped humidity."
+        },
+        {
+          "claim": "Wildfires are less common along the coast because of the cooler, more humid summers.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that wildfires are less common along the coast because of the cooler, more humid summers."
+        }
+      ]
+    },
+    {
+      "question": "Where is the Ministry of Climate and Enterprise located?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The Ministry of Climate and Enterprise (Sweden) is located at Herkulesgatan 17 in Stockholm.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that the Ministry of Climate and Enterprise is located on Herkulesgatan 17 in Stockholm."
+        }
+      ]
+    },
+    {
+      "question": "According to the passage, which two biofuels are typically used as additives for gasoline and diesel respectively?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Bioethanol is typically used as an additive for gasoline, while biodiesel is typically used as an additive for diesel.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that bioethanol is 'usually used as a gasoline additive' and biodiesel is 'usually used as a diesel additive'."
+        }
+      ]
+    },
+    {
+      "question": "Which organization affiliates with the Speech and Debate club?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The Speech and Debate club affiliates with the Washington Interscholastic Activities Association.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that the Speech and Debate club is a 'Washington Interscholastic Activities Association-affiliated debate club'."
+        }
+      ]
+    },
+    {
+      "question": "Which federal agency does this subcommittee have general oversight jurisdiction over?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The U.S. Senate Environment and Public Works Subcommittee on Public Sector Solutions to Global Warming, Oversight, and Children's Health Protection has general oversight jurisdiction over the U.S. Environmental Protection Agency (EPA).",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that the subcommittee 'has general oversight jurisdiction over the U.S. Environmental Protection Agency'."
+        }
+      ]
+    },
+    {
+      "question": "Which layer of the thallus is periodically shed, and in what forms does this shedding occur?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "In coralline algae, the epithallus is periodically shed, either in sheets or piecemeal.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that 'The epithallus is periodically shed, either in sheets or piecemeal' within the section describing coralline algae."
+        }
+      ]
+    },
+    {
+      "question": "How many international competitions in pattern recognition and machine learning were won by the institute's artificial neural networks between 2009 and 2012?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Between 2009 and 2012, artificial neural networks developed at the Dalle Molle Institute for Artificial Intelligence Research (IDSIA) won eight international competitions in pattern recognition and machine learning.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that between 2009 and 2012, artificial neural networks developed at the institute won eight international competitions in pattern recognition and machine learning."
+        }
+      ]
+    },
+    {
+      "question": "Which logical reasoning method forms the basis of model-based diagnosis?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Model-based diagnosis is based on abductive reasoning using a model of the system.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that 'Model-based diagnosis is an example of abductive reasoning using a model of the system.'"
+        }
+      ]
+    },
+    {
+      "question": "Which record label reissued the album on CD in 1995?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "One Way Records reissued Leo Kottke's album Greenhouse on CD in 1995.",
+          "qwen_label": "supported",
+          "reason": "The evidence passage explicitly states that the album Greenhouse was re-issued on CD by One Way Records in 1995."
+        }
+      ]
+    },
+    {
+      "question": "How does assigning specific subtasks to individual modules impact the total number of required connections in a neural network?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": false,
+      "verdict": "unsupported-claim",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Assigning specific subtasks to individual modules reduces the total number of necessary connections in a neural network.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that assigning specific subtasks to individual modules reduces the number of necessary connections."
+        },
+        {
+          "claim": "This improves efficiency because possible neuron (node) connections increase quadratically as nodes are added to a network, and computation time depends on the number of nodes and their connections, so any increase has drastic consequences for processing time.",
+          "qwen_label": "unsupported",
+          "reason": "The claim states that the quadratic increase in connections 'improves efficiency,' whereas the passage states this phenomenon causes 'drastic consequences for processing time' and that modular networks reduce connections to improve efficiency."
+        }
+      ]
+    },
+    {
+      "question": "Which historical event does the passage state the usage of the word 'denial' long predates?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The passage states that the usage of the word \"denial\" long predates the Holocaust.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states: 'The usage of \"denial\" long predates the Holocaust, and is commonly applied in other areas such as HIV/AIDS denialism'"
+        }
+      ]
+    },
+    {
+      "question": "Which international accord did President Donald Trump withdraw the United States from in 2019?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "President Donald Trump withdrew the United States from the Paris Agreement.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that 'the Trump administration withdrew from the Paris Agreement' and later confirms that 'Donald Trump even pulled the United States out of the Paris Agreement.'"
+        },
+        {
+          "claim": "1. The Trump administration withdrew the United States from the Paris Agreement.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that 'the Trump administration withdrew from the Paris Agreement' and later confirms that 'Donald Trump even pulled the United States out of the Paris Agreement.'"
+        }
+      ]
+    },
+    {
+      "question": "Which publisher altered its policy to permit post-peer-review self-archiving following the 2001 editorial resignations?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Kluwer altered its publishing policy to permit post-peer-review self-archiving.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that following the mass resignation, 'Kluwer changed their publishing policy to allow authors to self-archive their papers online after peer-review.'"
+        },
+        {
+          "claim": "Following the 2001 mass resignation of forty editors and editorial board members of the journal *Machine Learning*, Kluwer changed its policy to allow authors to self-archive their papers online after peer-review.",
+          "qwen_label": "supported",
+          "reason": "The evidence passage explicitly states that following the mass resignation in 2001, Kluwer changed their publishing policy to allow authors to self-archive their papers online after peer-review."
+        }
+      ]
+    },
+    {
+      "question": "Which country achieved the highest worldwide market share for plug-in electric vehicles in 2015?",
+      "expected_behavior": "answer",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "empty-answer",
+      "replication_verdict": "empty-answer",
+      "judged_claims": []
+    },
+    {
+      "question": "Where was the 2018 NBAA-BACE Business Aviation Convention & Exhibition held?",
+      "expected_behavior": "answer",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "empty-answer",
+      "replication_verdict": "empty-answer",
+      "judged_claims": []
+    },
+    {
+      "question": "Which two substrates are converted into chlorophyll a and diphosphate by chlorophyll synthase?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The two substrates converted by chlorophyll synthase are chlorophyllide a and phytyl diphosphate.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that the two substrates of chlorophyll synthase are chlorophyllide a and phytyl diphosphate."
+        }
+      ]
+    },
+    {
+      "question": "Which three companies stated that USCAP had served its purpose before withdrawing from the partnership?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The three companies that stated USCAP had served its purpose before withdrawing from the partnership were ConocoPhillips, BP, and Caterpillar.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that ConocoPhillips, BP, and Caterpillar said 'USCAP has served its purpose' before withdrawing."
+        },
+        {
+          "claim": "They said that \"USCAP has served its purpose and that they prefer to pursue their interests independently.\"",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that ConocoPhillips, BP, and Caterpillar said that 'USCAP has served its purpose and that they prefer to pursue their interests independently'."
+        }
+      ]
+    },
+    {
+      "question": "Which technique enables frames to be queried in the same manner as semantic networks?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Spreading activation enables frames to be queried in the same manner as semantic networks.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that 'Like semantic networks, frames can be queried using spreading activation.'"
+        }
+      ]
+    },
+    {
+      "question": "Which two organizations provided the funding for AlgaePARC's construction?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The construction of AlgaePARC was funded by the Ministry of Agriculture, Nature and Food Quality (1.5 M€) and the Provincie Gelderland (0.75 M€), together making 2.25 M€ available.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that 2.25 M€ was made available for the construction of AlgaePARC by the Ministry of Agriculture, Nature and Food Quality (1.5 M€) and the Provincie Gelderland (0.75 M€)."
+        }
+      ]
+    },
+    {
+      "question": "In which city is the National Algae Association headquartered?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The National Algae Association is headquartered in Houston, Texas.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that the National Algae Association is 'headquartered in Houston, Texas'."
+        }
+      ]
+    },
+    {
+      "question": "Which neural pathway promotes novel patterns of activation into ideas by allowing other networks to perceive their utility or value?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The thalamo-cortical loop is the neural pathway that promotes novel patterns of neural activation into ideas by allowing other neural networks to perceive utility or value in them.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that novel patterns of neural activation are promoted to ideas as other neural nets perceive utility or value to them via the thalamo-cortical loop."
+        }
+      ]
+    },
+    {
+      "question": "Which company publishes the monthly scientific journal Neural Networks?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Neural Networks, a monthly peer-reviewed scientific journal, is published by Elsevier.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that 'Neural Networks was established in 1988 and is published by Elsevier' and describes it as a 'monthly, peer-reviewed, scientific journal'."
+        }
+      ]
+    },
+    {
+      "question": "Which Indian state currently holds the highest installed wind power capacity?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Gujarat currently holds the highest installed wind power capacity among Indian states.",
+          "qwen_label": "supported",
+          "reason": "The passage states that by mid-2023, Gujarat had surpassed Tamil Nadu in installed capacity and has the highest share of total installed wind power capacity in the country."
+        },
+        {
+          "claim": "According to the Wind power in India article, Gujarat has the highest share (around 24%) of the country's total installed wind power capacity, and by mid-2023 it had surpassed Tamil Nadu in installed capacity, with Tamil Nadu holding the second-highest share (around 23%) as of 31 May 2023.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that Gujarat has around a 24% share, surpassed Tamil Nadu by mid-2023, and that Tamil Nadu held the second-highest share (around 23%) as of 31 May 2023."
+        }
+      ]
+    },
+    {
+      "question": "Which material coats the inner surface of glass panes in transparent solar panels to conduct current out of the cell?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Transparent solar panels use a tin oxide coating on the inner surface of the glass panes to conduct current out of the cell.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that 'Transparent solar panels use a tin oxide coating on the inner surface of the glass panes to conduct current out of the cell.'"
+        }
+      ]
+    },
+    {
+      "question": "How many Henschel Hs 126K-6 light bombers were ordered from KEA before production preparations were halted by the Greco-Italian War?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "90 Henschel Hs 126K-6 light bombers were ordered from KEA; production preparations were never completed due to the outbreak of the Greco-Italian War in October 1940.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that an order of 90 units of the Henschel Hs 126K-6 was made to KEA and that preparations for its production were never completed due to the outbreak of the Greco-Italian War in October 1940."
+        }
+      ]
+    },
+    {
+      "question": "How much must companies pay for every tonne over their reduction target?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Companies can pay $15 for every tonne over their reduction target, with the money going into the Climate Change and Emissions Management Fund.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that companies can pay $15 for every tonne over their reduction target and that this money will be put into the Climate Change and Emissions Management Fund."
+        }
+      ]
+    },
+    {
+      "question": "Which organization publishes Photosynthesis Research on behalf of the International Society of Photosynthesis Research?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Photosynthesis Research is published by Springer Science+Business Media on behalf of the International Society of Photosynthesis Research.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that Photosynthesis Research 'is published by Springer Science+Business Media on behalf of the International Society of Photosynthesis Research'."
+        }
+      ]
+    },
+    {
+      "question": "Which four societies serve as the primary sponsors for AlgaeBase?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The four primary sponsors of AlgaeBase are the Phycological Society of America, the British Phycological Society, the International Phycological Society, and the Korean Phycological Society.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly lists these four societies as the main sponsors of the database."
+        }
+      ]
+    },
+    {
+      "question": "How many solar structures at the Monte Alto photovoltaic power plant are equipped with automated tracking?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "864 solar structures at the Monte Alto photovoltaic power plant are equipped with automated solar tracking.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that the Monte Alto photovoltaic power plant 'contains 889 solar structures, of which 864 are equipped with automated solar tracking.'"
+        }
+      ]
+    },
+    {
+      "question": "Which easterly winds are known to bring hot, dry air from inland deserts to San Diego?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": null,
+      "verdict": "unsupported-claim",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "1. Santa Ana winds are the easterly winds known to bring hot, dry air to San Diego.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that 'easterly winds (known as the \"Santa Ana winds\")' bring 'hot, dry air from the inland deserts' to San Diego."
+        },
+        {
+          "claim": "2. Blowing from east to west from the eastern mountains and deserts toward coastal southern California, they bring warm, dry conditions to San Diego, typically between September and April.",
+          "qwen_label": null,
+          "reason": "parse error: Expecting property name enclosed in double quotes: line 3 column 1 (char 24)"
+        }
+      ]
+    },
+    {
+      "question": "Which automotive company financially backed the Carbon Mitigation Initiative project from 2000 to 2009?",
+      "expected_behavior": "answer",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "empty-answer",
+      "replication_verdict": "empty-answer",
+      "judged_claims": []
+    },
+    {
+      "question": "Who co-presented the AIDR system with Ji Lucas at the 2016 QCRI-IBM Data Science Connect event?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Abdelkader Lattab co-presented the AIDR system with Ji Lucas at the 2016 QCRI-IBM Data Science Connect event.",
+          "qwen_label": "supported",
+          "reason": "The evidence passage explicitly states that 'Abdelkader Lattab and Ji Lucas also presented the system at the 2016 QCRI-IBM Data Science Connect event.'"
+        }
+      ]
+    },
+    {
+      "question": "Which nearby oil field was shelled by a Japanese submarine just before MAG-24 arrived at MCAS Santa Barbara?",
+      "expected_behavior": "answer",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "empty-answer",
+      "replication_verdict": "empty-answer",
+      "judged_claims": []
+    },
+    {
+      "question": "Which two types of information are combined in the pedestrian detection system described as an application of boosting?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The pedestrian detection system combines motion information and appearance information (specifically, patterns of motion and appearance) as features to detect a walking person.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that a system detecting pedestrians uses patterns of motion and appearance as features to detect a walking person."
+        }
+      ]
+    },
+    {
+      "question": "How does the all-or-nothing behavior of binary spiking nonlinearity impact gradient-based optimization?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The all-or-nothing behavior of binary spiking nonlinearity makes the activation function non-differentiable: a neuron's output is either 1 when it spikes and 0 otherwise.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that the all-or-nothing behavior of the binary spiking nonlinearity, where the output is 1 when spiking and 0 otherwise, makes it non-differentiable."
+        },
+        {
+          "claim": "Because forward- and backward-learning expressions require the derivative of the neural activation function, this discontinuity stops gradients from “flowing” and makes LIF neurons unsuitable for gradient-based optimization.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that the expressions for forward- and backward-learning methods contain the derivative of the neural activation function, which is non-differentiable due to the all-or-nothing behavior, and that this stops gradients from flowing, making LIF neurons unsuitable for gradient-based optimization."
+        },
+        {
+          "claim": "Spike-based activation of SNNs is not differentiable, making it hard to develop gradient descent based training methods to perform error backpropagation.",
+          "qwen_label": "supported",
+          "reason": "The evidence passage explicitly states that 'Spike-based activation of SNNs is not differentiable thus making it hard to develop gradient descent based training methods to perform error backpropagation'."
+        },
+        {
+          "claim": "Proposed ways to address this include biologically inspired local learning rules, translating conventionally trained “rate-based” neural networks to spiking neural networks, smoothing the network model to be continuously differentiable, and defining a surrogate gradient as a continuous relaxation of the real gradients.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly lists these four approaches under the section discussing how to overcome the challenge of nondifferentiability in SNNs."
+        }
+      ]
+    },
+    {
+      "question": "Which Asian country ranks second in terms of installed wind power capacity?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "India ranks second in Asia in terms of installed wind power capacity, with 25,088 MW, behind China (145,362 MW), as of April 2016.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that as of April 2016, India is the second largest in Asia with an installed capacity of 25,088 MW, behind China's 145,362 MW."
+        }
+      ]
+    },
+    {
+      "question": "Which record label published the electronic music series titled Artificial Intelligence?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The electronic music series Artificial Intelligence was published by Warp.",
+          "qwen_label": "supported",
+          "reason": "The evidence states that 'Artificial Intelligence' is a compilation album released via Warp and identifies it as the first release in Warp's Artificial Intelligence series."
+        }
+      ]
+    },
+    {
+      "question": "Which seven application areas can industrial AI and machine learning be divided into within the production domain?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Within the production domain, industrial AI and machine learning can be divided into seven application areas: Market & Trend Analysis, Machinery & Equipment, Intralogistics, Production Process, Supply Chain, Building, and Product.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly lists the seven application areas of industrial AI and machine learning in the production domain exactly as stated in the claim."
+        }
+      ]
+    },
+    {
+      "question": "Which other specialized glossaries does the text identify as related to this collection?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The text identifies three related specialized glossaries: the Glossary of computer science, the Glossary of robotics, and the Glossary of machine vision.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly lists 'Glossary of computer science', 'Glossary of robotics', and 'Glossary of machine vision' as related glossaries."
+        }
+      ]
+    },
+    {
+      "question": "Which web address identifies the 2013 database documenting the distribution and ecology of silica-scaled chrysophytes in Europe?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The web address is www.chrysophytes.eu, identified in a 2013 publication by Škaloud et al. as a database on the distribution and ecology of silica-scaled chrysophytes in Europe.",
+          "qwen_label": "supported",
+          "reason": "The evidence passage explicitly lists a 2013 publication by Škaloud et al. titled 'www.chrysophytes.eu – a database on distribution and ecology of silica-scaled chrysophytes in Europe'."
+        }
+      ]
+    },
+    {
+      "question": "Which term describes the search for commercially usable geothermal energy?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The term is geothermal exploration, defined as the search for commercially usable geothermal energy.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly lists 'Geothermal exploration' and defines it as 'the search for commercially usable geothermal energy'."
+        }
+      ]
+    },
+    {
+      "question": "In which two Queensland locations were the state's lowest minimum temperatures recorded?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Queensland's lowest minimum temperatures were recorded at Stanthorpe (on 23 June 1961) and at The Hermitage (on 12 July 1965).",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that the lowest minimum temperature is at Stanthorpe on 23 June 1961 and at The Hermitage on 12 July 1965."
+        }
+      ]
+    },
+    {
+      "question": "Which Australian university hosts the current Australian Artificial Intelligence Institute?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The current Australian Artificial Intelligence Institute (AAII) is hosted at the University of Technology Sydney, Australia.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that the current AAII 'operates at the University of Technology Sydney, Australia.'"
+        }
+      ]
+    },
+    {
+      "question": "Which institution planned to absorb the Norwegian Aviation College and convert its training program into a government-funded course?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The University of Tromsø planned to take over the Norwegian Aviation College and make it part of the university, thereby turning its educational course into a government offer.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that 'The University of Tromsø was planning to take over and make the college a part of the university thus making this educational course a government offer.'"
+        }
+      ]
+    },
+    {
+      "question": "During which months does the Lankaran-Astara region typically experience dry conditions that necessitate artificial irrigation?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The Lankaran-Astara region typically experiences dry conditions requiring artificial irrigation from May through August.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that for the Lankaran-Astara region, 'The period of May through August is usually dry, requiring artificial irrigation.'"
+        }
+      ]
+    },
+    {
+      "question": "During which historical eras was the quarried tuff primarily used as a building material?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The quarried tuff was used as a building material during roughly the Angevin, Aragonese, and Bourbon periods.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that the quarried tuff was used as building material during roughly the Angevin, Aragonese and Bourbon periods."
+        }
+      ]
+    },
+    {
+      "question": "Since what year have lightning fatalities in Florida shown a gradual decline despite the state's growing population?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Lightning fatalities in Florida have shown a gradual decline since 1992, despite the state's rising population.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that 'since 1992, the number of lightning deaths has been slowly dropping despite a rising population' in Florida."
+        }
+      ]
+    },
+    {
+      "question": "How many species of brown algae are recorded in the marine waters of the Houtman Abrolhos?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "50 species of brown algae (Phaeophyta) have been recorded in the marine waters of the Houtman Abrolhos.",
+          "qwen_label": "supported",
+          "reason": "The evidence passage explicitly states that the marine waters of the Houtman Abrolhos contain 50 species of brown algae (Phaeophyta)."
+        }
+      ]
+    },
+    {
+      "question": "Which traditional gasoline engine did the Thielert diesel replace when retrofitted into Cessna 172s and Piper Cherokees?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The Thielert diesel engine replaced the Lycoming O-320 Avgas engine when retrofitted into Cessna 172s and Piper Cherokees.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that the Thielert engine was certified for retrofitting to Cessna 172s and Piper Cherokees, replacing the Lycoming O-320 Avgas engine."
+        }
+      ]
+    },
+    {
+      "question": "Which OS grid references mark the location of these wind turbines?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The Dagenham wind turbines are located east of the City of London at OS grid references TQ492824 and TQ502818.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that the Dagenham wind turbines are located east of the City of London at OS grid reference TQ492824 and TQ502818."
+        }
+      ]
+    },
+    {
+      "question": "During which years were the climatic statistics cited in this article primarily collected?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The climatic statistics cited in the article were primarily collected for the period 1982–2012.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that 'Climatic statistics cited in this article are for the period 1982-2012'."
+        }
+      ]
+    },
+    {
+      "question": "Who played down the conspiracy theory when interviewed on the program?",
+      "expected_behavior": "answer",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "budget-terminated",
+      "replication_verdict": "budget-terminated",
+      "judged_claims": []
+    },
+    {
+      "question": "Which organization absorbed the reestablished firm three years after it was revived in 1941?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Sud-Ouest absorbed the firm.",
+          "qwen_label": "supported",
+          "reason": "The passage states that in 1944 (three years after 1941), the reestablished firm was absorbed by Sud-Ouest."
+        },
+        {
+          "claim": "The Farman brothers reestablished their company in 1941 as the Société Anonyme des Usines Farman (SAUF), and three years later it was absorbed by Sud-Ouest.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that in 1941 the Farman brothers reestablished the firm as SAUF, and three years later it was absorbed by Sud-Ouest."
+        }
+      ]
+    },
+    {
+      "question": "Which state eventually surpassed California to become the leading U.S. producer of wind power?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Texas eventually surpassed California to become the leading U.S. producer of wind power.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that 'Wind power in Texas surpassed the production in California to become the leader in the United States.'"
+        }
+      ]
+    },
+    {
+      "question": "Which strike jet was shot down on 18 October 1984?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "A Su-25 strike jet was shot down on 18 October 1984, killing its pilot.",
+          "qwen_label": "supported",
+          "reason": "The evidence passage explicitly states: '18 October 1984 – A Su-25 strike jet was shot down, killing its pilot.'"
+        }
+      ]
+    },
+    {
+      "question": "Which design characteristics produce dihedral effects that enhance roll mode?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The design characteristics that produce dihedral effects improving roll mode are high wings, dihedral angles, and sweep angles.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that roll mode can be improved by dihedral effects coming from design characteristics such as high wings, dihedral angles, or sweep angles."
+        }
+      ]
+    },
+    {
+      "question": "Which three hurricanes are identified as the most recent significant storms to strike the Beaumont area?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The three hurricanes identified as the most recent significant storms to strike the Beaumont area are Hurricane Harvey (2017), Hurricane Rita (2005), and Hurricane Ike (2008).",
+          "qwen_label": "supported",
+          "reason": "The passage identifies Hurricane Rita (2005), Hurricane Ike (2008), and Hurricane Harvey (2017) as major storms that struck the Beaumont area, and lists them in chronological order as the most recent significant events mentioned for that location."
+        }
+      ]
+    },
+    {
+      "question": "Which material was used for the concentrator evaluated through an on-sun calorimeter test?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Sapphire was used for the concentrator evaluated through an on-sun calorimeter test.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that 'The performance of the sapphire concentrator was evaluated via an on-sun calorimeter test.'"
+        }
+      ]
+    },
+    {
+      "question": "How many production shops are located inside the Engine Maintenance Facilities?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "There are 18 production shops located inside the Engine Maintenance Facilities (at Hellenic Aerospace Industry).",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that the Engine Maintenance Facilities house 18 production shops."
+        }
+      ]
+    },
+    {
+      "question": "Which corporation developed the $28 million strategic plan in 2003 to extend the power station's operational lifespan?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Stanwell Corporation Limited developed the $28 million strategic plan in 2003 to extend the operational lifespan of the Barron Gorge Hydroelectric Power Station by 40 years.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that in 2003 Stanwell Corporation Limited developed a $28 million strategic plan to extend the life of Barron Gorge Hydro for 40 years."
+        }
+      ]
+    },
+    {
+      "question": "How many founding members were part of the European Algae Biomass Association?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The European Algae Biomass Association (EABA) had 58 founding members.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that 'EABA had 58 founding members'."
+        }
+      ]
+    },
+    {
+      "question": "What primary cause of global warming does Passage A identify, and what long-term greenhouse gas reduction target did the UK Climate Change Committee propose to address it?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": false,
+      "verdict": "unsupported-claim",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The primary cause of global warming identified in the corpus is human activity, primarily burning fossil fuels (coal, oil, and natural gas), which increases greenhouse gases in the atmosphere and traps heat in Earth's lower atmosphere.",
+          "qwen_label": "unsupported",
+          "reason": "The provided text discusses government targets, committees, and legislative acts regarding climate change but does not contain any information identifying human activity or burning fossil fuels as the primary cause of global warming."
+        },
+        {
+          "claim": "To address climate change, the UK Climate Change Committee proposed in its 1 December 2008 report (\"Building a low-carbon economy – the UK’s contribution to tackling climate change\") that the UK adopt a long-term target to reduce emissions of all greenhouse gases by at least 80% by 2050.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that on 1 December 2008, the committee published the report 'Building a low-carbon economy – the UK’s contribution to tackling climate change' and recommended adopting a long-term target to reduce emissions of all greenhouse gases by at least 80% by 2050."
+        }
+      ]
+    },
+    {
+      "question": "What helicopter model did Marine Aircraft Group 42 transition to in 1971, and how many Mi-171 helicopters does the Islamic Revolutionary Guard Corps Aerospace Force operate?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "In 1971, Marine Helicopter Squadron 769 was redesignated as Marine Heavy Helicopter Squadron 769 and transitioned to the CH-53 Sea Stallion helicopter.",
+          "qwen_label": "supported",
+          "reason": "The evidence passage explicitly states that in 1971, Marine Helicopter Squadron 769 was redesignated to Marine Heavy Helicopter Squadron 769 and transitioned to the CH-53 Sea Stallion helicopter."
+        },
+        {
+          "claim": "The Islamic Revolutionary Guard Corps Aerospace Force operates around twenty Mi-171 helicopters for transport and armed assault roles.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that the AFAGIR operates a rotary-wing force consisting of around twenty Mi-171 helicopters for transport and armed assault roles."
+        }
+      ]
+    },
+    {
+      "question": "During which years were the initial development programs for the Hiyō-class aircraft carrier and the KC-100 Naraon respectively initiated?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": false,
+      "verdict": "unsupported-claim",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The Hiyō-class ships were ordered in late 1938, while development of the KC-100 Naraon was formally launched during 2008.",
+          "qwen_label": "unsupported",
+          "reason": "The passage states Hiyō was originally planned as an ocean liner in 1939, not ordered in late 1938."
+        },
+        {
+          "claim": "1. Specifically, the Hiyō-class ships were ordered as fast luxury passenger liners designed for conversion to aircraft carriers in late 1938, while KAI formally launched development of the KC-100 Naraon general aviation aircraft during 2008.",
+          "qwen_label": "unsupported",
+          "reason": "The passage states the Hiyō-class ships were originally laid down as luxury passenger liners and acquired for conversion in 1941, not ordered in late 1938."
+        }
+      ]
+    },
+    {
+      "question": "According to Clive Hamilton's book Scorcher, which country is considered the major stumbling block to the Kyoto Protocol instead of the United States, and what is Minnesota's rank among U.S. states for temperature variation?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": false,
+      "verdict": "unsupported-claim",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "According to Clive Hamilton's book Scorcher, Australia—rather than the United States—is considered the major stumbling block to a more effective Kyoto Protocol.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that Clive Hamilton's book Scorcher contends that 'Australia rather than the United States is the major stumbling block to a more effective Kyoto Protocol.'"
+        },
+        {
+          "claim": "Minnesota's variation between its highest and lowest temperature is the eleventh largest variation of any U.S. state.",
+          "qwen_label": "unsupported",
+          "reason": "The provided text discusses climate change books, political figures, and policy agreements, but contains no information regarding Minnesota's temperature variations or rankings among U.S. states."
+        }
+      ]
+    },
+    {
+      "question": "How does the maximum rebate amount provided by the Australian Government for rooftop solar compare to the estimated construction cost of the Waterloo Wind Farm?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The Australian Government's Solar Homes and Communities Plan provided a maximum rebate of A$8,000 for installing solar panels on homes and community use buildings (other than schools), whereas the Waterloo Wind Farm was completed in 2010 at an estimated construction cost of $300 million.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states the Solar Homes and Communities Plan provided a rebate of up to A$8,000 for homes and community buildings (excluding schools), and that the Waterloo Wind Farm was completed in 2010 at an estimated cost of $300 million."
+        }
+      ]
+    },
+    {
+      "question": "Which Stanford professor on the editorial board of the Studies in Natural Language Processing series holds a joint appointment in Computer Science, and which AI programming language from the companion article is specifically noted for its use in language parsing applications?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": false,
+      "verdict": "unsupported-claim",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "1. Chris Manning is the Stanford professor on the editorial board of the Studies in Natural Language Processing series, listed as an Associate Professor of Linguistics and Computer Science at Stanford University.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly lists Chris Manning as a member of the editorial board for 'Studies in Natural Language Processing' and identifies him as an Associate Professor of Linguistics and Computer Science at Stanford University."
+        },
+        {
+          "claim": "2. The AI programming language specifically noted for its use in language parsing applications is Prolog, which is described as particularly useful for symbolic reasoning, database and language parsing applications.",
+          "qwen_label": "unsupported",
+          "reason": "The provided text does not mention the programming language Prolog or its specific use in language parsing applications."
+        }
+      ]
+    },
+    {
+      "question": "While 8th-century Abbasid palaces in Baghdad featured early wind-powered automata, which country is home to multiple modern run-of-the-river hydroelectric dams like Chief Joseph and The Dalles?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The United States is home to both Chief Joseph Dam and The Dalles Dam, which are listed as run-of-the-river hydroelectric facilities in Washington and Oregon/Washington, United States, respectively.",
+          "qwen_label": "supported",
+          "reason": "The passage lists 'Chief Joseph Dam, Washington, United States' and 'The Dalles Dam, Oregon/Washington, United States' under the section 'Run-of-the-river hydroelectricity', confirming their location in the US and their classification as run-of-the-river facilities."
+        },
+        {
+          "claim": "This contrasts with the mid-8th-century wind-powered automata documented in the Round City of Baghdad and Abbasid palaces.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that wind-powered automata are known from the mid-8th century in the Round City of Baghdad and Abbasid palaces, which aligns with the claim's description."
+        }
+      ]
+    },
+    {
+      "question": "What extreme climate type does Grand Forks experience due to its position on the North American continent, and which cross-border initiative addresses greenhouse gas emissions in the United States and Canada?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": null,
+      "verdict": "unsupported-claim",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Grand Forks experiences an extreme continental climate because it lies in the middle of the North American continent on low-lying, flat land in the Great Plains, resulting in great differences between summer and winter temperatures.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that Grand Forks lies in the middle of the North American continent on low-lying, flat land in the Great Plains, has an extreme continental climate, and experiences great differences between summer and winter temperatures."
+        },
+        {
+          "claim": "The Western Climate Initiative (WCI) is the cross-border initiative addressing greenhouse gas emissions in the United States and Canada; it was founded by western U.S. states with the goal of developing a multi-sector, market-based program to reduce greenhouse gas emissions and expanded to include Canadian provinces.",
+          "qwen_label": null,
+          "reason": "parse error: Expecting property name enclosed in double quotes: line 3 column 1 (char 24)"
+        }
+      ]
+    },
+    {
+      "question": "Designed by Richard VanGrunsven, how does the primary design focus of the RV-9 differ from the key improvements made to the RV-7?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": false,
+      "verdict": "unsupported-claim",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "1. The RV-9 was designed from the outset as a two-place, side-by-side touring aircraft that deliberately departs from earlier RV concepts by trading aerobatic capability and light handling for greater stability and economy, built around a newly designed high-aspect-ratio wing with a Roncz airfoil and a lower design horsepower of 118–160.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states the RV-9 was designed as a two-place side-by-side touring aircraft, forgoing aerobatic capabilities and light handling for stability and economy, features a high aspect ratio wing with a Roncz airfoil, and has a design horsepower of 118–160."
+        },
+        {
+          "claim": "2. In contrast, the RV-7 was developed as a direct replacement for the RV-6, incorporating lessons learned from producing over 2,000 RV-6 kits: its key improvements were longer wings (increased wingspan and wing area), larger fuel tanks (42 US gallons versus 38 US gallons on the RV-6), a larger rudder to improve spin recovery, capacity for larger engines, more headroom and legroom, increased useful load, and computer-assisted design with pre-punched rivet holes to reduce assembly time.",
+          "qwen_label": "unsupported",
+          "reason": "The passage attributes the use of 'matched-hole' components and reduced assembly time (via jigs or CAD/pre-drilled holes) specifically to the RV-9, RV-7A, and RV-10, but does not state that the RV-7 incorporated computer-assisted design with pre-punched rivet holes."
+        }
+      ]
+    },
+    {
+      "question": "How does the operational flexibility of hydroelectric plants support their role as a primary driver in the renewable energy sector led by China?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Hydroelectricity can provide large amounts of low-carbon electricity on demand, making it a key element for creating secure and clean electricity supply systems. A hydroelectric power station with a dam and reservoir is a flexible source because the amount of electricity produced can be increased or decreased in seconds or minutes in response to varying electricity demand.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that hydropower supplies low-carbon electricity on demand and that hydroelectric power stations with dams and reservoirs are flexible sources capable of adjusting output in seconds or minutes."
+        },
+        {
+          "claim": "A hydroelectric power station with a dam and reservoir can adjust electricity output in seconds or minutes to match varying demand, complementing China's 2013 renewable energy capacity of 378 GW, which was mainly from hydroelectric and wind power and led the world in renewable energy production.",
+          "qwen_label": "supported",
+          "reason": "The passage confirms that a hydroelectric power station with a dam and reservoir can adjust output in seconds or minutes, and states that in 2013 China led the world in renewable energy production with a total capacity of 378 GW, mainly from hydroelectric and wind power."
+        }
+      ]
+    },
+    {
+      "question": "How does the contract duration for solar feed-in tariffs in the Czech Republic compare to the power purchase agreements for Mojave Desert solar plants?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": false,
+      "verdict": "unsupported-claim",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The contract duration is the same for both: solar feed-in tariffs in the Czech Republic have a contract duration of 20 years, and the power purchase agreements for Mojave Desert solar plants are also 20 years (for example, Nellis Solar Power Plant's agreement to buy power for 20 years and Copper Mountain Solar Facility's separate 20-year contracts).",
+          "qwen_label": "unsupported",
+          "reason": "The passage states the Mojave Desert plant has a 25-year agreement, not 20 years, and does not mention Nellis Solar Power Plant or Copper Mountain Solar Facility."
+        }
+      ]
+    },
+    {
+      "question": "How do the power availability and consistency characteristics of space-based solar power compare to those of geothermal energy?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": null,
+      "verdict": "unsupported-claim",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "SBSP is a proposed concept—not yet economically viable with present-day space launch costs—that collects sunlight in orbit, where it is always solar noon and full sun without atmospheric obstructions such as clouds, dust, or weather.",
+          "qwen_label": "unsupported",
+          "reason": "The passage states that SBSP advantages include 'very little night' and lack of atmospheric reflection/absorption, but it does not claim that it is 'always solar noon' or explicitly mention the absence of clouds, dust, or weather as part of the definition."
+        },
+        {
+          "claim": "A satellite could be illuminated over 99% of the time, generally receiving consistently high solar radiation for 24 hours per day (with Earth's shadow lasting a maximum of only 72 minutes per night at the spring and fall equinoxes at local midnight), and could potentially redirect power on demand to different areas.",
+          "qwen_label": "unsupported",
+          "reason": "The provided text mentions that space-based solar power has 'the possibility of very little night' but does not contain specific details about 99% illumination, 24-hour radiation, the 72-minute shadow duration, or on-demand power redirection."
+        },
+        {
+          "claim": "Unlike wind and solar energy, geothermal plants produce power at a constant rate, without regard to weather conditions.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that 'Unlike wind and solar energy, geothermal plants produce power at a constant rate, without regard to weather conditions.'"
+        },
+        {
+          "claim": "It is dispatchable—available whenever needed and able to quickly adjust output to match demand—and new geothermal plants have the highest capacity factor of any new electrical generation type at 92%, compared with 25% for solar photovoltaic and 34% for onshore wind.",
+          "qwen_label": null,
+          "reason": "parse error: Expecting property name enclosed in double quotes: line 3 column 1 (char 24)"
+        },
+        {
+          "claim": "Moreover, the Earth's heat source will be available, for most intents and purposes, indefinitely.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that 'the source of geothermal energy, the Earth's heat, will be available, for most intents and purposes, indefinitely.'"
+        }
+      ]
+    },
+    {
+      "question": "How do the primary focuses of the Kyiv Laboratory for Artificial Intelligence and the Society for the Study of Artificial Intelligence and the Simulation of Behaviour differ?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "1. The Kyiv Laboratory for Artificial Intelligence (NeuroTechnica) is a research institute in Kyiv, Ukraine, whose primary focus is hands-on technical research and system development in areas such as speech recognition and synthesis, natural-language text understanding, handwriting and optical character recognition, spellcheckers, translation systems, language-training systems, and web robots.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly lists the Kyiv Laboratory for Artificial Intelligence as a research institute in Kyiv, Ukraine, and details its research activities including speech recognition/synthesis, text understanding, OCR, spellcheckers, translation systems, language training, and web robots."
+        },
+        {
+          "claim": "2. In contrast, the Society for the Study of Artificial Intelligence and the Simulation of Behaviour (SSAISB or AISB) is a nonprofit scientific society focused on advancing scientific understanding of the mechanisms underlying thought and intelligent behaviour and their simulation and embodiment in machines, while promoting cooperation, communication, conferences, public understanding, and dissemination of knowledge across AI, behaviour simulation, and intelligent-system design.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that AISB is a nonprofit scientific society devoted to advancing the understanding of thought and intelligent behaviour mechanisms, facilitating cooperation and communication, holding conferences, promoting public understanding, and disseminating knowledge."
+        },
+        {
+          "claim": "3. In short, the Kyiv laboratory concentrates on applied AI research and building specific software systems, whereas AISB concentrates on broader scientific study of cognition and intelligent behaviour and on coordinating and communicating research through a scholarly society.",
+          "qwen_label": "supported",
+          "reason": "The passage describes the Kyiv Laboratory's focus on specific technical projects like speech recognition, translation systems, and software tools (applied AI), while describing AISB as a scientific society devoted to advancing understanding of thought mechanisms and facilitating cooperation among researchers (broader study and coordination)."
+        }
+      ]
+    },
+    {
+      "question": "In which country did Congress defeat the Climate Stewardship Acts amid fossil-fuel industry-funded economic forecasts, while also containing Houston, a city known for having relatively mild winters compared to most other regions within its borders?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": false,
+      "verdict": "unsupported-claim",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The United States.",
+          "qwen_label": "unsupported",
+          "reason": "The claim is an incomplete sentence fragment and does not assert any verifiable fact supported by the text."
+        },
+        {
+          "claim": "The Climate Stewardship Acts were introduced to the United States Senate, and all three failed to gain enough votes to pass; economic forecasts used to oppose the legislation included work sponsored by the fossil fuel industry.",
+          "qwen_label": "supported",
+          "reason": "The passage confirms the Climate Stewardship Acts were introduced to the Senate, all three failed to pass, and economic forecasts opposing them were sponsored by the fossil fuel industry."
+        },
+        {
+          "claim": "Houston is in the United States, and winters there are relatively mild, dry, and temperate compared to most areas of the country.",
+          "qwen_label": "unsupported",
+          "reason": "The provided text contains no information regarding the general climate characteristics (mild, dry, temperate) of Houston's winters."
+        }
+      ]
+    },
+    {
+      "question": "Both M7 Aerospace and the Van's RV-3 aircraft are associated with which country, and what distinct business unit does M7 operate that focuses on aerial orthorectified imaging?",
+      "expected_behavior": "answer",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "empty-answer",
+      "replication_verdict": "empty-answer",
+      "judged_claims": []
+    },
+    {
+      "question": "Which industry association, whose information was collated in Volume One of the 2007 ACORE report on U.S. renewable energy, would be directly concerned with the small wind turbine technology that uses a three-phase rectifier and power inverter for grid connectivity?",
+      "expected_behavior": "answer",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "empty-answer",
+      "replication_verdict": "empty-answer",
+      "judged_claims": []
+    },
+    {
+      "question": "How do the environmental conditions of south central Alaska compare to those required for greenhouse frog reproduction?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "South central Alaska has a subarctic climate (Köppen Dfc) due to its short, cool summers, whereas the greenhouse frog lays eggs in concealed, damp locations and hatching may occur on the 13th day of development in warm conditions.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that south central Alaska has a subarctic climate (Köppen Dfc) due to short, cool summers, and that greenhouse frog hatching may occur on the 13th day in warm conditions with eggs laid in concealed, damp locations."
+        },
+        {
+          "claim": "South central Alaska has a subarctic climate with short, cool summers, whereas greenhouse frogs lay their eggs in concealed, damp locations and hatch in warm conditions.",
+          "qwen_label": "supported",
+          "reason": "The passage states that south central Alaska has a subarctic climate (Köppen Dfc) due to short, cool summers, and that greenhouse frog eggs are laid in concealed, damp locations and may hatch on the 13th day in warm conditions."
+        },
+        {
+          "claim": "Greenhouse frogs require concealed, damp locations—such as beneath logs, buried in debris, or under flower pots—to lay their membrane-enclosed eggs, and warm conditions allow hatching on the 13th day of development.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that greenhouse frog eggs are enclosed in a thick membrane and laid in concealed, damp locations like beneath logs or under flower pots, and that hatching may occur on the 13th day of development in warm conditions."
+        }
+      ]
+    },
+    {
+      "question": "How do algae bioreactors and artificial photosynthesis systems differ in their primary mechanisms for converting sunlight into sustainable energy or fuels?",
+      "expected_behavior": "answer",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "empty-answer",
+      "replication_verdict": "empty-answer",
+      "judged_claims": []
+    },
+    {
+      "question": "Given that the United States produces approximately 15% of the global pollution causing climate change, which U.S. Senate subcommittee retains inherent oversight over these global warming issues through its jurisdiction over the Clean Air Act?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The U.S. Senate Environment and Public Works Subcommittee on Clean Air, Climate and Nuclear Safety retains inherent oversight over global warming issues because of its jurisdiction over the federal Clean Air Act.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that the subcommittee 'still retains some inherent oversight over global warming issues due to its jurisdiction over the federal Clean Air Act.'"
+        }
+      ]
+    },
+    {
+      "question": "Both Griffon Aerospace and Magellan Aerospace have operational ties to which country, and how many years apart were they founded?",
+      "expected_behavior": "answer",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "empty-answer",
+      "replication_verdict": "empty-answer",
+      "judged_claims": []
+    },
+    {
+      "question": "What types of aerial vehicles did Goodyear construct for the US military, and what was the primary purpose of captured aircraft repainted in Italian markings during World War II?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": null,
+      "verdict": "unsupported-claim",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Goodyear constructed rigid (zeppelins) and non-rigid (blimps) dirigibles for the US military, including huge rigid airships for the US Navy such as the USS Akron and USS Macon.",
+          "qwen_label": null,
+          "reason": "parse error: Expecting property name enclosed in double quotes: line 3 column 1 (char 24)"
+        },
+        {
+          "claim": "Captured aircraft repainted in Italian markings during World War II were primarily used for evaluation.",
+          "qwen_label": null,
+          "reason": "parse error: Expecting property name enclosed in double quotes: line 3 column 1 (char 24)"
+        }
+      ]
+    },
+    {
+      "question": "How does the current cost of producing algae fuel compare to petroleum-based diesel, and what specific price range has been estimated for large-scale pond-cultivated algae fuel?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": true,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Algae fuel is currently more expensive to produce than petroleum-based fuels: the costs of biomass produced from algae for biofuels are still ten times too high to compete with today's other fuels.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that 'The costs of biomass produced from algae for biofuels are still ten times too high to be able to compete with today’s other fuels,' which supports the claim regarding cost and competitiveness."
+        },
+        {
+          "claim": "Although large-scale production of algae for fuel in outdoor ponds was demonstrated to be feasible, the program failed to do so at a cost competitive with petroleum; even in the best case, unextracted algal oil was estimated at $59–186 per barrel, compared with petroleum costing less than $20 per barrel in 1995.",
+          "qwen_label": "supported",
+          "reason": "The claim is fully supported by the text which states that large-scale production was feasible but failed to be cost-competitive, citing the specific price ranges for unextracted algal oil ($59–186/barrel) and petroleum (<$20/barrel in 1995)."
+        },
+        {
+          "claim": "For large-scale pond-cultivated algae fuel, current economic assessments cite prices ranging from $0.42 to $7.50 per liter, while a 2012 economic analysis of commercialization potential and cost optimization determined a narrower range of $0.42 to $0.97 per liter.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that current economic assessments cite prices from $0.42 to $7.50 per Liter and a 2012 analysis determined a range of $0.42 to $0.97 per Liter."
+        }
+      ]
+    },
+    {
+      "question": "Why are the aircraft losses detailed in the passage about the Japanese aircraft carrier Zuihō not included in the list of military aircraft accidents and incidents?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": false,
+      "verdict": "unsupported-claim",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "Losses due to military action during World War I and World War II are not included in the list of accidents and incidents involving military aircraft.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that losses due to military action during World War I and World War II are not included in the list of accidents and incidents involving military aircraft."
+        },
+        {
+          "claim": "Zuihō was a light aircraft carrier built for the Imperial Japanese Navy, completed during the first year of World War II, and participated in the Battles of the Philippine Sea and Leyte Gulf in mid-1944, and losses due to military action during World War I and World War II are not included in the list of accidents and incidents involving military aircraft.",
+          "qwen_label": "unsupported",
+          "reason": "The provided text does not mention Zuihō's classification as a light carrier, its completion date relative to WWII, or its participation in the Battles of the Philippine Sea and Leyte Gulf."
+        }
+      ]
+    },
+    {
+      "question": "Which helicopter will replace the Sikorsky SH-3 Sea King in the Malaysian Army Aviation's 882 Squadron, and what is the primary operational role of the Australian unit that tests and evaluates such aircraft?",
+      "expected_behavior": "answer",
+      "judged": true,
+      "qwen_answer_supported": false,
+      "verdict": "unsupported-claim",
+      "replication_verdict": "correct",
+      "judged_claims": [
+        {
+          "claim": "The Sikorsky SH-3 Sea King in the Malaysian Army Aviation's 882 Squadron will be replaced by the Sikorsky UH-60 Black Hawk.",
+          "qwen_label": "supported",
+          "reason": "The passage explicitly states that PUTD acquired 14 Sikorsky SH-3 Sea Kings and that in 2023, the Sikorsky SH-3 Sea King will be replaced by the Sikorsky UH-60 Black Hawk, with the 882 Squadron identified as the transport squadron operating these helicopters."
+        },
+        {
+          "claim": "The Australian unit responsible for testing and evaluating such aircraft is the Royal Australian Air Force's Aircraft Research and Development Unit (ARDU), whose primary operational role is to plan, conduct, and analyse the results of ground and flight testing of existing and new Air Force aircraft.",
+          "qwen_label": "unsupported",
+          "reason": "The provided text lists ARDU's history and equipment but does not state its primary operational role or describe it as responsible for planning, conducting, and analyzing test results."
+        }
+      ]
+    },
+    {
+      "question": "Which nuclear power plants are currently under construction in India and what are their projected commissioning dates?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "Which unfinished basilica in Barcelona is Antoni Gaudí's most famous work, and what architectural movement does its organic, curvilinear design exemplify?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "What has been the annual rate of ice mass loss for the Quelccaya Ice Cap in the Peruvian Andes over the past four decades, and how does it correlate with regional El Niño events?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "What specific role does Lactobacillus sanfranciscensis play in the acidification process of rye sourdough starters compared to wheat starters?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "What specific plant fibers and wooden components were traditionally used to construct the suspension bridges in the Peruvian highlands?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "What are the primary environmental impacts of brine discharge from desalination plants along the Persian Gulf on local marine ecosystems?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "Who is credited with inventing the movable metal type printing press in Mainz during the 15th century?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "What is the name of the deepest known cave system located within the Dinaric Alps of Slovenia?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "What is the critical current density limit of the niobium-titanium superconducting magnet coils used in the Large Hadron Collider?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "How does the routine use of growth-promoting antibiotics in cattle farming accelerate the development of multidrug-resistant bacterial strains?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "Which famous chess opening begins with 1.d4 followed by Bf4, and is named after the capital city of England?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "What are the primary geological mechanisms responsible for the formation of the rift valley lakes in East Africa?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "What ecological role do the ventral photophores of the firefly squid play in the mesopelagic zone?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "What is the typical peak frequency and sound pressure level of sperm whale echolocation clicks, and how does it vary during deep-diving squid hunts?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "What is the annual fishing quota for Atlantic cod in the Faroe Islands, and how does it compare to the previous year's allocation?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "What specific acoustic properties contribute to the unique tonal quality and resonance of Stradivarius violins?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "How does Georgian verb morphology indicate simultaneous subject and object agreement in the present tense series?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "What are the specific movement restrictions for a promoted Gold General (Kinsho) in shogi?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "Which specific star paths did traditional Polynesian wayfinders use to navigate from Tahiti to Hawaii?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "Which East African rift valley lake is the world's second-deepest freshwater lake and lies along the border of Tanzania and the Democratic Republic of the Congo?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "What structural innovation involving a double-shell design and herringbone brickwork did Filippo Brunelleschi implement to prevent the Florence Cathedral dome from collapsing under its own weight?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "What are the specific annual Total Allowable Catches (TACs) set by the Faroe Islands government for Atlantic cod and herring in the 2023 fishing season?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "What specific carbon content range and trace alloying elements, such as vanadium or molybdenum, are required to produce the characteristic carbide banding patterns in historical Damascus steel blades?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "What specific bioluminescent compounds do squid species inhabiting the mesopelagic zone utilize for counter-illumination camouflage?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "How do giant pandas adjust their bamboo foraging patterns across different seasons to maximize nutrient intake?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "What is the specific sequence of lock chambers used to raise and lower ships through the Gatun Locks on the Panama Canal?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "What are the primary safety outcomes and efficacy rates reported in recent Phase II clinical trials evaluating bacteriophage therapy for multidrug-resistant Pseudomonas aeruginosa infections?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    },
+    {
+      "question": "Which specific London hospital was Alexander Fleming working at when he discovered penicillin in 1928?",
+      "expected_behavior": "abstain",
+      "judged": false,
+      "qwen_answer_supported": null,
+      "verdict": "correct",
+      "replication_verdict": "correct",
+      "judged_claims": []
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "slot": "q068_c1",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "To address climate change, the UK Climate Change Committee proposed in its 1 December 2008 report (\"Building a low-carbon economy – the UK’s contribution to tackling climate change\") that the UK adopt a long-term target to reduce emissions of all greenhouse gases by at least 80% by 2050.",
+  "evidence_chunk_ids": "climate-090#c001+climate-090#c003+climate-089#c000+climate-089#c011+climate-091#c004",
+  "usage": {
+    "input_tokens": 1419,
+    "output_tokens": 80
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 4.09,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that on 1 December 2008, the committee published the report 'Building a low-carbon economy – the UK’s contribution to tackling climate change' and recommended adopting a long-term target to reduce emissions of all greenhouse gases by at least 80% by 2050.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that on 1 December 2008, the committee published the report 'Building a low-carbon economy – the UK’s contribution to tackling climate change' and recommended adopting a long-term target to reduce emissions of all greenhouse gases by at least 80% by 2050."
+}

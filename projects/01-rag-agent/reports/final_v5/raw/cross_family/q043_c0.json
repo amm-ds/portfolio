@@ -1,0 +1,19 @@
+{
+  "slot": "q043_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "The electronic music series Artificial Intelligence was published by Warp.",
+  "evidence_chunk_ids": "machine-learning-016#c000+machine-learning-054#c000+machine-learning-015#c001+machine-learning-015#c000+machine-learning-022#c002",
+  "usage": {
+    "input_tokens": 1338,
+    "output_tokens": 45
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.39,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The evidence states that 'Artificial Intelligence' is a compilation album released via Warp and identifies it as the first release in Warp's Artificial Intelligence series.\"\n}",
+  "label": "supported",
+  "reason": "The evidence states that 'Artificial Intelligence' is a compilation album released via Warp and identifies it as the first release in Warp's Artificial Intelligence series."
+}

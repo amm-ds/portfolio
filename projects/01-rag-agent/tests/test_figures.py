@@ -98,7 +98,9 @@ def test_committed_figure_titles_state_their_own_data() -> None:
 
     rerun = json.loads((figures / "rerun_comparison.json").read_text())
     assert "<br>" in rerun["layout"]["title"]["text"]
-    assert [trace["y"][0] for trace in rerun["data"][:2]] == [0.9091, 0.8466]
-    assert [trace["y"][0] for trace in rerun["data"][2:4]] == [4, 24]
-    assert [trace["y"][0] for trace in rerun["data"][4:6]] == [24, 11]
-    assert [trace["text"][0] for trace in rerun["data"][4:6]] == ["24/28", "11/28"]
+    assert [trace["y"][0] for trace in rerun["data"][:3]] == [0.9091, 0.8466, 0.9302]
+    assert all(trace.get("error_y") is not None for trace in rerun["data"][:3])
+    assert [trace["y"][0] for trace in rerun["data"][3:6]] == [4, 24, 1]
+    assert [trace["y"][0] for trace in rerun["data"][6:9]] == [24, 11, 28]
+    assert [trace["text"][0] for trace in rerun["data"][6:9]] == ["24/28", "11/28", "28/28"]
+    assert all(trace.get("error_y") is not None for trace in rerun["data"][6:9])

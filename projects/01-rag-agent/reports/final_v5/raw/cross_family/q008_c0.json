@@ -1,0 +1,19 @@
+{
+  "slot": "q008_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "The Ministry of Climate and Enterprise (Sweden) is located at Herkulesgatan 17 in Stockholm.",
+  "evidence_chunk_ids": "climate-087#c000+climate-087#c001+climate-072#c000+climate-098#c000+climate-072#c001",
+  "usage": {
+    "input_tokens": 1215,
+    "output_tokens": 40
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 1.23,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that the Ministry of Climate and Enterprise is located on Herkulesgatan 17 in Stockholm.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that the Ministry of Climate and Enterprise is located on Herkulesgatan 17 in Stockholm."
+}

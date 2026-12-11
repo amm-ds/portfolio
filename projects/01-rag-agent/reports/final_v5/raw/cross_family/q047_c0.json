@@ -1,0 +1,19 @@
+{
+  "slot": "q047_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "The term is geothermal exploration, defined as the search for commercially usable geothermal energy.",
+  "evidence_chunk_ids": "renewable-energy-001#c000+renewable-energy-120#c000+renewable-energy-103#c000+renewable-energy-103#c004+renewable-energy-120#c001",
+  "usage": {
+    "input_tokens": 1268,
+    "output_tokens": 39
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.29,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly lists 'Geothermal exploration' and defines it as 'the search for commercially usable geothermal energy'.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly lists 'Geothermal exploration' and defines it as 'the search for commercially usable geothermal energy'."
+}

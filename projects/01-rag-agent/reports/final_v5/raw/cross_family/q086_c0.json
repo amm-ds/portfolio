@@ -1,0 +1,19 @@
+{
+  "slot": "q086_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "The U.S. Senate Environment and Public Works Subcommittee on Clean Air, Climate and Nuclear Safety retains inherent oversight over global warming issues because of its jurisdiction over the federal Clean Air Act.",
+  "evidence_chunk_ids": "climate-057#c000+climate-055#c000+climate-056#c000+climate-065#c001+climate-109#c000",
+  "usage": {
+    "input_tokens": 1182,
+    "output_tokens": 44
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 1.52,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that the subcommittee 'still retains some inherent oversight over global warming issues due to its jurisdiction over the federal Clean Air Act.'\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that the subcommittee 'still retains some inherent oversight over global warming issues due to its jurisdiction over the federal Clean Air Act.'"
+}

@@ -1,0 +1,19 @@
+{
+  "slot": "q062_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "The design characteristics that produce dihedral effects improving roll mode are high wings, dihedral angles, and sweep angles.",
+  "evidence_chunk_ids": "aviation-026#c003+aviation-026#c004+aviation-000#c007+renewable-energy-042#c003+aviation-122#c011",
+  "usage": {
+    "input_tokens": 1289,
+    "output_tokens": 46
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.46,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that roll mode can be improved by dihedral effects coming from design characteristics such as high wings, dihedral angles, or sweep angles.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that roll mode can be improved by dihedral effects coming from design characteristics such as high wings, dihedral angles, or sweep angles."
+}

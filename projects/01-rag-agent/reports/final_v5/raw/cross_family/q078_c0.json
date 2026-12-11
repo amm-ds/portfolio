@@ -1,0 +1,19 @@
+{
+  "slot": "q078_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "The contract duration is the same for both: solar feed-in tariffs in the Czech Republic have a contract duration of 20 years, and the power purchase agreements for Mojave Desert solar plants are also 20 years (for example, Nellis Solar Power Plant's agreement to buy power for 20 years and Copper Mountain Solar Facility's separate 20-year contracts).",
+  "evidence_chunk_ids": "renewable-energy-084#c010+renewable-energy-084#c011+renewable-energy-105#c011+renewable-energy-079#c004+renewable-energy-087#c011",
+  "usage": {
+    "input_tokens": 1657,
+    "output_tokens": 52
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.5,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"unsupported\",\n\"reason\": \"The passage states the Mojave Desert plant has a 25-year agreement, not 20 years, and does not mention Nellis Solar Power Plant or Copper Mountain Solar Facility.\"\n}",
+  "label": "unsupported",
+  "reason": "The passage states the Mojave Desert plant has a 25-year agreement, not 20 years, and does not mention Nellis Solar Power Plant or Copper Mountain Solar Facility."
+}

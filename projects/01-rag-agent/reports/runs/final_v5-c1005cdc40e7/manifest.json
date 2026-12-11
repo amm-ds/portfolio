@@ -1,0 +1,13 @@
+{
+  "run_id": "final_v5-c1005cdc40e7",
+  "config_hash": "656de1a3dbf9acf9",
+  "commit": "0a79c4e5174180b8c1b633706e1b8afd3df53b06",
+  "dirty": true,
+  "split": "final_v5",
+  "set_sha256": "c1005cdc40e7f1c01322ff068bcf4429e9c6619c990ba8cb00e715baee9a96f7",
+  "index_id": "minilm:200+rerank:True",
+  "judge_model": "kimi-for-coding",
+  "judge_prompt_hash": "dba00ba99d6d1561",
+  "created_at": "",
+  "cumulative_spend_usd": 1.392747
+}

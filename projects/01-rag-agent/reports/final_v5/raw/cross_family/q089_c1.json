@@ -1,0 +1,19 @@
+{
+  "slot": "q089_c1",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "Although large-scale production of algae for fuel in outdoor ponds was demonstrated to be feasible, the program failed to do so at a cost competitive with petroleum; even in the best case, unextracted algal oil was estimated at $59–186 per barrel, compared with petroleum costing less than $20 per barrel in 1995.",
+  "evidence_chunk_ids": "photosynthesis-034#c002+photosynthesis-016#c002+photosynthesis-016#c006+photosynthesis-034#c001+photosynthesis-039#c001",
+  "usage": {
+    "input_tokens": 1454,
+    "output_tokens": 76
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.36,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The claim is fully supported by the text which states that large-scale production was feasible but failed to be cost-competitive, citing the specific price ranges for unextracted algal oil ($59–186/barrel) and petroleum (<$20/barrel in 1995).\"\n}",
+  "label": "supported",
+  "reason": "The claim is fully supported by the text which states that large-scale production was feasible but failed to be cost-competitive, citing the specific price ranges for unextracted algal oil ($59–186/barrel) and petroleum (<$20/barrel in 1995)."
+}

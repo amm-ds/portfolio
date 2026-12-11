@@ -1,0 +1,29 @@
+{
+  "generated_at": "2026-12-11T08:40:27.700535+00:00",
+  "hosted_budget_cap_usd": 6.5,
+  "generation": {
+    "spend_usd_metered": 1.392747,
+    "spend_usd_checkpoint_manifest": 0.0,
+    "host": "api.kimi.com (kimi-for-coding)",
+    "request_hosts": []
+  },
+  "judging": {
+    "replication": {
+      "spend_usd": 0.0,
+      "note": "verdicts read from the fresh traces"
+    },
+    "cross_family": {
+      "spend_usd": 0.0,
+      "status": "scored",
+      "qwen_tokens": {
+        "input": 162721,
+        "output": 6217
+      },
+      "request_hosts": [
+        "127.0.0.1"
+      ]
+    }
+  },
+  "total_hosted_spend_usd": 1.392747,
+  "under_cap": true
+}

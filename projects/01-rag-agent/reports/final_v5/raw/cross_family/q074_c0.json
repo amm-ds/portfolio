@@ -1,0 +1,19 @@
+{
+  "slot": "q074_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "The United States is home to both Chief Joseph Dam and The Dalles Dam, which are listed as run-of-the-river hydroelectric facilities in Washington and Oregon/Washington, United States, respectively.",
+  "evidence_chunk_ids": "renewable-energy-044#c006+renewable-energy-044#c004+renewable-energy-053#c008+renewable-energy-053#c001+renewable-energy-100#c003",
+  "usage": {
+    "input_tokens": 886,
+    "output_tokens": 72
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 1.81,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage lists 'Chief Joseph Dam, Washington, United States' and 'The Dalles Dam, Oregon/Washington, United States' under the section 'Run-of-the-river hydroelectricity', confirming their location in the US and their classification as run-of-the-river facilities.\"\n}",
+  "label": "supported",
+  "reason": "The passage lists 'Chief Joseph Dam, Washington, United States' and 'The Dalles Dam, Oregon/Washington, United States' under the section 'Run-of-the-river hydroelectricity', confirming their location in the US and their classification as run-of-the-river facilities."
+}

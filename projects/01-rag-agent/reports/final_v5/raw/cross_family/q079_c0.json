@@ -1,0 +1,19 @@
+{
+  "slot": "q079_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "SBSP is a proposed concept—not yet economically viable with present-day space launch costs—that collects sunlight in orbit, where it is always solar noon and full sun without atmospheric obstructions such as clouds, dust, or weather.",
+  "evidence_chunk_ids": "renewable-energy-025#c000+renewable-energy-025#c009+renewable-energy-026#c001+renewable-energy-071#c006+renewable-energy-120#c000",
+  "usage": {
+    "input_tokens": 1299,
+    "output_tokens": 68
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.17,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"unsupported\",\n\"reason\": \"The passage states that SBSP advantages include 'very little night' and lack of atmospheric reflection/absorption, but it does not claim that it is 'always solar noon' or explicitly mention the absence of clouds, dust, or weather as part of the definition.\"\n}",
+  "label": "unsupported",
+  "reason": "The passage states that SBSP advantages include 'very little night' and lack of atmospheric reflection/absorption, but it does not claim that it is 'always solar noon' or explicitly mention the absence of clouds, dust, or weather as part of the definition."
+}

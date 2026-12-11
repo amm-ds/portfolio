@@ -446,10 +446,16 @@ def write_agreement(
                 "verdict_agreement": round(sum(1 for a, b in judged if a == b) / len(judged), 4)
                 if judged
                 else None,
+                "verdict_agreement_wilson95": [
+                    round(x, 6) for x in wilson(sum(1 for a, b in judged if a == b), len(judged))
+                ]
+                if judged
+                else None,
                 "cohens_kappa": judged_kappa,
             },
         }
         f1_delta = round(rep_f1["f1"] - COMMITTED_F1, 4)
+        cf_model = cross_family.get("judge", {}).get("model", MODEL)
         result["outcome_rule"] = {
             "rule": "kappa >= 0.6 and F1 within 0.03 of 0.9091 (pass-5 plan, phase 2c)",
             "kappa": round(kappa, 4),
@@ -457,9 +463,10 @@ def write_agreement(
             "replication_delta_vs_committed": f1_delta,
             "within_0.03": abs(f1_delta) <= 0.03,
             "passed": bool(kappa >= 0.6 and abs(f1_delta) <= 0.03),
-            "evidence_strength": "the kappa leg is a WEAK-evidence cross-family read "
-            "(local qwen2.5:3b); the replication leg is same-family and measures "
-            "regeneration variance only",
+            "evidence_strength": (
+                f"the kappa leg is a local cross-family read ({cf_model}); "
+                "the replication leg is same-family"
+            ),
         }
     (reports_dir / "agreement.json").write_text(
         json.dumps(result, indent=2, ensure_ascii=False) + "\n", "utf-8"
@@ -472,12 +479,15 @@ def write_meter(cross_family: dict[str, Any], *, reports_dir: Path = REPORTS_DIR
     hosts: set[str] = set()
     metrics_path = reports_dir / "metrics.json"
     raw_dir = reports_dir / "raw" / "cross_family"
+    budget_cap = HOSTED_BUDGET_CAP_USD
     if metrics_path.exists():
         detail = json.loads(metrics_path.read_text("utf-8")).get("detail", {})
         for payload in detail.values():
             meter = payload.get("meter", {})
             if meter.get("active"):
                 generation_spend += float(meter["total"]["spend_usd"])
+                if meter.get("budget_usd") is not None:
+                    budget_cap = float(meter["budget_usd"])
     manifest_spend = 0.0
     if reports_dir == REPORTS_DIR and RUN_MANIFEST.exists():
         manifest_spend = float(
@@ -496,7 +506,7 @@ def write_meter(cross_family: dict[str, Any], *, reports_dir: Path = REPORTS_DIR
             qwen_tokens["output"] += int(rec["usage"]["output_tokens"])
     result = {
         "generated_at": datetime.now(UTC).isoformat(),
-        "hosted_budget_cap_usd": HOSTED_BUDGET_CAP_USD,
+        "hosted_budget_cap_usd": budget_cap,
         "generation": {
             "spend_usd_metered": round(generation_spend, 6),
             "spend_usd_checkpoint_manifest": round(manifest_spend, 6),
@@ -513,7 +523,7 @@ def write_meter(cross_family: dict[str, Any], *, reports_dir: Path = REPORTS_DIR
             },
         },
         "total_hosted_spend_usd": round(max(generation_spend, manifest_spend), 6),
-        "under_cap": max(generation_spend, manifest_spend) <= HOSTED_BUDGET_CAP_USD,
+        "under_cap": max(generation_spend, manifest_spend) <= budget_cap,
     }
     (reports_dir / "meter.json").write_text(
         json.dumps(result, indent=2, ensure_ascii=False) + "\n", "utf-8"

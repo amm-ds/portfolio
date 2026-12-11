@@ -1,0 +1,19 @@
+{
+  "slot": "q076_c1",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "2. In contrast, the RV-7 was developed as a direct replacement for the RV-6, incorporating lessons learned from producing over 2,000 RV-6 kits: its key improvements were longer wings (increased wingspan and wing area), larger fuel tanks (42 US gallons versus 38 US gallons on the RV-6), a larger rudder to improve spin recovery, capacity for larger engines, more headroom and legroom, increased useful load, and computer-assisted design with pre-punched rivet holes to reduce assembly time.",
+  "evidence_chunk_ids": "aviation-102#c000+aviation-100#c000+aviation-101#c000+aviation-099#c001+aviation-102#c001",
+  "usage": {
+    "input_tokens": 1708,
+    "output_tokens": 81
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 3.35,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"unsupported\",\n\"reason\": \"The passage attributes the use of 'matched-hole' components and reduced assembly time (via jigs or CAD/pre-drilled holes) specifically to the RV-9, RV-7A, and RV-10, but does not state that the RV-7 incorporated computer-assisted design with pre-punched rivet holes.\"\n}",
+  "label": "unsupported",
+  "reason": "The passage attributes the use of 'matched-hole' components and reduced assembly time (via jigs or CAD/pre-drilled holes) specifically to the RV-9, RV-7A, and RV-10, but does not state that the RV-7 incorporated computer-assisted design with pre-punched rivet holes."
+}

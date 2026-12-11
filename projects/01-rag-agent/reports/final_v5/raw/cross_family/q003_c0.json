@@ -1,0 +1,19 @@
+{
+  "slot": "q003_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "Low-nutrient, low-chlorophyll (LNLC) regions are typically absent from areas with significant upwelling or turbulent diffusion because these ocean mixing processes bring deep, nutrient-rich waters back to the ocean surface.",
+  "evidence_chunk_ids": "photosynthesis-074#c004+photosynthesis-074#c005+photosynthesis-095#c003+photosynthesis-095#c010+photosynthesis-023#c010",
+  "usage": {
+    "input_tokens": 1256,
+    "output_tokens": 52
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 1.41,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that LNLCs do not generally occur in regions with significant upwelling or turbulent diffusion because these processes bring nutrient-rich waters to the surface, increasing nutrient availability.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that LNLCs do not generally occur in regions with significant upwelling or turbulent diffusion because these processes bring nutrient-rich waters to the surface, increasing nutrient availability."
+}

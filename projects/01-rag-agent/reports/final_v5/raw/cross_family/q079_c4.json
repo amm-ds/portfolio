@@ -1,0 +1,19 @@
+{
+  "slot": "q079_c4",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "Moreover, the Earth's heat source will be available, for most intents and purposes, indefinitely.",
+  "evidence_chunk_ids": "renewable-energy-025#c000+renewable-energy-025#c009+renewable-energy-026#c001+renewable-energy-071#c006+renewable-energy-120#c000",
+  "usage": {
+    "input_tokens": 1274,
+    "output_tokens": 45
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.33,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that 'the source of geothermal energy, the Earth's heat, will be available, for most intents and purposes, indefinitely.'\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that 'the source of geothermal energy, the Earth's heat, will be available, for most intents and purposes, indefinitely.'"
+}

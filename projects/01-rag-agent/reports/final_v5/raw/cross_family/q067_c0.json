@@ -1,0 +1,19 @@
+{
+  "slot": "q067_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "The European Algae Biomass Association (EABA) had 58 founding members.",
+  "evidence_chunk_ids": "photosynthesis-044#c000+photosynthesis-044#c001+photosynthesis-050#c004+photosynthesis-020#c000+photosynthesis-034#c003",
+  "usage": {
+    "input_tokens": 1376,
+    "output_tokens": 31
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.41,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that 'EABA had 58 founding members'.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that 'EABA had 58 founding members'."
+}

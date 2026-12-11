@@ -1,0 +1,19 @@
+{
+  "slot": "q032_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "Companies can pay $15 for every tonne over their reduction target, with the money going into the Climate Change and Emissions Management Fund.",
+  "evidence_chunk_ids": "climate-112#c001+climate-065#c007+climate-112#c000+climate-089#c011+renewable-energy-090#c004",
+  "usage": {
+    "input_tokens": 1290,
+    "output_tokens": 51
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.01,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that companies can pay $15 for every tonne over their reduction target and that this money will be put into the Climate Change and Emissions Management Fund.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that companies can pay $15 for every tonne over their reduction target and that this money will be put into the Climate Change and Emissions Management Fund."
+}

@@ -1,0 +1,19 @@
+{
+  "slot": "q061_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "A Su-25 strike jet was shot down on 18 October 1984, killing its pilot.",
+  "evidence_chunk_ids": "aviation-050#c010+aviation-050#c011+aviation-022#c009+aviation-116#c006+aviation-022#c008",
+  "usage": {
+    "input_tokens": 1255,
+    "output_tokens": 46
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.51,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The evidence passage explicitly states: '18 October 1984 – A Su-25 strike jet was shot down, killing its pilot.'\"\n}",
+  "label": "supported",
+  "reason": "The evidence passage explicitly states: '18 October 1984 – A Su-25 strike jet was shot down, killing its pilot.'"
+}

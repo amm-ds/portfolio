@@ -1,0 +1,19 @@
+{
+  "slot": "q041_c3",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "Proposed ways to address this include biologically inspired local learning rules, translating conventionally trained “rate-based” neural networks to spiking neural networks, smoothing the network model to be continuously differentiable, and defining a surrogate gradient as a continuous relaxation of the real gradients.",
+  "evidence_chunk_ids": "machine-learning-026#c006+machine-learning-026#c005+machine-learning-079#c001+machine-learning-050#c005+machine-learning-089#c001",
+  "usage": {
+    "input_tokens": 1286,
+    "output_tokens": 40
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.36,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly lists these four approaches under the section discussing how to overcome the challenge of nondifferentiability in SNNs.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly lists these four approaches under the section discussing how to overcome the challenge of nondifferentiability in SNNs."
+}

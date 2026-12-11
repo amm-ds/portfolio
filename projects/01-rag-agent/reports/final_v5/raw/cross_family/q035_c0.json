@@ -1,0 +1,19 @@
+{
+  "slot": "q035_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "864 solar structures at the Monte Alto photovoltaic power plant are equipped with automated solar tracking.",
+  "evidence_chunk_ids": "renewable-energy-073#c000+renewable-energy-061#c000+renewable-energy-105#c009+renewable-energy-105#c003+renewable-energy-118#c001",
+  "usage": {
+    "input_tokens": 1490,
+    "output_tokens": 50
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 1.93,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that the Monte Alto photovoltaic power plant 'contains 889 solar structures, of which 864 are equipped with automated solar tracking.'\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that the Monte Alto photovoltaic power plant 'contains 889 solar structures, of which 864 are equipped with automated solar tracking.'"
+}

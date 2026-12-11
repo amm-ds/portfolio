@@ -1,0 +1,19 @@
+{
+  "slot": "q024_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "Spreading activation enables frames to be queried in the same manner as semantic networks.",
+  "evidence_chunk_ids": "machine-learning-025#c001+machine-learning-025#c002+machine-learning-000#c008+machine-learning-010#c001+machine-learning-034#c000",
+  "usage": {
+    "input_tokens": 1393,
+    "output_tokens": 33
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 1.39,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that 'Like semantic networks, frames can be queried using spreading activation.'\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that 'Like semantic networks, frames can be queried using spreading activation.'"
+}

@@ -1,0 +1,19 @@
+{
+  "slot": "q054_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "50 species of brown algae (Phaeophyta) have been recorded in the marine waters of the Houtman Abrolhos.",
+  "evidence_chunk_ids": "photosynthesis-019#c000+photosynthesis-081#c000+photosynthesis-028#c000+photosynthesis-081#c002+photosynthesis-005#c001",
+  "usage": {
+    "input_tokens": 1318,
+    "output_tokens": 46
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 3.26,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The evidence passage explicitly states that the marine waters of the Houtman Abrolhos contain 50 species of brown algae (Phaeophyta).\"\n}",
+  "label": "supported",
+  "reason": "The evidence passage explicitly states that the marine waters of the Houtman Abrolhos contain 50 species of brown algae (Phaeophyta)."
+}

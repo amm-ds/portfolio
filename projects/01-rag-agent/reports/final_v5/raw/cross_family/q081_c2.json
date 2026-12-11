@@ -1,0 +1,19 @@
+{
+  "slot": "q081_c2",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "Houston is in the United States, and winters there are relatively mild, dry, and temperate compared to most areas of the country.",
+  "evidence_chunk_ids": "climate-023#c001+climate-023#c000+climate-119#c013+climate-053#c005+climate-053#c013",
+  "usage": {
+    "input_tokens": 930,
+    "output_tokens": 40
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 1.89,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"unsupported\",\n\"reason\": \"The provided text contains no information regarding the general climate characteristics (mild, dry, temperate) of Houston's winters.\"\n}",
+  "label": "unsupported",
+  "reason": "The provided text contains no information regarding the general climate characteristics (mild, dry, temperate) of Houston's winters."
+}

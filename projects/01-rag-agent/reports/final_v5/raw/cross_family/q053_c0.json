@@ -1,0 +1,19 @@
+{
+  "slot": "q053_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "Lightning fatalities in Florida have shown a gradual decline since 1992, despite the state's rising population.",
+  "evidence_chunk_ids": "climate-068#c012+climate-068#c013+climate-108#c011+climate-108#c010+climate-071#c004",
+  "usage": {
+    "input_tokens": 1261,
+    "output_tokens": 45
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.92,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that 'since 1992, the number of lightning deaths has been slowly dropping despite a rising population' in Florida.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that 'since 1992, the number of lightning deaths has been slowly dropping despite a rising population' in Florida."
+}

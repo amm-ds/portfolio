@@ -1,0 +1,19 @@
+{
+  "slot": "q000_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "1. Henry Kissinger, while serving as United States Secretary of State, described an aircraft carrier as \"100,000 tons of diplomacy.\"",
+  "evidence_chunk_ids": "aviation-002#c002+aviation-002#c011+aviation-043#c000+aviation-023#c010+aviation-098#c000",
+  "usage": {
+    "input_tokens": 1243,
+    "output_tokens": 50
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 10.13,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that Henry Kissinger, while United States Secretary of State, said: 'An aircraft carrier is 100,000 tons of diplomacy.'\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that Henry Kissinger, while United States Secretary of State, said: 'An aircraft carrier is 100,000 tons of diplomacy.'"
+}

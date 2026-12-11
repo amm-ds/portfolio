@@ -1,0 +1,19 @@
+{
+  "slot": "q048_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "Queensland's lowest minimum temperatures were recorded at Stanthorpe (on 23 June 1961) and at The Hermitage (on 12 July 1965).",
+  "evidence_chunk_ids": "climate-080#c010+climate-080#c009+climate-034#c011+climate-034#c013+climate-048#c003",
+  "usage": {
+    "input_tokens": 1171,
+    "output_tokens": 57
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.81,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that the lowest minimum temperature is at Stanthorpe on 23 June 1961 and at The Hermitage on 12 July 1965.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that the lowest minimum temperature is at Stanthorpe on 23 June 1961 and at The Hermitage on 12 July 1965."
+}

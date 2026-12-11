@@ -1,0 +1,19 @@
+{
+  "slot": "q088_c1",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "Captured aircraft repainted in Italian markings during World War II were primarily used for evaluation.",
+  "evidence_chunk_ids": "aviation-012#c003+aviation-012#c002+aviation-091#c000+aviation-003#c006+aviation-084#c000",
+  "usage": {
+    "input_tokens": 1615,
+    "output_tokens": 42
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.23,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\nreason\": \"The passage explicitly states under the 'Captured' section that aircraft 'Repainted in Italian markings' were 'Primarily used for evaluation.'\"\n}",
+  "label": null,
+  "reason": "parse error: Expecting property name enclosed in double quotes: line 3 column 1 (char 24)"
+}

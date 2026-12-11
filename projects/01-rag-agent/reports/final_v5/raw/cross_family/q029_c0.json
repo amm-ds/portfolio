@@ -1,0 +1,19 @@
+{
+  "slot": "q029_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "Gujarat currently holds the highest installed wind power capacity among Indian states.",
+  "evidence_chunk_ids": "renewable-energy-062#c008+renewable-energy-062#c009+renewable-energy-057#c001+renewable-energy-063#c000+renewable-energy-076#c000",
+  "usage": {
+    "input_tokens": 1536,
+    "output_tokens": 50
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 1.65,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage states that by mid-2023, Gujarat had surpassed Tamil Nadu in installed capacity and has the highest share of total installed wind power capacity in the country.\"\n}",
+  "label": "supported",
+  "reason": "The passage states that by mid-2023, Gujarat had surpassed Tamil Nadu in installed capacity and has the highest share of total installed wind power capacity in the country."
+}

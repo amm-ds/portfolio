@@ -1,0 +1,19 @@
+{
+  "slot": "q091_c0",
+  "model": "qwen3.6:35b-a3b-q4_K_M",
+  "digest": "07d35212591fc27746f0a317c975a6d68754fb38e9053d82e25f06057af28522",
+  "claim": "The Sikorsky SH-3 Sea King in the Malaysian Army Aviation's 882 Squadron will be replaced by the Sikorsky UH-60 Black Hawk.",
+  "evidence_chunk_ids": "aviation-058#c004+aviation-058#c005+aviation-037#c003+aviation-020#c001+aviation-053#c000",
+  "usage": {
+    "input_tokens": 2088,
+    "output_tokens": 84
+  },
+  "cost_usd_est": "0.0",
+  "latency_s": 2.83,
+  "request_hosts": [
+    "127.0.0.1"
+  ],
+  "raw_response": "{\n\"label\": \"supported\",\n\"reason\": \"The passage explicitly states that PUTD acquired 14 Sikorsky SH-3 Sea Kings and that in 2023, the Sikorsky SH-3 Sea King will be replaced by the Sikorsky UH-60 Black Hawk, with the 882 Squadron identified as the transport squadron operating these helicopters.\"\n}",
+  "label": "supported",
+  "reason": "The passage explicitly states that PUTD acquired 14 Sikorsky SH-3 Sea Kings and that in 2023, the Sikorsky SH-3 Sea King will be replaced by the Sikorsky UH-60 Black Hawk, with the 882 Squadron identified as the transport squadron operating these helicopters."
+}

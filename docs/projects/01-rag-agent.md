@@ -2,18 +2,20 @@
 
 **Domain:** Agentic AI / LLM · **Data:** Wikipedia (HF, real) · **Status:** Flagship, complete
 
-> Cited question answering over 593 Wikipedia articles. Recall@5 0.946. Original F1 0.9091, precision 0.952, one unsupported answer; a same-question fresh-answer rerun scored F1 0.8466. Judge agreement: 30/30 after seven audit corrections; pre-correction labels not committed.
+> Cited QA over 593 Wikipedia articles. final_v5 (120q) replicates on a fresh sealed set: F1 0.9302 [0.8876, 0.9655] (v3 0.9091; v4 rerun 0.8466), 28/28 refusals, 0 unsupported, recall@5 0.9565. Local qwen3.6 agrees 86.7% (kappa 0.47); single-family caveat stays.
 >
 > Teams routing questions at a knowledge base need answers they can audit,
 > every claim traced to a source with residual unsupported outcomes measured.
 > This agent answers only from retrieved evidence with per-claim citations.
-> The promoted S3 retriever (title-anchored chunks, dense plus BM25 RRF
-> fusion, cross-encoder rerank, per-article diversity cap) reaches recall@5
-> 0.946 on the `final_v3` set; the judge agreed with all 30 hand-labelled
-> checks after seven audit corrections, with pre-correction labels not
-> committed; the 120-question final pass reaches F1 0.9091 with 1 of 120 answers
-> keeping an unsupported claim. The F1 caveat comes from `final_v4_rerun`:
-> the same 120 questions with fresh answers scored 0.8466.
+> Scored once on a newly sealed 120-question set (`final_v5`, zero
+> sealed-title overlap), the promoted S3 retriever and bounded verify loop
+> replicate on a fresh sealed set at F1 0.9302 `[0.8876, 0.9655]` (next to
+> `final_v3`'s `0.9091` and `final_v4_rerun`'s `0.8466`), with `28/28`
+> refusals, `0/120` unsupported answers, `1` budget stop, and exact gold-chunk
+> `recall@5` `0.9565` (`final_v3`: `0.946`). Local cross-family
+> `qwen3.6:35b-a3b-q4_K_M` passed owner calibration (`30/30`, `κ = 1.0`) and
+> agreed on `86.7%` of `final_v5` verdicts, but Cohen's `κ = 0.47` misses the
+> `0.60` gate (`F1 0.8205`), so the single-family caveat stays.
 >
 > [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/01-rag-agent)
 
@@ -75,25 +77,41 @@ in-tool ceiling stops runaway searches before the hard rails.
 
 ## Key results
 
-**Final pass (final_v3, 120 questions).** The single official
-end-to-end pass over `data/golden_final_v3.json` uses the promoted S3
-retriever, the verify loop, and the bounded agent loop. It is checkpointed
-under `reports/runs/final_v3-432d6b705715/`.
+**Final passes (`final_v5` fresh sealed & `final_v3` prior, 120 questions each).**
+`data/golden_final_v5.json` (`68` single-hop, `24` multi-hop, `28`
+unanswerable; `0/116` sealed-title overlap vs `sealed_v2` and `final_v3`;
+preregistered in `reports/final_v5/PREREG.md` before scoring) was scored once
+with the promoted S3 retriever, verify loop, and bounded agent loop
+(`reports/final_v5/`). It **replicates on a fresh sealed set**
+(`|0.9302 − 0.9091| = 0.0211 <= 0.03`, gate G1). Local cross-family
+`qwen3.6:35b-a3b-q4_K_M` (`$0`) cleared owner-label calibration (`30/30`,
+`κ = 1.0`) and reached **86.7%** overall verdict agreement on `final_v5`, but
+Cohen's **`κ = 0.47`** misses the pre-set `0.60` gate (G2; `F1 0.8205
+[0.7517, 0.8810]`, `16` disagreements: `12` multi-hop and `4` single-hop,
+including `6` claim parse failures across `5` rows), so the **single-family**
+caveat stays. The earlier `final_v3` pass (`reports/final_v3_e2e/`, checkpoint
+`reports/runs/final_v3-432d6b705715/`) was read four times and is consumed.
 
-| Metric | final_v3 result |
-|---|---:|
-| F1 / precision / recall | **0.9091 / 0.9524 / 0.8696** (`final_v4_rerun`: same 120 questions, fresh answers, F1 0.8466; positive class = *answerable*: TP 80, FN 12 incl. the 1 unsupported answer, FP 4 budget stops with no answer, TN 24 — precision counts 4 of the 84 rows treated as answerable as false positives; actual positives = 92, not "% of shipped answers right") |
-| Overall accuracy (95% CI) | **0.8667 [0.7944, 0.9162]** |
-| Faithfulness (95% CI) | **0.8717 [0.8092, 0.9304]** |
-| Failure taxonomy | 104 correct / 1 unsupported-claim / 10 empty-answer / 1 retrieval-miss / 4 budget-terminated |
-| single_hop / multi_hop / unanswerable correct | 60/68 / 20/24 / 24/28 |
-| Judge sample agreement (hand-labelled blind, then seven audit corrections; pre-correction labels not committed) | 30/30 [0.8865, 1.0] |
-| Final pass meter (answer path / incl. judging) | $1.014 ($0.0084/q) / $1.458 ($0.0121/q) |
+| Metric (`n = 120`) | `final_v5` (fresh sealed, single-family) | `final_v3` (prior, consumed) |
+|---|---:|---:|
+| F1 (bootstrap 95% CI, 2,000 resamples, seed 42) | **0.9302 [0.8876, 0.9655]** | **0.9091 [0.8590, 0.9514]** (`final_v4_rerun`: `0.8466 [0.7869, 0.8969]`) |
+| Precision / recall (answerable-positive) | **1.0000 / 0.8696** (TP 80, FP 0, TN 28, FN 12) | 0.9524 / 0.8696 (TP 80, FP 4 budget stops, TN 24, FN 12) |
+| Strict accuracy (Wilson 95% CI) | **0.9000 [0.8333, 0.9419]** (`108/120`; rubric `111/120`) | **0.8667 [0.7944, 0.9162]** |
+| Faithfulness (`n = 92`, 95% CI) | **0.9181 [0.8651, 0.9626]** | **0.8717 [0.8092, 0.9304]** |
+| Gold-chunk recall@5 (`n = 92`) | **0.9565 [0.8935, 0.9830]** (article `1.0000`) | **0.9457** (`87/92`; R0 `0.9239`) |
+| Unanswerable refusals (Wilson 95% CI) | **28/28 [0.8794, 1.0000]** | 24/28 [0.6851, 0.9430] (`v4`: 11/28 [0.2357, 0.5759]) |
+| Budget stops / unsupported answers | **1/120** / **0/120** | 4/120 / 1/120 (`v4`: 24/120 / 2/120) |
+| single_hop / multi_hop / unanswerable strict | 60/68 / 20/24 / 28/28 | 60/68 / 20/24 / 24/28 |
+| Cross-family check (`qwen3.6:35b-a3b-q4_K_M`, `$0`) | 30/30 cal; **86.7%** [0.7944, 0.9162], **κ 0.47**, F1 0.8205 | — (v3 answers not persisted) |
+| Final pass meter (answer path / incl. judging, cloud-equiv.) | **$0.9577 ($0.0080/q) / $1.3927 ($0.0116/q)** | $1.014 ($0.0084/q) / $1.458 ($0.0121/q) |
 
-One disclosure: final_v3 retrieval was read more than once (R0 baseline, S3
-promotion gate, held-out validation, and this pass), so the set is consumed.
-The committed `data/golden_final_v4.json` repeats those same 120 questions;
-future retrieval or agent changes require a newly sealed set.
+Refusal comparison (gate G3): `final_v5` (`28/28`, Wilson `[0.8794, 1.0000]`)
+overlaps `final_v3` (`24/28`, `[0.6851, 0.9430]`, so no claim of superiority
+over `v3`), while both separate from `final_v4_rerun` (`11/28`,
+`[0.2357, 0.5759]`). Precision uses *answerable* as the positive class (actual
+positives = 92, not "% of shipped answers right"). Both `final_v3` and
+`final_v5` are now consumed after scoring; future changes require another
+newly sealed set.
 
 Method comparison: S3's title prefixes, BM25 fusion, and reranking are a
 lightweight relative of [Anthropic's Contextual
@@ -116,7 +134,7 @@ The five figures below are rebuilt from the committed final artifacts
 
 ![Final-pass outcome: answer-versus-abstain confusion (80/4/24/12) and per-slice correctness on 120 final_v3 questions](../assets/projects/01-rag-agent/final_outcome.png){ width="100%" }
 
-![Original v3 versus fresh-answer rerun: F1 0.9091 versus 0.8466, budget stops 4 versus 24, and correct unanswerable refusals 24/28 versus 11/28](../assets/projects/01-rag-agent/rerun_comparison.png){ width="100%" }
+![Comparison across v3, v4 fresh-answer rerun, and fresh sealed v5: F1 0.9091 / 0.8466 / 0.9302 with bootstrap 95% CIs, budget stops 4 / 24 / 1, and unanswerable refusals 24/28 / 11/28 / 28/28 with Wilson 95% CIs](../assets/projects/01-rag-agent/rerun_comparison.png){ width="100%" }
 
 ![Failure taxonomy of the 120 final rows: 104 correct, 10 empty-answer, 4 budget-terminated, 1 unsupported-claim, 1 retrieval-miss](../assets/projects/01-rag-agent/failure_taxonomy.png){ width="100%" }
 
@@ -213,33 +231,44 @@ Set C failed because the verifier crashed, not because of answer quality.
 The author hand-labelled 30 judged claims without seeing the judge's labels,
 then accepted seven corrections checked against the cited passages; the judge
 agreed on all 30 after those corrections (Wilson 95% [0.887, 1.0]). The
-pre-correction labels are not committed. A second judge from another model
-family (local qwen2.5:3b) matched 28 of the 30 hand labels and agreed with
-95.9% of the 147 committed claim labels (kappa 0.92). `final_v4_rerun`
-generated fresh answers to the same 120 questions and was re-graded twice: the
-same-family replication judge scored F1 0.8466 vs the committed 0.9091, with 24
-agent runs hitting the 12-request loop rail (4 in the committed run). The
-refusal result did not reproduce: correct unanswerable refusals fell from 24/28
-to 11/28, and 17 unanswerable rows stopped at the budget. The weak local-3B
-cross-family read scored 0.6626 with verdict agreement 78.3% / kappa 0.55
-overall (0.09 on answered questions). The rerun does not confirm the headline
-within the pre-set 0.03 tolerance, so 0.9091 remains a single-family result.
-The revision history is in DESIGN.md.
+pre-correction labels are not committed. On the committed 147-claim audit,
+local `qwen2.5:3b` matched 28 of 30 hand labels and agreed with 95.9% of
+committed claim labels (kappa 0.92). On `final_v4_rerun` (fresh answers on the
+consumed `v3` questions), the same-family replication judge scored F1 0.8466
+vs 0.9091 (`24` budget stops, `11/28` refusals; weak local-3B read 0.6626,
+78.3% agreement / kappa 0.55).
+
+For `final_v5` (120 newly sealed questions, `0/116` sealed-title overlap),
+local `qwen3.6:35b-a3b-q4_K_M` (`$0`) first passed owner calibration at 30/30
+(`κ = 1.0`, Wilson `[0.8865, 1.0000]`), then re-judged all `83` answered
+`final_v5` rows against single-query top-3 retrieval context. Overall verdict
+agreement is **86.7%** (`104/120`, Wilson `[0.7944, 0.9162]`) and answered
+agreement is **80.7%** (`67/83`, `[0.7096, 0.8777]`, `κ = 0.00`), but overall
+Cohen's **`κ = 0.47`** (`0.4711`) misses the pre-set `0.60` gate (`F1 0.8205
+[0.7517, 0.8810]`, `16` disagreements: `12` multi-hop and `4` single-hop,
+including `6` claim JSON parse failures across `5` rows). While `final_v5`
+replicates `v3` F1 on a fresh sealed set (`0.9302` vs `0.9091`), the missed `κ`
+gate means the single-family caveat stays on both headlines. The revision
+history is in DESIGN.md.
 
 ## Limits
 
-Results cover 593 capped Wikipedia articles, not noisy enterprise corpora. The
-final question set was read four times and is consumed. On the promotion run
-(92 answerable questions), `S3` moved `recall@5` `85` → `87` of 92 and
-`all-articles@5` reached `0.8804`. A paired retrieval-only replay re-ran both
-retrievers (`reports/retrieval_r0_vs_s3_mcnemar.json`). It measured S3 at 88/92
-recall@5 and 0.891 all-articles@5, one question more than the promotion run on
-each. On that replay, recall@5 is not significant (`p = 0.375`; 4 vs 1
-discordant; 95% CI `[−0.011, 0.087]`), and all-articles@5 moves `0.815` →
-`0.891` (9 vs 2; `p = 0.065`; CI `[0.011, 0.152]`).
-Generation, verification, and grading used one model family. The fresh-answer
-rerun did not reproduce F1 or refusal behavior, and the original answer texts
-were not persisted, so the original run cannot be re-graded.
+Results cover 593 capped Wikipedia articles, not noisy enterprise corpora. Both
+`final_v3` (read four times) and `final_v5` (read once) are now consumed. On
+the promotion run (92 answerable `final_v3` questions), `S3` moved `recall@5`
+`85` → `87` of 92 and `all-articles@5` reached `0.8804`. A paired
+retrieval-only replay re-ran both retrievers
+(`reports/retrieval_r0_vs_s3_mcnemar.json`). It measured S3 at 88/92 recall@5
+and 0.891 all-articles@5, one question more than the promotion run on each. On
+that replay, recall@5 is not significant (`p = 0.375`; 4 vs 1 discordant; 95%
+CI `[−0.011, 0.087]`), and all-articles@5 moves `0.815` → `0.891` (9 vs 2;
+`p = 0.065`; CI `[0.011, 0.152]`).
+Generation, verification, and primary grading used one model family; the local
+`qwen3.6:35b-a3b-q4_K_M` cross-family check reached `86.7%` agreement on
+`final_v5` but missed the `κ >= 0.60` gate (`κ = 0.47`), so the single-family
+caveat remains. On `final_v5`, `8` answerable rows still returned empty answers
+and `1` hit the tool budget (vs `24` budget stops on `final_v4_rerun`), so
+refusal/budget stability across runs remains an open defect.
 
 ## Reproduce
 
