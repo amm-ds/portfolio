@@ -100,7 +100,7 @@ def _m02_origins() -> list[str]:
     blend = sel["convex_ensemble"]["official_wrmsse_per_origin"]
     floor = sel["seasonal_naive"]["official_wrmsse_per_origin"]
     red = [(f - b) / f * 100 for b, f in zip(blend, floor, strict=True)]
-    return [f"`{min(red):.1f}%` to `{max(red):.1f}%`"]
+    return [f"{min(red):.1f}% to {max(red):.1f}%"]
 
 
 def _m02_headline_interval() -> list[str]:
@@ -175,10 +175,11 @@ def _m06() -> list[str]:
 
 def _m07() -> list[str]:
     m = _load("projects/07-open-data-mobility/reports/metrics.json")
-    naive = m["naive_lag24"]["mae"]
-    gbm = m["gbm_tuned"]["mae"]
-    red = (naive - gbm) / naive * 100
-    return [_fmt(gbm, 3), _fmt(naive, 3), f"{red:.1f}"]
+    aligned = m["analysis"]["aligned_seasonal_naive"]
+    naive = aligned["test_seasonal_naive_24h"]["mae"]
+    served = m["gbm_lgbm_tuned"]["mae"]
+    red = aligned["gbm_lgbm_tuned_vs_24h"]["mae_reduction_pct"]
+    return [_fmt(served, 3), _fmt(naive, 3), f"{red:.1f}"]
 
 
 def _u(x: float, digits: int) -> str:
@@ -187,23 +188,19 @@ def _u(x: float, digits: int) -> str:
 
 
 def _m07_paired() -> list[str]:
-    """Served-model and xGB-vs-served paired CIs + p90 coverage (E2)."""
+    """Served gbm_lgbm_tuned vs aligned same-hour-yesterday paired CIs + p90 coverage."""
     m = _load("projects/07-open-data-mobility/reports/metrics.json")
-    served = m["paired_intervals"]["comparisons"]["gbm_tuned_vs_naive_lag24"]
-    xgb = m["paired_intervals"]["comparisons"]["gbm_xgb_tuned_vs_gbm_tuned"]
+    served = m["analysis"]["aligned_seasonal_naive"]["paired_intervals"]["comparisons"][
+        "gbm_lgbm_tuned_vs_24h"
+    ]
     values = [
         _u(served["day_block"]["point_mae_delta"], 3),
         _u(served["day_block"]["ci95"][0], 3),
         _u(served["day_block"]["ci95"][1], 3),
         _u(served["zone_cluster"]["ci95"][0], 3),
         _u(served["zone_cluster"]["ci95"][1], 3),
-        _u(xgb["day_block"]["point_mae_delta"], 3),
-        _u(xgb["day_block"]["ci95"][0], 3),
-        _u(xgb["day_block"]["ci95"][1], 3),
-        _u(xgb["zone_cluster"]["ci95"][0], 3),
-        _u(xgb["zone_cluster"]["ci95"][1], 3),
+        _fmt(m["analysis"]["p90_coverage"] * 100, 1),
     ]
-    values.append(_fmt(m["analysis"]["p90_coverage"] * 100, 1))
     return values
 
 
