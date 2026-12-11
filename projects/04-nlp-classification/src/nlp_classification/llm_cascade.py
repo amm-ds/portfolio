@@ -36,7 +36,13 @@ from pydantic_ai import Agent
 from sklearn import metrics as skm
 
 from nlp_classification.config import NLPConfig
-from nlp_classification.data import LABEL_COLUMN, TEXT_COLUMN, load_ag_news, tokenize_dataset
+from nlp_classification.data import (
+    LABEL_COLUMN,
+    TEXT_COLUMN,
+    load_ag_news,
+    stratified_subsample_indices,
+    tokenize_dataset,
+)
 from nlp_classification.evaluate import (
     confusion_matrix_figure,
     load_tokenizer,
@@ -517,3 +523,143 @@ def run_cascade(
         cfg.reports_dir / "figures" / "confusion_matrix_full_data.json",
     )
     return result
+
+
+def _paired_subset_report(
+    subset: list[dict[str, Any]], *, n_bootstrap: int = 2000, seed: int = 42
+) -> dict[str, Any]:
+    """Summary + paired bootstrap 95% CIs + exact McNemar for a row subset."""
+    y_true = [int(row["gold"]) for row in subset]
+    baseline = [int(row["baseline_pred"]) for row in subset]
+    final = [int(row["final_pred"]) for row in subset]
+    baseline_arr = np.asarray(baseline)
+    final_arr = np.asarray(final)
+    y_arr = np.asarray(y_true)
+    return {
+        "n_rows": len(subset),
+        "n_reviews": sum(1 for row in subset if row["routed"]),
+        "baseline_f1_macro": _f1(y_true, baseline_arr),
+        "cascade_f1_macro": _f1(y_true, final_arr),
+        "baseline_accuracy": float((baseline_arr == y_arr).mean()),
+        "cascade_accuracy": float((final_arr == y_arr).mean()),
+        "f1_macro": paired_macro_f1_delta(
+            y_true, final, baseline, n_bootstrap=n_bootstrap, seed=seed
+        ),
+        "accuracy": paired_accuracy_delta(
+            y_true, final, baseline, n_bootstrap=n_bootstrap, seed=seed
+        ),
+        "mcnemar": mcnemar_exact(y_true, final, baseline),
+    }
+
+
+def _full_test_gate(disjoint: dict[str, Any]) -> dict[str, Any]:
+    """Pre-stated adoption gate on the disjoint 6,600-row macro-F1 95% CI."""
+    delta = float(disjoint["f1_macro"]["delta_f1_macro"])
+    lo, hi = (float(v) for v in disjoint["f1_macro"]["ci_95"])
+    if lo > 0.0:
+        status = "improves"
+        verdict = f"cascade improves macro-F1 by {delta:+.4f} [{lo:+.4f}, {hi:+.4f}]"
+    elif hi < 0.0:
+        status = "negative"
+        verdict = f"cascade reduces macro-F1 by {delta:+.4f} [{lo:+.4f}, {hi:+.4f}]"
+    else:
+        status = "spans_zero"
+        verdict = f"not distinguishable at n = {disjoint['n_rows']:,}"
+    return {"status": status, "verdict_copy": verdict, "delta_f1_macro": delta, "ci_95": [lo, hi]}
+
+
+def run_full_test_cascade(
+    cfg: NLPConfig,
+    *,
+    threshold: float = 0.6,
+    reviewer: Reviewer | None = None,
+    loader: Any = load_ag_news,
+    n_bootstrap: int = 2000,
+    seed: int = 42,
+) -> dict[str, Any]:
+    """Score the full 7,600-row AG News test partition at a frozen threshold.
+
+    Never refits ``threshold`` and never overwrites ``reports/llm_cascade.json``.
+    Tags every row with ``in_bounded_test`` using the exact deterministic draw
+    from ``prepare`` / ``draw_fresh_holdout`` so the 6,600 disjoint rows can be
+    evaluated as the primary unbiased estimate alongside all 7,600 rows.
+    """
+    labels = _label_names(cfg)
+    raw_test = loader()["test"]
+    bounded_idx = set(stratified_subsample_indices(raw_test, cfg.test_samples, seed=cfg.seed + 1))
+    probas = _predict_full(cfg, raw_test, len(labels))
+    resolved_reviewer = reviewer or KimiReviewer(labels)
+
+    y_true = [int(v) for v in raw_test[LABEL_COLUMN]]
+    texts = list(raw_test[TEXT_COLUMN])
+    confidence = probas.max(axis=1)
+    baseline = probas.argmax(axis=1)
+    routed, decisions = route_rows(probas, texts, threshold, resolved_reviewer)
+
+    rows: list[dict[str, Any]] = [
+        {
+            "id": f"full_test:{index}",
+            "split": "full_test",
+            "in_bounded_test": index in bounded_idx,
+            "baseline_pred": int(baseline[index]),
+            "confidence": round(float(confidence[index]), 6),
+            "routed": index in decisions,
+            "llm_verdict": int(decisions[index].label_index) if index in decisions else None,
+            "final_pred": int(routed[index]),
+            "gold": int(y_true[index]),
+        }
+        for index in range(len(y_true))
+    ]
+
+    cfg.reports_dir.mkdir(parents=True, exist_ok=True)
+    rows_path = cfg.reports_dir / "llm_cascade_full_test_rows.jsonl"
+    with rows_path.open("w", encoding="utf-8") as handle:
+        for row in rows:
+            handle.write(json.dumps(row) + "\n")
+
+    disjoint_rows = [row for row in rows if not row["in_bounded_test"]]
+    bounded_rows = [row for row in rows if row["in_bounded_test"]]
+    disjoint = _paired_subset_report(disjoint_rows, n_bootstrap=n_bootstrap, seed=seed)
+    all_rows_report = _paired_subset_report(rows, n_bootstrap=n_bootstrap, seed=seed)
+    bounded = _paired_subset_report(bounded_rows, n_bootstrap=n_bootstrap, seed=seed)
+    gate = _full_test_gate(disjoint)
+
+    stamp = datetime.now(UTC).strftime("%Y%m%d")
+    doc: dict[str, Any] = {
+        "generated_by": "nlp_classification.cli llm-cascade --split full-test",
+        "generated_at": stamp,
+        "rows_file": f"reports/{rows_path.name}",
+        "committed_reference": "reports/llm_cascade.json",
+        "threshold_frozen": float(threshold),
+        "challenger_model": get_settings().llm_model or "configured-hosted-model",
+        "protocol": (
+            "full 7,600-row AG News test partition scored once at frozen threshold tau; "
+            "threshold is NOT refitted; 6,600 rows disjoint from the 1,000-row bounded "
+            "test split form the primary estimate; reports/llm_cascade.json is untouched"
+        ),
+        "provenance": {
+            "n_total_test_partition": len(raw_test),
+            "n_bounded_test": len(bounded_rows),
+            "n_disjoint": len(disjoint_rows),
+            "bounded_test_seed": cfg.seed + 1,
+            "bootstrap_resamples": n_bootstrap,
+            "bootstrap_seed": seed,
+        },
+        "disjoint_6600": disjoint,
+        "all_7600": all_rows_report,
+        "bounded_1000": bounded,
+        "gate": gate,
+        "ops": {
+            "input_tokens": resolved_reviewer.input_tokens,
+            "output_tokens": resolved_reviewer.output_tokens,
+            "review_latency_s": round(resolved_reviewer.latency_s, 3),
+            "est_cost_usd": round(
+                (resolved_reviewer.input_tokens + 4 * resolved_reviewer.output_tokens) / 1_000_000,
+                6,
+            ),
+            "meter_spend_usd": round(resolved_reviewer.cost_usd, 6),
+        },
+    }
+    out_path = cfg.reports_dir / "llm_cascade_full_test.json"
+    out_path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+    return doc

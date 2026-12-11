@@ -286,14 +286,40 @@ def evaluate() -> None:
 
 
 @app.command(name="llm-cascade")
-def llm_cascade_cmd() -> None:
-    """Fit validation-only selective review, then score test/fresh once.
+def llm_cascade_cmd(
+    split: str = typer.Option("default", "--split", help="default or full-test"),
+    threshold: float | None = typer.Option(
+        None, "--threshold", help="Frozen confidence threshold (required for --split full-test)"
+    ),
+) -> None:
+    """Fit validation-only selective review, or score full test at frozen tau.
 
-    Persists per-row decisions (reports/llm_cascade_rows_<date>.jsonl) and the
-    paired fresh-holdout report (reports/llm_cascade_paired_ci.json). The
-    committed reports/llm_cascade.json reference is never overwritten.
+    The committed reports/llm_cascade.json reference is never overwritten.
     """
-    from nlp_classification.llm_cascade import run_cascade
+    from nlp_classification.llm_cascade import run_cascade, run_full_test_cascade
+
+    if split == "full-test":
+        if threshold is None:
+            raise typer.BadParameter("--threshold is required when --split full-test")
+        result = run_full_test_cascade(_cfg(), threshold=threshold)
+        disjoint = result["disjoint_6600"]
+        all_rows = result["all_7600"]
+        d_ci = disjoint["f1_macro"]["ci_95"]
+        a_ci = all_rows["f1_macro"]["ci_95"]
+        typer.echo(
+            f"full-test (frozen tau={result['threshold_frozen']}) | "
+            f"disjoint n={disjoint['n_rows']} reviews={disjoint['n_reviews']} "
+            f"ΔF1={disjoint['f1_macro']['delta_f1_macro']:+.4f} [{d_ci[0]:+.4f}, {d_ci[1]:+.4f}] "
+            f"McNemar p={disjoint['mcnemar']['p_value']:.4f} | "
+            f"all n={all_rows['n_rows']} reviews={all_rows['n_reviews']} "
+            f"ΔF1={all_rows['f1_macro']['delta_f1_macro']:+.4f} [{a_ci[0]:+.4f}, {a_ci[1]:+.4f}] | "
+            f"gate={result['gate']['status']} | metered ${result['ops']['meter_spend_usd']:.6f}"
+        )
+        return
+    if split != "default":
+        raise typer.BadParameter(
+            f"unsupported --split '{split}'; expected 'default' or 'full-test'"
+        )
 
     result = run_cascade(_cfg())
     test = result["bounded test"]

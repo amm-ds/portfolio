@@ -76,9 +76,18 @@ macro-F1. The per-row replication instead has a −0.0011 fresh delta; its paire
 95% interval is [−0.0081, +0.0060] (McNemar b = 6, c = 7, p = 1.000), so
 neither small point delta establishes superiority. The replication reverses the
 selection to **transformer**: validation macro-F1 moves **0.9602 → 0.9577** and
-fresh macro-F1 **0.9529 → 0.9519**. Exact artifacts:
-`projects/04-nlp-classification/reports/llm_cascade.json` (committed reference)
-and `reports/llm_cascade_paired_ci.json` (replication interval).
+fresh macro-F1 **0.9529 → 0.9519**. On the full 7,600-row test partition scored
+once at frozen τ=0.6 (`reports/llm_cascade_full_test.json`), the **6,600
+disjoint rows** (154 reviews) show macro-F1 **0.9459 → 0.9477** (+0.0018,
+paired 95% CI [−0.0003, +0.0042]; accuracy 0.9459 → 0.9477, +0.0018 [−0.0003,
++0.0042]; McNemar b = 37, c = 25, p = 0.162), and all **7,600 rows** (170
+reviews, $0.037022 cloud-equivalent) show macro-F1 **0.9459 → 0.9478** (+0.0018
+[−0.0002, +0.0040]; McNemar b = 41, c = 27, p = 0.114). The full-test cascade
+gain is **not distinguishable at n = 6,600**; the cascade stays the selected
+policy with that caveat. Exact artifacts:
+`projects/04-nlp-classification/reports/llm_cascade.json` (committed reference),
+`reports/llm_cascade_paired_ci.json` (replication interval), and
+`reports/llm_cascade_full_test.json` (full-test frozen-τ evaluation).
 
 ![Committed cascade scores and separate fresh deltas for the committed run and replication; the replication interval includes zero](../assets/projects/04-nlp-classification/llm_cascade_comparison.png){ width="100%" }
 

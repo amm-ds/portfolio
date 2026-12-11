@@ -244,7 +244,16 @@ sections:
     `0.003` replication tolerance. The committed scores remain the published
     reference, but the replication reverses the selection to `transformer`:
     validation `macro-F1` moves `0.9602` → `0.9577`, and fresh `macro-F1`
-    moves `0.9529` → `0.9519`.
+    moves `0.9529` → `0.9519`. Scoring the full `7,600`-row test partition once
+    at frozen `τ = 0.6` (`reports/llm_cascade_full_test.json`) routes `154`
+    reviews on the `6,600` rows disjoint from bounded test, moving `macro-F1`
+    `0.9459` → `0.9477` (`+0.0018`, paired `95%` `CI` [`−0.0003`, `+0.0042`];
+    accuracy `0.9459` → `0.9477`; exact McNemar b = 37, c = 25, p = `0.162`),
+    and `170` reviews across all `7,600` rows (`0.9459` → `0.9478`, `+0.0018`
+    [`−0.0002`, `+0.0040`]; McNemar p = `0.114`) for `$0.037022`
+    cloud-equivalent spend. Because the disjoint interval spans zero, the
+    cascade gain is not distinguishable at `n = 6,600`; the cascade stays the
+    selected policy with that caveat.
 
     The full-data transformer reaches `0.9529` fresh. The committed cascade
     adds only 22 fresh reviews to that baseline. Separate one-machine probes
@@ -308,7 +317,13 @@ sections:
     validation, test, and fresh take `96.933` s. Their `$0.023671`
     cloud-equivalent cost is estimated. The replication reverses the selection
     to `transformer`: validation `macro-F1` moves `0.9602` → `0.9577`, and
-    fresh `macro-F1` moves `0.9529` → `0.9519`.
+    fresh `macro-F1` moves `0.9529` → `0.9519`. At frozen `τ = 0.6` on the full
+    `7,600`-row test partition, the `6,600` disjoint rows (`154` reviews) move
+    `macro-F1` `0.9459` → `0.9477` (`+0.0018`, `95%` `CI` [`−0.0003`,
+    `+0.0042`], McNemar p = `0.162`), and all `7,600` rows (`170` reviews,
+    `$0.037022` cloud-equivalent) move `0.9459` → `0.9478` (`+0.0018`
+    [`−0.0002`, `+0.0040`]): not distinguishable at `n = 6,600`, so the cascade
+    stays selected with that caveat.
     [Full evaluation report](https://amm-ds.github.io/portfolio/projects/04-nlp-classification/).
 
     ## What the experiment taught

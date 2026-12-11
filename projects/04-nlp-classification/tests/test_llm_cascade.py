@@ -247,3 +247,88 @@ def test_committed_rows_reconcile_to_replication_summary() -> None:
     assert recomputed["f1_macro"]["ci_95"] == committed["f1_macro"]["ci_95"]
     assert recomputed["accuracy"]["ci_95"] == committed["accuracy"]["ci_95"]
     assert recomputed["mcnemar"] == committed["mcnemar"]
+
+
+def test_run_full_test_cascade_freezes_threshold_and_preserves_reference(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from nlp_classification.config import NLPConfig
+    from nlp_classification.llm_cascade import _full_test_gate, run_full_test_cascade
+    from nlp_classification.shims import Dataset
+
+    data_dir = tmp_path / "data"
+    reports_dir = tmp_path / "reports"
+    data_dir.mkdir()
+    reports_dir.mkdir()
+    (data_dir / "label_names.json").write_text(json.dumps(["World", "Sports"]))
+    ref_path = reports_dir / "llm_cascade.json"
+    ref_sentinel = '{"sentinel": true}\n'
+    ref_path.write_text(ref_sentinel)
+
+    # 200 synthetic rows (100 class-0, 100 class-1); test_samples=100 -> 100 bounded + 100 disjoint.
+    ds = Dataset.from_dict(
+        {
+            "text": [f"headline {i}" for i in range(200)],
+            "label": [0, 1] * 100,
+        }
+    )
+    probas = np.asarray(
+        [
+            [0.55, 0.45] if i in (1, 5, 9) else ([0.9, 0.1] if i % 2 == 0 else [0.1, 0.9])
+            for i in range(200)
+        ]
+    )
+
+    class FullTestStub(StubReviewer):
+        cost_usd = 0.0012
+
+    reviewer = FullTestStub()
+    monkeypatch.setattr(
+        "nlp_classification.llm_cascade._predict_full",
+        lambda cfg, dataset, n_labels: probas,
+    )
+    cfg = NLPConfig(data_dir=data_dir, reports_dir=reports_dir, test_samples=100, seed=42)
+    doc = run_full_test_cascade(
+        cfg,
+        threshold=0.6,
+        reviewer=reviewer,
+        loader=lambda: {"test": ds},
+        n_bootstrap=200,
+        seed=42,
+    )
+
+    assert ref_path.read_text() == ref_sentinel
+    assert doc["threshold_frozen"] == 0.6
+    assert doc["disjoint_6600"]["n_rows"] == 100
+    assert doc["bounded_1000"]["n_rows"] == 100
+    assert doc["all_7600"]["n_rows"] == 200
+    # Only indices where max(proba) < 0.6 were sent (1, 5, 9).
+    assert reviewer.calls == [[1, 5, 9]]
+    rows = [
+        json.loads(line)
+        for line in (reports_dir / "llm_cascade_full_test_rows.jsonl").read_text().splitlines()
+    ]
+    assert len(rows) == 200
+    assert sum(1 for r in rows if r["in_bounded_test"]) == 100
+    assert sum(1 for r in rows if not r["in_bounded_test"]) == 100
+    assert (reports_dir / "llm_cascade_full_test.json").exists()
+
+    # Verify all three pre-stated gate branches.
+    assert (
+        _full_test_gate(
+            {"n_rows": 6600, "f1_macro": {"delta_f1_macro": 0.004, "ci_95": [0.001, 0.007]}}
+        )["status"]
+        == "improves"
+    )
+    assert (
+        _full_test_gate(
+            {"n_rows": 6600, "f1_macro": {"delta_f1_macro": 0.001, "ci_95": [-0.002, 0.004]}}
+        )["status"]
+        == "spans_zero"
+    )
+    assert (
+        _full_test_gate(
+            {"n_rows": 6600, "f1_macro": {"delta_f1_macro": -0.004, "ci_95": [-0.007, -0.001]}}
+        )["status"]
+        == "negative"
+    )

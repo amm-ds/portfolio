@@ -1,0 +1,144 @@
+{
+  "generated_by": "nlp_classification.cli llm-cascade --split full-test",
+  "generated_at": "20261211",
+  "rows_file": "reports/llm_cascade_full_test_rows.jsonl",
+  "committed_reference": "reports/llm_cascade.json",
+  "threshold_frozen": 0.6,
+  "challenger_model": "kimi-for-coding",
+  "protocol": "full 7,600-row AG News test partition scored once at frozen threshold tau; threshold is NOT refitted; 6,600 rows disjoint from the 1,000-row bounded test split form the primary estimate; reports/llm_cascade.json is untouched",
+  "provenance": {
+    "n_total_test_partition": 7600,
+    "n_bounded_test": 1000,
+    "n_disjoint": 6600,
+    "bounded_test_seed": 43,
+    "bootstrap_resamples": 2000,
+    "bootstrap_seed": 42
+  },
+  "disjoint_6600": {
+    "n_rows": 6600,
+    "n_reviews": 154,
+    "baseline_f1_macro": 0.9458921969333615,
+    "cascade_f1_macro": 0.9477089672519654,
+    "baseline_accuracy": 0.9459090909090909,
+    "cascade_accuracy": 0.9477272727272728,
+    "f1_macro": {
+      "delta_f1_macro": 0.0018167703186039441,
+      "ci_95": [
+        -0.0003364012248600501,
+        0.004240326882070999
+      ],
+      "method": "paired row bootstrap, percentile interval",
+      "n_bootstrap": 2000,
+      "seed": 42,
+      "inconclusive": true
+    },
+    "accuracy": {
+      "delta_accuracy": 0.0018181818181818299,
+      "ci_95": [
+        -0.0003030303030303605,
+        0.00424242424242427
+      ],
+      "method": "paired row bootstrap, percentile interval",
+      "n_bootstrap": 2000,
+      "seed": 42,
+      "inconclusive": true
+    },
+    "mcnemar": {
+      "b_candidate_correct_reference_wrong": 37,
+      "c_candidate_wrong_reference_correct": 25,
+      "n_discordant": 62,
+      "p_value": 0.16188140552559765,
+      "method": "two-sided exact binomial McNemar"
+    }
+  },
+  "all_7600": {
+    "n_rows": 7600,
+    "n_reviews": 170,
+    "baseline_f1_macro": 0.9459075651092124,
+    "cascade_f1_macro": 0.9477521795108235,
+    "baseline_accuracy": 0.945921052631579,
+    "cascade_accuracy": 0.9477631578947369,
+    "f1_macro": {
+      "delta_f1_macro": 0.0018446144016111,
+      "ci_95": [
+        -0.0002441847542893866,
+        0.003999196118413197
+      ],
+      "method": "paired row bootstrap, percentile interval",
+      "n_bootstrap": 2000,
+      "seed": 42,
+      "inconclusive": true
+    },
+    "accuracy": {
+      "delta_accuracy": 0.0018421052631578672,
+      "ci_95": [
+        -0.000263157894736854,
+        0.003947368421052699
+      ],
+      "method": "paired row bootstrap, percentile interval",
+      "n_bootstrap": 2000,
+      "seed": 42,
+      "inconclusive": true
+    },
+    "mcnemar": {
+      "b_candidate_correct_reference_wrong": 41,
+      "c_candidate_wrong_reference_correct": 27,
+      "n_discordant": 68,
+      "p_value": 0.11425430684992328,
+      "method": "two-sided exact binomial McNemar"
+    }
+  },
+  "bounded_1000": {
+    "n_rows": 1000,
+    "n_reviews": 16,
+    "baseline_f1_macro": 0.9460236394680519,
+    "cascade_f1_macro": 0.9480429130310719,
+    "baseline_accuracy": 0.946,
+    "cascade_accuracy": 0.948,
+    "f1_macro": {
+      "delta_f1_macro": 0.0020192735630200076,
+      "ci_95": [
+        -0.0029121369581595947,
+        0.006947647805295495
+      ],
+      "method": "paired row bootstrap, percentile interval",
+      "n_bootstrap": 2000,
+      "seed": 42,
+      "inconclusive": true
+    },
+    "accuracy": {
+      "delta_accuracy": 0.0020000000000000018,
+      "ci_95": [
+        -0.0030000000000000027,
+        0.007000000000000006
+      ],
+      "method": "paired row bootstrap, percentile interval",
+      "n_bootstrap": 2000,
+      "seed": 42,
+      "inconclusive": true
+    },
+    "mcnemar": {
+      "b_candidate_correct_reference_wrong": 4,
+      "c_candidate_wrong_reference_correct": 2,
+      "n_discordant": 6,
+      "p_value": 0.6875,
+      "method": "two-sided exact binomial McNemar"
+    }
+  },
+  "gate": {
+    "status": "spans_zero",
+    "verdict_copy": "not distinguishable at n = 6,600",
+    "delta_f1_macro": 0.0018167703186039441,
+    "ci_95": [
+      -0.0003364012248600501,
+      0.004240326882070999
+    ]
+  },
+  "ops": {
+    "input_tokens": 17689,
+    "output_tokens": 5773,
+    "review_latency_s": 63.293,
+    "est_cost_usd": 0.040781,
+    "meter_spend_usd": 0.037022
+  }
+}

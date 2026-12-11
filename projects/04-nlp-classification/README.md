@@ -93,6 +93,22 @@ are descriptive rather than established superiority. The replication reverses th
 selection to **transformer**: validation macro-F1 moves **0.9602 → 0.9577** and
 fresh macro-F1 **0.9529 → 0.9519**.
 
+To power the paired test beyond 1,000 rows, we scored the full 7,600-row AG News
+test partition once at the frozen threshold **τ = 0.6** without refitting
+([`reports/llm_cascade_full_test.json`](reports/llm_cascade_full_test.json),
+[`reports/llm_cascade_full_test_rows.jsonl`](reports/llm_cascade_full_test_rows.jsonl);
+`reports/llm_cascade.json` untouched). On the **6,600 rows disjoint from the
+bounded test split** (primary), the cascade routes **154** reviews and moves
+macro-F1 **0.9459 → 0.9477** (**+0.0018**, paired 95% CI **[−0.0003, +0.0042]**,
+2,000 bootstrap resamples, seed 42; accuracy **0.9459 → 0.9477**, **+0.0018**
+[−0.0003, +0.0042]; exact McNemar b = 37, c = 25, p = 0.162). Across all **7,600**
+test rows, it routes **170** reviews and moves macro-F1 **0.9459 → 0.9478**
+(**+0.0018** [−0.0002, +0.0040]; accuracy **0.9459 → 0.9478**, **+0.0018**
+[−0.0003, +0.0039]; McNemar b = 41, c = 27, p = 0.114), for **$0.037022**
+cloud-equivalent metered spend (17,689 input / 5,773 output tokens, 63.293 s).
+Because the disjoint 95% interval spans zero, the gain is **not distinguishable
+at n = 6,600**; the cascade stays the selected policy with that caveat.
+
 Macro-F1 ladder vs. the better naive floor (`random_uniform`): TF-IDF **+61.8
 pp.**, encoder_b **+64.5 pp.**, bounded DistilBERT family **+64.9 pp.**, full-data
 DistilBERT **+69.3 pp.**. DistilBERT beats
