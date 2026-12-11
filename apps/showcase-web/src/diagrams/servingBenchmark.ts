@@ -40,7 +40,7 @@ export const SERVING_BENCHMARK_SPEC = {
       kind: "api",
       facts: [
         "chat completions + json_schema; the runner auto-selects llama.cpp vs MLX.",
-        "Five serving setups: qwen3.6:35b MoE, gemma4:31b dense + quants, gpt-oss:20b.",
+        "Seven serving setups across GGUF/llama.cpp and MLX (qwen3.6:35b MoE, gemma4:31b dense + quants, gpt-oss:20b).",
       ],
     },
     {

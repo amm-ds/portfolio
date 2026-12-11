@@ -30,8 +30,8 @@ export const LIFECYCLE_PIPELINE_SPEC = {
       label: "Leakage-safe features + selection",
       kind: "tool",
       facts: [
-        "Cyclical hour/weekday/month + lags 1h/24h/168h, past-only positional shifts.",
-        "Mutual information ranks the three lags first; atemp is pruned at r = 0.987 by rule.",
+        "Cyclical hour/weekday/month + timestamp-aligned lags 1h/24h/168h (missing hours stay NaN, never positional shifts).",
+        "Mutual information ranks the three lags first; atemp (r = 0.987 with temp) is kept under the v2 recipe.",
       ],
     },
     {
@@ -40,7 +40,7 @@ export const LIFECYCLE_PIPELINE_SPEC = {
       kind: "model",
       facts: [
         "Seasonal naive → ridge → random forest → LightGBM (50 Optuna trials) → PyTorch MLP.",
-        "Served MLP: 25.4 test MAE / 39.3 RMSE; validation MAE 34.2, tied with LightGBM.",
+        "Served LightGBM: 23.8 test MAE / 37.1 RMSE on the 1,344-row holdout.",
       ],
     },
     {
@@ -57,8 +57,8 @@ export const LIFECYCLE_PIPELINE_SPEC = {
       label: "Bootstrap CI",
       kind: "output",
       facts: [
-        "The served MLP beats the 83.2 floor by 57.8 rentals/hour on average.",
-        "95% paired CI [52.5, 63.1] over 2,000 resamples — excludes zero.",
+        "The served LightGBM beats the 73.0 seasonal-naive floor by 49.2 rentals/hour on average.",
+        "95% paired CI [44.4, 54.0] over 2,000 resamples — excludes zero.",
       ],
     },
   ],
@@ -66,7 +66,7 @@ export const LIFECYCLE_PIPELINE_SPEC = {
     { id: "ingest-split", source: "ingest", target: "split", kind: "task", label: "DQ pass" },
     { id: "split-features", source: "split", target: "features", kind: "task", label: "train rows" },
     { id: "features-ladder", source: "features", target: "ladder", kind: "task", label: "fit + select" },
-    { id: "ladder-test", source: "ladder", target: "test", kind: "result", label: "served MLP" },
+    { id: "ladder-test", source: "ladder", target: "test", kind: "result", label: "served LightGBM" },
     { id: "test-ci", source: "test", target: "ci", kind: "result", label: "paired resamples" },
   ],
 } as const satisfies DiagramSpec;

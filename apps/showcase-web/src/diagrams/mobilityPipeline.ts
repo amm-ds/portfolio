@@ -31,7 +31,7 @@ export const MOBILITY_PIPELINE_SPEC = {
       kind: "tool",
       facts: [
         "Streaming Polars aggregation — the pipeline never materialises raw trips.",
-        "Observed pipeline peak ≈ 1.8 GB RAM on 41M rows.",
+        "Aggregates 41.2M raw trips directly into zone-hour counts on disk.",
       ],
     },
     {
@@ -54,11 +54,11 @@ export const MOBILITY_PIPELINE_SPEC = {
     },
     {
       id: "gbm",
-      label: "Tuned GBM · mean + p90 twin",
+      label: "Tuned LightGBM · mean + p90 twin",
       kind: "model",
       facts: [
-        "Served gbm_tuned: MAE 4.676 on the Oct–Dec holdout — −28.3% vs the stored 25 h lag.",
-        "p90 band covers 90.8% of outcomes; sparse N/A zones under-cover at 84.7%.",
+        "Served gbm_lgbm_tuned: MAE 4.507 on the Oct–Dec holdout — −18.1% vs aligned same-hour-yesterday (5.504).",
+        "p90 band covers 90.9% of outcomes overall; unmapped N/A zones under-cover at 84.7%.",
       ],
     },
     {

@@ -31,7 +31,7 @@ export const ENGINE_BENCHMARK_SPEC = {
       kind: "tool",
       facts: [
         "Ladder total 0.16 s — geomean ×19.2 vs pandas.",
-        "Fastest on 9 of 10 tasks; sub-linear log-log growth (0.44–0.76).",
+        "Lowest median on 9 of 10 tasks (clearly ahead of DuckDB on 2, overlapping within noise on 8); sub-linear log-log growth (0.44–0.76).",
       ],
     },
     {

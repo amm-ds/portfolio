@@ -9,11 +9,11 @@ export const SERVING_PIPELINE_SPEC = {
   nodes: [
     {
       id: "rederive",
-      label: "Re-derive served MLP",
+      label: "Re-derive served LightGBM",
       kind: "tool",
       facts: [
-        "Experiment 12's MLP re-derived bit-for-bit from the committed recipe + seed.",
-        "Reproduced test MAE 25.4316 exactly.",
+        "Experiment 12's LightGBM re-derived bit-for-bit from the committed recipe + seed.",
+        "Reproduced test MAE 23.7636 exactly.",
       ],
     },
     {
@@ -21,7 +21,7 @@ export const SERVING_PIPELINE_SPEC = {
       label: "ONNX export + parity gate",
       kind: "gate",
       facts: [
-        "Probe grid: native vs ONNX max-abs difference 7.2e-07.",
+        "Probe grid (512 rows): native vs ONNX max-abs difference 2.6e-4 (inside 6.8e-3 limit).",
         "The export must compute the same function before any serving.",
       ],
     },
@@ -31,7 +31,7 @@ export const SERVING_PIPELINE_SPEC = {
       kind: "api",
       facts: [
         "FastAPI POST /predict: pydantic bounds, 422 on malformed, request_id on every response.",
-        "Native state_dict vs warmed ONNX Runtime behind one backend flag.",
+        "Native LightGBM booster vs warmed ONNX Runtime behind one backend flag.",
       ],
     },
     {
@@ -40,7 +40,7 @@ export const SERVING_PIPELINE_SPEC = {
       kind: "tool",
       facts: [
         "Byte-identical seeded request streams — the comparison is paired.",
-        "1.6 ms p50 and ~950 req/s at the concurrency knee (committed harness).",
+        "1.7 ms native / 1.4 ms ONNX single-request p50 (committed paired harness).",
       ],
     },
     {
@@ -48,7 +48,7 @@ export const SERVING_PIPELINE_SPEC = {
       label: "Measured container",
       kind: "output",
       facts: [
-        "Multi-stage image: 6.5 GB, non-root user, healthcheck-gated readiness.",
+        "Multi-stage image: 1,060 MB (292 MB ONNX-only variant), non-root user, healthcheck-gated readiness.",
         "A compose smoke test runs against the built image before it ships.",
       ],
     },
