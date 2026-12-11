@@ -1,5 +1,14 @@
 # Deployment Report — alejandromerida.dev
 
+**2026-12-11 — Storytelling redesign Deploy #1 (Pilot `01` + Batch 0 + Batch 1 `02, 07, 09`).**
+
+- Deployed `ed2b9a5` (`003c0612..ed2b9a58`): F1 image-retention cron quote fix (`37215c6a`), Opus post-exec review record (`5134db8a`), storytelling lint & calibrated editorial budgets (`5ee9d55b`, `3d122b58`), `docs/engineering/storytelling-guide.md` + 13-project rollout plan (`1077e816`), 5 refreshed background diagram specs (`22a008cd` + `F-07e` in `mobilityPipeline.ts`), headline-checker cleanups (`9ec43f09`), Pilot `01-rag-agent` (`31fb55d5`), and Batch 1 `02-demand-forecasting`, `07-open-data-mobility`, and `09-agentic-workflows` (`ed2b9a58`).
+- Pre-build disk maintenance per `HETZNER.md`: `df -h /` showed `72%` (`11G` free), so pruned `7.949 GB` of Docker build cache (`docker builder prune -af`) and removed oldest non-running tag `a2719cd` (`7.18 GB`, keeping running `003c061` for rollback); disk moved `72% → 38%` (`23G` free) pre-build and settled at `72%` (`11G` free, `amm-ds-portfolio:ed2b9a5` + rollback `amm-ds-portfolio:003c061`) post-rollout.
+- Live verification on `ed2b9a58`: `/health` reports `ed2b9a58a8ba26fd31700322ef2201d010139a00` and `ready: true`; HTTP 200 on `/`, `/projects`, `/projects/01-rag-agent`, `/projects/02-demand-forecasting`, `/projects/07-open-data-mobility`, and `/projects/09-agentic-workflows`.
+- Memory: api `66.18 MiB / 1 GiB` (`6.46%`), caddy `13.16 MiB / 256 MiB` (`5.14%`) — co-tenant headroom healthy.
+
+---
+
 **2026-12-11 — Kimi paid round (P1/P2/P3) + DVC/02/Hetzner cleanup release.**
 
 - Deployed `003c061` (`a2719cdb..003c0612`, commits C1–C8): WP-C1 repo-wide DVC cleanup (`64 → 10` known-stale stages, `cache: false` on all tracked outs), WP-C2 Project 02 module split + N1/N2 figure fixes + `figures_m5_full` stage, WP-C3 `MAINTENANCE.md` + `amm` crontab, P3 Project 04 full-test cascade (`$0.037022`), P2 Project 09 plain baseline vs graph (`$0.603036`), P1 Project 01 fresh sealed `final_v5` (`$1.392747`) + local `qwen3.6:35b` cross-family judge (`$0.00`), and single `_meta` restamp across all 17 `metrics.json` artifacts (`003c0612`). Total cloud-equivalent ledger spend: `$2.032805` of `$13.00` cap (`$3.00` reserve untouched).
