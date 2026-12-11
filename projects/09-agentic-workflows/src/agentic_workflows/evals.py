@@ -34,7 +34,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from portfolio_core.llm import build_model
 from portfolio_core.llm_budget import (
@@ -53,7 +53,7 @@ from pydantic_evals.reporting import EvaluationReport
 from agentic_workflows.config import EvalConfig, get_settings
 from agentic_workflows.report import decompose_tooling, suite_averages
 from agentic_workflows.schemas import EvalTask, TaskRunRecord
-from agentic_workflows.workflow import run_workflow_async
+from agentic_workflows.workflow import run_baseline_async, run_workflow_async
 
 logger = get_logger(__name__)
 
@@ -564,6 +564,7 @@ def run_suite(
     *,
     model: Model | None = None,
     tasks: list[EvalTask] | None = None,
+    arm: Literal["graph", "baseline"] = "graph",
 ) -> list[TaskRunRecord]:
     """Run every task through the workflow graph; returns typed records.
 
@@ -635,15 +636,26 @@ def run_suite(
                 )
 
         try:
-            result = run_workflow_sync(
-                task.prompt,
-                model=task_model,
-                max_execute_retries=config.max_execute_retries,
-                max_critique_loops=config.max_critique_loops,
-                meter=meter,
-                usage_limits=usage_limits,
-                deadline_s=task.latency_budget_s,
-            )
+            if arm == "baseline":
+                result = run_baseline_sync(
+                    task.prompt,
+                    model=task_model,
+                    meter=meter,
+                    usage_limits=usage_limits,
+                    deadline_s=task.latency_budget_s,
+                )
+            elif arm == "graph":
+                result = run_workflow_sync(
+                    task.prompt,
+                    model=task_model,
+                    max_execute_retries=config.max_execute_retries,
+                    max_critique_loops=config.max_critique_loops,
+                    meter=meter,
+                    usage_limits=usage_limits,
+                    deadline_s=task.latency_budget_s,
+                )
+            else:
+                raise ValueError(f"unsupported arm '{arm}'; expected 'graph' or 'baseline'")
             records.append(
                 TaskRunRecord(
                     task_id=task.id,
@@ -726,6 +738,15 @@ def run_workflow_sync(task_prompt: str, *, model: Model, **kwargs: Any) -> Any:
 
     return asyncio.run(
         run_workflow_async(task_prompt, model=model, **kwargs),
+    )
+
+
+def run_baseline_sync(task_prompt: str, *, model: Model, **kwargs: Any) -> Any:
+    """Sync bridge for the plain single-agent baseline arm."""
+    import asyncio
+
+    return asyncio.run(
+        run_baseline_async(task_prompt, model=model, **kwargs),
     )
 
 

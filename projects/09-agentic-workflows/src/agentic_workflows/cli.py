@@ -14,7 +14,7 @@ Typical session (from the project directory)::
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal, cast
 
 import typer
 from portfolio_core.llm_budget import get_ledger
@@ -112,8 +112,17 @@ def run_all(
             help="Optional separate records file; the incumbent stays untouched.",
         ),
     ] = None,
+    arm: Annotated[
+        str,
+        typer.Option(
+            "--arm",
+            help="Execution arm: 'graph' (Plan->Execute->Critique) or 'baseline' (single agent).",
+        ),
+    ] = "graph",
 ) -> None:
     """Run stage: execute suite tasks (live model) → data/*_records.json."""
+    if arm not in ("graph", "baseline"):
+        raise typer.BadParameter(f"unsupported --arm '{arm}'; expected 'graph' or 'baseline'")
     cfg = load_config(Path(config))
     if heldout:
         tasks = (
@@ -132,7 +141,7 @@ def run_all(
         tasks = [task for task in tasks if task.id in wanted]
     elif limit is not None:
         tasks = tasks[:limit]
-    records = evals.run_suite(cfg, tasks=tasks)
+    records = evals.run_suite(cfg, tasks=tasks, arm=cast(Literal["graph", "baseline"], arm))
     output_path = records_path or (cfg.heldout_records_path if heldout else cfg.records_path)
     evals.write_records(records, output_path)
     ok = sum(1 for record in records if record.status == "ok")

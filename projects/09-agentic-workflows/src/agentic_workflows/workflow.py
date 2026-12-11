@@ -100,6 +100,27 @@ the plan described in words), do NOT revise for it: pass, and record the plan
 omission as a minor issue instead.
 """
 
+BASELINE_SYSTEM = """You are a research-ops assistant with access to tools:
+search_handbook, search_documents, calculator, unit_convert, and note_store.
+Solve the user's task directly using the minimum necessary tool calls — no
+unrequested recording, supplementary searches, or duplicate verification calls;
+unnecessary tool calls are graded misses even when the answer is right.
+Tool guide: search_handbook for any station fact (never answer those from
+memory), search_documents ONLY for questions about the Wikipedia document corpus
+itself (never as a supplement for station questions), calculator for arithmetic,
+unit_convert for unit changes — use it, not calculator, for conversions — and
+note_store ONLY when the task explicitly asks to record or remember something.
+If the task asks for something the tools cannot do (a capability that does not
+exist, a conversion across dimensions), do not invent a factor or a result —
+state plainly that it cannot be done and why. A search that returns no relevant
+evidence is final: do not repeat or rephrase it; state that the source does not
+cover the request.
+Reply with the structured output: findings (facts with their numbers), a draft
+answer that cites the numbers, your self_confidence, and outcome='refusal' when
+the request cannot be answered with the available tools or evidence; otherwise
+outcome='answer'.
+"""
+
 
 @dataclass
 class WorkflowDeps:
@@ -517,6 +538,96 @@ def run_workflow(
             max_critique_loops=max_critique_loops,
             start=start,
             state=state,
+            meter=meter,
+            usage_limits=usage_limits,
+            deadline_s=deadline_s,
+        )
+    )
+
+
+async def run_baseline_async(
+    task: str,
+    *,
+    model: Model | None = None,
+    notebook: Notebook | None = None,
+    meter: MeterFn | None = None,
+    usage_limits: Any | None = None,
+    deadline_s: float | None = None,
+) -> WorkflowResult:
+    """Plain single-agent tool-calling baseline: same tools and caps, no graph.
+
+    Runs one pydantic-ai ``Agent`` with the identical toolset, system tool
+    constraints, request/token limits, spend meter, and per-task wall-clock
+    deadline, without Plan, Execute-repair, or Critique nodes.
+    """
+    if deadline_s is not None and deadline_s <= 0:
+        raise ValueError("deadline_s must be positive")
+    resolved_model = model if model is not None else build_model(get_settings())
+    tool_traces: list[ToolCallTrace] = []
+    state = WorkflowState(task=task, max_execute_retries=0, max_critique_loops=0)
+    state.steps_taken.append("baseline")
+    agent: Agent[Notebook, ExecutionOutput] = Agent(
+        resolved_model,
+        output_type=ExecutionOutput,
+        deps_type=Notebook,
+        toolsets=[traced_research_ops_toolset(tool_traces)],
+        system_prompt=BASELINE_SYSTEM,
+        model_settings=provider_model_settings(),
+    )
+    timeout = asyncio.timeout(deadline_s)
+    start = time.perf_counter()
+    try:
+        async with timeout:
+            result = await run_agent_with_retries(
+                agent,
+                f"TASK: {task}",
+                deps=notebook or Notebook(),
+                usage_limits=_execute_usage_limits(usage_limits),
+            )
+    except TimeoutError:
+        if not timeout.expired():
+            raise
+        state.tool_traces[:] = tool_traces
+        reason = f"per-task wall-clock deadline exceeded ({deadline_s:g} s)"
+        return _terminal_result(state, "deadline_exceeded", reason)
+    except Exception as exc:  # broad: baseline failure becomes a typed terminal result
+        state.tool_traces[:] = tool_traces
+        reason = f"baseline failed: {exc}"
+        if any(not call.ok for call in state.tool_traces):
+            return _terminal_result(state, "refused", reason)
+        return _terminal_result(state, "failed", reason)
+
+    output = result.output
+    state.findings.extend(output.findings)
+    state.draft = output.draft
+    state.self_confidence = output.self_confidence
+    state.tools_used[:] = _tool_names(result.all_messages())
+    state.tool_traces[:] = tool_traces
+    state.input_tokens += int(result.usage.input_tokens or 0)
+    state.output_tokens += int(result.usage.output_tokens or 0)
+    _record_step(state, "execute", result, time.perf_counter() - start, meter)
+    if output.outcome == "refusal":
+        return _terminal_result(state, "refused", output.draft, answer=output.draft)
+    if any(call.evidence_count == 0 for call in state.tool_traces):
+        return _terminal_result(state, "refused", "search returned no relevant evidence")
+    return _final_result(state, [])
+
+
+def run_baseline(
+    task: str,
+    *,
+    model: Model | None = None,
+    notebook: Notebook | None = None,
+    meter: MeterFn | None = None,
+    usage_limits: Any | None = None,
+    deadline_s: float | None = None,
+) -> WorkflowResult:
+    """Synchronous wrapper for the plain tool-calling baseline arm."""
+    return asyncio.run(
+        run_baseline_async(
+            task,
+            model=model,
+            notebook=notebook,
             meter=meter,
             usage_limits=usage_limits,
             deadline_s=deadline_s,

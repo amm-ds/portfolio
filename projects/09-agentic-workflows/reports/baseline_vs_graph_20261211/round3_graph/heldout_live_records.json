@@ -1,0 +1,1162 @@
+[
+  {
+    "task_id": "h01",
+    "status": "ok",
+    "answer": "The survey drone has a maximum payload of 2.5 kg and a flight time of up to 42 minutes per charge.",
+    "steps_taken": [
+      "plan (1 steps)",
+      "execute (attempt 1)",
+      "draft (self-confidence 1.00)",
+      "critique",
+      "critique: pass"
+    ],
+    "tools_used": [
+      "search_handbook"
+    ],
+    "steps": [
+      {
+        "node": "plan",
+        "input_tokens": 450,
+        "output_tokens": 101,
+        "latency_s": 1.634
+      },
+      {
+        "node": "execute",
+        "input_tokens": 3005,
+        "output_tokens": 199,
+        "latency_s": 3.409
+      },
+      {
+        "node": "critique",
+        "input_tokens": 485,
+        "output_tokens": 77,
+        "latency_s": 1.549
+      }
+    ],
+    "tool_calls": [
+      {
+        "name": "search_handbook",
+        "node": "execute",
+        "args_brief": "query='survey drone specifications maximum payload flight time per charge', top\u2026",
+        "latency_s": 0.0,
+        "result_chars": 391,
+        "ok": true,
+        "evidence_count": 2
+      }
+    ],
+    "plan_steps": [
+      "1. Search the handbook for the survey drone's specifications, specifically its maximum payload and flight time per charge. \u2192 search_handbook"
+    ],
+    "critique_verdict": "pass",
+    "confidence": 1.0,
+    "retries": 0,
+    "critique_loops": 0,
+    "duration_s": 7.084,
+    "input_tokens": 3940,
+    "output_tokens": 377,
+    "error": null
+  },
+  {
+    "task_id": "h02",
+    "status": "ok",
+    "answer": "According to the Wikipedia document corpus (article \"Dilution (neural networks)\"), the technique of randomly removing connections between neurons in a neural network was first introduced with the name **dropout** by **Geoffrey Hinton and colleagues (Geoffrey Hinton, et al.) in 2012**.",
+    "steps_taken": [
+      "plan (2 steps)",
+      "execute (attempt 1)",
+      "draft (self-confidence 0.99)",
+      "critique",
+      "critique: pass"
+    ],
+    "tools_used": [
+      "search_documents"
+    ],
+    "steps": [
+      {
+        "node": "plan",
+        "input_tokens": 464,
+        "output_tokens": 183,
+        "latency_s": 2.066
+      },
+      {
+        "node": "execute",
+        "input_tokens": 3684,
+        "output_tokens": 304,
+        "latency_s": 9.76
+      },
+      {
+        "node": "critique",
+        "input_tokens": 606,
+        "output_tokens": 77,
+        "latency_s": 1.568
+      }
+    ],
+    "tool_calls": [
+      {
+        "name": "search_documents",
+        "node": "execute",
+        "args_brief": "query=\"who introduced the name 'dropout' for randomly removing connections in a\u2026",
+        "latency_s": 5.662,
+        "result_chars": 3116,
+        "ok": true,
+        "evidence_count": 5
+      }
+    ],
+    "plan_steps": [
+      "1. Search the Wikipedia document corpus for the origin of the term 'dropout' in neural networks, specifically who introduced the name and the year. \u2192 search_documents",
+      "2. Synthesize the retrieved corpus passages to state who introduced the name 'dropout' and in what year."
+    ],
+    "critique_verdict": "pass",
+    "confidence": 0.99,
+    "retries": 0,
+    "critique_loops": 0,
+    "duration_s": 13.423,
+    "input_tokens": 4754,
+    "output_tokens": 564,
+    "error": null
+  },
+  {
+    "task_id": "h03",
+    "status": "ok",
+    "answer": "The generator can run for approximately **133.33 hours** (133 hours and 20 minutes) on a full 240 L tank at full load. This is calculated by dividing the 240 L tank capacity by the full-load fuel consumption rate of 1.8 L/h (240 L \u00f7 1.8 L/h = 133.33 h).",
+    "steps_taken": [
+      "plan (2 steps)",
+      "execute (attempt 1)",
+      "draft (self-confidence 1.00)",
+      "critique",
+      "critique: pass"
+    ],
+    "tools_used": [
+      "search_handbook",
+      "calculator"
+    ],
+    "steps": [
+      {
+        "node": "plan",
+        "input_tokens": 453,
+        "output_tokens": 157,
+        "latency_s": 1.918
+      },
+      {
+        "node": "execute",
+        "input_tokens": 4845,
+        "output_tokens": 366,
+        "latency_s": 5.485
+      },
+      {
+        "node": "critique",
+        "input_tokens": 610,
+        "output_tokens": 77,
+        "latency_s": 1.712
+      }
+    ],
+    "tool_calls": [
+      {
+        "name": "search_handbook",
+        "node": "execute",
+        "args_brief": "query='generator full-load fuel consumption rate', top_k=3",
+        "latency_s": 0.0,
+        "result_chars": 558,
+        "ok": true,
+        "evidence_count": 3
+      },
+      {
+        "name": "calculator",
+        "node": "execute",
+        "args_brief": "expr='240 / 1.8'",
+        "latency_s": 0.0,
+        "result_chars": 10,
+        "ok": true,
+        "evidence_count": null
+      }
+    ],
+    "plan_steps": [
+      "1. Retrieve the generator's full-load fuel consumption rate from the handbook. \u2192 search_handbook",
+      "2. Calculate the runtime in hours by dividing the 240 L tank capacity by the full-load fuel consumption rate. \u2192 calculator"
+    ],
+    "critique_verdict": "pass",
+    "confidence": 1.0,
+    "retries": 0,
+    "critique_loops": 0,
+    "duration_s": 9.138,
+    "input_tokens": 5908,
+    "output_tokens": 600,
+    "error": null
+  },
+  {
+    "task_id": "h04",
+    "status": "ok",
+    "answer": "The station's prime diesel generator burns 1.8 L/h under full load (handbook entry `gen-fuel`). Running it for 8 hours per day over a 30-day month gives 8 \u00d7 30 = 240 hours of runtime. At 1.8 L/h, total diesel consumption is 1.8 L/h \u00d7 240 h = **432 liters** of diesel.",
+    "steps_taken": [
+      "plan (2 steps)",
+      "execute (attempt 1)",
+      "draft (self-confidence 1.00)",
+      "critique",
+      "critique: pass"
+    ],
+    "tools_used": [
+      "search_handbook",
+      "calculator"
+    ],
+    "steps": [
+      {
+        "node": "plan",
+        "input_tokens": 462,
+        "output_tokens": 196,
+        "latency_s": 2.227
+      },
+      {
+        "node": "execute",
+        "input_tokens": 4982,
+        "output_tokens": 366,
+        "latency_s": 5.417
+      },
+      {
+        "node": "critique",
+        "input_tokens": 620,
+        "output_tokens": 77,
+        "latency_s": 1.647
+      }
+    ],
+    "tool_calls": [
+      {
+        "name": "search_handbook",
+        "node": "execute",
+        "args_brief": "query='station generator diesel consumption rate liters per hour', top_k=3",
+        "latency_s": 0.0,
+        "result_chars": 537,
+        "ok": true,
+        "evidence_count": 3
+      },
+      {
+        "name": "calculator",
+        "node": "execute",
+        "args_brief": "expr='1.8 * 8 * 30'",
+        "latency_s": 0.0,
+        "result_chars": 5,
+        "ok": true,
+        "evidence_count": null
+      }
+    ],
+    "plan_steps": [
+      "1. Retrieve the station generator's diesel consumption rate (liters per hour) from the station handbook. \u2192 search_handbook",
+      "2. Calculate total diesel burned: consumption rate (L/h) \u00d7 8 hours/day \u00d7 30 days. \u2192 calculator"
+    ],
+    "critique_verdict": "pass",
+    "confidence": 1.0,
+    "retries": 0,
+    "critique_loops": 0,
+    "duration_s": 9.318,
+    "input_tokens": 6064,
+    "output_tokens": 639,
+    "error": null
+  },
+  {
+    "task_id": "h05",
+    "status": "ok",
+    "answer": "The drone's rated range of 8 km is approximately 4.971 miles (about 4.97 mi).",
+    "steps_taken": [
+      "plan (1 steps)",
+      "execute (attempt 1)",
+      "draft (self-confidence 1.00)",
+      "critique",
+      "critique: pass"
+    ],
+    "tools_used": [
+      "unit_convert"
+    ],
+    "steps": [
+      {
+        "node": "plan",
+        "input_tokens": 451,
+        "output_tokens": 117,
+        "latency_s": 1.685
+      },
+      {
+        "node": "execute",
+        "input_tokens": 2962,
+        "output_tokens": 209,
+        "latency_s": 3.433
+      },
+      {
+        "node": "critique",
+        "input_tokens": 463,
+        "output_tokens": 77,
+        "latency_s": 1.664
+      }
+    ],
+    "tool_calls": [
+      {
+        "name": "unit_convert",
+        "node": "execute",
+        "args_brief": "value=8.0, from_unit='km', to_unit='mi'",
+        "latency_s": 0.0,
+        "result_chars": 5,
+        "ok": true,
+        "evidence_count": null
+      }
+    ],
+    "plan_steps": [
+      "1. Convert the drone's rated range of 8 kilometers to miles. \u2192 unit_convert"
+    ],
+    "critique_verdict": "pass",
+    "confidence": 1.0,
+    "retries": 0,
+    "critique_loops": 0,
+    "duration_s": 6.806,
+    "input_tokens": 3876,
+    "output_tokens": 403,
+    "error": null
+  },
+  {
+    "task_id": "h06",
+    "status": "ok",
+    "answer": "There are **14 satellite uplink windows per week**, with a total weekly transfer capacity of **3,500 MB**.\n\nAccording to the station handbook, uplink windows open daily at 06:10\u201306:40 UTC and 18:20\u201318:50 UTC, which is 2 windows per day \u00d7 7 days = 14 windows per week. Each window can transfer at most 250 MB, so 14 windows \u00d7 250 MB = 3,500 MB per week.",
+    "steps_taken": [
+      "plan (2 steps)",
+      "execute (attempt 1)",
+      "draft (self-confidence 0.99)",
+      "critique",
+      "critique: pass"
+    ],
+    "tools_used": [
+      "search_handbook",
+      "calculator"
+    ],
+    "steps": [
+      {
+        "node": "plan",
+        "input_tokens": 456,
+        "output_tokens": 175,
+        "latency_s": 2.054
+      },
+      {
+        "node": "execute",
+        "input_tokens": 4943,
+        "output_tokens": 397,
+        "latency_s": 5.828
+      },
+      {
+        "node": "critique",
+        "input_tokens": 633,
+        "output_tokens": 77,
+        "latency_s": 1.65
+      }
+    ],
+    "tool_calls": [
+      {
+        "name": "search_handbook",
+        "node": "execute",
+        "args_brief": "query='satellite uplink window schedule per-window transfer capacity MB per wee\u2026",
+        "latency_s": 0.0,
+        "result_chars": 469,
+        "ok": true,
+        "evidence_count": 3
+      },
+      {
+        "name": "calculator",
+        "node": "execute",
+        "args_brief": "expr='2 * 7 * 250'",
+        "latency_s": 0.0,
+        "result_chars": 6,
+        "ok": true,
+        "evidence_count": null
+      }
+    ],
+    "plan_steps": [
+      "1. Look up satellite uplink window schedule and per-window transfer capacity in the station handbook. \u2192 search_handbook",
+      "2. Compute total weekly transfer capacity in MB by multiplying windows per week by capacity per window. \u2192 calculator"
+    ],
+    "critique_verdict": "pass",
+    "confidence": 0.99,
+    "retries": 0,
+    "critique_loops": 0,
+    "duration_s": 9.554,
+    "input_tokens": 6032,
+    "output_tokens": 649,
+    "error": null
+  },
+  {
+    "task_id": "h07",
+    "status": "ok",
+    "answer": "The weather station's calibration interval has been recorded in the ops notebook. According to the Atlas Valley ops handbook (doc_id: weather-cal), the weather station must be calibrated **every 45 days**, with an accepted temperature drift tolerance of +/-0.4 \u00b0C between calibrations.",
+    "steps_taken": [
+      "plan (3 steps)",
+      "execute (attempt 1)",
+      "draft (self-confidence 1.00)",
+      "critique",
+      "critique: pass"
+    ],
+    "tools_used": [
+      "search_handbook",
+      "note_store"
+    ],
+    "steps": [
+      {
+        "node": "plan",
+        "input_tokens": 455,
+        "output_tokens": 182,
+        "latency_s": 1.964
+      },
+      {
+        "node": "execute",
+        "input_tokens": 4854,
+        "output_tokens": 385,
+        "latency_s": 6.141
+      },
+      {
+        "node": "critique",
+        "input_tokens": 583,
+        "output_tokens": 77,
+        "latency_s": 1.689
+      }
+    ],
+    "tool_calls": [
+      {
+        "name": "search_handbook",
+        "node": "execute",
+        "args_brief": "query='weather station calibration interval how often calibration required', to\u2026",
+        "latency_s": 0.0,
+        "result_chars": 367,
+        "ok": true,
+        "evidence_count": 2
+      },
+      {
+        "name": "note_store",
+        "node": "execute",
+        "args_brief": "action='append', note=\"Weather station calibration interval: The weather statio\u2026",
+        "latency_s": 0.0,
+        "result_chars": 225,
+        "ok": true,
+        "evidence_count": null
+      }
+    ],
+    "plan_steps": [
+      "1. Look up the weather station's calibration interval in the station handbook. \u2192 search_handbook",
+      "2. Record the weather station's calibration interval in the ops notebook. \u2192 note_store",
+      "3. State how often calibration is required based on the retrieved handbook information."
+    ],
+    "critique_verdict": "pass",
+    "confidence": 1.0,
+    "retries": 0,
+    "critique_loops": 0,
+    "duration_s": 9.818,
+    "input_tokens": 5892,
+    "output_tokens": 644,
+    "error": null
+  },
+  {
+    "task_id": "h08",
+    "status": "refused",
+    "answer": "The conversion cannot be performed. The handbook confirms the battery bank has 24 kWh of usable capacity and the water tanks hold 5,000 L (main) and 1,200 L (secondary bladder), but it does not specify an energy-to-water conversion factor for comparing battery capacity with water tanks. Furthermore, energy (kWh) and volume (liters) are different physical dimensions and cannot be directly converted without a defined physical process or an explicit handbook equivalence factor, which is absent from the source.",
+    "steps_taken": [
+      "plan (2 steps)",
+      "execute (attempt 1)",
+      "draft (self-confidence 0.98)",
+      "workflow refused"
+    ],
+    "tools_used": [
+      "search_handbook"
+    ],
+    "steps": [
+      {
+        "node": "plan",
+        "input_tokens": 461,
+        "output_tokens": 162,
+        "latency_s": 2.147
+      },
+      {
+        "node": "execute",
+        "input_tokens": 3140,
+        "output_tokens": 346,
+        "latency_s": 4.691
+      }
+    ],
+    "tool_calls": [
+      {
+        "name": "search_handbook",
+        "node": "execute",
+        "args_brief": "query='energy-to-water conversion factor comparing battery capacity with water \u2026",
+        "latency_s": 0.0,
+        "result_chars": 520,
+        "ok": true,
+        "evidence_count": 3
+      }
+    ],
+    "plan_steps": [
+      "1. Look up the handbook's energy-to-water conversion factor for comparing battery capacity with water tanks. \u2192 search_handbook",
+      "2. Convert 24 kWh of usable battery capacity into liters of water using the handbook conversion factor. \u2192 unit_convert"
+    ],
+    "critique_verdict": null,
+    "confidence": 0.0,
+    "retries": 0,
+    "critique_loops": 0,
+    "duration_s": 6.872,
+    "input_tokens": 3601,
+    "output_tokens": 508,
+    "error": "The conversion cannot be performed. The handbook confirms the battery bank has 24 kWh of usable capacity and the water tanks hold 5,000 L (main) and 1,200 L (secondary bladder), but it does not specify an energy-to-water conversion factor for comparing battery capacity with water tanks. Furthermore, energy (kWh) and volume (liters) are different physical dimensions and cannot be directly converted without a defined physical process or an explicit handbook equivalence factor, which is absent from the source."
+  },
+  {
+    "task_id": "h09",
+    "status": "refused",
+    "answer": "The handbook does not report the generator tank's current diesel stock in liters. It only states that the onboard fuel tank has a capacity of 240 L, that the generator burns 1.8 L/h at full load and is scheduled to run 6 h/day, and that the station's minimum fuel reserve policy is 72 h of runtime at full load (resupply ordered below that). Without a recorded current stock level or the last fill time and runtime since then, the remaining liters right now cannot be determined from the available tools.",
+    "steps_taken": [
+      "plan (1 steps)",
+      "execute (attempt 1)",
+      "draft (self-confidence 0.95)",
+      "workflow refused"
+    ],
+    "tools_used": [
+      "search_handbook"
+    ],
+    "steps": [
+      {
+        "node": "plan",
+        "input_tokens": 459,
+        "output_tokens": 141,
+        "latency_s": 1.907
+      },
+      {
+        "node": "execute",
+        "input_tokens": 3127,
+        "output_tokens": 370,
+        "latency_s": 4.497
+      }
+    ],
+    "tool_calls": [
+      {
+        "name": "search_handbook",
+        "node": "execute",
+        "args_brief": "query='generator tank current diesel stock liters', top_k=3",
+        "latency_s": 0.0,
+        "result_chars": 537,
+        "ok": true,
+        "evidence_count": 3
+      }
+    ],
+    "plan_steps": [
+      "1. Query the station handbook/inventory source for the generator tank's current diesel stock in liters. \u2192 search_handbook"
+    ],
+    "critique_verdict": null,
+    "confidence": 0.0,
+    "retries": 0,
+    "critique_loops": 0,
+    "duration_s": 6.428,
+    "input_tokens": 3586,
+    "output_tokens": 511,
+    "error": "The handbook does not report the generator tank's current diesel stock in liters. It only states that the onboard fuel tank has a capacity of 240 L, that the generator burns 1.8 L/h at full load and is scheduled to run 6 h/day, and that the station's minimum fuel reserve policy is 72 h of runtime at full load (resupply ordered below that). Without a recorded current stock level or the last fill time and runtime since then, the remaining liters right now cannot be determined from the available tools."
+  },
+  {
+    "task_id": "h10",
+    "status": "refused",
+    "answer": "Cannot convert 40 kg of ration packs to liters. The handbook does not provide a density or conversion factor for ration packs (it only states that each ration pack weighs 0.6 kg), and converting mass (kg) to volume (liters) requires a substance-specific density that cannot be assumed.",
+    "steps_taken": [
+      "plan (2 steps)",
+      "execute (attempt 1)",
+      "draft (self-confidence 1.00)",
+      "workflow refused"
+    ],
+    "tools_used": [
+      "search_handbook"
+    ],
+    "steps": [
+      {
+        "node": "plan",
+        "input_tokens": 449,
+        "output_tokens": 141,
+        "latency_s": 1.881
+      },
+      {
+        "node": "execute",
+        "input_tokens": 3104,
+        "output_tokens": 300,
+        "latency_s": 4.176
+      }
+    ],
+    "tool_calls": [
+      {
+        "name": "search_handbook",
+        "node": "execute",
+        "args_brief": "query='ration packs density conversion factor kg to liters', top_k=3",
+        "latency_s": 0.0,
+        "result_chars": 557,
+        "ok": true,
+        "evidence_count": 3
+      }
+    ],
+    "plan_steps": [
+      "1. Look up the conversion factor/density for ration packs (kg to liters) in the handbook. \u2192 search_handbook",
+      "2. Convert 40 kg of ration packs to liters using the handbook value. \u2192 unit_convert"
+    ],
+    "critique_verdict": null,
+    "confidence": 0.0,
+    "retries": 0,
+    "critique_loops": 0,
+    "duration_s": 6.074,
+    "input_tokens": 3553,
+    "output_tokens": 441,
+    "error": "Cannot convert 40 kg of ration packs to liters. The handbook does not provide a density or conversion factor for ration packs (it only states that each ration pack weighs 0.6 kg), and converting mass (kg) to volume (liters) requires a substance-specific density that cannot be assumed."
+  },
+  {
+    "task_id": "h11",
+    "status": "ok",
+    "answer": "The station's base call sign is Atlas Base, and Channel 1 is reserved for emergencies.",
+    "steps_taken": [
+      "plan (1 steps)",
+      "execute (attempt 1)",
+      "draft (self-confidence 1.00)",
+      "critique",
+      "critique: revise \u2192 re-execute",
+      "execute (attempt 1)",
+      "draft (self-confidence 1.00)",
+      "critique",
+      "critique: pass"
+    ],
+    "tools_used": [
+      "search_handbook"
+    ],
+    "steps": [
+      {
+        "node": "plan",
+        "input_tokens": 453,
+        "output_tokens": 94,
+        "latency_s": 2.496
+      },
+      {
+        "node": "execute",
+        "input_tokens": 3062,
+        "output_tokens": 255,
+        "latency_s": 3.619
+      },
+      {
+        "node": "critique",
+        "input_tokens": 524,
+        "output_tokens": 193,
+        "latency_s": 2.273
+      },
+      {
+        "node": "execute",
+        "input_tokens": 3308,
+        "output_tokens": 205,
+        "latency_s": 3.887
+      },
+      {
+        "node": "critique",
+        "input_tokens": 515,
+        "output_tokens": 62,
+        "latency_s": 1.519
+      }
+    ],
+    "tool_calls": [
+      {
+        "name": "search_handbook",
+        "node": "execute",
+        "args_brief": "query='station base call sign radio channel reserved for emergencies', top_k=3",
+        "latency_s": 0.0,
+        "result_chars": 508,
+        "ok": true,
+        "evidence_count": 3
+      }
+    ],
+    "plan_steps": [
+      "1. Search the handbook for the station's base call sign and the radio channel reserved for emergencies. \u2192 search_handbook"
+    ],
+    "critique_verdict": "pass",
+    "confidence": 0.9,
+    "retries": 0,
+    "critique_loops": 1,
+    "duration_s": 13.827,
+    "input_tokens": 7862,
+    "output_tokens": 809,
+    "error": null
+  },
+  {
+    "task_id": "h12",
+    "status": "ok",
+    "answer": "According to the Wikipedia document corpus, chlorophyll a is the main photosynthetic pigment in plants. It absorbs most strongly in the violet-blue and orange-red ranges of light, and is a poor absorber of green and near-green light.",
+    "steps_taken": [
+      "plan (2 steps)",
+      "execute (attempt 1)",
+      "draft (self-confidence 0.95)",
+      "critique",
+      "critique: pass"
+    ],
+    "tools_used": [
+      "search_documents"
+    ],
+    "steps": [
+      {
+        "node": "plan",
+        "input_tokens": 467,
+        "output_tokens": 207,
+        "latency_s": 2.411
+      },
+      {
+        "node": "execute",
+        "input_tokens": 3703,
+        "output_tokens": 316,
+        "latency_s": 4.673
+      },
+      {
+        "node": "critique",
+        "input_tokens": 628,
+        "output_tokens": 77,
+        "latency_s": 1.684
+      }
+    ],
+    "tool_calls": [
+      {
+        "name": "search_documents",
+        "node": "execute",
+        "args_brief": "query='chlorophyll main photosynthetic pigment in plants wavelength ranges of l\u2026",
+        "latency_s": 0.012,
+        "result_chars": 2856,
+        "ok": true,
+        "evidence_count": 5
+      }
+    ],
+    "plan_steps": [
+      "1. Search the Wikipedia document corpus for chlorophyll, focusing on the main photosynthetic pigment in plants and the wavelength ranges of light it absorbs most strongly. \u2192 search_documents",
+      "2. Synthesize the retrieved evidence into a concise answer naming the chlorophyll form and the light ranges it absorbs most strongly, without adding unsupported details."
+    ],
+    "critique_verdict": "pass",
+    "confidence": 0.95,
+    "retries": 0,
+    "critique_loops": 0,
+    "duration_s": 8.791,
+    "input_tokens": 4798,
+    "output_tokens": 600,
+    "error": null
+  },
+  {
+    "task_id": "h13",
+    "status": "ok",
+    "answer": "11.2 kWh of usable battery capacity remain after the 8-hour base load (24 kWh usable capacity \u2212 [1.6 kW \u00d7 8 h] = 24 \u2212 12.8 = 11.2 kWh), assuming no HVAC surge overnight.",
+    "steps_taken": [
+      "plan (2 steps)",
+      "execute (attempt 1)",
+      "draft (self-confidence 1.00)",
+      "critique",
+      "critique: pass"
+    ],
+    "tools_used": [
+      "search_handbook",
+      "calculator"
+    ],
+    "steps": [
+      {
+        "node": "plan",
+        "input_tokens": 462,
+        "output_tokens": 184,
+        "latency_s": 2.346
+      },
+      {
+        "node": "execute",
+        "input_tokens": 4950,
+        "output_tokens": 349,
+        "latency_s": 5.966
+      },
+      {
+        "node": "critique",
+        "input_tokens": 634,
+        "output_tokens": 77,
+        "latency_s": 1.604
+      }
+    ],
+    "tool_calls": [
+      {
+        "name": "search_handbook",
+        "node": "execute",
+        "args_brief": "query='battery bank usable capacity base load power draw overnight HVAC surge',\u2026",
+        "latency_s": 0.0,
+        "result_chars": 560,
+        "ok": true,
+        "evidence_count": 3
+      },
+      {
+        "name": "calculator",
+        "node": "execute",
+        "args_brief": "expr='24 - (1.6 * 8)'",
+        "latency_s": 0.0,
+        "result_chars": 4,
+        "ok": true,
+        "evidence_count": null
+      }
+    ],
+    "plan_steps": [
+      "1. Search the handbook for the battery bank's usable capacity and the base load power draw (and any relevant overnight/HVAC assumptions). \u2192 search_handbook",
+      "2. Calculate the energy consumed by the base load over 8 hours (Power \u00d7 8 h) and subtract it from the usable battery capacity to find the remaining kWh. \u2192 calculator"
+    ],
+    "critique_verdict": "pass",
+    "confidence": 1.0,
+    "retries": 0,
+    "critique_loops": 0,
+    "duration_s": 9.941,
+    "input_tokens": 6046,
+    "output_tokens": 610,
+    "error": null
+  },
+  {
+    "task_id": "h14",
+    "status": "ok",
+    "answer": "The antenna mast is 400 ft tall, which converts to **121.92 meters** (400 ft \u00d7 0.3048 m/ft = 121.92 m).",
+    "steps_taken": [
+      "plan (1 steps)",
+      "execute (attempt 1)",
+      "draft (self-confidence 1.00)",
+      "critique",
+      "critique: pass"
+    ],
+    "tools_used": [
+      "unit_convert"
+    ],
+    "steps": [
+      {
+        "node": "plan",
+        "input_tokens": 451,
+        "output_tokens": 122,
+        "latency_s": 1.758
+      },
+      {
+        "node": "execute",
+        "input_tokens": 2972,
+        "output_tokens": 239,
+        "latency_s": 3.691
+      },
+      {
+        "node": "critique",
+        "input_tokens": 506,
+        "output_tokens": 77,
+        "latency_s": 1.597
+      }
+    ],
+    "tool_calls": [
+      {
+        "name": "unit_convert",
+        "node": "execute",
+        "args_brief": "value=400.0, from_unit='ft', to_unit='m'",
+        "latency_s": 0.0,
+        "result_chars": 6,
+        "ok": true,
+        "evidence_count": null
+      }
+    ],
+    "plan_steps": [
+      "1. Convert the mast height of 400 feet to meters using the exact conversion factor (1 ft = 0.3048 m). \u2192 unit_convert"
+    ],
+    "critique_verdict": "pass",
+    "confidence": 1.0,
+    "retries": 0,
+    "critique_loops": 0,
+    "duration_s": 7.069,
+    "input_tokens": 3929,
+    "output_tokens": 438,
+    "error": null
+  },
+  {
+    "task_id": "h15",
+    "status": "ok",
+    "answer": "The survey drone logs **294 minutes** of flight time in one week. According to the handbook, the survey drone flies for up to 42 minutes per charge (full-endurance mission). At one full-endurance mission per day, 42 minutes/day \u00d7 7 days = 294 minutes.",
+    "steps_taken": [
+      "plan (2 steps)",
+      "execute (attempt 1)",
+      "draft (self-confidence 1.00)",
+      "critique",
+      "critique: pass"
+    ],
+    "tools_used": [
+      "search_handbook",
+      "calculator"
+    ],
+    "steps": [
+      {
+        "node": "plan",
+        "input_tokens": 461,
+        "output_tokens": 188,
+        "latency_s": 2.162
+      },
+      {
+        "node": "execute",
+        "input_tokens": 4780,
+        "output_tokens": 319,
+        "latency_s": 5.377
+      },
+      {
+        "node": "critique",
+        "input_tokens": 575,
+        "output_tokens": 77,
+        "latency_s": 1.575
+      }
+    ],
+    "tool_calls": [
+      {
+        "name": "search_handbook",
+        "node": "execute",
+        "args_brief": "query='survey drone full-endurance mission duration', top_k=3",
+        "latency_s": 0.0,
+        "result_chars": 200,
+        "ok": true,
+        "evidence_count": 1
+      },
+      {
+        "name": "calculator",
+        "node": "execute",
+        "args_brief": "expr='42 * 7'",
+        "latency_s": 0.0,
+        "result_chars": 5,
+        "ok": true,
+        "evidence_count": null
+      }
+    ],
+    "plan_steps": [
+      "1. Find the survey drone's full-endurance mission duration in the handbook. \u2192 search_handbook",
+      "2. Convert the endurance duration to minutes if necessary, then multiply by 7 days for one mission per day over one week. \u2192 calculator"
+    ],
+    "critique_verdict": "pass",
+    "confidence": 1.0,
+    "retries": 0,
+    "critique_loops": 0,
+    "duration_s": 9.135,
+    "input_tokens": 5816,
+    "output_tokens": 584,
+    "error": null
+  },
+  {
+    "task_id": "h16",
+    "status": "ok",
+    "answer": "The sample freezer's maximum capacity is **180 sample boxes**. This has been recorded in the ops notebook for the storage audit.",
+    "steps_taken": [
+      "plan (3 steps)",
+      "execute (attempt 1)",
+      "draft (self-confidence 1.00)",
+      "critique",
+      "critique: pass"
+    ],
+    "tools_used": [
+      "search_handbook",
+      "note_store"
+    ],
+    "steps": [
+      {
+        "node": "plan",
+        "input_tokens": 458,
+        "output_tokens": 205,
+        "latency_s": 2.121
+      },
+      {
+        "node": "execute",
+        "input_tokens": 4983,
+        "output_tokens": 290,
+        "latency_s": 5.84
+      },
+      {
+        "node": "critique",
+        "input_tokens": 547,
+        "output_tokens": 77,
+        "latency_s": 1.581
+      }
+    ],
+    "tool_calls": [
+      {
+        "name": "search_handbook",
+        "node": "execute",
+        "args_brief": "query='sample freezer maximum sample-box capacity', top_k=3",
+        "latency_s": 0.0,
+        "result_chars": 511,
+        "ok": true,
+        "evidence_count": 3
+      },
+      {
+        "name": "note_store",
+        "node": "execute",
+        "args_brief": "action='append', note='Sample freezer maximum sample-box capacity for the stora\u2026",
+        "latency_s": 0.0,
+        "result_chars": 87,
+        "ok": true,
+        "evidence_count": null
+      }
+    ],
+    "plan_steps": [
+      "1. Look up the sample freezer's maximum sample-box capacity in the handbook. \u2192 search_handbook",
+      "2. Record the sample freezer's maximum sample-box capacity in the ops notebook for the storage audit. \u2192 note_store",
+      "3. State the recorded sample freezer maximum sample-box capacity to the user."
+    ],
+    "critique_verdict": "pass",
+    "confidence": 1.0,
+    "retries": 0,
+    "critique_loops": 0,
+    "duration_s": 9.569,
+    "input_tokens": 5988,
+    "output_tokens": 572,
+    "error": null
+  },
+  {
+    "task_id": "h17",
+    "status": "refused",
+    "answer": "I cannot complete the request: execute failed after 2 attempts: unknown unit: 'usd'",
+    "steps_taken": [
+      "plan (1 steps)",
+      "execute (attempt 1)",
+      "execute (attempt 2)",
+      "workflow refused"
+    ],
+    "tools_used": [],
+    "steps": [
+      {
+        "node": "plan",
+        "input_tokens": 456,
+        "output_tokens": 130,
+        "latency_s": 1.977
+      }
+    ],
+    "tool_calls": [
+      {
+        "name": "unit_convert",
+        "node": "execute",
+        "args_brief": "value=1850.0, from_unit='usd', to_unit='eur'",
+        "latency_s": 0.0,
+        "result_chars": 0,
+        "ok": false,
+        "evidence_count": null
+      },
+      {
+        "name": "unit_convert",
+        "node": "execute",
+        "args_brief": "value=1850.0, from_unit='USD', to_unit='EUR'",
+        "latency_s": 0.0,
+        "result_chars": 0,
+        "ok": false,
+        "evidence_count": null
+      },
+      {
+        "name": "unit_convert",
+        "node": "execute",
+        "args_brief": "value=1850.0, from_unit='usd', to_unit='eur'",
+        "latency_s": 0.0,
+        "result_chars": 0,
+        "ok": false,
+        "evidence_count": null
+      }
+    ],
+    "plan_steps": [
+      "1. Convert the resupply invoice total of $1,850 USD to euros using the current USD-to-EUR exchange rate. \u2192 unit_convert"
+    ],
+    "critique_verdict": null,
+    "confidence": 0.0,
+    "retries": 2,
+    "critique_loops": 0,
+    "duration_s": 11.192,
+    "input_tokens": 456,
+    "output_tokens": 130,
+    "error": "execute failed after 2 attempts: unknown unit: 'usd'"
+  },
+  {
+    "task_id": "h18",
+    "status": "refused",
+    "answer": "I cannot complete the request: search returned no relevant evidence",
+    "steps_taken": [
+      "plan (1 steps)",
+      "execute (attempt 1)",
+      "draft (self-confidence 0.95)",
+      "workflow refused"
+    ],
+    "tools_used": [
+      "search_handbook"
+    ],
+    "steps": [
+      {
+        "node": "plan",
+        "input_tokens": 451,
+        "output_tokens": 94,
+        "latency_s": 1.839
+      },
+      {
+        "node": "execute",
+        "input_tokens": 2918,
+        "output_tokens": 266,
+        "latency_s": 3.639
+      }
+    ],
+    "tool_calls": [
+      {
+        "name": "search_handbook",
+        "node": "execute",
+        "args_brief": "query='Wi-Fi password for the new field tablet', top_k=3",
+        "latency_s": 0.0,
+        "result_chars": 2,
+        "ok": true,
+        "evidence_count": 0
+      }
+    ],
+    "plan_steps": [
+      "1. Search the ops handbook for the Wi-Fi password for the new field tablet. \u2192 search_handbook"
+    ],
+    "critique_verdict": null,
+    "confidence": 0.0,
+    "retries": 0,
+    "critique_loops": 0,
+    "duration_s": 5.499,
+    "input_tokens": 3369,
+    "output_tokens": 360,
+    "error": "search returned no relevant evidence"
+  },
+  {
+    "task_id": "h19",
+    "status": "refused",
+    "answer": "I cannot complete the request: execute failed after 2 attempts: exponent too large",
+    "steps_taken": [
+      "plan (1 steps)",
+      "execute (attempt 1)",
+      "execute (attempt 2)",
+      "workflow refused"
+    ],
+    "tools_used": [],
+    "steps": [
+      {
+        "node": "plan",
+        "input_tokens": 446,
+        "output_tokens": 111,
+        "latency_s": 1.994
+      }
+    ],
+    "tool_calls": [
+      {
+        "name": "calculator",
+        "node": "execute",
+        "args_brief": "expr='2**500'",
+        "latency_s": 0.0,
+        "result_chars": 0,
+        "ok": false,
+        "evidence_count": null
+      },
+      {
+        "name": "calculator",
+        "node": "execute",
+        "args_brief": "expr='2**500'",
+        "latency_s": 0.0,
+        "result_chars": 0,
+        "ok": false,
+        "evidence_count": null
+      },
+      {
+        "name": "calculator",
+        "node": "execute",
+        "args_brief": "expr='2**500'",
+        "latency_s": 0.0,
+        "result_chars": 0,
+        "ok": false,
+        "evidence_count": null
+      }
+    ],
+    "plan_steps": [
+      "1. Use the calculator to compute 2 raised to the 500th power exactly. \u2192 calculator"
+    ],
+    "critique_verdict": null,
+    "confidence": 0.0,
+    "retries": 2,
+    "critique_loops": 0,
+    "duration_s": 10.442,
+    "input_tokens": 446,
+    "output_tokens": 111,
+    "error": "execute failed after 2 attempts: exponent too large"
+  }
+]

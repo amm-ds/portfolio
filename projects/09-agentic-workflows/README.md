@@ -162,11 +162,19 @@ step budget). Suite costs are cloud-equivalent estimates, not invoices.
 
 No evaluation split is access-sealed or score-once: the held-out tasks and
 expected answers are fixed in committed JSON, but the set was expanded after
-its initial use and rerun for the live confirmation and repeats. No
-single-prompt or plain tool-calling baseline exists, so the results do not
-isolate what the explicit graph adds. The pass^5 result has no τ-bench
-comparison; these synthetic, single-turn tasks are not evidence of performance
-on τ-bench's multi-turn policy tasks.
+its initial use and rerun for the live confirmation and repeats. Against a
+paired plain tool-calling baseline (`--arm baseline`, five interleaved rounds
+on the 19 held-out tasks, `reports/baseline_vs_graph_20261211/summary.json`),
+the explicit graph is **not distinguishable from a plain tool-calling agent on
+19 tasks**: pooled pass rate **92/95 (0.9684)** vs **87/95 (0.9158)**,
+difference **+0.0526** (task-cluster 95% CI **[−0.0316, +0.1579]**, 19
+clusters; exact sign test 3 wins / 3 losses / 13 ties, p = 1.000), with equal
+**pass^5 = 16/19** on both arms, while the graph uses **1.40×** tokens
+([1.20×, 1.72×]), **1.53×** cost ([1.33×, 1.86×]), and **1.27×** latency
+([0.79×, 2.08×]; mean 11.10 s vs 8.75 s; $0.603036 cloud-equivalent metered
+total across all 10 runs). The pass^5 result has no τ-bench comparison; these
+synthetic, single-turn tasks are not evidence of performance on τ-bench's
+multi-turn policy tasks.
 
 ## Reproduce
 

@@ -1,0 +1,296 @@
+01:23:10 INFO    agentic_workflows.evals :: suite budget: $0.25 per task, $0.4 suite cap (cloud-equivalent estimates)
+/Users/alejandro/work/portfolio/libs/portfolio-core/src/portfolio_core/llm.py:62: PydanticAIDeprecationWarning: `httpx.AsyncClient` support for OpenAI-compatible providers is deprecated and will be removed in v3; use `httpx2.AsyncClient` instead.
+  provider = OpenAIProvider(
+                 pydantic-ai v2.55.0 • Python 3.12.9
+
+      / \        agent: agent • model: openai:kimi-for-coding • output: PlanOutput • tools: 0
+     /   \         capabilities: 0
+   /___.___\
+  /    |    \    observability: off — see every model and tool call live, with cost
+/      |      \    set it up free with Logfire and a GitHub login: https://pydantic.dev/ai-setup.md
+`---.._|_..---'    or use any OpenTelemetry backend: https://pydantic.dev/docs/ai/logfire/#otel
+
+                 goes away once observability is on — or PYDANTIC_AI_NO_BANNER=1
+01:23:13 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:23:13 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000907 (cumulative est. $0.000907 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:23:13 INFO    agentic_workflows.workflow :: planned task into 2 steps
+01:23:15 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:23:17 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:23:17 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.002173 (cumulative est. $0.003080 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:23:18 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:23:18 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000572 (cumulative est. $0.003652 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:23:18 INFO    agentic_workflows.evals :: task h01 done in 8.2s (tools: ['search_handbook'])
+/Users/alejandro/work/portfolio/libs/portfolio-core/src/portfolio_core/llm.py:62: PydanticAIDeprecationWarning: `httpx.AsyncClient` support for OpenAI-compatible providers is deprecated and will be removed in v3; use `httpx2.AsyncClient` instead.
+  provider = OpenAIProvider(
+01:23:20 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:23:20 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000735 (cumulative est. $0.004387 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:23:20 INFO    agentic_workflows.workflow :: planned task into 1 steps
+01:23:22 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:23:22 INFO    faiss.loader :: Loading faiss.
+01:23:22 INFO    faiss.loader :: Successfully loaded faiss.
+01:23:22 INFO    agentic_workflows.documents :: loaded 01 corpus index: /Users/alejandro/work/portfolio/projects/01-rag-agent/data/index/chunks_200 (3589 chunks)
+01:23:25 INFO    httpx :: HTTP Request: HEAD https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+01:23:25 WARNING huggingface_hub.utils._http :: Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+01:23:25 INFO    httpx :: HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/sentence-transformers/all-MiniLM-L6-v2/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/modules.json?%2Fsentence-transformers%2Fall-MiniLM-L6-v2%2Fresolve%2Fmain%2Fmodules.json=&etag=%22952a9b81c0bfd99800fabf352f69c7ccd46c5e43%22 "HTTP/1.1 200 OK"
+01:23:26 INFO    httpx :: HTTP Request: HEAD https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+01:23:26 INFO    httpx :: HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/sentence-transformers/all-MiniLM-L6-v2/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/config_sentence_transformers.json?%2Fsentence-transformers%2Fall-MiniLM-L6-v2%2Fresolve%2Fmain%2Fconfig_sentence_transformers.json=&etag=%22fd1b291129c607e5d49799f87cb219b27f98acdf%22 "HTTP/1.1 200 OK"
+01:23:26 INFO    sentence_transformers.base.model :: Loading SentenceTransformer model from sentence-transformers/all-MiniLM-L6-v2.
+01:23:26 INFO    httpx :: HTTP Request: HEAD https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/main/config_sentence_transformers.json "HTTP/1.1 307 Temporary Redirect"
+01:23:26 INFO    httpx :: HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/sentence-transformers/all-MiniLM-L6-v2/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/config_sentence_transformers.json?%2Fsentence-transformers%2Fall-MiniLM-L6-v2%2Fresolve%2Fmain%2Fconfig_sentence_transformers.json=&etag=%22fd1b291129c607e5d49799f87cb219b27f98acdf%22 "HTTP/1.1 200 OK"
+01:23:26 INFO    httpx :: HTTP Request: HEAD https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/main/README.md "HTTP/1.1 307 Temporary Redirect"
+01:23:26 INFO    httpx :: HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/sentence-transformers/all-MiniLM-L6-v2/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/README.md?%2Fsentence-transformers%2Fall-MiniLM-L6-v2%2Fresolve%2Fmain%2FREADME.md=&etag=%2244af2e3b0fa3a0b6239e48422972bf755f28fde0%22 "HTTP/1.1 200 OK"
+01:23:26 INFO    httpx :: HTTP Request: HEAD https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/main/modules.json "HTTP/1.1 307 Temporary Redirect"
+01:23:26 INFO    httpx :: HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/sentence-transformers/all-MiniLM-L6-v2/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/modules.json?%2Fsentence-transformers%2Fall-MiniLM-L6-v2%2Fresolve%2Fmain%2Fmodules.json=&etag=%22952a9b81c0bfd99800fabf352f69c7ccd46c5e43%22 "HTTP/1.1 200 OK"
+01:23:26 INFO    httpx :: HTTP Request: HEAD https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/main/sentence_bert_config.json "HTTP/1.1 307 Temporary Redirect"
+01:23:26 INFO    httpx :: HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/sentence-transformers/all-MiniLM-L6-v2/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/sentence_bert_config.json?%2Fsentence-transformers%2Fall-MiniLM-L6-v2%2Fresolve%2Fmain%2Fsentence_bert_config.json=&etag=%2259d594003bf59880a884c574bf88ef7555bb0202%22 "HTTP/1.1 200 OK"
+01:23:26 INFO    httpx :: HTTP Request: HEAD https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/main/adapter_config.json "HTTP/1.1 404 Not Found"
+01:23:26 INFO    httpx :: HTTP Request: GET https://huggingface.co/api/models/sentence-transformers/all-MiniLM-L6-v2 "HTTP/1.1 200 OK"
+01:23:27 INFO    httpx :: HTTP Request: GET https://huggingface.co/api/models/sentence-transformers/all-MiniLM-L6-v2 "HTTP/1.1 200 OK"
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 17679.38it/s]
+01:23:27 INFO    httpx :: HTTP Request: GET https://huggingface.co/api/models/sentence-transformers/all-MiniLM-L6-v2 "HTTP/1.1 200 OK"
+01:23:27 INFO    httpx :: HTTP Request: GET https://huggingface.co/api/models/sentence-transformers/all-MiniLM-L6-v2/tree/main/additional_chat_templates?recursive=false&expand=false "HTTP/1.1 404 Not Found"
+01:23:27 INFO    httpx :: HTTP Request: GET https://huggingface.co/api/models/sentence-transformers/all-MiniLM-L6-v2/tree/main?recursive=true&expand=false "HTTP/1.1 200 OK"
+01:23:27 INFO    httpx :: HTTP Request: HEAD https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/main/1_Pooling/config.json "HTTP/1.1 307 Temporary Redirect"
+01:23:27 INFO    httpx :: HTTP Request: HEAD https://huggingface.co/api/resolve-cache/models/sentence-transformers/all-MiniLM-L6-v2/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/1_Pooling%2Fconfig.json?%2Fsentence-transformers%2Fall-MiniLM-L6-v2%2Fresolve%2Fmain%2F1_Pooling%2Fconfig.json=&etag=%22d1514c3162bbe87b343f565fadc62e6c06f04f03%22 "HTTP/1.1 200 OK"
+01:23:27 INFO    httpx :: HTTP Request: HEAD https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/main/2_Normalize/config.json "HTTP/1.1 404 Not Found"
+01:23:27 INFO    httpx :: HTTP Request: GET https://huggingface.co/api/models/sentence-transformers/all-MiniLM-L6-v2 "HTTP/1.1 200 OK"
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]Batches: 100%|██████████| 1/1 [00:00<00:00, 118.75it/s]
+01:23:30 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:23:30 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.002877 (cumulative est. $0.007264 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:23:31 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:23:31 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000725 (cumulative est. $0.007989 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:23:31 INFO    agentic_workflows.evals :: task h02 done in 13.3s (tools: ['search_documents'])
+/Users/alejandro/work/portfolio/libs/portfolio-core/src/portfolio_core/llm.py:62: PydanticAIDeprecationWarning: `httpx.AsyncClient` support for OpenAI-compatible providers is deprecated and will be removed in v3; use `httpx2.AsyncClient` instead.
+  provider = OpenAIProvider(
+01:23:33 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:23:33 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000852 (cumulative est. $0.008841 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:23:33 INFO    agentic_workflows.workflow :: planned task into 2 steps
+01:23:35 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:23:37 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:23:39 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:23:39 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.003496 (cumulative est. $0.012337 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:23:41 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:23:41 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000732 (cumulative est. $0.013069 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:23:41 INFO    agentic_workflows.evals :: task h03 done in 9.2s (tools: ['search_handbook', 'calculator'])
+/Users/alejandro/work/portfolio/libs/portfolio-core/src/portfolio_core/llm.py:62: PydanticAIDeprecationWarning: `httpx.AsyncClient` support for OpenAI-compatible providers is deprecated and will be removed in v3; use `httpx2.AsyncClient` instead.
+  provider = OpenAIProvider(
+01:23:43 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:23:43 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000879 (cumulative est. $0.013948 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:23:43 INFO    agentic_workflows.workflow :: planned task into 2 steps
+01:23:44 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:23:46 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:23:48 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:23:48 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.003465 (cumulative est. $0.017413 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:23:50 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:23:50 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000729 (cumulative est. $0.018142 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:23:50 INFO    agentic_workflows.evals :: task h04 done in 9.3s (tools: ['search_handbook', 'calculator'])
+/Users/alejandro/work/portfolio/libs/portfolio-core/src/portfolio_core/llm.py:62: PydanticAIDeprecationWarning: `httpx.AsyncClient` support for OpenAI-compatible providers is deprecated and will be removed in v3; use `httpx2.AsyncClient` instead.
+  provider = OpenAIProvider(
+01:23:52 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:23:52 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000623 (cumulative est. $0.018765 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:23:52 INFO    agentic_workflows.workflow :: planned task into 1 steps
+01:23:54 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:23:56 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:23:56 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.001992 (cumulative est. $0.020757 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:23:58 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:23:58 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000590 (cumulative est. $0.021347 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:23:58 INFO    agentic_workflows.evals :: task h05 done in 7.6s (tools: ['unit_convert'])
+/Users/alejandro/work/portfolio/libs/portfolio-core/src/portfolio_core/llm.py:62: PydanticAIDeprecationWarning: `httpx.AsyncClient` support for OpenAI-compatible providers is deprecated and will be removed in v3; use `httpx2.AsyncClient` instead.
+  provider = OpenAIProvider(
+01:24:00 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:00 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000909 (cumulative est. $0.022256 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:24:00 INFO    agentic_workflows.workflow :: planned task into 2 steps
+01:24:02 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:03 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:06 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:06 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.003888 (cumulative est. $0.026144 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:24:07 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:07 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000804 (cumulative est. $0.026948 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:24:07 INFO    agentic_workflows.evals :: task h06 done in 9.7s (tools: ['search_handbook', 'calculator'])
+/Users/alejandro/work/portfolio/libs/portfolio-core/src/portfolio_core/llm.py:62: PydanticAIDeprecationWarning: `httpx.AsyncClient` support for OpenAI-compatible providers is deprecated and will be removed in v3; use `httpx2.AsyncClient` instead.
+  provider = OpenAIProvider(
+01:24:09 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:09 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000852 (cumulative est. $0.027800 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:24:09 INFO    agentic_workflows.workflow :: planned task into 3 steps
+01:24:11 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:12 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:15 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:15 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.003325 (cumulative est. $0.031125 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:24:16 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:16 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000690 (cumulative est. $0.031815 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:24:16 INFO    agentic_workflows.evals :: task h07 done in 9.2s (tools: ['search_handbook', 'note_store'])
+/Users/alejandro/work/portfolio/libs/portfolio-core/src/portfolio_core/llm.py:62: PydanticAIDeprecationWarning: `httpx.AsyncClient` support for OpenAI-compatible providers is deprecated and will be removed in v3; use `httpx2.AsyncClient` instead.
+  provider = OpenAIProvider(
+01:24:19 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:19 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000942 (cumulative est. $0.032757 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:24:19 INFO    agentic_workflows.workflow :: planned task into 2 steps
+01:24:21 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:23 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:26 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:26 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.004282 (cumulative est. $0.037039 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:24:26 INFO    agentic_workflows.evals :: task h08 done in 9.1s (tools: ['search_handbook', 'search_handbook'])
+/Users/alejandro/work/portfolio/libs/portfolio-core/src/portfolio_core/llm.py:62: PydanticAIDeprecationWarning: `httpx.AsyncClient` support for OpenAI-compatible providers is deprecated and will be removed in v3; use `httpx2.AsyncClient` instead.
+  provider = OpenAIProvider(
+01:24:28 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:28 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.001030 (cumulative est. $0.038069 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:24:28 INFO    agentic_workflows.workflow :: planned task into 2 steps
+01:24:30 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:32 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:32 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.002924 (cumulative est. $0.040993 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:24:32 INFO    agentic_workflows.evals :: task h09 done in 7.0s (tools: ['search_handbook'])
+/Users/alejandro/work/portfolio/libs/portfolio-core/src/portfolio_core/llm.py:62: PydanticAIDeprecationWarning: `httpx.AsyncClient` support for OpenAI-compatible providers is deprecated and will be removed in v3; use `httpx2.AsyncClient` instead.
+  provider = OpenAIProvider(
+01:24:34 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:34 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000647 (cumulative est. $0.041640 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:24:34 INFO    agentic_workflows.workflow :: planned task into 1 steps
+01:24:36 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:36 WARNING agentic_workflows.workflow :: agent run attempt 1/3 failed: cannot convert 'kg' (mass) to 'l' (volume)
+01:24:38 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:38 WARNING agentic_workflows.workflow :: agent run attempt 2/3 failed: cannot convert 'kg' (mass) to 'l' (volume)
+01:24:39 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:39 WARNING agentic_workflows.workflow :: agent run attempt 3/3 failed: cannot convert 'kg' (mass) to 'l' (volume)
+01:24:39 WARNING agentic_workflows.workflow :: execute attempt 1 failed: cannot convert 'kg' (mass) to 'l' (volume)
+01:24:41 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:42 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:42 WARNING agentic_workflows.workflow :: agent run attempt 1/3 failed: cannot convert 'kg' (mass) to 'l' (volume)
+01:24:44 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:46 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:46 WARNING agentic_workflows.workflow :: agent run attempt 2/3 failed: cannot convert 'kg' (mass) to 'l' (volume)
+01:24:48 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:49 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:51 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:53 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:55 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:55 WARNING agentic_workflows.workflow :: agent run attempt 3/3 failed: cannot convert 'kg' (mass) to 'l' (volume)
+01:24:55 WARNING agentic_workflows.workflow :: execute attempt 2 failed: cannot convert 'kg' (mass) to 'l' (volume)
+01:24:55 INFO    agentic_workflows.evals :: task h10 done in 22.0s (tools: [])
+/Users/alejandro/work/portfolio/libs/portfolio-core/src/portfolio_core/llm.py:62: PydanticAIDeprecationWarning: `httpx.AsyncClient` support for OpenAI-compatible providers is deprecated and will be removed in v3; use `httpx2.AsyncClient` instead.
+  provider = OpenAIProvider(
+01:24:57 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:24:57 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000532 (cumulative est. $0.042172 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:24:57 INFO    agentic_workflows.workflow :: planned task into 1 steps
+01:24:58 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:00 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:00 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.001895 (cumulative est. $0.044067 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:25:02 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:02 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000642 (cumulative est. $0.044709 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:25:02 INFO    agentic_workflows.evals :: task h11 done in 7.3s (tools: ['search_handbook'])
+/Users/alejandro/work/portfolio/libs/portfolio-core/src/portfolio_core/llm.py:62: PydanticAIDeprecationWarning: `httpx.AsyncClient` support for OpenAI-compatible providers is deprecated and will be removed in v3; use `httpx2.AsyncClient` instead.
+  provider = OpenAIProvider(
+01:25:04 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:04 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000768 (cumulative est. $0.045477 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:25:04 INFO    agentic_workflows.workflow :: planned task into 2 steps
+01:25:06 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+Batches:   0%|          | 0/1 [00:00<?, ?it/s]Batches: 100%|██████████| 1/1 [00:00<00:00, 272.32it/s]
+01:25:08 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:08 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.003073 (cumulative est. $0.048550 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:25:11 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:11 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.001256 (cumulative est. $0.049806 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:25:11 INFO    agentic_workflows.evals :: task h12 done in 8.7s (tools: ['search_documents'])
+/Users/alejandro/work/portfolio/libs/portfolio-core/src/portfolio_core/llm.py:62: PydanticAIDeprecationWarning: `httpx.AsyncClient` support for OpenAI-compatible providers is deprecated and will be removed in v3; use `httpx2.AsyncClient` instead.
+  provider = OpenAIProvider(
+01:25:13 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:13 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000823 (cumulative est. $0.050629 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:25:13 INFO    agentic_workflows.workflow :: planned task into 2 steps
+01:25:14 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:16 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:18 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:18 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.003737 (cumulative est. $0.054366 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:25:20 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:20 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000762 (cumulative est. $0.055128 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:25:20 INFO    agentic_workflows.evals :: task h13 done in 9.2s (tools: ['search_handbook', 'calculator'])
+/Users/alejandro/work/portfolio/libs/portfolio-core/src/portfolio_core/llm.py:62: PydanticAIDeprecationWarning: `httpx.AsyncClient` support for OpenAI-compatible providers is deprecated and will be removed in v3; use `httpx2.AsyncClient` instead.
+  provider = OpenAIProvider(
+01:25:21 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:21 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000635 (cumulative est. $0.055763 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:25:21 INFO    agentic_workflows.workflow :: planned task into 1 steps
+01:25:23 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:25 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:25 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.002128 (cumulative est. $0.057891 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:25:27 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:27 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000620 (cumulative est. $0.058511 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:25:27 INFO    agentic_workflows.evals :: task h14 done in 6.9s (tools: ['unit_convert'])
+/Users/alejandro/work/portfolio/libs/portfolio-core/src/portfolio_core/llm.py:62: PydanticAIDeprecationWarning: `httpx.AsyncClient` support for OpenAI-compatible providers is deprecated and will be removed in v3; use `httpx2.AsyncClient` instead.
+  provider = OpenAIProvider(
+01:25:29 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:29 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000766 (cumulative est. $0.059277 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:25:29 INFO    agentic_workflows.workflow :: planned task into 2 steps
+01:25:31 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:32 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:34 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:34 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.003185 (cumulative est. $0.062462 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:25:36 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:36 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000698 (cumulative est. $0.063160 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:25:36 INFO    agentic_workflows.evals :: task h15 done in 9.1s (tools: ['search_handbook', 'calculator'])
+/Users/alejandro/work/portfolio/libs/portfolio-core/src/portfolio_core/llm.py:62: PydanticAIDeprecationWarning: `httpx.AsyncClient` support for OpenAI-compatible providers is deprecated and will be removed in v3; use `httpx2.AsyncClient` instead.
+  provider = OpenAIProvider(
+01:25:38 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:38 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.001001 (cumulative est. $0.064161 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:25:38 INFO    agentic_workflows.workflow :: planned task into 3 steps
+01:25:39 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:41 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:43 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:43 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.003570 (cumulative est. $0.067731 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:25:45 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:45 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000683 (cumulative est. $0.068414 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:25:45 INFO    agentic_workflows.evals :: task h16 done in 9.1s (tools: ['search_handbook', 'note_store'])
+/Users/alejandro/work/portfolio/libs/portfolio-core/src/portfolio_core/llm.py:62: PydanticAIDeprecationWarning: `httpx.AsyncClient` support for OpenAI-compatible providers is deprecated and will be removed in v3; use `httpx2.AsyncClient` instead.
+  provider = OpenAIProvider(
+01:25:47 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:47 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000733 (cumulative est. $0.069147 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:25:47 INFO    agentic_workflows.workflow :: planned task into 1 steps
+01:25:49 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:49 WARNING agentic_workflows.workflow :: agent run attempt 1/3 failed: unknown unit: 'USD'
+01:25:50 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:50 WARNING agentic_workflows.workflow :: agent run attempt 2/3 failed: unknown unit: 'USD'
+01:25:52 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:52 WARNING agentic_workflows.workflow :: agent run attempt 3/3 failed: unknown unit: 'usd'
+01:25:52 WARNING agentic_workflows.workflow :: execute attempt 1 failed: unknown unit: 'usd'
+01:25:54 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:55 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:55 WARNING agentic_workflows.workflow :: agent run attempt 1/3 failed: unknown unit: 'USD'
+01:25:57 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:59 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:25:59 WARNING agentic_workflows.workflow :: agent run attempt 2/3 failed: unknown unit: 'USD'
+01:26:00 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:26:01 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:26:01 WARNING agentic_workflows.workflow :: agent run attempt 3/3 failed: unknown unit: 'USD'
+01:26:01 WARNING agentic_workflows.workflow :: execute attempt 2 failed: unknown unit: 'USD'
+01:26:01 INFO    agentic_workflows.evals :: task h17 done in 16.7s (tools: [])
+/Users/alejandro/work/portfolio/libs/portfolio-core/src/portfolio_core/llm.py:62: PydanticAIDeprecationWarning: `httpx.AsyncClient` support for OpenAI-compatible providers is deprecated and will be removed in v3; use `httpx2.AsyncClient` instead.
+  provider = OpenAIProvider(
+01:26:04 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:26:04 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000799 (cumulative est. $0.069946 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:26:04 INFO    agentic_workflows.workflow :: planned task into 2 steps
+01:26:05 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:26:07 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:26:07 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.002134 (cumulative est. $0.072080 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:26:07 INFO    agentic_workflows.evals :: task h18 done in 5.8s (tools: ['search_handbook'])
+/Users/alejandro/work/portfolio/libs/portfolio-core/src/portfolio_core/llm.py:62: PydanticAIDeprecationWarning: `httpx.AsyncClient` support for OpenAI-compatible providers is deprecated and will be removed in v3; use `httpx2.AsyncClient` instead.
+  provider = OpenAIProvider(
+01:26:09 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:26:09 INFO    portfolio_core.llm_budget :: llm spend: kimi-for-coding cost=$0.000566 (cumulative est. $0.072646 of $0.4 cap) kimi-k2.8-preview reference card (cloud-equivalent estimate)
+01:26:09 INFO    agentic_workflows.workflow :: planned task into 1 steps
+01:26:10 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:26:10 WARNING agentic_workflows.workflow :: agent run attempt 1/3 failed: exponent too large
+01:26:12 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:26:12 WARNING agentic_workflows.workflow :: agent run attempt 2/3 failed: exponent too large
+01:26:13 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:26:13 WARNING agentic_workflows.workflow :: agent run attempt 3/3 failed: exponent too large
+01:26:13 WARNING agentic_workflows.workflow :: execute attempt 1 failed: exponent too large
+01:26:15 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:26:15 WARNING agentic_workflows.workflow :: agent run attempt 1/3 failed: exponent too large
+01:26:16 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:26:16 WARNING agentic_workflows.workflow :: agent run attempt 2/3 failed: exponent too large
+01:26:17 INFO    httpx :: HTTP Request: POST https://api.kimi.com/coding/v1/chat/completions "HTTP/1.1 200 OK"
+01:26:17 WARNING agentic_workflows.workflow :: agent run attempt 3/3 failed: exponent too large
+01:26:17 WARNING agentic_workflows.workflow :: execute attempt 2 failed: exponent too large
+01:26:17 INFO    agentic_workflows.evals :: task h19 done in 10.1s (tools: [])
+01:26:17 INFO    agentic_workflows.evals :: wrote 19 run records to reports/baseline_vs_graph_20261211/round4_graph/heldout_live_records.json
+run-all complete: 13/19 tasks ok → reports/baseline_vs_graph_20261211/round4_graph/heldout_live_records.json
+ledger: 48 metered calls, 81,090 in + 9,393 out tokens; estimated spend $0.072646 of $0.4 suite cap (cloud-equivalent, labelled estimate)
+Evaluating lookup ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 0:00:00
+01:26:19 INFO    agentic_workflows.evals :: suite averages: {'AnswerSuccess': 1.0, 'ToolSelection': 1.0, 'StepBudget': 1.0, 'LatencyBudget': 1.0, 'RefusalSuccess': 1.0}
+01:26:19 INFO    agentic_workflows.report :: held-out metrics merged into reports/baseline_vs_graph_20261211/round4_graph/metrics.json
+held-out evaluation: answer success 100%, tool selection 100%, should-fail pass rate 100% (6 probes) → reports/baseline_vs_graph_20261211/round4_graph/metrics.json

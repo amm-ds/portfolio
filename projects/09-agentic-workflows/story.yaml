@@ -358,8 +358,14 @@ sections:
       runs (2026-11-26): pass^5 = `17`/19; p50/p95 `8.9`/`37.5` s.
     - The held-out sample has 19 tasks. It checks overfitting and
       confabulation, but does not guarantee generalization.
-    - No single-prompt or plain tool-calling baseline exists, so these results
-      do not isolate the contribution of the explicit Plan→Execute→Critique graph.
+    - In five interleaved held-out rounds against a plain single-agent
+      tool-calling baseline (`--arm baseline`, `reports/baseline_vs_graph_20261211/summary.json`),
+      the graph is not distinguishable from a plain tool-calling agent on 19
+      tasks: pooled pass `92`/95 (`0.9684`) vs `87`/95 (`0.9158`), difference
+      `+0.0526` (task-cluster `95%` `CI` [`−0.0316`, `+0.1579`]; sign test
+      p = `1.000`), equal `pass^5 = 16/19`, at `1.40×` tokens ([`1.20×`,
+      `1.72×`]), `1.53×` cost ([`1.33×`, `1.86×`]), and `1.27×` latency
+      ([`0.79×`, `2.08×`]; `$0.603036` cloud-equivalent metered total).
     - Tasks are fixed research-operations procedures over two corpora.
       Retrieval fuzziness, new domains, and broader refusal coverage are
       untested.

@@ -158,10 +158,18 @@ pass counts render as the `live_repeats` story figure.
 
 The held-out tasks and expected answers are fixed in committed JSON, but the
 split is not access-sealed or score-once: it was expanded after initial use and
-rerun for the confirmation and repeats. No single-prompt or plain tool-calling
-baseline exists, so these measurements do not isolate what the explicit graph
-adds. No τ-bench comparison exists; pass^5 on these synthetic, single-turn
-tasks is not a τ-bench result or a comparison with its multi-turn policy tasks.
+rerun for the confirmation and repeats. In a five-round interleaved comparison
+against a plain single-agent tool-calling baseline (`--arm baseline`,
+`reports/baseline_vs_graph_20261211/summary.json`, same tools and caps), the
+explicit graph is **not distinguishable from a plain tool-calling agent on 19
+tasks**: pooled pass rate **92/95 (0.9684)** vs **87/95 (0.9158)**, difference
+**+0.0526** (task-cluster 95% CI **[−0.0316, +0.1579]**; exact sign test 3
+wins / 3 losses / 13 ties, p = 1.000), and **pass^5 = 16/19** on both arms.
+The graph spends **1.40×** tokens ([1.20×, 1.72×]), **1.53×** cost ([1.33×,
+1.86×]), and **1.27×** latency ([0.79×, 2.08×]; mean 11.10 s vs 8.75 s;
+$0.603036 cloud-equivalent metered spend across all 10 runs). No τ-bench
+comparison exists; pass^5 on these synthetic, single-turn tasks is not a
+τ-bench result or a comparison with its multi-turn policy tasks.
 
 ## Held-out expansion (2026-10-30) and measured local-provider limits
 
@@ -264,7 +272,7 @@ Aggregates in `reports/metrics.json` (key `agentic_suite`, plus
 - Code + design: [projects/09-agentic-workflows](https://github.com/amm-ds/portfolio/tree/main/projects/09-agentic-workflows) —
   CLI `prepare [--heldout] | run | run-all [--heldout] | evaluate [--heldout] | repeats | checkpoint request|approve|reject`, DVC stages in `dvc.yaml`
 - Options & rationale: [DESIGN.md](https://github.com/amm-ds/portfolio/tree/main/projects/09-agentic-workflows/DESIGN.md)
-- 108 offline tests cover the graph, HITL, tools, documents, budget wiring, tool capture, eval machinery, the held-out graders, and the live-repeat reconciliation.
+- 112 offline tests cover the graph, plain baseline arm, HITL, tools, documents, budget wiring, tool capture, eval machinery, the held-out graders, and the live-repeat reconciliation.
 
 ## Reproduce
 

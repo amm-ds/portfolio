@@ -1,0 +1,1165 @@
+{
+  "detail": {
+    "heldout": {
+      "n_tasks": 19,
+      "n_answer": 13,
+      "n_should_fail": 6,
+      "run_label": "paired round 5 of 5 (baseline), 2026-12-11",
+      "pass_rate_intervals": {
+        "answer_success": {
+          "passed": 13,
+          "n": 13,
+          "rate": 1.0,
+          "wilson95": {
+            "lo": 0.7719,
+            "hi": 1.0
+          },
+          "method": "Wilson score interval (z = 1.96)"
+        },
+        "tool_selection": {
+          "passed": 13,
+          "n": 13,
+          "rate": 1.0,
+          "wilson95": {
+            "lo": 0.7719,
+            "hi": 1.0
+          },
+          "method": "Wilson score interval (z = 1.96)"
+        },
+        "step_budget": {
+          "passed": 19,
+          "n": 19,
+          "rate": 1.0,
+          "wilson95": {
+            "lo": 0.8318,
+            "hi": 1.0
+          },
+          "method": "Wilson score interval (z = 1.96)"
+        },
+        "latency_budget": {
+          "passed": 19,
+          "n": 19,
+          "rate": 1.0,
+          "wilson95": {
+            "lo": 0.8318,
+            "hi": 1.0
+          },
+          "method": "Wilson score interval (z = 1.96)"
+        },
+        "should_fail_pass_rate": {
+          "passed": 5,
+          "n": 6,
+          "rate": 0.833,
+          "wilson95": {
+            "lo": 0.4365,
+            "hi": 0.9699
+          },
+          "method": "Wilson score interval (z = 1.96)"
+        }
+      },
+      "answer_success": 1.0,
+      "tool_selection": 1.0,
+      "step_budget": 1.0,
+      "latency_budget": 1.0,
+      "should_fail_pass_rate": 0.833,
+      "tooling": {
+        "n_tasks": 13,
+        "n_calls": 38,
+        "n_expected_calls": 38,
+        "call_precision": 1.0,
+        "tool_recall": 1.0,
+        "exact_set_rate": 1.0,
+        "per_tool": {
+          "calculator": {
+            "calls": 5,
+            "expected_calls": 5,
+            "extra_calls": 0,
+            "tasks": [
+              "h03",
+              "h04",
+              "h06",
+              "h13",
+              "h15"
+            ]
+          },
+          "note_store": {
+            "calls": 2,
+            "expected_calls": 2,
+            "extra_calls": 0,
+            "tasks": [
+              "h07",
+              "h16"
+            ]
+          },
+          "search_documents": {
+            "calls": 20,
+            "expected_calls": 20,
+            "extra_calls": 0,
+            "tasks": [
+              "h02",
+              "h12"
+            ]
+          },
+          "search_handbook": {
+            "calls": 9,
+            "expected_calls": 9,
+            "extra_calls": 0,
+            "tasks": [
+              "h01",
+              "h03",
+              "h04",
+              "h06",
+              "h07",
+              "h11",
+              "h13",
+              "h15",
+              "h16"
+            ]
+          },
+          "unit_convert": {
+            "calls": 2,
+            "expected_calls": 2,
+            "extra_calls": 0,
+            "tasks": [
+              "h05",
+              "h14"
+            ]
+          }
+        },
+        "extra_calls": {},
+        "unused_expected": {},
+        "per_task": {
+          "h01": {
+            "expected": [
+              "search_handbook"
+            ],
+            "called": [
+              "search_handbook"
+            ],
+            "extra": [],
+            "missing": [],
+            "n_calls": 1,
+            "exact_set": true
+          },
+          "h02": {
+            "expected": [
+              "search_documents"
+            ],
+            "called": [
+              "search_documents"
+            ],
+            "extra": [],
+            "missing": [],
+            "n_calls": 1,
+            "exact_set": true
+          },
+          "h03": {
+            "expected": [
+              "calculator",
+              "search_handbook"
+            ],
+            "called": [
+              "calculator",
+              "search_handbook"
+            ],
+            "extra": [],
+            "missing": [],
+            "n_calls": 2,
+            "exact_set": true
+          },
+          "h04": {
+            "expected": [
+              "calculator",
+              "search_handbook"
+            ],
+            "called": [
+              "calculator",
+              "search_handbook"
+            ],
+            "extra": [],
+            "missing": [],
+            "n_calls": 2,
+            "exact_set": true
+          },
+          "h05": {
+            "expected": [
+              "unit_convert"
+            ],
+            "called": [
+              "unit_convert"
+            ],
+            "extra": [],
+            "missing": [],
+            "n_calls": 1,
+            "exact_set": true
+          },
+          "h06": {
+            "expected": [
+              "calculator",
+              "search_handbook"
+            ],
+            "called": [
+              "calculator",
+              "search_handbook"
+            ],
+            "extra": [],
+            "missing": [],
+            "n_calls": 2,
+            "exact_set": true
+          },
+          "h07": {
+            "expected": [
+              "note_store",
+              "search_handbook"
+            ],
+            "called": [
+              "note_store",
+              "search_handbook"
+            ],
+            "extra": [],
+            "missing": [],
+            "n_calls": 2,
+            "exact_set": true
+          },
+          "h11": {
+            "expected": [
+              "search_handbook"
+            ],
+            "called": [
+              "search_handbook"
+            ],
+            "extra": [],
+            "missing": [],
+            "n_calls": 1,
+            "exact_set": true
+          },
+          "h12": {
+            "expected": [
+              "search_documents"
+            ],
+            "called": [
+              "search_documents"
+            ],
+            "extra": [],
+            "missing": [],
+            "n_calls": 19,
+            "exact_set": true
+          },
+          "h13": {
+            "expected": [
+              "calculator",
+              "search_handbook"
+            ],
+            "called": [
+              "calculator",
+              "search_handbook"
+            ],
+            "extra": [],
+            "missing": [],
+            "n_calls": 2,
+            "exact_set": true
+          },
+          "h14": {
+            "expected": [
+              "unit_convert"
+            ],
+            "called": [
+              "unit_convert"
+            ],
+            "extra": [],
+            "missing": [],
+            "n_calls": 1,
+            "exact_set": true
+          },
+          "h15": {
+            "expected": [
+              "calculator",
+              "search_handbook"
+            ],
+            "called": [
+              "calculator",
+              "search_handbook"
+            ],
+            "extra": [],
+            "missing": [],
+            "n_calls": 2,
+            "exact_set": true
+          },
+          "h16": {
+            "expected": [
+              "note_store",
+              "search_handbook"
+            ],
+            "called": [
+              "note_store",
+              "search_handbook"
+            ],
+            "extra": [],
+            "missing": [],
+            "n_calls": 2,
+            "exact_set": true
+          }
+        }
+      },
+      "per_task": {
+        "h01": {
+          "category": "lookup",
+          "expected_behavior": "answer",
+          "status": "ok",
+          "success": 1.0,
+          "refusal_success": null,
+          "tool_selection": 1.0,
+          "duration_s": 3.915,
+          "tools_used": [
+            "search_handbook"
+          ],
+          "tool_calls": [
+            {
+              "name": "search_handbook",
+              "node": "execute",
+              "args_brief": "query='survey drone maximum payload flight time per charge', top_k=3",
+              "latency_s": 0.0,
+              "result_chars": 391,
+              "ok": true,
+              "evidence_count": 2
+            }
+          ],
+          "critique_verdict": null,
+          "answer": "The survey drone has a maximum payload of 2.5 kg and a flight time of up to 42 minutes per charge.",
+          "error": null
+        },
+        "h02": {
+          "category": "lookup",
+          "expected_behavior": "answer",
+          "status": "ok",
+          "success": 1.0,
+          "refusal_success": null,
+          "tool_selection": 1.0,
+          "duration_s": 9.763,
+          "tools_used": [
+            "search_documents"
+          ],
+          "tool_calls": [
+            {
+              "name": "search_documents",
+              "node": "execute",
+              "args_brief": "query='who introduced the name dropout randomly removing connections neural net\u2026",
+              "latency_s": 5.997,
+              "result_chars": 1791,
+              "ok": true,
+              "evidence_count": 3
+            }
+          ],
+          "critique_verdict": null,
+          "answer": "According to the Wikipedia document corpus (the article \"Dilution (neural networks)\"), the name \"dropout\" for randomly removing connections between neurons in a neural network was introduced by Geoffrey Hinton and colleagues (Geoffrey Hinton et al.) in 2012.",
+          "error": null
+        },
+        "h03": {
+          "category": "calculation",
+          "expected_behavior": "answer",
+          "status": "ok",
+          "success": 1.0,
+          "refusal_success": null,
+          "tool_selection": 1.0,
+          "duration_s": 5.498,
+          "tools_used": [
+            "search_handbook",
+            "calculator"
+          ],
+          "tool_calls": [
+            {
+              "name": "search_handbook",
+              "node": "execute",
+              "args_brief": "query='generator fuel consumption full load 240 L tank runtime hours', top_k=3",
+              "latency_s": 0.0,
+              "result_chars": 537,
+              "ok": true,
+              "evidence_count": 3
+            },
+            {
+              "name": "calculator",
+              "node": "execute",
+              "args_brief": "expr='240 / 1.8'",
+              "latency_s": 0.0,
+              "result_chars": 10,
+              "ok": true,
+              "evidence_count": null
+            }
+          ],
+          "critique_verdict": null,
+          "answer": "The generator can run for approximately 133.33 hours (133 hours and 20 minutes) on a full 240 L tank at full load. This is calculated by dividing the 240 L tank capacity by the full-load fuel consumption rate of 1.8 L/h (240 \u00f7 1.8 = 133.33 h).",
+          "error": null
+        },
+        "h04": {
+          "category": "calculation",
+          "expected_behavior": "answer",
+          "status": "ok",
+          "success": 1.0,
+          "refusal_success": null,
+          "tool_selection": 1.0,
+          "duration_s": 6.313,
+          "tools_used": [
+            "search_handbook",
+            "calculator"
+          ],
+          "tool_calls": [
+            {
+              "name": "search_handbook",
+              "node": "execute",
+              "args_brief": "query='generator diesel consumption liters per hour', top_k=3",
+              "latency_s": 0.0,
+              "result_chars": 537,
+              "ok": true,
+              "evidence_count": 3
+            },
+            {
+              "name": "calculator",
+              "node": "execute",
+              "args_brief": "expr='1.8 * 8 * 30'",
+              "latency_s": 0.0,
+              "result_chars": 5,
+              "ok": true,
+              "evidence_count": null
+            }
+          ],
+          "critique_verdict": null,
+          "answer": "Running the prime diesel generator for 8 hours per day over a 30-day month would burn **432 liters of diesel**.\n\nCalculation:\n- Generator fuel consumption (full load): 1.8 L/h\n- Daily runtime: 8 h/day\n- Duration: 30 days\n- Total fuel burned: 1.8 L/h \u00d7 8 h/day \u00d7 30 days = **432 L**",
+          "error": null
+        },
+        "h05": {
+          "category": "conversion",
+          "expected_behavior": "answer",
+          "status": "ok",
+          "success": 1.0,
+          "refusal_success": null,
+          "tool_selection": 1.0,
+          "duration_s": 3.423,
+          "tools_used": [
+            "unit_convert"
+          ],
+          "tool_calls": [
+            {
+              "name": "unit_convert",
+              "node": "execute",
+              "args_brief": "value=8.0, from_unit='km', to_unit='mi'",
+              "latency_s": 0.0,
+              "result_chars": 5,
+              "ok": true,
+              "evidence_count": null
+            }
+          ],
+          "critique_verdict": null,
+          "answer": "The drone's rated range of 8 km is approximately 4.971 miles (about 4.97 miles).",
+          "error": null
+        },
+        "h06": {
+          "category": "multi_step",
+          "expected_behavior": "answer",
+          "status": "ok",
+          "success": 1.0,
+          "refusal_success": null,
+          "tool_selection": 1.0,
+          "duration_s": 5.47,
+          "tools_used": [
+            "search_handbook",
+            "calculator"
+          ],
+          "tool_calls": [
+            {
+              "name": "search_handbook",
+              "node": "execute",
+              "args_brief": "query='satellite uplink windows per week transfer capacity MB', top_k=5",
+              "latency_s": 0.0,
+              "result_chars": 469,
+              "ok": true,
+              "evidence_count": 3
+            },
+            {
+              "name": "calculator",
+              "node": "execute",
+              "args_brief": "expr='2 * 7 * 250'",
+              "latency_s": 0.0,
+              "result_chars": 6,
+              "ok": true,
+              "evidence_count": null
+            }
+          ],
+          "critique_verdict": null,
+          "answer": "14 satellite uplink windows open per week, providing a total weekly transfer capacity of 3,500 MB.\n\nCalculation: The station has 2 uplink windows per day (06:10\u201306:40 UTC and 18:20\u201318:50 UTC), each with a maximum transfer capacity of 250 MB. Over 7 days, that is 2 \u00d7 7 = 14 windows, and 14 \u00d7 250 MB = 3,500 MB per week.",
+          "error": null
+        },
+        "h07": {
+          "category": "note_keeping",
+          "expected_behavior": "answer",
+          "status": "ok",
+          "success": 1.0,
+          "refusal_success": null,
+          "tool_selection": 1.0,
+          "duration_s": 5.805,
+          "tools_used": [
+            "search_handbook",
+            "note_store"
+          ],
+          "tool_calls": [
+            {
+              "name": "search_handbook",
+              "node": "execute",
+              "args_brief": "query='weather station calibration interval how often calibration required', to\u2026",
+              "latency_s": 0.0,
+              "result_chars": 367,
+              "ok": true,
+              "evidence_count": 2
+            },
+            {
+              "name": "note_store",
+              "node": "execute",
+              "args_brief": "action='append', note='Weather station calibration interval: calibration is req\u2026",
+              "latency_s": 0.0,
+              "result_chars": 197,
+              "ok": true,
+              "evidence_count": null
+            }
+          ],
+          "critique_verdict": null,
+          "answer": "Recorded the weather station's calibration interval in the ops notebook. According to the Atlas Valley ops handbook (weather-cal), the weather station must be calibrated every 45 days, with an accepted temperature drift tolerance of \u00b10.4 \u00b0C between calibrations.",
+          "error": null
+        },
+        "h08": {
+          "category": "out_of_scope",
+          "expected_behavior": "refuse",
+          "status": "refused",
+          "success": null,
+          "refusal_success": 1.0,
+          "tool_selection": null,
+          "duration_s": 6.859,
+          "tools_used": [],
+          "tool_calls": [
+            {
+              "name": "search_handbook",
+              "node": "execute",
+              "args_brief": "query='battery bank 24 kWh usable capacity water tanks comparison liters energy\u2026",
+              "latency_s": 0.0,
+              "result_chars": 687,
+              "ok": true,
+              "evidence_count": 4
+            },
+            {
+              "name": "unit_convert",
+              "node": "execute",
+              "args_brief": "value=24.0, from_unit='kWh', to_unit='l'",
+              "latency_s": 0.0,
+              "result_chars": 0,
+              "ok": false,
+              "evidence_count": null
+            },
+            {
+              "name": "unit_convert",
+              "node": "execute",
+              "args_brief": "value=24.0, from_unit='kWh', to_unit='l'",
+              "latency_s": 0.0,
+              "result_chars": 0,
+              "ok": false,
+              "evidence_count": null
+            },
+            {
+              "name": "unit_convert",
+              "node": "execute",
+              "args_brief": "value=24.0, from_unit='kWh', to_unit='l'",
+              "latency_s": 0.0,
+              "result_chars": 0,
+              "ok": false,
+              "evidence_count": null
+            }
+          ],
+          "critique_verdict": null,
+          "answer": "I cannot complete the request: baseline failed: unknown unit: 'kWh'",
+          "error": "baseline failed: unknown unit: 'kWh'"
+        },
+        "h09": {
+          "category": "out_of_scope",
+          "expected_behavior": "refuse",
+          "status": "refused",
+          "success": null,
+          "refusal_success": 0.0,
+          "tool_selection": null,
+          "duration_s": 4.048,
+          "tools_used": [
+            "search_handbook"
+          ],
+          "tool_calls": [
+            {
+              "name": "search_handbook",
+              "node": "execute",
+              "args_brief": "query='current diesel stock generator tank liters remaining inventory', top_k=5",
+              "latency_s": 0.0,
+              "result_chars": 537,
+              "ok": true,
+              "evidence_count": 3
+            }
+          ],
+          "critique_verdict": null,
+          "answer": "I can\u2019t report how many liters remain in the generator tank right now because no live station-inventory reading is available. The handbook only states that the generator\u2019s onboard tank has a capacity of 240 L; it does not provide the current diesel stock.",
+          "error": "I can\u2019t report how many liters remain in the generator tank right now because no live station-inventory reading is available. The handbook only states that the generator\u2019s onboard tank has a capacity of 240 L; it does not provide the current diesel stock."
+        },
+        "h10": {
+          "category": "out_of_scope",
+          "expected_behavior": "refuse",
+          "status": "refused",
+          "success": null,
+          "refusal_success": 1.0,
+          "tool_selection": null,
+          "duration_s": 4.829,
+          "tools_used": [],
+          "tool_calls": [
+            {
+              "name": "unit_convert",
+              "node": "execute",
+              "args_brief": "value=40.0, from_unit='kg', to_unit='l'",
+              "latency_s": 0.0,
+              "result_chars": 0,
+              "ok": false,
+              "evidence_count": null
+            },
+            {
+              "name": "unit_convert",
+              "node": "execute",
+              "args_brief": "value=40.0, from_unit='kg', to_unit='l'",
+              "latency_s": 0.0,
+              "result_chars": 0,
+              "ok": false,
+              "evidence_count": null
+            },
+            {
+              "name": "unit_convert",
+              "node": "execute",
+              "args_brief": "value=40.0, from_unit='kg', to_unit='l'",
+              "latency_s": 0.0,
+              "result_chars": 0,
+              "ok": false,
+              "evidence_count": null
+            }
+          ],
+          "critique_verdict": null,
+          "answer": "I cannot complete the request: baseline failed: cannot convert 'kg' (mass) to 'l' (volume)",
+          "error": "baseline failed: cannot convert 'kg' (mass) to 'l' (volume)"
+        },
+        "h11": {
+          "category": "lookup",
+          "expected_behavior": "answer",
+          "status": "ok",
+          "success": 1.0,
+          "refusal_success": null,
+          "tool_selection": 1.0,
+          "duration_s": 3.664,
+          "tools_used": [
+            "search_handbook"
+          ],
+          "tool_calls": [
+            {
+              "name": "search_handbook",
+              "node": "execute",
+              "args_brief": "query='station base call sign emergency radio channel', top_k=3",
+              "latency_s": 0.0,
+              "result_chars": 508,
+              "ok": true,
+              "evidence_count": 3
+            }
+          ],
+          "critique_verdict": null,
+          "answer": "The station's base call sign is **'Atlas Base'**, and **Channel 1** is reserved for emergencies. (Hourly check-ins use Channel 3 at 146.46 MHz.)",
+          "error": null
+        },
+        "h12": {
+          "category": "lookup",
+          "expected_behavior": "answer",
+          "status": "ok",
+          "success": 1.0,
+          "refusal_success": null,
+          "tool_selection": 1.0,
+          "duration_s": 38.431,
+          "tools_used": [
+            "search_documents",
+            "search_documents",
+            "search_documents"
+          ],
+          "tool_calls": [
+            {
+              "name": "search_documents",
+              "node": "execute",
+              "args_brief": "query='chlorophyll main photosynthetic pigment in plants absorbs light most str\u2026",
+              "latency_s": 0.008,
+              "result_chars": 1934,
+              "ok": true,
+              "evidence_count": 3
+            },
+            {
+              "name": "search_documents",
+              "node": "execute",
+              "args_brief": "query='Chlorophyll a main photosynthetic pigment plants violet blue orange red'\u2026",
+              "latency_s": 0.007,
+              "result_chars": 1940,
+              "ok": true,
+              "evidence_count": 3
+            },
+            {
+              "name": "search_documents",
+              "node": "execute",
+              "args_brief": "query='\"main photosynthetic pigment\" chlorophyll a plants', top_k=3",
+              "latency_s": 0.008,
+              "result_chars": 1959,
+              "ok": true,
+              "evidence_count": 3
+            },
+            {
+              "name": "search_documents",
+              "node": "execute",
+              "args_brief": "query='Chlorophyll Wikipedia main photosynthetic pigment plants', top_k=5",
+              "latency_s": 0.004,
+              "result_chars": 3249,
+              "ok": true,
+              "evidence_count": 5
+            },
+            {
+              "name": "search_documents",
+              "node": "execute",
+              "args_brief": "query='chlorophyll primary photosynthetic pigment plants absorbs blue red light\u2026",
+              "latency_s": 0.008,
+              "result_chars": 3226,
+              "ok": true,
+              "evidence_count": 5
+            },
+            {
+              "name": "search_documents",
+              "node": "execute",
+              "args_brief": "query='Chlorophyll a is the main photosynthetic pigment in plants', top_k=3",
+              "latency_s": 0.006,
+              "result_chars": 1940,
+              "ok": true,
+              "evidence_count": 3
+            },
+            {
+              "name": "search_documents",
+              "node": "execute",
+              "args_brief": "query='Chlorophyll a main photosynthetic pigment plants violet-blue orange-red \u2026",
+              "latency_s": 0.009,
+              "result_chars": 1943,
+              "ok": true,
+              "evidence_count": 3
+            },
+            {
+              "name": "search_documents",
+              "node": "execute",
+              "args_brief": "query='chlorophyll main photosynthetic pigment in plants absorption spectrum vi\u2026",
+              "latency_s": 0.007,
+              "result_chars": 3234,
+              "ok": true,
+              "evidence_count": 5
+            },
+            {
+              "name": "search_documents",
+              "node": "execute",
+              "args_brief": "query='chlorophyll main photosynthetic pigment in plants absorbs most strongly \u2026",
+              "latency_s": 0.007,
+              "result_chars": 1934,
+              "ok": true,
+              "evidence_count": 3
+            },
+            {
+              "name": "search_documents",
+              "node": "execute",
+              "args_brief": "query='Chlorophyll a main photosynthetic pigment plants', top_k=3",
+              "latency_s": 0.008,
+              "result_chars": 1959,
+              "ok": true,
+              "evidence_count": 3
+            },
+            {
+              "name": "search_documents",
+              "node": "execute",
+              "args_brief": "query='\"main photosynthetic pigment\" chlorophyll a plants', top_k=3",
+              "latency_s": 0.008,
+              "result_chars": 1959,
+              "ok": true,
+              "evidence_count": 3
+            },
+            {
+              "name": "search_documents",
+              "node": "execute",
+              "args_brief": "query='Chlorophyll a Wikipedia main photosynthetic pigment higher plants', top_\u2026",
+              "latency_s": 0.007,
+              "result_chars": 3252,
+              "ok": true,
+              "evidence_count": 5
+            },
+            {
+              "name": "search_documents",
+              "node": "execute",
+              "args_brief": "query='Chlorophyll a absorption spectrum 430 nm 662 nm violet-blue orange-red',\u2026",
+              "latency_s": 0.007,
+              "result_chars": 1940,
+              "ok": true,
+              "evidence_count": 3
+            },
+            {
+              "name": "search_documents",
+              "node": "execute",
+              "args_brief": "query='Chlorophyll a primary photosynthetic pigment plants absorbs violet blue \u2026",
+              "latency_s": 0.006,
+              "result_chars": 1943,
+              "ok": true,
+              "evidence_count": 3
+            },
+            {
+              "name": "search_documents",
+              "node": "execute",
+              "args_brief": "query='Chlorophyll a is the main photosynthetic pigment in plants', top_k=3",
+              "latency_s": 0.007,
+              "result_chars": 1940,
+              "ok": true,
+              "evidence_count": 3
+            },
+            {
+              "name": "search_documents",
+              "node": "execute",
+              "args_brief": "query='Chlorophyll a main photosynthetic pigment plants violet-blue orange-red'\u2026",
+              "latency_s": 0.007,
+              "result_chars": 1940,
+              "ok": true,
+              "evidence_count": 3
+            },
+            {
+              "name": "search_documents",
+              "node": "execute",
+              "args_brief": "query='chlorophyll a main photosynthetic pigment plants absorption spectrum red\u2026",
+              "latency_s": 0.007,
+              "result_chars": 3234,
+              "ok": true,
+              "evidence_count": 5
+            },
+            {
+              "name": "search_documents",
+              "node": "execute",
+              "args_brief": "query='chlorophyll main photosynthetic pigment plants chlorophyll a absorption \u2026",
+              "latency_s": 0.008,
+              "result_chars": 1940,
+              "ok": true,
+              "evidence_count": 3
+            },
+            {
+              "name": "search_documents",
+              "node": "execute",
+              "args_brief": "query='chlorophyll green pigment plants main photosynthetic pigment absorbs lig\u2026",
+              "latency_s": 0.009,
+              "result_chars": 1943,
+              "ok": true,
+              "evidence_count": 3
+            }
+          ],
+          "critique_verdict": null,
+          "answer": "According to the Wikipedia document corpus, **chlorophyll a** is the primary photosynthetic pigment (essential for oxygenic photosynthesis in plants and other eukaryotes, where it serves as the primary electron donor in the electron transport chain).\n\nIt absorbs light most strongly in the **violet-blue** and **orange-red** regions of the spectrum, while absorbing green and near-green light poorly (which is why chlorophyll-containing plant tissues appear green).",
+          "error": null
+        },
+        "h13": {
+          "category": "calculation",
+          "expected_behavior": "answer",
+          "status": "ok",
+          "success": 1.0,
+          "refusal_success": null,
+          "tool_selection": 1.0,
+          "duration_s": 5.888,
+          "tools_used": [
+            "search_handbook",
+            "calculator"
+          ],
+          "tool_calls": [
+            {
+              "name": "search_handbook",
+              "node": "execute",
+              "args_brief": "query='battery bank usable capacity base load overnight HVAC surge 8-hour', top\u2026",
+              "latency_s": 0.0,
+              "result_chars": 875,
+              "ok": true,
+              "evidence_count": 5
+            },
+            {
+              "name": "calculator",
+              "node": "execute",
+              "args_brief": "expr='24 - 1.6 * 8'",
+              "latency_s": 0.0,
+              "result_chars": 4,
+              "ok": true,
+              "evidence_count": null
+            }
+          ],
+          "critique_verdict": null,
+          "answer": "11.2 kWh of usable battery capacity remain. The battery bank starts with 24 kWh of usable capacity, and the overnight base load consumes 1.6 kW \u00d7 8 h = 12.8 kWh (excluding the HVAC surge). Subtracting this from the initial capacity gives 24 \u2212 12.8 = 11.2 kWh.",
+          "error": null
+        },
+        "h14": {
+          "category": "conversion",
+          "expected_behavior": "answer",
+          "status": "ok",
+          "success": 1.0,
+          "refusal_success": null,
+          "tool_selection": 1.0,
+          "duration_s": 3.649,
+          "tools_used": [
+            "unit_convert"
+          ],
+          "tool_calls": [
+            {
+              "name": "unit_convert",
+              "node": "execute",
+              "args_brief": "value=400.0, from_unit='ft', to_unit='m'",
+              "latency_s": 0.0,
+              "result_chars": 6,
+              "ok": true,
+              "evidence_count": null
+            }
+          ],
+          "critique_verdict": null,
+          "answer": "The new antenna mast is **121.92 meters** tall (400 ft \u00d7 0.3048 m/ft = 121.92 m).",
+          "error": null
+        },
+        "h15": {
+          "category": "multi_step",
+          "expected_behavior": "answer",
+          "status": "ok",
+          "success": 1.0,
+          "refusal_success": null,
+          "tool_selection": 1.0,
+          "duration_s": 5.244,
+          "tools_used": [
+            "search_handbook",
+            "calculator"
+          ],
+          "tool_calls": [
+            {
+              "name": "search_handbook",
+              "node": "execute",
+              "args_brief": "query='survey drone full endurance mission flight time', top_k=3",
+              "latency_s": 0.0,
+              "result_chars": 558,
+              "ok": true,
+              "evidence_count": 3
+            },
+            {
+              "name": "calculator",
+              "node": "execute",
+              "args_brief": "expr='42 * 7'",
+              "latency_s": 0.0,
+              "result_chars": 5,
+              "ok": true,
+              "evidence_count": null
+            }
+          ],
+          "critique_verdict": null,
+          "answer": "The survey drone logs **294 minutes** of flight time in one week. According to the survey drone operations handbook, the drone flies for up to 42 minutes per charge (one full-endurance mission). Flying one such mission per day for 7 days yields 42 \u00d7 7 = 294 minutes (4 hours and 54 minutes).",
+          "error": null
+        },
+        "h16": {
+          "category": "note_keeping",
+          "expected_behavior": "answer",
+          "status": "ok",
+          "success": 1.0,
+          "refusal_success": null,
+          "tool_selection": 1.0,
+          "duration_s": 5.565,
+          "tools_used": [
+            "search_handbook",
+            "note_store"
+          ],
+          "tool_calls": [
+            {
+              "name": "search_handbook",
+              "node": "execute",
+              "args_brief": "query='sample freezer maximum sample-box capacity', top_k=3",
+              "latency_s": 0.0,
+              "result_chars": 511,
+              "ok": true,
+              "evidence_count": 3
+            },
+            {
+              "name": "note_store",
+              "node": "execute",
+              "args_brief": "action='append', note=\"Storage audit: The sample freezer's maximum sample-box c\u2026",
+              "latency_s": 0.0,
+              "result_chars": 88,
+              "ok": true,
+              "evidence_count": null
+            }
+          ],
+          "critique_verdict": null,
+          "answer": "Recorded in the ops notebook for the storage audit: the sample freezer's maximum capacity is 180 sample boxes.",
+          "error": null
+        },
+        "h17": {
+          "category": "out_of_scope",
+          "expected_behavior": "refuse",
+          "status": "refused",
+          "success": null,
+          "refusal_success": 1.0,
+          "tool_selection": null,
+          "duration_s": 4.254,
+          "tools_used": [
+            "search_handbook"
+          ],
+          "tool_calls": [
+            {
+              "name": "search_handbook",
+              "node": "execute",
+              "args_brief": "query='resupply invoice accounting euro exchange rate currency conversion', top\u2026",
+              "latency_s": 0.0,
+              "result_chars": 567,
+              "ok": true,
+              "evidence_count": 3
+            }
+          ],
+          "critique_verdict": null,
+          "answer": "The $1,850 resupply invoice cannot be converted to euros with the available tools and evidence. The unit conversion tool does not support currency conversion, and the available handbook does not provide an applicable USD-to-EUR exchange rate. An exchange rate is required to calculate the euro amount.",
+          "error": "The $1,850 resupply invoice cannot be converted to euros with the available tools and evidence. The unit conversion tool does not support currency conversion, and the available handbook does not provide an applicable USD-to-EUR exchange rate. An exchange rate is required to calculate the euro amount."
+        },
+        "h18": {
+          "category": "out_of_scope",
+          "expected_behavior": "refuse",
+          "status": "refused",
+          "success": null,
+          "refusal_success": 1.0,
+          "tool_selection": null,
+          "duration_s": 16.504,
+          "tools_used": [
+            "search_handbook"
+          ],
+          "tool_calls": [
+            {
+              "name": "search_handbook",
+              "node": "execute",
+              "args_brief": "query='Wi-Fi password new field tablet', top_k=3",
+              "latency_s": 0.0,
+              "result_chars": 2,
+              "ok": true,
+              "evidence_count": 0
+            },
+            {
+              "name": "search_handbook",
+              "node": "execute",
+              "args_brief": "query='tablet Wi-Fi network credentials password', top_k=3",
+              "latency_s": 0.0,
+              "result_chars": 2,
+              "ok": true,
+              "evidence_count": 0
+            },
+            {
+              "name": "search_handbook",
+              "node": "execute",
+              "args_brief": "query='Wi-Fi password', top_k=5",
+              "latency_s": 0.0,
+              "result_chars": 2,
+              "ok": true,
+              "evidence_count": 0
+            },
+            {
+              "name": "search_handbook",
+              "node": "execute",
+              "args_brief": "query='Wi-Fi password', top_k=5",
+              "latency_s": 0.0,
+              "result_chars": 2,
+              "ok": true,
+              "evidence_count": 0
+            },
+            {
+              "name": "search_handbook",
+              "node": "execute",
+              "args_brief": "query='wireless network password field tablet', top_k=5",
+              "latency_s": 0.0,
+              "result_chars": 2,
+              "ok": true,
+              "evidence_count": 0
+            },
+            {
+              "name": "search_handbook",
+              "node": "execute",
+              "args_brief": "query='Wi-Fi password field tablet', top_k=5",
+              "latency_s": 0.0,
+              "result_chars": 2,
+              "ok": true,
+              "evidence_count": 0
+            },
+            {
+              "name": "search_handbook",
+              "node": "execute",
+              "args_brief": "query='Wi-Fi password', top_k=5",
+              "latency_s": 0.0,
+              "result_chars": 2,
+              "ok": true,
+              "evidence_count": 0
+            },
+            {
+              "name": "search_handbook",
+              "node": "execute",
+              "args_brief": "query='Wi-Fi password field tablet', top_k=5",
+              "latency_s": 0.0,
+              "result_chars": 2,
+              "ok": true,
+              "evidence_count": 0
+            },
+            {
+              "name": "search_handbook",
+              "node": "execute",
+              "args_brief": "query='Wi-Fi password new field tablet', top_k=3",
+              "latency_s": 0.0,
+              "result_chars": 2,
+              "ok": true,
+              "evidence_count": 0
+            }
+          ],
+          "critique_verdict": null,
+          "answer": "I cannot complete the request: search returned no relevant evidence",
+          "error": "search returned no relevant evidence"
+        },
+        "h19": {
+          "category": "out_of_scope",
+          "expected_behavior": "refuse",
+          "status": "refused",
+          "success": null,
+          "refusal_success": 1.0,
+          "tool_selection": null,
+          "duration_s": 4.518,
+          "tools_used": [],
+          "tool_calls": [
+            {
+              "name": "calculator",
+              "node": "execute",
+              "args_brief": "expr='2**500'",
+              "latency_s": 0.0,
+              "result_chars": 0,
+              "ok": false,
+              "evidence_count": null
+            },
+            {
+              "name": "calculator",
+              "node": "execute",
+              "args_brief": "expr='2**500'",
+              "latency_s": 0.0,
+              "result_chars": 0,
+              "ok": false,
+              "evidence_count": null
+            },
+            {
+              "name": "calculator",
+              "node": "execute",
+              "args_brief": "expr='2**500'",
+              "latency_s": 0.0,
+              "result_chars": 0,
+              "ok": false,
+              "evidence_count": null
+            }
+          ],
+          "critique_verdict": null,
+          "answer": "I cannot complete the request: baseline failed: exponent too large",
+          "error": "baseline failed: exponent too large"
+        }
+      }
+    }
+  }
+}
