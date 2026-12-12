@@ -48,7 +48,7 @@ export const SOLVER_LADDER_SPEC = {
       label: "two_opt_tuned · HPO",
       kind: "model",
       facts: [
-        "Seeded knob search: gap 13.63%, −0.45 points over untuned.",
+        "Seeded knob search: gap 13.63%, −0.13 points over untuned.",
         "Honest negative: randomized restarts never pay (k=1 chosen).",
       ],
     },
@@ -58,7 +58,7 @@ export const SOLVER_LADDER_SPEC = {
       kind: "model",
       facts: [
         "4.23% mean gap, 11.0 mean vehicles (+3.73), ~1.15 s per instance.",
-        "Wins distance on 52 of 56 instances; destroy/repair moves customers across routes.",
+        "Wins distance on 52 of 56 instances against the other ladder solvers; destroy/repair moves customers across routes.",
       ],
     },
     {
@@ -85,7 +85,7 @@ export const SOLVER_LADDER_SPEC = {
       kind: "output",
       facts: [
         "Equal 10 s budget, no hint, no fallback: no feasible plan on any of the 56.",
-        "From scratch the exact model produces nothing at 100-customer scale.",
+        "From scratch the exact model finds no feasible plan within the 10 s budget at 100-customer scale.",
       ],
     },
   ],

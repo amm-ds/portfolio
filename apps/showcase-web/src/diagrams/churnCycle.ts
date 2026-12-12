@@ -40,7 +40,7 @@ export const CHURN_CYCLE_SPEC = {
       kind: "gate",
       facts: [
         "Cost-optimal operating point under FP=1, FN=5.",
-        "Re-derived per regime — the synthetic track's t*=0.700 does not transfer.",
+        "Frozen on out-of-fold training scores — never chosen on holdout labels.",
       ],
     },
     {

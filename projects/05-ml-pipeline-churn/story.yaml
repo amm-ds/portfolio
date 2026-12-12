@@ -1,159 +1,85 @@
 project_id: 05-ml-pipeline-churn
 short_version: |
-  On 7,043 IBM telco customers, a calibrated churn policy frozen at 0.175 costs $601 versus $1,035 for contact-everyone (cost delta −$434, 95% CI −$508 to −$353).
+  On 7,043 IBM telco customers, a calibrated churn policy frozen at 0.175 costs $601 versus $1,035 for contact-everyone (cost delta −$434, 95% CI −$508 to −$353). Across 20 re-run splits the saving's 95% range is $340 to $439.
 sections:
 - id: background
   text_md: |
-    **Stop guessing who will churn — pick the cheapest contact list under real mistake costs.**
-    On `7,043` real telco customers, a false alarm spends `$1` on a retention offer while a missed churner costs `$5`. Because accuracy treats both errors alike, it cannot pick the cheapest list.
+    A churn model that predicts nobody will leave is right about most customers, and it is the most expensive policy on the table. On my held-out test customers it is 73.5% accurate, because most of them stay. It also misses everyone who leaves, and when a lost customer costs five times a retention offer, no policy I priced costs more.
+
+    So I graded the contact list on cost instead. On IBM's public sample of 7,043 telco customers, boosted trees estimate each customer's chance of leaving, calibration aligns those chances with observed churn, and a cutoff chosen on training data alone decides who gets an offer.
 
     ```diagram 05-churn-cycle
     ```
 
-    Follow the cycle in three steps:
+    The cutoff is fixed before the held-out customers are scored, so the final bill is a test, not a fit.
 
-    - **Predict & calibrate:** Train boosted trees on `5,634` training rows and calibrate churn probabilities.
-    - **Set cutoff on cost:** Freeze the decision cutoff at `0.175` from training costs, never from test labels.
-    - **Outcome:** Holdout cost drops from `$1,035` (contact all) to `$601` (`−41.9%`, bootstrap cost delta `−$508` to `−$353`).
+    On that holdout the served policy costs **$601** against $1,035 for contacting everyone, 41.9% less, and the 95% bootstrap interval on the saving runs from $353 to $508. The caveat that matters most: calling only month-to-month customers gets most of the same saving.
 
-    Next, the cost-model diagram that sets the gates ([Objectives →](#sec-objectives)).
-
-    **In plain terms:** On 7,043 real telecom customers, targeting only high-risk accounts cuts retention cost by 42% compared with contacting everyone, assuming a lost customer costs 5× an offer.
+    **In plain terms:** Choosing who to call by the cost of each mistake, not by accuracy, cuts the modeled cost of a retention campaign by about two fifths. A simple contract rule comes close, so the model's own edge is small.
   figures: []
 - id: objectives
   text_md: |
-    **The goal is the cheapest contact list, not the highest accuracy.**
-    The contact-nobody policy is `73.5%` accurate but still costs `1,870`
-    by missing every churner. That contrast shows why accuracy is the wrong target.
+    The retention team does not need to know who will leave. It needs a list of who to call, and every list makes two kinds of mistake. Calling a customer who would have stayed wastes an offer, and skipping a customer who leaves loses them. I priced the first mistake at $1 and the second at $5, and every candidate in this project is judged on the bill those prices produce.
 
-    The diagram also sets three tests for success:
-
-    - Compare every candidate under one cost model and on one holdout. A
-      holdout is customer data reserved for final testing.
-    - Choose a threshold and estimate a range for its saving.
-    - Re-run the choice at missed-churner prices of `3`, `5`, and `8`.
+    Those prices are an assumption, not a measurement, and the ratio between them matters more than the amounts. At five to one, a customer is worth an offer once their chance of leaving passes about one in six, because one wasted offer costs less than a sixth of a lost customer. The dollar figures throughout are modeled cost units on the held-out customers, not revenue or realized savings.
 
     ```diagram auto-05-ml-pipeline-churn-1
     ```
 
-    Follow the diagram from costs to candidates. A false alarm costs `$1`
-    and a missed churner costs `$5`. A grid, or list, of 41 thresholds
-    is priced on training-side out-of-fold predictions. The lowest-cost
-    cutoff is frozen before the candidate is tested on the same 1,409-row
-    holdout. The final branches report the exact policy's saving interval
-    and re-freeze a cutoff under each alternative missed-churner price.
+    Every candidate passes through the same prices and the same grid of cutoffs, so the comparison ranks models rather than pricing choices.
 
-    We next trace the real panel and synthetic twin through the lineage diagram
-    and its gates ([Data →](#sec-data)).
+    I fixed four targets before scoring anything:
 
-    **In plain terms:** The goal is the lowest total retention bill when a lost customer costs 5× a retention offer, with uncertainty ranges proving the savings are real.
+    - **One bill for every candidate.** Contacting everyone, logistic regression and boosted trees are all priced with the same two costs on the same holdout, because a comparison across different cost models would rank the prices, not the models.
+    - **A cutoff from training data only.** The cutoff is chosen on out-of-fold predictions, where each training customer is scored by a model that never saw them, and it is saved before the holdout is read. Picking it on the holdout would make the final score part of the fit.
+    - **An interval on the saving.** One holdout bill could be luck, so the saving against contacting everyone needs a bootstrap interval that excludes zero.
+    - **A choice that survives a price change.** If the winner flips when a missed churner costs three or eight instead of five, the result depends on a number I made up, so I re-ran the whole choice at both.
+
+    | Target | Why this bar | Result |
+    |---|---|---|
+    | Price every candidate with one cost model on one holdout | Otherwise the ranking compares pricing choices | 5 policies on the same 1,409 customers |
+    | Choose the cutoff on training folds only | A holdout-picked cutoff turns the test into a fit | 0.175 from three-fold OOF predictions, frozen before scoring |
+    | Bound the saving against contact-everyone | One bill could be luck | −$434, 95% interval −$508 to −$353 |
+    | Re-check at other missed-churner prices | The 5-to-1 ratio is an assumption | Interval excludes zero at prices 3, 5 and 8 |
   figures: []
 - id: data
   text_md: |
-    **One real customer table and one synthetic twin feed the same gates.**
-    The lineage diagram starts with the IBM telco panel, a table of `7,043`
-    customers and 21 columns with `26.5%` churn. It comes from the canonical
-    public copy on GitHub with a pinned `sha256`, a fixed digital fingerprint
-    that identifies the exact file. The [dataset contract](https://amm-ds.github.io/portfolio/data-registry/telco-churn/)
-    records that source.
+    The data is IBM's public telco churn sample: 7,043 customers of one operator, 21 columns each, and a flag for whether they left, which 26.5% did. I pinned the file by checksum, so a changed byte stops the pipeline instead of quietly changing the score, and the [dataset card](https://amm-ds.github.io/portfolio/data-registry/telco-churn/) records where it came from.
 
-    Follow both source branches in the diagram. Data-quality gates are
-    checks that reject invalid data. They bound null, or missing-value,
-    rates, enforce allowed ranges, and require a binary churn field with
-    only two outcomes. Both sources pass these checks before splitting.
+    The model uses four of those columns: how long the customer has stayed (tenure), the monthly charge, the contract type and the internet service. Two customer profiles from the live demo show the range. A month-to-month fiber customer four months in scores a 60% chance of leaving and goes on the list. A two-year DSL customer of almost five years scores 3% and does not.
+
+    Before any split, five data-quality gates check the file: no more than one value in twenty may be missing for tenure or charges, values must sit inside allowed ranges, and the churn flag must have exactly two outcomes. All five pass on this file. They exist for the next one, a client's CRM extract, which goes through the same gates and stops the pipeline loudly if it fails them.
 
     ```diagram auto-05-ml-pipeline-churn-2
     ```
 
-    The diagram's stratified `80/20` split preserves the churn share in each
-    part. Seed 42 makes the random split repeatable. It creates `5,634`
-    training rows and `1,409` holdout rows. The holdout is scored once,
-    after fitting, tuning, and calibration. Calibration adjusts predicted
-    probabilities, scores from 0 to 1, to match observed churn rates. Its
-    separate `20%` carve-out comes only from training data.
+    The split in the diagram happens once, after the gates, and the holdout it creates is scored once, at the end.
 
-    The synthetic branch is generated test data, not business evidence. The
-    twin has `8.8%` churn, planted nulls, and one `9,999` outlier, or extreme,
-    charge. It runs the same gates offline for `CI`, meaning automated
-    software checks, when the network is unavailable. It never replaces the
-    real-data results.
+    A stratified 80/20 split with a fixed seed gives 5,634 training customers and 1,409 held out, each with the same churn share. Inside the training rows, a separate fifth is set aside to fit only the calibration step, so calibration never sees the customers the trees learned from or the holdout.
 
-    We next use the churn-profile figure to set the judging rules ([EDA →](#sec-eda)).
-
-    **In plain terms:** 7,043 real telecom customers are split into training, calibration, and a single final test group, backed by a synthetic copy for automated software checks.
+    There is also a synthetic twin, and it is not evidence. It has 8.8% churn, planted missing values and one monthly charge of 9,999, and it exists so the automated tests can run the whole pipeline without a network. Every result in this article comes from the real customers.
   figures: []
 - id: eda
   text_md: |
-    **The churn-profile figure shows the highest churn where commitment is
-    low.** Compare the contract bars: month-to-month customers churn at
-    `42.7%`, versus `2.8%` for two-year contracts. Its other panels contain only
-    charges and tenure distributions: churners pay more, about `$74` versus `$61`
-    a month, and leave sooner, about 18 versus 38 months of tenure. Tenure is
-    how long a customer has stayed.
+    Contract length separates churners more sharply than anything else in the file. Month-to-month customers left at 42.7% and two-year customers at 2.8%, with one-year contracts in between, as the chart beside this section shows.
 
-    Use both figures under the same judging rules:
+    The other two panels point the same way. Customers who left paid more each month, about $74 against $61, and had stayed about half as long as those who remained.
 
-    - Compare candidates on one shared holdout under one cost model.
-    - `ROC-AUC`, or area under the receiver-operating-characteristic curve,
-      measures how often a random churner ranks above a random stayer.
-    - Macro F1 combines precision and recall, then averages both classes
-      equally. Precision is the share of flagged customers who churn.
-      Recall is the share of actual churners found.
-    - Business cost prices mistakes across 41 thresholds. Calibration
-      error measures how far predicted probabilities sit from observed
-      churn rates.
+    That pattern matters twice later. It means a plain rule, call every month-to-month customer, is a serious competitor rather than a strawman, and the results price it beside the model. It also marks where the model is weakest. Two-year customers rarely leave, so the holdout contains only 9 two-year churners among 336 two-year customers, and the model sees very few examples of what a departing long-contract customer looks like.
 
-    In the precision-recall figure, compare each curve with the `26.5%`
-    base-rate floor. The base rate is the overall churn share. A curve near
-    that floor adds little ranking skill.
-
-    We next examine three training figures behind one preparation pipeline ([Training →](#sec-training)).
-
-    **In plain terms:** Month-to-month customers leave most often, and departing customers tend to pay more and stay for less time; risk ranking alone does not tell you who to contact.
-  figures: [eda_churn_profile, precision_recall_curve]
+    The snapshot has one more property that limits everything after it: it has no dates. I cannot tell which customers left first, so I cannot test the model on later customers than the ones it learned from.
+  figures: [eda_churn_profile]
 - id: training
   text_md: |
-    **One preparation pipeline sits behind all three training figures.**
-    The data-quality gates pass first: null rates are `0.000` for tenure and
-    charges, values stay within allowed ranges, and churn is binary. The
-    pipeline caps extreme values. It flags and fills missing values. It scales
-    numbers and turns categories into columns of zeros and ones. Training and
-    serving use this same pipeline. Each figure reflects the same preparation.
+    The first thing to go was the default cutoff. A classifier normally flags a customer when leaving is more likely than staying, a cutoff of 0.5, which is the right rule only when both mistakes cost the same. Here a missed churner costs five times a wasted offer, so a customer with a one-in-four chance of leaving is already worth calling, and the default leaves them off the list.
 
-    - **Start with the flat line in the business-cost figure.** Contacting
-      everyone costs `$1,035`. Contacting nobody misses `374` churners. That
-      policy costs `$1,870` under the 1-versus-5 price model.
-    - **Compare the logistic policies.** A logistic model is a simple linear
-      model that predicts probabilities. Its default threshold costs `$691`.
-      The `0.450` cutoff costs `$655`. Training-side out-of-fold predictions froze
-      that cutoff. The winner depends on the priced mistakes, not accuracy alone.
-    - **Use the calibration and cost figures together.** The persisted model
-      is a gradient-boosted `XGBoost` classifier, which combines many small
-      decision trees. The selection artifact records its settings. Out-of-fold means
-      each training row is scored by a model that did not fit that row. Isotonic calibration learns a flexible adjustment from training-side data. The selected raw base
-      learner is fitted on `80%` of training rows. The separate `20%` split fits
-      only the calibrator. On the calibration figure, the reliability curve
-      compares predicted and observed rates. The isotonic curve sits closer to
-      the ideal line. Expected calibration error (`ECE`) uses `10` bins. It measures the average
-      gap between predicted probabilities and observed rates. ECE improves
-      `0.028` → `0.016`. The stars on the cost figure mark frozen policies, not holdout
-      optima: raw cost is `$644` at `0.225` and calibrated cost is `$601` at `0.175`.
-    - **Re-freeze the cutoff when price changes.** Training-side sensitivity
-      selection moves the served threshold to `0.250` at missed-churner price
-      `3`, `0.175` at `5`, and `0.150` at `8`. Holdout costs are `$514`, `$601`, and `$718`.
-      Every contact-everyone interval excludes zero. Calibration helps at
-      all three tested prices: `$518` → `$514` at three, `$644` → `$601` at five, and
-      `$725` → `$718` at eight.
-    - **Read permutation importance from top to bottom.** Permutation
-      importance measures the F1 drop after shuffling one column. Tenure and
-      contract dominate at `0.213` and `0.174`; internet service is third at
-      `0.088`, while monthly charges add `0.033`.
+    ### The cutoff is chosen by price
 
-    **Decision core: the threshold minimizes a priced training-side OOF
-    confusion matrix.** A confusion matrix counts correct and mistaken
-    predictions. The code charges false positives and false negatives
-    differently. Accuracy never enters the objective. The resulting cutoff
-    is persisted before the holdout is read.
+    The fix is to treat the cutoff as a decision and price it. For each candidate I score every training customer with a model that never saw them, price a grid of 41 cutoffs on those out-of-fold scores, and save the cheapest before the holdout is opened. Accuracy never enters the calculation.
+
+    Logistic regression shows the effect with the model held fixed. Its cutoff moved from 0.5 to 0.450, and its holdout bill fell from $691 to $655 without a single change to the model.
+
+    The cost function is short. Look for the two prices on the confusion counts and the argmin over the grid:
 
     ```python
     def business_cost(y_true, proba, threshold, fp_cost, fn_cost) -> float:
@@ -174,123 +100,118 @@ sections:
 
     Excerpt from [evaluate.py](https://github.com/amm-ds/portfolio/blob/main/projects/05-ml-pipeline-churn/src/churn_pipeline/evaluate.py).
 
-    We next follow the evaluation chain that prices and freezes the cutoff ([Evaluation →](#sec-evaluation)).
+    ### Calibration puts the cutoff where the prices say
 
-    **In plain terms:** Real mistake costs pick the contact cutoff from training data. The retention bill falls from $1,035 to $601. Change the cutoff when offer or churn costs change.
-  figures: [calibration_curve, business_cost_curve, permutation_importance]
+    Boosted trees (XGBoost) ranked customers better than logistic regression, but their raw scores ran off the observed churn rates. A cutoff tuned on scores like that is tuned to their quirks, and it can land in the wrong place on new customers.
+
+    So I added isotonic calibration, a step-shaped correction that maps raw scores onto observed churn rates, fitted on the slice of training data the trees never learned from. On the holdout the expected calibration error (ECE), the average gap between predicted and observed churn, fell from 0.028 to 0.016.
+
+    The cutoff is where that pays off. The calibrated model's cheapest training-side cutoff is 0.175, next to the one-in-six break-even the prices imply, and on this split's holdout it turned out to be exactly the cheapest point on the served model's curve. The raw trees' training-side cutoff, 0.225, missed their holdout best, and the frozen policy's bill fell from $644 raw to $601 calibrated.
+
+    Calibration has a price of its own. It merges many scores into ties, so ranking quality dips slightly (ROC-AUC 0.839 to 0.832). I accepted that because the list is set by the cutoff, not the ranking, and calibration lowered the bill at all three mistake prices I tested.
+
+    ### One artifact from raw row to score
+
+    A model trained on clean columns breaks on the first messy export, and the synthetic twin's charge of 9,999 is the kind of row that would wreck a scaler. Every preparation step therefore lives inside one fitted scikit-learn pipeline: extreme values are capped at training-time limits, missing values are flagged before they are filled, numbers are scaled and categories become indicator columns.
+
+    ```diagram auto-05-ml-pipeline-churn-4
+    ```
+
+    Because those steps sit inside the saved model, the serving API accepts a raw CRM row and applies exactly the preparation the model was trained with.
+
+    Shuffling one column at a time shows what the model leans on. Tenure and contract dominate, internet service is a distant third, and monthly charges add little once the other three are known.
+
+    One gap in the record: the boosted-tree settings come from an earlier search whose log was not kept, and the committed run reused them without searching again. The choice of model rests on training-side cost, not on a recorded search.
+  figures: [business_cost_curve, calibration_curve, permutation_importance]
   metrics_keys: [naive_majority, logreg_threshold_0.450, selected_model, selected_model_calibrated]
 - id: evaluation
   text_md: |
-    **The evaluation diagram shows the saved model and one frozen-policy
-    estimate.** The artifact accepts raw customer rows from a CRM, or customer
-    relationship management, system. It returns a scored contact list at the
-    same `0.175` cutoff saved during training.
+    The most serious threat to this score was one I built in myself. In earlier versions the cutoff was chosen by looking at the holdout bill, and a cutoff picked that way always looks good on the customers that picked it.
 
-    Follow the measurement chain from left to right. Three-fold OOF predictions
-    price a `41`-point cutoff grid spaced by `0.025` under the 1-versus-5 cost
-    model. The lowest-cost cutoff is saved in `operating_policy.json` before holdout
-    scoring. Evaluation then scores that policy once. One paired bootstrap,
-    with `2,000` resamples, compares it with contact-everyone. Logistic-at-0.5
-    remains a point-cost comparator without a retained interval.
+    I moved the choice to training-side out-of-fold predictions, wrote the frozen cutoffs to a policy file, and made the evaluation and serving code load that file rather than search for a cutoff of their own. The rerun produced the same $601 bill. I report that as an observation, not a target, and I retired every interval from the earlier protocol.
 
-    ```diagram auto-05-ml-pipeline-churn-3
-    ```
+    **The interval could be too narrow.** The bootstrap resamples held-out customers with the cutoff fixed, so it measures which customers happened to land in the holdout, not the luck of the cutoff search. To cover that, I re-ran the whole procedure on 20 fresh splits, refitting the calibrated model and re-choosing the cutoff each time. Before pricing any new split, the script re-ran the committed split and had to reproduce its bill, its contact-everyone cost and its cutoff exactly. It did.
 
-    The first watch item limits each interval. Resampling holdout rows at a
-    fixed cutoff estimates row noise. It does not measure changes from model
-    search or cutoff selection. A fresh time split would test the frozen rule
-    on later customers, but this snapshot has no time axis. Rollout, or real
-    release, therefore needs a time-stamped feed from the data owner.
+    **The baseline could be too easy.** Contacting everyone is the obvious comparator and a weak one. So the served policy is also compared, on the same customers, with logistic regression at its default cutoff and with the month-to-month rule the exploration suggested, across all 20 splits.
 
-    The second watch item is the contract-length blind spot on longer-term
-    churners. Even under the served calibrated policy (`t=0.175`), two-year
-    contract recall is only `0.222` (`2/9` churners). Fresh data must re-check
-    group fairness before rollout.
+    **The average could hide a group.** A policy can look cheap overall while failing a whole segment. I sliced recall and cost by contract, gender and senior status for the served policy itself, not only for the raw model, because the two cutoffs flag different customers.
 
-    We next inspect the fairness figure that sets the rollout gates ([Results →](#sec-results)).
-
-    **In plain terms:** The packaged model fills gaps and caps extreme values in raw customer rows, cutting retention cost by 42% at a 5-to-1 cost ratio; newer-month and group-fairness checks still come before launch.
+    **The snapshot has no future.** No control here can stand in for a test on later customers, because the data has no dates. That gap stays open until the data owner provides a time-stamped feed, and Limits states it in full.
   figures: []
 - id: results
   text_md: |
-    **On the 1,409-customer holdout the served policy costs $601 against
-    $1,035 for contacting everyone (CI −$508 to −$353); the fairness slices
-    compare the served isotonic policy (`t=0.175`) against raw XGBoost
-    (`t=0.225`) and expose a contract-length blind spot.** Under the served
-    policy (`analysis.slices_calibrated`), contract recall is `0.957` for
-    month-to-month, `0.444` for one-year (`16/36`), and `0.222` for two-year
-    (`2/9`, missing `7` of `9`); gender recall stays nearly level (`0.881`
-    female / `0.901` male). The overlaid raw model (`t=0.225`) is sharper still:
-    `0.918` month-to-month, `0.250` one-year (missing `27/36`), and `0.000`
-    two-year (`0 / n=9`).
+    Calling only the customers the model flags beats calling everyone, by more than the noise can explain. On the held-out customers, scored once, the served policy costs **$601** against $1,035 for contacting everyone, and the paired bootstrap's 95% interval on the saving runs from $353 to $508. That interval holds the cutoff fixed, so I re-ran the whole procedure on 20 fresh splits with the cutoff re-chosen each time: the median saving was $392, the 95% range $340 to $439, and every split saved money.
 
-    The right panel compares slice business cost for both policies: served
-    isotonic totals `$601` (`$416` month-to-month, `$133` one-year, `$52`
-    two-year) against `$644` raw (`$431`, `$168`, `$45`). Cost and slices
-    use the same `1,409`-row holdout, and longer-contract recall remains a
-    rollout gate on fresh owner data.
+    The committed split sits on the favorable side of that range, so the headline is a good draw rather than a typical one.
 
-    The source has `21` columns; feature selection keeps `4` model features
-    (`tenure_months`, `monthly_charges`, `contract`, `internet_service`).
-    Transfer to other customer bases remains unmeasured.
+    The list itself names about half of the held-out customers and catches nine in ten of those who leave. Most of the bill is offers to customers who would have stayed, which is the trade the prices ask for.
 
-    For outside placement, this project's single holdout split has `ROC-AUC` `0.829`–`0.839` (including the `0.829` logistic arm), just below published IBM Telco results of `0.840`–`0.846` for tuned XGBoost, CatBoost, and LightGBM. The repeated-split study also reports logistic regression at `0.845` and tabular foundation models at `0.848`–`0.850` as `10`-split means, not single-split scores; no CatBoost or TabPFN arm was run here ([arXiv:2611.12942](https://arxiv.org/abs/2611.12942), Table 17; [arXiv:2607.10260](https://arxiv.org/abs/2607.10260), Table VIII).
+    Most of the saving comes from targeting at all. Logistic regression at its default cutoff already costs about a third less than contacting everyone. The served policy beats it by $90 on the same customers, with an interval of $26 to $159, so the priced cutoff, the trees and calibration together add a smaller edge that is still clear of zero.
 
-    We next give the exact tables and protocol behind the measured record ([Conclusions →](#sec-conclusions)).
+    **A contract rule comes close.** Calling every month-to-month customer and nobody else is the policy a retention manager could write without a model. Across the 20 splits the served policy beat that rule by a median of $23 per split, and it lost on one split in five.
 
-    **In plain terms:** The $601 bill comes from one historical customer snapshot, and fairness checks show you should verify accuracy across contract lengths on fresh data before rolling it out.
-  figures: [fairness_slices]
+    On the split where the model fared worst, the rule cost $651 against the model's $679. The model's own contribution is real on average but small, and a single split cannot show it reliably.
+
+    **Long-contract churners are almost invisible.** The holdout holds 9 customers on two-year contracts who left. The served policy catches 2 of them, and the raw model before calibration catches none. One-year contracts fare better but still poorly, with fewer than half of their churners caught, against nearly all month-to-month churners.
+
+    At these prices the gap is partly the cost model working as designed. To catch those two, the policy also sent 17 offers to two-year customers who stayed, because so few of them leave. Nine churners are too few to estimate recall with any precision, so this is a rollout gate on fresh data, not a measured rate. Gender shows no comparable gap: recall is about the same for women and men.
+
+    **The choice survives a change of prices.** When a missed churner costs three or eight instead of five, the cutoff moves, as it should, and the saving against contacting everyone stays clear of zero at both.
+
+    The ranking chart beside this section shows both models' precision well above the base churn rate across the range of recall. For outside placement, my single split's best ROC-AUC, 0.839, sits just below the 0.840 to 0.846 that two published benchmarks report for tuned boosted trees on the same dataset ([first](https://arxiv.org/abs/2611.12942), [second](https://arxiv.org/abs/2607.10260)). I ran no CatBoost or tabular foundation model, so I claim no rank.
+
+    The whole pipeline runs end to end in well under a minute. The first table prices every policy on the same holdout; the second breaks the served and raw policies down by group.
+
+    | Policy (cutoff frozen on training folds) | Cutoff | ROC-AUC | F1 (macro) | ECE | Holdout cost ($) |
+    |---|---|---|---|---|---|
+    | contact everyone (fixed) | 0.000 | 0.5000 | 0.2098 | – | 1,035 |
+    | logistic, default | 0.500 | 0.8292 | 0.7022 | – | 691 |
+    | logistic, OOF-frozen | 0.450 | 0.8292 | 0.6796 | – | 655 |
+    | selected raw XGB | 0.225 | 0.8387 | 0.6981 | 0.028 | 644 |
+    | selected + isotonic ← served | 0.175 | 0.8317 | 0.6745 | **0.016** | **601** |
+
+    | Group (holdout churners) | Served recall at 0.175 | Raw recall at 0.225 | Served cost ($) | Raw cost ($) |
+    |---|---|---|---|---|
+    | Month-to-month (329) | 0.957 | 0.918 | 416 | 431 |
+    | One-year (36) | 0.444 (16 of 36) | 0.250 (9 of 36) | 133 | 168 |
+    | Two-year (9) | 0.222 (2 of 9) | 0.000 (0 of 9) | 52 | 45 |
+    | Female (193) | 0.881 | 0.834 | 308 | 314 |
+    | Male (181) | 0.901 | 0.829 | 293 | 330 |
+    | Senior (98) | 0.929 | 0.898 | 101 | 115 |
+    | Not senior (276) | 0.877 | 0.808 | 500 | 529 |
+    | All (374) | 0.890 | 0.832 | 601 | 644 |
+
+    **In plain terms:** Pricing the call list beats calling everyone on every split I tried. A rule that calls only month-to-month customers gets most of the way there, and the model almost never flags a long-contract customer who is about to leave, so both need checking on fresh data before rollout.
+  figures: [bootstrap_ci, fairness_slices, precision_recall_curve]
 - id: conclusions
   text_md: |
-    ## Results summary
+    ## What I would reuse
 
-    In the bootstrap figure, look at the cost-delta distribution and its
-    interval. Cost delta means the served cost minus the contact-everyone
-    cost. The measured cost is `$601` versus `$1,035` on the frozen 1,409-row
-    holdout, a `41.9%` cut. The observed cost delta is `−$434`. Its `95%` confidence interval
-    (`CI`) is [−$508, −$353]. This interval estimates a range
-    for the saving from repeated customer resamples. Across `20` repeated
-    splits with the threshold re-selected each time, the delta's median is
-    `−$392` and its `95%` range is [`−$439`, `−$340`]; the committed split
-    sits inside that range, on its favorable side. A simple contract-rule
-    baseline contacts only month-to-month customers. Across the same `20`
-    repeated splits, the served-minus-rule cost margin has median `−$23` per
-    split and ranges from `−$67` to `+$28`; the served model loses to this
-    baseline in `4` of `20` splits (`reports/repeated_splits.json`).
-    Contacting nobody would cost `$1,870` on the same holdout (`374` churners
-    at `$5` each).
+    The mistake I would not repeat is choosing the cutoff on the test set. Early versions of this project read the holdout bill to pick the cutoff, which made the holdout bill part of the fit. **If you tune a decision threshold, choose it on out-of-fold training predictions, save it to a file, and make evaluation and serving load that file.** Then neither can quietly re-tune on the data it is supposed to judge.
 
-    The pipeline diagram shows numeric and categorical preprocessing branches
-    joining at a `ColumnTransformer` before the classifier. Raw and isotonic
-    scoring share those prepared features. Their comparison gives the ECE
-    improvement of `0.028` → `0.016` and the frozen policy cost improvement of
-    `$644` → `$601` on the holdout. A separate three-fold OOF cost search froze
-    the served threshold of `0.175` under the 1-versus-5 cost model. The bootstrap
-    holds thresholds fixed, so its interval does not measure selection
-    uncertainty.
+    **Price the rule an expert would write before you claim a model's saving.** Against contacting everyone, this model saves about two fifths of the bill. Against calling month-to-month customers only, it saves a median of $23 per split and sometimes loses. Without that comparison the article would overstate what the model adds.
 
-    [full evaluation report](https://amm-ds.github.io/portfolio/projects/05-ml-pipeline-churn/) · [try the live demo](https://amm-ds.github.io/portfolio/demos/churn-sandbox/)
+    **Calibrate before you set a cost cutoff.** On calibrated scores the training-side cutoff landed next to the break-even the prices imply, and it moved in the expected direction when the prices moved. On raw scores, the training-side cutoff missed the holdout's cheapest point.
+
+    **Slice the policy you serve, not the model you trained.** My fairness numbers once described the raw model at its own cutoff. The served policy flags different customers, and on two-year contracts the difference is between catching none and catching some.
+
+    **Ship the preparation inside the model.** One fitted pipeline turns a raw CRM row into a score, so the serving API and a client's extract cannot drift from what training saw.
 
     ## Limits
 
-    - Final metrics come from one random snapshot split. Bootstrap resamples
-      do not capture model-search or threshold-selection instability. Across
-      `20` repeated splits with the threshold re-selected each time, the cost
-      delta ranges `−$439` to `−$340` (`reports/repeated_splits.json`); the
-      headline keeps the committed split.
-    - Neither visual has a time axis. They support no drift, seasonality,
-      or causal claim. Temporal validation waits for a time-stamped feed
-      from the data owner.
-    - The pipeline diagram shows shared preprocessing before raw or calibrated
-      scoring. Fairness numbers describe the raw model at its OOF-frozen
-      threshold, not the served calibrated policy.
-    - The source covers one operator and 21 columns; the pipeline uses 4
-      model features. Transfer to other customer bases is plausible, not measured.
+    - Final metrics come from one random snapshot split. Bootstrap resamples do not capture model-search or threshold-selection instability. Across 20 repeated splits with the threshold re-selected each time, the cost delta has median −$392 and 95% range −$439 to −$340; the committed split (−$434) sits inside that range, on its favorable side, and the headline keeps it.
+    - The snapshot has no time axis, so it supports no drift, seasonality or causal claim. Temporal validation waits for a time-stamped feed from the data owner.
+    - Costs encode an assumed 1-versus-5 mistake price. They are modeled cost units, not revenue, savings realized in production, or ROI.
+    - Fairness slices describe the served isotonic policy at its OOF-frozen 0.175 threshold, with the raw model at 0.225 shown beside it. Contract-length recall stays low on longer contracts even under the served policy: 0.444 one-year (16 of 36) and 0.222 two-year (2 of 9), against 0 of 9 for the raw model. Nine two-year churners are too few for a stable recall estimate, so longer-contract recall is a rollout gate on fresh data.
+    - A month-to-month-only contact rule captures most of the saving. Served-minus-rule cost has median −$23 per split, range −$67 to +$28, and the served model loses on 4 of 20 splits.
+    - The XGBoost settings come from an earlier search whose record was not kept; the selection artifact records zero trials and no search score. No CatBoost or tabular foundation-model arm was run.
+    - The source covers one operator and 21 columns; the pipeline uses 4 model features. Transfer to other customer bases is plausible, not measured.
+
+    The [full evaluation report](https://amm-ds.github.io/portfolio/projects/05-ml-pipeline-churn/) holds every figure, and the [live demo](https://amm-ds.github.io/portfolio/demos/churn-sandbox/) lets you move the cutoff yourself and watch the bill change.
 
     ## Exact numbers
 
-    Cost model. FP means false positive, a customer contacted who would
-    have stayed. FN means false negative, a churner the list misses:
+    Cost model. FP means false positive, a customer contacted who would have stayed. FN means false negative, a churner the list misses:
 
     | cost parameter | value | meaning |
     |---|---|---|
@@ -299,31 +220,19 @@ sections:
     | holdout churn rate | 26.5% | 374 of 1,409 customers |
     | threshold grid | 41 points (0.00–1.00) | training-side OOF cost search |
 
-    Holdout results at thresholds frozen before scoring, with run identifiers
-    in `reports/metrics.json`. XGB is `XGBoost`, the selected model that
-    combines gradient-boosted trees:
+    The served list flags 729 of 1,409 holdout customers and catches 333 of 374 churners (`analysis.slices_calibrated.overall`: precision 0.457, recall 0.890), so its cost is 396 wasted offers × $1 plus 41 missed churners × $5 = $601.
 
-    | run | threshold | ROC-AUC | F1 (macro) | ECE | business cost ($) |
-    |---|---|---|---|---|---|
-    | contact everyone (fixed) | 0.000 | 0.5000 | 0.2098 | – | 1,035 |
-    | logistic, default | 0.500 | 0.8292 | 0.7022 | – | 691 |
-    | logistic, OOF-frozen | 0.450 | 0.8292 | 0.6796 | – | 655 |
-    | selected raw XGB | 0.225 | 0.8387 | 0.6981 | 0.028 | 644 |
-    | selected + isotonic ← served | 0.175 | 0.8317 | 0.6745 | **0.016** | **601** |
+    Contact-nobody, the opening's policy: 1,035 of 1,409 holdout customers stay, so it is 73.5% accurate, and it misses all 374 churners for a cost of $1,870 at $5 each. Every candidate's holdout cost curve reaches $1,870 at a cutoff of 1.0, the highest point on each curve. Contact-everyone (`naive_majority` in `reports/metrics.json`) is 26.5% accurate and costs $1,035. Break-even reasoning: with an offer at $1 and a lost customer at $5, contacting a customer with churn probability p is cheaper when 1 − p < 5p, that is p > 1/6.
 
-    Isotonic calibration ties many scores, which reduces ranking resolution;
-    this explains the small `ROC-AUC` decrease from `0.8387` to `0.8317` while
-    calibration error and frozen-policy cost improve.
+    Headline bootstrap (`analysis.cost_delta_ci`): the exact calibrated policy minus contact-everyone is −$434, 95% CI [−$508, −$353], over 2,000 paired holdout resamples at fixed thresholds. Against logistic-at-0.5 (`analysis.cost_delta_ci_logreg`), the paired delta is −$90, 95% CI [−$159, −$26], 2,000 resamples. Cost falls $1,035 → $601 (−41.9%) against contacting everyone.
 
-    Compare the last row with the bootstrap figure: cost falls `$1,035` → `$601`
-    (`−41.9%`) versus contacting everyone. The observed cost delta is `−$434`, with
-    `95%` `CI` [−$508, −$353] over `2,000` paired resamples at fixed thresholds.
-    The committed reports do not retain a numeric interval against
-    logistic-at-0.5, so this article does not quote one.
+    Repeated splits (`reports/repeated_splits.json`, seeds 1000–1019): each split refits the calibrated model and re-selects its threshold from its own stratified three-fold OOF predictions. Cost delta against contact-everyone: median −$392 (−391.5), 95% range [−$439, −$340] (−438.6 to −340.4, linear percentiles), minimum −$441, maximum −$338, all below zero. Re-selected thresholds: median 0.175, range 0.15 to 0.225, 4 distinct values. Reproduction gate: seed 42 reproduced calibrated cost 601, naive cost 1,035 and threshold 0.175 exactly before any new split was priced. Month-to-month-only rule: median cost $667.5, median delta −$367.5 against contact-everyone; served-minus-rule median −$23 per split, range −$67 to +$28; the served model loses on 4 of 20 splits (seeds 1004, 1008, 1010 and 1014; seed 1004: rule $651, model $679).
 
-    Cost-model sensitivity, re-scored via `cli sensitivity` into
-    `reports/sensitivity.json`, re-freezes each cutoff from the same persisted
-    training OOF predictions before scoring the holdout:
+    Holdout cost curves (`reports/figures/business_cost_curve.json`): the minimum over the 41-point grid is $611 for logistic, $619 for raw XGBoost and $601 for the isotonic model. The OOF-frozen cutoffs cost $655 (logistic, 0.450), $644 (raw, 0.225) and $601 (isotonic, 0.175), so only the calibrated cutoff coincides with its holdout minimum. These minima are diagnostics, not selections.
+
+    Isotonic calibration ties many scores, which reduces ranking resolution; this explains the small ROC-AUC decrease from 0.8387 to 0.8317 while calibration error and frozen-policy cost improve.
+
+    Cost-model sensitivity, re-scored via `cli sensitivity` into `reports/sensitivity.json`, re-freezes each cutoff from the same persisted training OOF predictions before scoring the holdout:
 
     | FN cost | served threshold | served cost | contact-everyone cost | delta 95% CI |
     |---|---|---|---|---|
@@ -331,10 +240,15 @@ sections:
     | 5 | 0.175 | 601 | 1,035 | [−508, −353] |
     | 8 | 0.150 | 718 | 1,035 | [−418, −204] |
 
-    Record. CV means cross-validation, which estimates training performance
-    on held-out folds. For expert readers, `n_estimators` counts trees,
-    `learning_rate` scales each tree's contribution, `max_depth` limits tree
-    depth, and `subsample` sets the fraction of rows used:
+    Calibration helps at all three tested prices: raw → calibrated cost $518 → $514 at FN 3, $644 → $601 at FN 5, and $725 → $718 at FN 8. Every contact-everyone interval excludes zero.
+
+    Feature importance on the selected model. Holdout F1 decrease after shuffling one column, five repeats: tenure 0.213, contract 0.174, internet service 0.088, monthly charges 0.033. Business-cost increase at t = 0.175, demographics excluded (`analysis.cost_permutation_importance`): `tenure_months` +408.3, `contract` +243.9, `monthly_charges` +94.7, `internet_service` +44.6.
+
+    External placement: this project's single holdout split has ROC-AUC 0.829–0.839 (including the 0.829 logistic arm), just below published IBM Telco results of 0.840–0.846 for tuned XGBoost, CatBoost and LightGBM. The repeated-split study also reports logistic regression at 0.845 and tabular foundation models at 0.848–0.850 as 10-split means, not single-split scores; no CatBoost or TabPFN arm was run here ([arXiv:2611.12942](https://arxiv.org/abs/2611.12942), Table 17; [arXiv:2607.10260](https://arxiv.org/abs/2607.10260), Table VIII).
+
+    Exploratory profile (`reports/figures/eda_churn_profile.json`, all 7,043 customers): churn rate 42.7% month-to-month, 11.3% one-year, 2.8% two-year; mean monthly charge $74.4 for churners against $61.3 for stayers; mean tenure 18.0 months against 37.6. Holdout contract mix: 773 month-to-month (329 churners), 300 one-year (36), 336 two-year (9). The served policy flags 19 two-year customers, 2 of them churners (precision 0.105, slice cost $52).
+
+    Record. CV means cross-validation, which estimates training performance on held-out folds. For expert readers, `n_estimators` counts trees, `learning_rate` scales each tree's contribution, `max_depth` limits tree depth, and `subsample` sets the fraction of rows used:
 
     | record | detail |
     |---|---|
@@ -342,38 +256,17 @@ sections:
     | operating policy | stratified three-fold OOF predictions on all 5,634 training rows; raw OOF cost $2,440 versus calibrated $2,425, a small training-side advantage; threshold 0.175 frozen before holdout scoring and loaded unchanged by evaluation and serving |
     | fairness slices | served isotonic at t=0.175 (`analysis.slices_calibrated`, plotted in `fairness_slices.json` alongside raw XGBoost at t=0.225): served gender recall 0.881 female / 0.901 male; senior recall 0.929 versus 0.877 non-senior; contract recall 0.957 month-to-month, 0.444 one-year (misses 20/36), 0.222 two-year (catches 2/9, misses 7/9), total cost 601; raw XGBoost at t=0.225 scores 0.918 / 0.250 / 0.000 (misses 27/36 one-year and 0/9 two-year), total cost 644 |
 
-    **Pipeline:** one fitted scikit-learn Pipeline applies every preparation
-    step in a fixed order. Numeric and categorical branches, including
-    `internet_service`, join at a `ColumnTransformer` before classification.
-
-    ```diagram auto-05-ml-pipeline-churn-4
-    ```
-
     ## Protocol
 
-    The pipeline diagram and bootstrap figure use this protocol:
+    - **Split:** stratified `80/20` at seed 42 → `5,634` training rows and the `1,409`-row holdout, scored once. The raw selected base learner fits on `80%` of training rows; the separate `20%` fits isotonic calibration.
+    - **Threshold selection:** stratified three-fold OOF predictions price `41` grid points spaced by `0.025`. Raw OOF cost is `$2,440` versus `$2,425` calibrated, so the training-side calibrated advantage is small. The calibrated figure is committed in `reports/models/serving/meta.json` (`training_oof_min_cost`); both persist in `data/operating_policy.json`, which is local and not committed, before evaluation or serving.
+    - **Judging:** one cost model and one holdout; `ROC-AUC`, macro F1, business cost at each frozen policy, and `10`-bin ECE; fairness slices on contract, gender, and senior status for both the served isotonic policy (`analysis.slices_calibrated`) and the raw model (`analysis.slices`).
+    - **Uncertainty:** paired bootstraps use `2,000` resamples at fixed thresholds to compare the exact calibrated policy with contact-everyone and with logistic-at-0.5. They measure row-sampling variation, not selection instability; the 20 repeated splits in `reports/repeated_splits.json` add threshold re-selection.
+    - **Synthetic twin:** `8.8%` churn, planted nulls, and one `9,999` outlier charge provide `CI` evidence only.
+    - **Worked examples:** demo profiles and their served churn probabilities (0.5961 for the month-to-month fiber customer, 0.0345 for the two-year DSL customer) come from `reports/demo_payload.json` `customers`; the contract and charge profile from `reports/figures/eda_churn_profile.json`; slices from `reports/metrics.json` `analysis`; the rule-versus-model splits from `reports/repeated_splits.json` `splits`; holdout cost curves from `reports/figures/business_cost_curve.json`. The earlier holdout-selected protocol and its retired intervals are recorded in DESIGN.md.
 
-    - **Split:** stratified `80/20` at seed 42 → `5,634` training rows and the
-      `1,409`-row holdout, scored once. The raw selected base learner fits on
-      `80%` of training rows; the separate `20%` fits isotonic calibration.
-    - **Threshold selection:** stratified three-fold OOF predictions price
-      `41` grid points spaced by `0.025`. Raw OOF cost is `$2,440` versus `$2,425`
-      calibrated, so the training-side calibrated advantage is small. Thresholds
-      and OOF costs persist in
-      `data/operating_policy.json` before evaluation or serving.
-    - **Judging:** one cost model and one holdout; `ROC-AUC`, macro F1,
-      business cost at each frozen policy, and `10`-bin ECE; fairness slices on
-      contract, gender, and senior status.
-    - **Uncertainty:** one retained bootstrap uses `2,000` paired resamples at
-      fixed thresholds to compare the exact calibrated policy with
-      contact-everyone. Logistic-at-0.5 remains a point-cost comparator without
-      a retained interval. The bootstrap measures row-sampling variation, not
-      selection instability.
-    - **Synthetic twin:** `8.8%` churn, planted nulls, and one `9,999` outlier
-      charge provide `CI` evidence only.
-
-    **In plain terms:** Targeting high-risk customers cuts retention cost from $1,035 to $601 (42% savings) on this snapshot, though fresh-month testing and fairness checks are required before live rollout.
-  figures: [bootstrap_ci]
+    **In plain terms:** For a retention team, a priced call list is a safe step up from calling everyone, though a simple contract rule gets most of the same gain. Before rollout, the open questions are whether the saving holds on later customers and whether long-contract churners get caught at all.
+  figures: []
 roadmap:
 - status: shipped
   title: Pin one reproducible panel and twin

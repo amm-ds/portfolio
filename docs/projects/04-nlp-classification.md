@@ -3,17 +3,27 @@
 **Domain:** Deep learning NLP · **Data:** AG News (real, HuggingFace `fancyzhx/ag_news`) ·
 **Status:** Working showcase
 
-> AG News: committed reference selects the cascade; replication selects transformer instead (validation macro-F1 0.9602 → 0.9577; fresh 0.9529 → 0.9519). Reference: 22/1,000 fresh reviews, $0.023671 cloud-equivalent. License: research purposes.
->
-> The headline cascade decision flips on re-run even though the divergence stays within the 0.003 replication tolerance. Bounded-test improvement still holds in the replication; only fresh non-regression fails.
+> The decision flipped on a rerun. On AG News, LLM review of the 22 least-confident items per 1,000 lifted fresh macro-F1 from 0.9529 to 0.9539 ($0.023671 cloud-equivalent), then fell to 0.9519 on replication: a tie with the plain transformer. License: research purposes.
 >
 > [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/04-nlp-classification)
 
-The committed cascade delta is +0.001 macro-F1: no measurable change, not
-established superiority. A per-row replication instead has a fresh delta of
-−0.0011 macro-F1, with paired 95% interval [−0.0081, +0.0060] (McNemar b = 6,
-c = 7, p = 1.000), so that replication delta is not distinguishable from zero.
-The dollar figure is a rate-card estimate rather than an observed cloud bill.
+The model I would have shipped changed when I ran the experiment again. I built
+a news sorter for the four AG News topics: a transformer labels every article,
+and the few it doubts go to a hosted language model for a second opinion. My
+adoption rule keeps that review step only if it improves the bounded test set
+and does not lower the score on a separate, fresh holdout.
+
+In the committed run, the reviewer saw 22 of 1,000 fresh articles and moved
+macro-F1 by +0.001, so the rule picked the review step. That is no measurable
+change, not established superiority. I then reran the reviewer with every
+decision saved per row. The rerun's fresh delta is −0.0011 macro-F1, with
+paired 95% interval [−0.0081, +0.0060] (McNemar b = 6, c = 7, p = 1.000), so
+that replication delta is not distinguishable from zero either. The headline
+cascade decision still flipped on re-run, even though the divergence stays
+within the 0.003 replication tolerance: bounded-test improvement holds in the
+replication, and only fresh non-regression fails. A review step that changes
+about one answer in a thousand cannot be validated on a thousand items. The
+dollar figure is a rate-card estimate rather than an observed cloud bill.
 
 The task is to sort English headline-plus-description items into four topics.
 A transformer predicts every item; only predictions below the validation-fitted
@@ -32,6 +42,22 @@ regression remains the cheaper baseline.
   quality delta; do not claim superiority without paired uncertainty.
 
 ## Key results
+
+Neither policy wins on the evidence I have. The full-data transformer does the
+real work, and the review step's effect is too small to measure on these
+test sets.
+
+- **The reviewer's changes cancel out.** In the per-row rerun it changed 13 of
+  the 22 fresh answers it saw: 6 to the right topic and 7 away from it. Eight
+  of the 13 swapped Business and Sci/Tech in one direction or the other.
+- **The gate cannot see most mistakes.** The full-data transformer gets 47
+  fresh articles wrong, and only 10 of them fall below τ=0.6, so even a perfect
+  reviewer could fix at most about a fifth of them.
+- **A bigger test leans the same way but does not settle it.** On the 6,600
+  test rows outside the bounded set, the frozen gate sends 154 items to review
+  and macro-F1 rises by +0.0018, but the paired interval still includes zero.
+- **The transformer is in line with public work.** On all 7,600 test rows it
+  ties a public DistilBERT checkpoint fine-tuned on AG News (see Limits).
 
 The full 120k fine-tune of DistilBERT (seed 42, two epochs) reaches **0.9460
 macro-F1** on the shared 1,000-row bounded test split and **0.9529** on the
@@ -81,13 +107,17 @@ once at frozen τ=0.6 (`reports/llm_cascade_full_test.json`), the **6,600
 disjoint rows** (154 reviews) show macro-F1 **0.9459 → 0.9477** (+0.0018,
 paired 95% CI [−0.0003, +0.0042]; accuracy 0.9459 → 0.9477, +0.0018 [−0.0003,
 +0.0042]; McNemar b = 37, c = 25, p = 0.162), and all **7,600 rows** (170
-reviews, $0.037022 cloud-equivalent) show macro-F1 **0.9459 → 0.9478** (+0.0018
-[−0.0002, +0.0040]; McNemar b = 41, c = 27, p = 0.114). The full-test cascade
-gain is **not distinguishable at n = 6,600**; the cascade stays the selected
-policy with that caveat. Exact artifacts:
-`projects/04-nlp-classification/reports/llm_cascade.json` (committed reference),
-`reports/llm_cascade_paired_ci.json` (replication interval), and
+reviews, $0.037022 cloud-equivalent metered spend; $0.040781 at the rate card)
+show macro-F1 **0.9459 → 0.9478** (+0.0018 [−0.0002, +0.0040]; McNemar b = 41,
+c = 27, p = 0.114). The full-test cascade gain is **not distinguishable at
+n = 6,600**; the cascade stays the selected policy with that caveat. Exact
+artifacts: `projects/04-nlp-classification/reports/llm_cascade.json` (committed
+reference), `reports/llm_cascade_paired_ci.json` (replication interval), and
 `reports/llm_cascade_full_test.json` (full-test frozen-τ evaluation).
+
+This chart shows the full-data transformer against the committed cascade on all
+three splits, and below it both runs' fresh changes: the replication's interval
+straddles zero.
 
 ![Committed cascade scores and separate fresh deltas for the committed run and replication; the replication interval includes zero](../assets/projects/04-nlp-classification/llm_cascade_comparison.png){ width="100%" }
 
@@ -106,26 +136,44 @@ explain the scale gain.
 | 36k | `distilbert_scale_40000` | MPS | 0.9320 | 0.9331 |
 | 108k | `distilbert_full_120k` | MPS | 0.9464 | **0.9460** |
 
+This chart shows DistilBERT's bounded-test macro-F1 rising at every data step
+on the same device and settings.
+
 ![Controlled data-scale ladder: test macro-F1 rises with training rows on the same MPS protocol](../assets/projects/04-nlp-classification/scale_ladder.png){ width="100%" }
 
 ### Training, calibration, and errors
 
-In `training_curve`, read the two histories separately: the solid two-epoch
+The full-data training curve holds two separate histories: the solid two-epoch
 headline run and the dotted four-epoch probe have different learning-rate
 schedules. The star marks only the headline endpoint. The probe peaks at
 validation macro-F1 0.9477 in epoch 3, then declines while validation loss
 rises; extra epochs overfit rather than establish a better champion.
 
+This chart shows, for the full-data DistilBERT, that a longer run peaks once
+and then overfits.
+
 ![Separate full-data histories: the two-epoch headline run and the four-epoch probe, which peaks in epoch 3 and then overfits](../assets/projects/04-nlp-classification/training_curve.png){ width="100%" }
 
 Temperature scaling is implemented, but neither the fitted temperature nor a
 before/after ECE pair is committed, so no calibration improvement is claimed.
-In `confusion_matrix_selected`,
-Business → Sci/Tech is the dominant bounded-test error at 25 of 250 Business
-items. The selected bounded model records 25/250 and the full-data model 14/250;
-more data reduces but does not remove this ambiguity.
+The gate runs on the full-data transformer's raw maximum softmax probability.
+
+The two confusion matrices below come from different models on the same 1,000
+bounded-test rows. For the selected bounded model (`distilbert_tuned`, trained
+on the 3,600-row sample), Business → Sci/Tech is the dominant bounded-test
+error at 25 of 250 Business items. The full-data model records 14/250; more
+data reduces but does not remove this ambiguity. The selected bounded model's
+misses include "Dell Exits Low-End China Consumer PC Market" (labelled Sci/Tech,
+predicted Business) and "U.S. Misses Cut in Olympic 100 Free" (labelled World,
+predicted Sports), both defensible readings of the headline.
+
+This matrix is the selected bounded model, not the headline model: Business
+read as Sci/Tech is its largest error.
 
 ![Actual versus predicted topics for the selected bounded model; Business to Sci/Tech remains the dominant confusion](../assets/projects/04-nlp-classification/confusion_matrix_selected.png){ width="100%" }
+
+This matrix is the full-data headline model on the same rows, using the
+transformer predictions saved in the per-row replication.
 
 ![The headline full-data model on the same bounded test rows; Business to Sci/Tech falls to 14 of 250](../assets/projects/04-nlp-classification/confusion_matrix_full_data.png){ width="100%" }
 
@@ -151,12 +199,22 @@ probe. Data: `reports/latency_probe.json`.
 
 ## Limits
 
-- The evidence covers English-only, single-label items with four clean topics;
-  hybrid Business/Sci-Tech articles need a multi-label contract.
+- The τ=0.6 threshold was fit on the bounded 400-row validation split, and 356
+  of those rows (89%) are training rows for the full-data model it gates, so
+  that fit is mostly in-sample. Test and fresh remain disjoint from its
+  training set.
 - Committed cascade deltas are small and cover 44 reviews on fixed splits. The
   separate replication's fresh delta is −0.0011, with paired 95% interval
-  [−0.0081, +0.0060] (McNemar p = 1.000). That inconclusive replication does
-  not justify reviewing every item with an LLM.
+  [−0.0081, +0.0060] (McNemar p = 1.000), and the 6,600-row full-test gain is
+  not distinguishable at n = 6,600. That inconclusive evidence does not justify
+  reviewing every item with an LLM.
+- The selected-model confusion matrix and the quoted misclassifications come
+  from the bounded, validation-selected model (`distilbert_tuned`), not the
+  full-data headline model.
+- Calibration is not measured: no fitted temperature or before/after ECE is
+  committed, and the gate uses raw confidence.
+- The evidence covers English-only, single-label items with four clean topics;
+  hybrid Business/Sci-Tech articles need a multi-label contract.
 - Published [XLNet results](https://arxiv.org/abs/1906.08237) report about 95.5%
   accuracy on the full AG News test set. Locally scored on all 7,600 AG News
   test rows (`reports/distilbert_full_test_7600.json`), this project's full-120k
@@ -165,7 +223,7 @@ probe. Data: `reports/latency_probe.json`.
   checkpoint (paired bootstrap delta −0.0020, 95% CI [−0.0051, +0.0011],
   statistically indistinguishable).
 - Serving speeds are machine-specific, and quantized quality is not measured on
-  test data.
+  test data. Dollar figures are rate-card or metered estimates, not bills.
 
 ## Artifacts and reproduction
 
@@ -174,6 +232,8 @@ probe. Data: `reports/latency_probe.json`.
 - `story.yaml` — canonical eight-section case study
 - `reports/metrics.json` and `reports/llm_cascade.json` — committed measurements;
   `reports/selection.json` and `reports/fresh_holdout.json` are local, not committed
+- `reports/llm_cascade_rows_20261126.jsonl` — per-row replication decisions;
+  `reports/misclassification_examples.json` — bounded-model error examples
 - `reports/figures/` — interactive figure payloads
 
 ```bash

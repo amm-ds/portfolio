@@ -1,390 +1,194 @@
 project_id: 04-nlp-classification
-short_version: |
-  AG News: committed reference selects the cascade; replication selects transformer instead (validation macro-F1 0.9602 → 0.9577; fresh 0.9529 → 0.9519). Reference: 22/1,000 fresh reviews, $0.023671 cloud-equivalent. License: research purposes.
+short_version: "The decision flipped on a rerun. On AG News, LLM review of the 22 least-confident items per 1,000 lifted fresh macro-F1 from 0.9529 to 0.9539 ($0.023671 cloud-equivalent), then fell to 0.9519 on replication: a tie with the plain transformer. License: research purposes."
 sections:
 - id: background
   text_md: |
-    **A full-data transformer sorts fresh news at `0.9529` `macro-F1`; reviewing `22` uncertain items adds only `+0.001`.**
-    `AG News` holds `127,600` items (`120k` train). A `TF-IDF` keyword model scores `0.8714` on bounded test at `~40×` speed and zero token cost, while the full-data transformer reaches `0.9529` on the fresh holdout before any `LLM` review.
+    The model I would have shipped changed when I ran the experiment again.
+
+    I built a news sorter for the four AG News topics. A transformer labels every article, and the few it doubts go to a hosted language model for a second opinion. My rule adopts that review step only if it improves one test set without lowering a second, fresh one.
 
     ```diagram auto-04-nlp-classification-3
     ```
 
-    Follow the routing flow in three steps:
+    Only articles below the confidence gate reach the reviewer, so it can change only answers the transformer already doubted.
 
-    - **Fast pass:** Score every item locally with the full-data transformer.
-    - **Confidence gate (`τ = 0.6`):** Send only the uncertain `2.2%` (`22` per `1,000`) to the `kimi-for-coding` reviewer.
-    - **Outcome:** The committed reference reaches fresh `macro-F1` `0.9539` (`+0.001`). A separate per-row replication instead has a fresh delta of `−0.0011`; its paired 95% interval is [`−0.0081`, `+0.0060`] (McNemar p = `1.000`), so that replication delta is not distinguishable from zero.
+    In the committed run, the reviewer saw 22 of 1,000 fresh articles and moved macro-F1, which weights all topics equally, from 0.9529 to 0.9539 for an estimated $0.023671, so the rule picked the review step. A rerun with every decision saved reversed it: the reviewer fixed 6 answers and broke 7, and the rule picked the plain transformer. The paired 95% interval on the rerun's change runs from −0.0081 to +0.0060 (McNemar p = 1.000), so neither run can tell the two policies apart.
 
-    We next define the rungs each candidate must climb ([Objectives →](#sec-objectives)).
+    A review step that changes about one answer in a thousand cannot be validated on a thousand items.
 
-    **In plain terms:** The local neural model gets 95.3% of fresh articles right; a large AI model double-checks 22 uncertain cases per 1,000, but the tiny improvement is not proven to be real.
+    **In plain terms:** The transformer alone gets roughly nineteen in twenty fresh articles right. The language-model review costs pennies, but no test so far shows that it helps.
   figures: []
 - id: objectives
   text_md: |
-    **The goal is to find the cheapest model step that earns its measured
-    gain.** The ladder diagram shows five rungs, from two simple floors to a
-    transformer fitted on 108k training rows with 12k held out for validation. A floor is a
-    trivial reference policy. The first always predicts the majority topic.
-    The second makes seeded random guesses. A seed fixes a random starting
-    point so another run can repeat it.
-
-    The third rung uses `TF-IDF` with logistic regression. `TF-IDF` means term
-    frequency-inverse document frequency. It turns words into numbers based
-    on how often they appear and how distinctive they are. Logistic
-    regression uses those numbers to estimate topic probabilities. The last
-    two rungs train a compact transformer on the bounded, or size-limited,
-    sample and then on all available rows.
-
-    Each rung must beat the one below it. Otherwise, its extra cost buys no
-    measured gain. The judge below the diagram uses two metrics:
-
-    - **Accuracy:** the share of all predictions that are correct.
-    - **Macro-F1:** the unweighted mean of per-topic F1, so a rare topic
-      counts as much as a common one.
-
-    The protocol follows the diagram's order:
-
-    - Beat both trivial floors before claiming value from a complex model.
-    - Establish the keyword baseline before testing a transformer.
-    - Tune and select with a seeded validation protocol; report paired
-      uncertainty and allow an inconclusive result.
-    - Keep every bounded rung reproducible on a laptop, then test the full
-      120k split.
+    The obvious way to sort news with a language model is to send it every article. That is the most expensive option, and it skips the question that matters: how much does each step up in cost actually buy? So I built a ladder of models, cheapest first, and fixed the rules for climbing it before scoring anything.
 
     ```diagram auto-04-nlp-classification-1
     ```
 
-    The final node in the diagram records the main caveat. Validation selects
-    the hyperparameter-optimization (`HPO`) candidate, but its paired interval crosses zero, so the tuning
-    result is inconclusive. Test labels are excluded from that decision.
-    Starting with the largest model would spend the budget before establishing
-    a cheaper comparison.
+    Every rung faces the same judge on the same test set, so a gap between two rungs can only come from the models.
 
-    We next fix the four data views that keep these five rungs and one judge
-    fair ([Data →](#sec-data)).
+    Two floors come first: always predicting the most common topic, and seeded random guessing. A model that cannot beat them has learned nothing. Next is a keyword model (TF-IDF with logistic regression), which is fast, free to run and hard to beat on short text. The transformer comes last, first on a small sample that trains on a laptop and then on the full training split. Each rung must beat the one below it, or its extra cost buys nothing I can measure.
 
-    **In plain terms:** Every text classifier must beat simple guessing on both overall accuracy and topic balance, with the final choice locked on validation data rather than test-set luck.
+    The judge reports accuracy and macro-F1, the mean of the per-topic F1 scores, so a weak topic cannot hide behind strong ones. I chose candidates on validation data only and scored the test sets once, with a paired interval on each comparison so that a result could come back inconclusive.
+
+    The review step had the hardest rule to set. It is adopted only if it raises macro-F1 on the bounded test set and does not lower it on the fresh holdout. I wrote "does not lower" as a strict comparison, and on 1,000 items one changed answer moves macro-F1 by about 0.001. A one-answer swing is enough to flip the decision, and that is what happened.
+
+    | Rung or rule | Target | Result |
+    |---|---|---|
+    | Floors (majority topic, random guessing) | the bar every model must clear | macro-F1 0.1000 and 0.2533 on the bounded test |
+    | Keyword model (TF-IDF + logistic regression) | beat both floors | 0.8714 |
+    | Transformer, 3,600-row sample | beat the keyword model | 0.9021 untuned; 0.9011 for the validation-selected tuned model |
+    | Transformer, full training split | beat the sample model | **0.9460** |
+    | Model choice | validation only, with a paired interval | tuning chosen by +0.0073; interval crosses zero |
+    | Review step on the bounded test | cascade above transformer | committed 0.9460 → 0.9490; rerun 0.9460 → 0.9470 |
+    | Review step on the fresh holdout | cascade not below transformer | committed 0.9529 → 0.9539 (pass); rerun 0.9529 → 0.9519 (fail) |
   figures: []
 - id: data
   text_md: |
-    `AG News` holds `127,600` headline-plus-description items across four topics.
-    The standard training portion has 120k rows. Its license is limited to
-    research purposes per
-    [the dataset card](https://amm-ds.github.io/portfolio/data-registry/ag-news/).
-    The data-lineage diagram shows how four fixed views make the model ladder
-    a fair comparison.
+    AG News holds 127,600 headline-plus-description items in four topics, with 120,000 for training and 7,600 for testing. Its licence allows research use only, per [the dataset card](https://amm-ds.github.io/portfolio/data-registry/ag-news/). The items read like wire copy, and some of the labels are close calls: "Amazon Snaps Up China's Largest Web Retailer" is labelled Business, while "Dell Exits Low-End China Consumer PC Market" is labelled Sci/Tech.
 
-    Follow the four views in the diagram:
+    Those two headlines show what makes this data hard. Both describe an American technology company changing its business in China, and they carry different labels. A model that learns "tech company plus market move" will miss one of them, and more training cannot settle a boundary the labels themselves do not draw cleanly. That boundary comes back in every section from here on.
 
-    - **Sample split:** a seeded, stratified sample has `3,600` training rows,
-      400 validation rows, and a 1,000-article test set with exactly 250 per
-      topic. Stratified means each split preserves the topic balance.
-      Validation data guides model choices. Test data measures the result.
-    - **Full split:** the full 120k portion supplies 108k training rows and
-      12k validation rows, with the same test set. This tests whether the
-      recipe scales beyond the laptop-friendly sample.
-    - **Fresh holdout:** `1,000` articles come from the test partition's other `6,600` rows.
-      A holdout is data kept out of training and fitting. This one is disjoint
-      by construction, so no article overlaps the bounded test set.
-    - **Scale ladder:** the same seeded protocol runs at 3.6k, 10.8k, 36k, and
-      108k training rows. Only data size changes.
+    Five fixed views keep the comparisons fair, and each one exists for a reason:
+
+    | View | Size | Why it exists |
+    |---|---|---|
+    | Bounded sample | 3,600 train / 400 validation, seeded and stratified | Fast enough to tune on a laptop |
+    | Bounded test | 1,000 articles, exactly 250 per topic | One shared test for every rung |
+    | Full split | 108k train / 12k validation from the 120k training portion | Tests whether the recipe scales |
+    | Fresh holdout | 1,000 articles from the other 6,600 test rows | A second test that no choice ever saw |
+    | Scale ladder | 3.6k, 10.8k, 36k and 108k training rows | Changes data size and nothing else |
+
+    The fresh holdout is disjoint from the bounded test by construction, so no article is scored twice in the main comparison. Later I scored the whole test partition at the frozen gate, and the 6,600 rows outside the bounded test became the larger check in the results.
 
     ```diagram auto-04-nlp-classification-2
     ```
 
-    The validation branch freezes bounded-model selection and threshold fitting
-    before test scoring. The separate 6,600-row branch feeds the fixed fresh
-    holdout. Bounded-test improvement and fresh-holdout non-regression then gate
-    cascade adoption. Equal topic shares in the shared test set prevent class
-    priors, or topic frequencies, from explaining a score gap.
-
-    We next inspect the balance figure that makes the bounded test readable
-    while fitting and adoption gates stay apart ([EDA →](#sec-eda)).
-
-    **In plain terms:** Four clean data views keep testing honest: a small sample for quick tuning, the full 120,000-article dataset, a brand-new holdout set, and a size-scaling check.
+    Model choice and threshold fitting stay on the validation branch, so no test or fresh label ever chooses anything.
   figures: []
 - id: eda
   text_md: |
-    The class-balance figure shows why the bounded comparison is readable.
-    Look for four equal bars and the text-length distribution. Each bounded
-    class is exactly 25%. Training texts cluster at 20–50 words, well inside
-    the 128-token budget. Truncation means cutting off text beyond that
-    budget. Neither topic volume nor truncation explains the bounded gaps.
+    Looking at the bounded splits ruled out the two cheap explanations for a gap between models. Every topic holds exactly a quarter of each split, so no model can gain by favouring a common topic. That is also why the majority floor scores 0.25 accuracy but only 0.10 macro-F1: always guessing one topic is right a quarter of the time and useless on the other three, and macro-F1 makes that visible.
 
-    Three design choices guide the comparison:
+    Length was the second check. Training texts cluster at 20 to 50 words, well inside the 128-token input limit I gave the transformer, so cutting off long text cannot explain an error. A test item about medical students is typical. Its headline, "Future Doctors, Crossing Borders", comes with the description "Students at the Mount Sinai School of Medicine learn that diet and culture shape health in East Harlem", and the model reads all 22 words.
 
-    - **Balanced classes:** the figure's four even bars stop a model from
-      gaining through topic frequency alone.
-    - **Short texts:** the 20–50-word cluster keeps the articles within the
-      model's input limit.
-    - **Two metrics:** accuracy and `macro-F1` judge every rung. Macro-F1 is
-      the stricter companion because it gives every topic equal weight. Two
-      naive floors, majority-class prediction and random guessing, set the
-      minimum bar on the fixed 1,000-article test set.
-
-    The figure cannot quantify model-selection uncertainty. That comes from
-    the paired validation bootstrap: HPO minus default is `+0.0073` `macro-F1`
-    with `95%` `CI` [`−0.0048`, `+0.0204`], so the choice is inconclusive. The bounded
-    test and fixed fresh holdout never enter that selection.
-
-    We next examine how the transformer trained and where tuning stopped ([Training →](#sec-training)).
-
-    **In plain terms:** All four news topics are evenly balanced and articles are short, so simple baselines set a clear floor before neural models run.
+    With balance and length ruled out, a remaining error has to come from the model or from the labels. The Business and Sci/Tech boundary from the data section is where the two are hardest to tell apart.
   figures: [eda_class_balance]
 - id: training
   text_md: |
-    **Two figures show how the transformer learned and where tuning
-    stopped.** The ladder measurements give their context. On shared test,
-    the two floors score `0.1000` and `0.2533` macro-F1. The keyword model reaches
-    `0.8714`, the bounded transformer `0.9021`, and the full-data model 0.9460.
-    The committed cascade reference separately records `0.9529` for the full-data
-    model on the fresh holdout.
+    With only the small sample to train on, the obvious next step was to tune harder. A seeded search lifted validation macro-F1 from 0.8880 to 0.8953, but the paired interval on that gain crosses zero.
 
-    - **More data moved the score.** The `scale_ladder` figure in Results gives
-      the direct view. At identical settings, each tripling adds +1.5, +1.6,
-      and +1.3 `macro-F1` points on test. Same-rows device twins differ by
-      `0.0002` on test. The fixed-device rungs isolate the scale effect.
-    - **Tuning changed little.** In `hpo_history`, follow the running best
-      across all twelve trials. Seeded search lifts validation `macro-F1` from
-      `0.8880` to 0.8953. Validation selects HPO, but the paired `+0.0073` delta
-      has `95%` `CI` [`−0.0048`, `+0.0204`]: inconclusive. That margin is about
-      `1.7` times the `0.0042` standard deviation across three seed reruns
-      (mean `0.8910`), and the paired interval still crosses zero.
-    - **Temperature scaling adjusts confidence without changing predictions.**
-      The pipeline includes a post-hoc temperature-scaling module that fits one
-      temperature on validation NLL and measures expected calibration error
-      (ECE). Neither the fitted temperature `T` nor the before/after test
-      ECE is recorded in committed artifacts, so no calibration gain is
-      claimed here. Read this beside `training_curve`: its `macro-F1` line
-      tracks predictions, while temperature scaling changes only confidence.
-    - **Errors concentrate where topics blur.** The confusion matrix in
-      Results shows Business predicted as Sci/Tech for 25 of 250 bounded test
-      items. Hybrid headlines remain unsolved; the exact pre-ladder diagnostic is
-      separated from the controlled scale ladder in Conclusions.
+    The gain was also smaller than the noise between searches. Three reruns of the search with different seeds varied enough that the tuning margin is under two standard deviations of that seed noise. On the bounded test, the tuned model scored 0.9011, a hair below the untuned 0.9021.
 
-    **Calibration fits one temperature on validation NLL.** NLL, or negative
-    log-likelihood, penalizes confident wrong predictions. Logits are the
-    classifier's raw scores before probabilities. The code keeps logits and
-    labels fixed and scales only confidence.
+    So I spent the budget on data instead. The scale ladder repeats the same settings at four sizes, from 3.6k to 108k training rows, so only the data size changes.
 
-    ```python
-    logits, labels = collect_logits(model, val_ds, device, batch_size)
-    temperature = nn.Parameter(torch.ones(1))
-    optimizer = torch.optim.LBFGS([temperature], max_iter=max_iter)
+    Each tripling added between 1.3 and 1.6 points of macro-F1 on the bounded test, and the full split reached 0.9460. The gains slow, but they have not stopped.
 
-    def closure() -> torch.Tensor:
-        optimizer.zero_grad()
-        loss = nn.functional.cross_entropy(
-            logits / temperature.clamp(min=1e-2), labels
-        )
-        loss.backward()
-        return loss
+    One control keeps the hardware out of that claim. The smallest rung trained once on a CPU and once on an Apple GPU, and the two land 0.0002 apart, so the slope belongs to the data.
 
-    optimizer.step(closure)
-    fitted = float(temperature.clamp(min=1e-2).item())
-    nll = float(nn.functional.cross_entropy(logits / fitted, labels).item())
-    logger.info("temperature scaling: T=%.4f (val NLL=%.4f)", fitted, nll)
-    return fitted
-    ```
+    ### Two epochs, not four
 
-    Excerpt from [calibration.py](https://github.com/amm-ds/portfolio/blob/main/projects/04-nlp-classification/src/nlp_classification/calibration.py).
-    In `training_curve`, the left panel is the two-epoch headline run and the
-    right panel is the separate four-epoch probe. Solid and dotted histories
-    never join: the probe's four-epoch learning-rate schedule differs from the
-    headline schedule, and the star marks the headline endpoint only. An epoch
-    is one pass through the training data. The probe peaks at validation
-    `macro-F1` `0.9477` in epoch 3, then slides while validation loss rises. Extra
-    epochs overfit, meaning they learn training detail that does not generalize.
-    The probe confirms the default instead of replacing it.
+    More passes over the data looked like a free gain, so I ran a separate four-epoch probe on the full split. It peaked at validation macro-F1 0.9477 in epoch 3, then slid while validation loss rose, which is the model memorising training detail. The two-epoch run I kept ends at 0.9464. The training-curve chart keeps the two histories in separate panels, because their learning-rate schedules differ and one does not continue the other.
 
-    We next turn these measurements into an operating policy ([Evaluation →](#sec-evaluation)).
+    ### Confidence the gate can use
 
-    **In plain terms:** More training data beats fancy tuning: each tripling of data adds roughly 1.5 percentage points of accuracy, reaching 95.3% on fresh articles, while a simple calibration step fixes confidence scores for free.
-  figures: [training_curve, hpo_history]
+    The review gate needs the transformer's confidence to rank its own mistakes, and raw neural confidence can be too sure of itself. I implemented temperature scaling, which rescales confidence without changing any prediction, but no fitted temperature or before-and-after calibration error is committed, so the gate runs on raw confidence and I claim no calibration gain.
+
+    Raw confidence still ranks errors well. On the fresh holdout, the full-data transformer gets 4.7% of all articles wrong but only 0.2% of its most confident half. The catch is where the gate sits, which the results take up.
+
+    **In plain terms:** Tripling the data moved the score more than any tuning did, so the budget went to data.
+  figures: [scale_ladder, training_curve, hpo_history]
   metrics_keys: [baseline_tfidf_logreg, encoder_b, distilbert, distilbert_tuned, distilbert_scale_4000, distilbert_scale_12000,
     distilbert_scale_40000, distilbert_full_120k]
 - id: evaluation
   text_md: |
-    The evaluation diagram turns the measurements into an operating policy.
-    Follow an item from the full-data transformer to the confidence gate. The
-    gate uses the full-data model's raw softmax maximum probability. Post-hoc
-    temperature scaling is not applied to this gate (and no fitted `T` is
-    recorded in committed artifacts). Confident predictions stay unchanged. Only rows below τ=0.6
-    go to `kimi-for-coding` in batches of eight. A cascade is a sequence of
-    models with later stages handling selected cases. This cascade reviews
-    selectively. It does not classify every item with an LLM.
+    The committed run could not tell me how sure to be. It saved only totals, and a paired interval needs to know which articles changed. So I reran the reviewer with every decision saved, and that rerun reversed the choice.
 
-    ```diagram auto-04-nlp-classification-3
+    The rerun passed its own consistency check. Its fresh score with review landed 0.0020 from the committed one, inside the 0.003 tolerance I accept for a replication, because the hosted reviewer's verdicts are not reproducible bit for bit. It still failed the adoption rule, because that rule compares two scores on 1,000 items and the rerun came in one answer short. Look at the second comparison in the rule: it allows no slack at all.
+
+    ```python
+    improves = (
+        result["bounded test"]["cascade_f1_macro"] > result["bounded test"]["baseline_f1_macro"]
+    )
+    fresh_holds = (
+        result["fresh holdout"]["cascade_f1_macro"] >= result["fresh holdout"]["baseline_f1_macro"]
+    )
+    result["selected"] = "cascade" if improves and fresh_holds else "transformer"
     ```
 
-    The comparison figure supplies the measured outcome for each diagram
-    branch. Bounded validation alone selects τ=0.6: its `+0.00005` `macro-F1`
-    gain with 6 reviews wins a tie-break toward fewer reviews. **This is not a
-    held-out fit for the full-data model:** `356` of the `400` validation rows
-    (`89%`) are in that model's training set, so the validation result is mostly
-    in-sample. Test and fresh are then each scored once. Macro-F1 moves `0.9602`
-    → `0.9602` on validation with 6 reviews, `0.9460` → `0.9490` on bounded test
-    with 16, and `0.9529` → `0.9539` on the disjoint fresh `1,000` with 22.
-    Accuracy stays `0.960` on validation and moves `0.946` → `0.949` on test and
-    `0.953` → `0.954` on fresh. Fresh items have zero overlap with bounded test.
-    Test and fresh labels do not tune the router: bounded-test improvement and
-    fresh-holdout non-regression gate cascade adoption.
+    Excerpt from [llm_cascade.py](https://github.com/amm-ds/portfolio/blob/main/projects/04-nlp-classification/src/nlp_classification/llm_cascade.py). In the rerun, the bounded test still improved, but the fresh score fell from 0.9529 to 0.9519, so the second check failed and the rule chose the transformer.
 
-    Across validation, test, and fresh, the figure reflects **44 total
-    reviews**, with respective `macro-F1` deltas of `+0.00005`, `+0.0030`, and
-    `+0.001`. Measured review latency,
-    the time spent waiting for those reviews, is **`96.933` s** in total. The
-    **`$0.023671` cloud-equivalent** cost is an estimate from a rate card, not
-    an observed cloud bill. Those are committed-reference deltas. A per-row
-    replication instead has a fresh point delta of `−0.0011`, with paired `95%`
-    interval [`−0.0081`, `+0.0060`] (McNemar p = `1.000`), so that replication
-    delta is not distinguishable from zero. The replication's fresh cascade
-    score diverges from the committed cascade score by `0.0020`, inside the
-    `0.003` replication tolerance. The committed scores remain the published
-    reference, but the replication reverses the selection to `transformer`:
-    validation `macro-F1` moves `0.9602` → `0.9577`, and fresh `macro-F1`
-    moves `0.9529` → `0.9519`. Scoring the full `7,600`-row test partition once
-    at frozen `τ = 0.6` (`reports/llm_cascade_full_test.json`) routes `154`
-    reviews on the `6,600` rows disjoint from bounded test, moving `macro-F1`
-    `0.9459` → `0.9477` (`+0.0018`, paired `95%` `CI` [`−0.0003`, `+0.0042`];
-    accuracy `0.9459` → `0.9477`; exact McNemar b = 37, c = 25, p = `0.162`),
-    and `170` reviews across all `7,600` rows (`0.9459` → `0.9478`, `+0.0018`
-    [`−0.0002`, `+0.0040`]; McNemar p = `0.114`) for `$0.037022`
-    cloud-equivalent spend. Because the disjoint interval spans zero, the
-    cascade gain is not distinguishable at `n = 6,600`; the cascade stays the
-    selected policy with that caveat.
+    That is the failure that actually happened. The other ways this score could mislead each have a control.
 
-    The full-data transformer reaches `0.9529` fresh. The committed cascade
-    adds only 22 fresh reviews to that baseline. Separate one-machine probes
-    measure ~`4,478` items/s on the keyword path and ~111 items/s on the
-    transformer. The comparison figure does not show those speeds, and the
-    probes do not price the hosted review pass.
+    **Tuning on the test.** Model choice and the gate threshold come from validation data only, and each test set is scored once. Validation picked τ = 0.6 from five candidates, on a gain of +0.00005 from 6 reviews and a tie-break toward fewer reviews. Those validation rows are mostly in-sample, see Limits.
 
-    We next use three test figures to explain and bound this measured trade-off ([Results →](#sec-results)).
+    **A test set that wears out.** Every rung is diagnosed on the bounded test, so the adoption rule also needs the fresh holdout, drawn from the other 6,600 test rows with zero overlap.
 
-    **In plain terms:** Only 22 uncertain articles per 1,000 get a second opinion from a large AI model; the resulting one-point-per-thousand gain is too small to count as proven.
-  figures: [llm_cascade_comparison]
+    **A sample too small to see the effect.** Every comparison gets a paired bootstrap interval and an exact McNemar test on the answers that changed. When 1,000 fresh articles could not settle it, I scored the whole 7,600-row test partition once at the frozen gate. The verdict rule was written into the code before that run: the review step counts as an improvement only if the interval on the rows outside the bounded test excludes zero.
+
+    **A cost mistaken for a bill.** Every dollar figure prices the reviewer's tokens at a public rate card of $1 per million input and $4 per million output tokens. None of it is an invoice.
+  figures: []
 - id: results
   text_md: |
-    **The transformer's remaining errors are mostly Business read as Sci/Tech
-    (25 of 250); LLM review of the uncertain 2% does not measurably fix them.**
-    Validation freezes the bounded candidate before these test diagnostics are scored;
-    the paired validation comparison remains inconclusive.
+    Neither policy wins on the evidence I have. On the 1,000 fresh articles, the transformer alone scores 0.9529 macro-F1. The committed run with review scores 0.9539 after 22 reviews, and the per-row rerun, reviewing the same number, scores 0.9519. The paired 95% interval on the rerun's change is −0.0081 to +0.0060, and an exact McNemar test on the 13 changed answers gives p = 1.000. The two runs differ by two articles in a thousand.
 
-    - In `confusion_matrix_selected`, look for the largest off-diagonal cell.
-      The confusion matrix uses the bounded transformer, not the final
-      cascade. Business predicted as
-      Sci/Tech dominates, with 25 of 250 bounded test items.
-    - In `confusion_matrix_full_data`, compare the headline model on the same
-      bounded rows. Business predicted as Sci/Tech falls to 14 of 250.
-    - In `scale_ladder`, follow the rising scores as training rows increase.
-      Same-rows CPU and Apple-GPU (MPS) twins sit `0.0002` test `macro-F1`
-      apart; the fixed-device ladder isolates the data-scale effect.
+    **The reviewer's changes cancel out.** In the rerun it changed more than half of the answers it saw: 6 to the right topic and 7 away from it.
 
-    The confusion matrices cover the bounded and full-data transformers. These
-    figures do not depict the final cascade. Its measured `macro-F1` is
-    `0.9490` on bounded test and `0.9539` on fresh data. The fixed fresh data
-    does not reselect the bounded model; its non-regression gates cascade adoption.
+    Most of that churn sits on one boundary. Eight of those changes swapped Business and Sci/Tech in one direction or the other, the same close-call boundary the data section showed. In one saved row, the transformer had a fresh Sci/Tech article right at 0.50 confidence, and the reviewer moved it to Business.
 
-    The figures also bound what can be claimed:
+    **The gate cannot see most mistakes.** The transformer gets 47 fresh articles wrong, and only 10 of them fall below the gate. The rest are confident errors, so even a perfect reviewer could fix at most about a fifth of them.
 
-    - **Production breadth:** they cover English-only items with four clean
-      topics. Overlapping or multi-label topics, where one item can have
-      several labels, need a different contract.
-    - **Measurement limits:** the cascade requests 44 reviews across three
-      fixed splits, with different deltas on each. Transformer speeds use one
-      machine at batch size 1.
-    - **Tuning headroom:** HPO's `+0.0073` margin is about `1.7` seed standard
-      deviations and its paired interval crosses zero. A larger budget might
-      separate candidates, but that is unproven.
+    **A bigger test leans the same way but does not settle it.** On the 6,600 test articles outside the bounded set, the frozen gate sent 154 to review and macro-F1 rose by 0.0018. The interval still reaches just below zero, so by the rule I wrote before that run, the gain is not distinguishable at n = 6,600. The cascade stays the published policy with that caveat, and I make no claim that it helps.
 
-    We next preserve the exact tables, run identities, and protocol behind
-    these visual summaries ([Conclusions →](#sec-conclusions)).
+    **The transformer is in line with public work.** Scored on the whole test partition, my full-data DistilBERT reaches 94.59% against 94.79% for a public DistilBERT checkpoint fine-tuned on AG News, and the interval on that gap crosses zero.
 
-    **In plain terms:** The local model gets 95.3% of fresh articles right; checking 22 uncertain items per 1,000 changes that to 95.4%, but the evidence cannot show whether this tiny gain is real.
-  figures: [confusion_matrix_selected, confusion_matrix_full_data, scale_ladder]
+    **The errors that remain are partly in the labels.** The two confusion matrices beside this section score different models on the same bounded-test rows. For the bounded, validation-selected model trained on the small sample, Business read as Sci/Tech is the largest error, 25 of 250. The full-data headline model cuts it to 14.
+
+    The bounded model's misses include "Dell Exits Low-End China Consumer PC Market", labelled Sci/Tech and predicted Business, and "U.S. Misses Cut in Olympic 100 Free", labelled World and predicted Sports. Both predictions are defensible readings of the headline, which is why more data shrinks this error without removing it.
+
+    The reviews across all three splits took under two minutes and an estimated $0.023671. On one machine, the keyword model serves about 40 times faster than the transformer at no token cost, which matters if throughput binds before accuracy does.
+
+    The table sets the runs of the review step side by side. The first two use the fresh holdout; the last two come from the whole test partition.
+
+    | Run | Articles | Reviews | Transformer → with review (macro-F1) | Change, paired 95% interval | McNemar (fixed vs broken, p) |
+    |---|---:|---:|---|---|---|
+    | Committed reference, fresh | 1,000 | 22 | 0.9529 → **0.9539** | +0.001 (totals only, no interval) | — |
+    | Per-row rerun, fresh | 1,000 | 22 | 0.9529 → 0.9519 | −0.0011 [−0.0081, +0.0060] | 6 vs 7, p = 1.000 |
+    | Test rows outside the bounded set | 6,600 | 154 | 0.9459 → 0.9477 | +0.0018 [−0.0003, +0.0042] | 37 vs 25, p = 0.162 |
+    | All test rows | 7,600 | 170 | 0.9459 → 0.9478 | +0.0018 [−0.0002, +0.0040] | 41 vs 27, p = 0.114 |
+
+    **In plain terms:** The transformer does the real work. The published policy keeps the review step as the committed reference, but nothing yet shows that it helps or hurts.
+  figures: [llm_cascade_comparison, confusion_matrix_selected, confusion_matrix_full_data]
 - id: conclusions
   text_md: |
-    ## Results summary
+    ## What I would reuse
 
-    The final diagram shows the committed selected path: full-data transformer,
-    confidence gate, and selective `LLM` review. Read it with the exact tables
-    below. On the fresh 1,000-article holdout, this path moves `macro-F1` from
-    **`0.9529` to `0.9539`** (`+0.001`) and accuracy from **`0.953` to `0.954`**.
-    It reviews 22 rows below τ=0.6. Bounded test moves from `0.9460` to `0.9490`
-    `macro-F1` and `0.946` to `0.949` accuracy with 16 reviews. All 44 reviews across
-    validation, test, and fresh take `96.933` s. Their `$0.023671`
-    cloud-equivalent cost is estimated. The replication reverses the selection
-    to `transformer`: validation `macro-F1` moves `0.9602` → `0.9577`, and
-    fresh `macro-F1` moves `0.9529` → `0.9519`. At frozen `τ = 0.6` on the full
-    `7,600`-row test partition, the `6,600` disjoint rows (`154` reviews) move
-    `macro-F1` `0.9459` → `0.9477` (`+0.0018`, `95%` `CI` [`−0.0003`,
-    `+0.0042`], McNemar p = `0.162`), and all `7,600` rows (`170` reviews,
-    `$0.037022` cloud-equivalent) move `0.9459` → `0.9478` (`+0.0018`
-    [`−0.0002`, `+0.0040`]): not distinguishable at `n = 6,600`, so the cascade
-    stays selected with that caveat.
-    [Full evaluation report](https://amm-ds.github.io/portfolio/projects/04-nlp-classification/).
+    The flip taught me to size a test by the answers a step can change, not by the items it sees. The review step touched 22 fresh articles, so McNemar had 13 changed answers to work with. The run on the 6,600 test articles outside the bounded set gave it 62 and still could not separate the two policies. **If you add a step that rarely changes an answer, work out how many changed answers your test needs before you run it, because a strict pass-or-fail rule on a small test turns noise into a decision.**
 
-    ## What the experiment taught
+    **Save every decision per row from the first run.** A total cannot be paired. Saving the rerun's decisions turned two disagreeing totals into a paired test, and it showed the churn sat on the Business and Sci/Tech boundary.
 
-    The diagram summarizes the serving choice. It does not show training
-    scale, tuning, calibration, or error analysis. The exact tables and the
-    earlier figures carry that evidence.
+    **Climb the ladder cheapest first.** The keyword baseline reached 0.8714 macro-F1 at about 40 times the transformer's speed and no token cost. If throughput binds before the last few points of accuracy, it is a defensible place to stop.
 
-    - More data moved the transformer score at fixed device. Each tripling
-      bought about +1.5 macro-F1. Same-rows device twins differed by `0.0002`
-      on test.
-    - Tuning was inconclusive. Validation selected HPO by `+0.0073` `macro-F1`,
-      but its paired `95%` `CI` [`−0.0048`, `+0.0204`] crosses zero. The margin is about `1.7`
-      times the `0.0042` standard deviation across three seeds (mean `0.8910`).
-    - Selective `LLM` review changed `macro-F1` by `+0.00005`, `+0.0030`,
-      and `+0.001` on validation, bounded test, and fresh respectively.
-    - Validation-only bounded-model selection and threshold fitting keep
-      test/fresh labels out of those choices, but `356` of the `400`
-      threshold-fit rows overlap full-model training. Bounded-test improvement
-      and fresh-holdout non-regression gate cascade adoption.
-    - Post-hoc temperature scaling is implemented in the pipeline (`calibrate.py`),
-      but neither the fitted temperature `T` nor test `ECE` is recorded in
-      committed artifacts.
+    **Spend on data before tuning.** Tuning on a small sample produced a gain inside seed noise. Tripling the data moved the score every time.
+
+    **Name the model behind every chart.** My error examples and one confusion matrix come from the bounded model, while the headline comes from the full-data model. Labelling each figure with its model keeps a reader from pinning one model's errors on the other.
 
     ## Limits
 
-    The diagram's selected score does not remove these limits:
+    - **The gate was fit on mostly in-sample rows.** The τ = 0.6 threshold was fit on the bounded 400-row validation split, and 356 of those rows (89%) are training rows for the full-data model it gates. That fit is therefore not a held-out estimate. Test and fresh remain disjoint from the full-data model's training set.
+    - **The review step is unproven.** The committed cascade deltas are +0.00005 on validation, +0.0030 on the bounded test and +0.001 on fresh, on these fixed splits only. The per-row replication's fresh delta is −0.0011, with paired 95% interval [−0.0081, +0.0060] (McNemar b = 6, c = 7, p = 1.000), and it reverses the selection to transformer: validation macro-F1 moves 0.9602 → 0.9577 and fresh 0.9529 → 0.9519. Its fresh cascade score diverges from the committed one by 0.0020, inside the 0.003 replication tolerance. At frozen τ = 0.6, the 6,600 test rows disjoint from the bounded test (154 reviews) move macro-F1 0.9459 → 0.9477 (+0.0018, paired 95% CI [−0.0003, +0.0042], McNemar p = 0.162), and all 7,600 rows (170 reviews) move 0.9459 → 0.9478 (+0.0018 [−0.0002, +0.0040], McNemar p = 0.114): not distinguishable at n = 6,600. The cascade stays the selected policy with that caveat. None of this justifies sending every item to an LLM, or establishes production breadth or superiority.
+    - **Some figures use the bounded model.** The confusion matrix of the selected model and every quoted misclassification come from the bounded, validation-selected model (`distilbert_tuned`, 3,600 training rows), not the full-data headline model. The full-data matrix scores the same 1,000 bounded-test rows using the transformer predictions saved in the per-row replication.
+    - **Calibration is not measured.** The gate uses the full-data transformer's raw maximum softmax probability. Temperature scaling is implemented, but neither a fitted temperature `T` nor a before/after test ECE is committed, so no calibration gain is claimed.
+    - **Tuning is inconclusive.** Validation selects the tuned bounded model by +0.0073 macro-F1, but its paired 95% CI [−0.0048, +0.0204] crosses zero, and the margin is about 1.7 times the 0.0042 standard deviation across three seeded searches (mean 0.8910). A larger budget might separate the candidates; this project neither proves nor disproves that.
+    - **Narrow scope.** The evidence covers English-only, single-label items with four clean topics. Hybrid Business/Sci-Tech articles need a multi-label contract with a different metric.
+    - **Public reference points.** Published [XLNet results](https://arxiv.org/abs/1906.08237) report about 95.5% accuracy on the full AG News test set. Locally scored on all 7,600 AG News test rows (`reports/distilbert_full_test_7600.json`), this project's full-120k DistilBERT reaches 94.59% macro-F1 / accuracy versus 94.79% for the public [`textattack/distilbert-base-uncased-ag-news`](https://huggingface.co/textattack/distilbert-base-uncased-ag-news) checkpoint (paired bootstrap delta −0.0020, 95% CI [−0.0051, +0.0011], statistically indistinguishable).
+    - **One machine, estimated costs.** All serving speeds come from one Apple M4 Max at CPU batch size 1. Dollar figures are rate-card estimates, not bills: $0.023671 for the committed 44 reviews, and $0.037022 cloud-equivalent metered spend for the 170 full-test reviews (rate-card estimate $0.040781).
 
-    - Validation selects the bounded model, but its paired `CI` crosses zero.
-    - The cascade threshold's bounded-validation fit is not held out from the
-      full-data model: `356` of `400` rows (`89%`) are training rows for that
-      model. Test and fresh remain disjoint from its training set.
-    - The reading is per-item, English-only, on four clean topics. Multi-label
-      Business/Sci-Tech routing needs a different label and metric contract.
-    - The committed cascade deltas (`+0.00005` validation, `+0.0030` bounded
-      test, `+0.001` fresh) are bounded to these fixed splits. Separately, the
-      per-row replication's fresh delta is `−0.0011`, with paired `95%` interval
-      [`−0.0081`, `+0.0060`] (McNemar p = `1.000`). That inconclusive
-      replication does not justify sending every item to an `LLM` or establish
-      production breadth or superiority.
-    - Published [XLNet results](https://arxiv.org/abs/1906.08237) report about
-      `95.5%` accuracy on the full AG News test set. Locally scored on all
-      `7,600` AG News test rows (`reports/distilbert_full_test_7600.json`), this
-      project's full-120k DistilBERT reaches `94.59%` macro-F1 / accuracy versus
-      `94.79%` for the public
-      [`textattack/distilbert-base-uncased-ag-news`](https://huggingface.co/textattack/distilbert-base-uncased-ag-news)
-      checkpoint (paired bootstrap delta `−0.0020`, `95%` CI `[−0.0051, +0.0011]`,
-      statistically indistinguishable).
-    - All serving speeds come from one machine at batch size 1.
-    - HPO's paired interval crosses zero at this scale. A larger budget might
-      separate candidates, but this project neither proves nor disproves that
-      possibility.
-
-    ```diagram auto-04-nlp-classification-4
-    ```
+    The cascade chart in the results and the [full evaluation report](https://amm-ds.github.io/portfolio/projects/04-nlp-classification/) hold every supporting number.
 
     ## Exact numbers
 
-    `DistilBERT` and `RoBERTa` are transformer model designs. The run ids below
-    identify each measured configuration. The bounded ladder uses the shared 1,000-row test set and
-    records its run ids in `reports/metrics.json`:
+    The bounded ladder uses the shared 1,000-row test set and records its run ids in `reports/metrics.json`. `DistilBERT` and `RoBERTa` are transformer model designs.
 
     | # | run | accuracy | f1_macro |
     |---|---|---|---|
@@ -396,13 +200,9 @@ sections:
     | 6 | `distilbert_tuned` (bounded; validation-selected HPO) | 0.9010 | 0.9011 |
     | 7 | `distilbert_full_120k` | 0.9460 | 0.9460 |
 
-    Fresh scores below come only from the committed cascade reference and its
-    committed replication. Other diagnostics in gitignored
-    `reports/fresh_holdout.json` are omitted because they are not committed
-    evidence.
+    Fresh scores below come only from the committed cascade reference, its committed replication and the committed full-test run. Other diagnostics in gitignored `reports/fresh_holdout.json` are omitted because they are not committed evidence.
 
-    Selected cascade (`reports/llm_cascade.json`; τ=0.6, eight rows per review
-    call, `selected=cascade`):
+    Selected cascade, committed reference (`reports/llm_cascade.json`; τ=0.6, eight rows per review call, `selected=cascade`):
 
     | split | transformer → cascade macro-F1 | transformer → cascade accuracy | reviews |
     |---|---:|---:|---:|
@@ -410,31 +210,31 @@ sections:
     | bounded test | 0.9460 → 0.9490 | 0.946 → 0.949 | 16 |
     | fresh holdout | 0.9529 → 0.9539 | 0.953 → 0.954 | 22 |
 
-    Total: 44 reviews, `96.933` s measured review latency, and `$0.023671`
-    estimated cloud-equivalent cost. The threshold is fitted on the bounded
-    400-row validation split; `356` rows (`89%`) overlap full-model training.
-    Test and fresh are scored once, with no fresh/bounded overlap and no
-    test/fresh labels or examples used for tuning. Bounded-test improvement and
-    fresh-holdout non-regression gate cascade adoption. A per-row replication
-    (`reports/llm_cascade_paired_ci.json`) instead has a fresh delta of
-    `−0.0011`; its paired `95%` interval is [`−0.0081`, `+0.0060`] with
-    McNemar p = `1.000`, so that replication delta is not distinguishable from
-    zero.
+    Fresh reviews: 22 of 1,000 rows (2.2%). Total: 44 reviews, `96.933` s measured review latency, and `$0.023671` estimated cloud-equivalent cost (9,807 input and 3,466 output tokens). The threshold is fitted on the bounded 400-row validation split; `356` rows (`89%`) overlap full-model training. Test and fresh are scored once, with no fresh/bounded overlap and no test/fresh labels or examples used for tuning. Bounded-test improvement and fresh-holdout non-regression gate cascade adoption.
 
-    At fixed device and hyperparameters, each `3×` data step buys +1.5, +1.6,
-    and +1.3 `macro-F1` points on test. Scores rise at every step, while the
-    gains slow. Same-rows device twins differ by `0.0002` test `macro-F1`.
-    Committed confusion matrices show Business → Sci/Tech errors dropping from
-    `25/250` on the bounded tuned model (`reports/figures/confusion_matrix_selected.json`)
-    to `14/250` on the 120k full-data model (`reports/figures/confusion_matrix_full_data.json`).
+    Per-row replication (`reports/llm_cascade_paired_ci.json`, rows in `reports/llm_cascade_rows_20261126.jsonl`; same τ and reviewer, `selected=transformer`):
 
-    Serving economics come from an Apple M4 Max probe with CPU batch=1 and
-    n=200, meaning 200 measured items. The rate card is $1/M input + $4/M
-    output tokens. MB is model size in megabytes. `p50` ms is median latency in
-    milliseconds. pred/s is predictions per second. API-equivalent $/1k is a
-    hypothetical rate-card value per `1,000` items, not a bill for local
-    inference. acc is accuracy. fp32 is a 32-bit floating-point format for
-    model numbers.
+    | split | transformer → cascade macro-F1 | transformer → cascade accuracy | reviews |
+    |---|---:|---:|---:|
+    | validation | 0.9602 → 0.9577 | 0.960 → 0.9575 | 6 |
+    | bounded test | 0.9460 → 0.9470 | 0.946 → 0.947 | 16 |
+    | fresh holdout | 0.9529 → 0.9519 | 0.953 → 0.952 | 22 |
+
+    Fresh paired comparison: delta `−0.0011` macro-F1, paired `95%` interval [`−0.0081`, `+0.0060`] (2,000 bootstrap resamples, seed 42); accuracy delta −0.001 [−0.008, +0.006]; exact McNemar b = 6, c = 7 (13 discordant), p = `1.000`. The replication's fresh cascade score diverges from the committed cascade score by `0.0020`, inside the `0.003` replication tolerance. Replication ops: 9,807 input and 3,231 output tokens, 35.39 s review latency, $0.022731 rate-card estimate, $0.020583 metered. Of the 22 fresh rows reviewed, the reviewer changed 13: 6 corrections, 7 new errors, and 8 of the 13 were Business/Sci-Tech swaps. The transformer's 47 fresh errors include 10 below the gate.
+
+    Full test partition at frozen `τ = 0.6` (`reports/llm_cascade_full_test.json`; threshold not refitted; `reports/llm_cascade.json` untouched):
+
+    | rows | reviews | macro-F1 | accuracy | macro-F1 delta [95% CI] | McNemar b / c, p |
+    |---|---:|---|---|---|---|
+    | 6,600 disjoint from bounded test (primary) | 154 | 0.9459 → 0.9477 | 0.9459 → 0.9477 | +0.0018 [−0.0003, +0.0042] | 37 / 25, p = 0.162 |
+    | all 7,600 | 170 | 0.9459 → 0.9478 | 0.9459 → 0.9478 | +0.0018 [−0.0002, +0.0040] | 41 / 27, p = 0.114 |
+    | 1,000 bounded test (third run on these rows) | 16 | 0.9460 → 0.9480 | 0.946 → 0.948 | +0.0020 [−0.0029, +0.0069] | 4 / 2, p = 0.6875 |
+
+    Pre-stated gate on the 6,600 disjoint rows: improvement only if the interval excludes zero; status "spans zero", verdict "not distinguishable at n = 6,600". Full-test ops: 17,689 input / 5,773 output tokens, 63.293 s, `$0.037022` cloud-equivalent metered spend ($0.040781 at the rate card).
+
+    At fixed device and hyperparameters, each `3×` data step buys +1.5, +1.6, and +1.3 `macro-F1` points on test. Same-rows device twins differ by `0.0002` test `macro-F1`. Committed confusion matrices show Business → Sci/Tech errors dropping from `25/250` on the bounded tuned model (`reports/figures/confusion_matrix_selected.json`) to `14/250` on the 120k full-data model (`reports/figures/confusion_matrix_full_data.json`); the full-data model's next-largest cell is Sci/Tech → Business at 11/250. Fresh risk-coverage for the full-data model: AURC 0.0068 [0.0037, 0.0106]; error rate 4.7% at full coverage and 0.2% at 50% coverage. The four-epoch probe peaks at validation `macro-F1` `0.9477` in epoch 3; the two-epoch headline run ends at 0.9464.
+
+    Serving economics come from an Apple M4 Max probe with CPU batch=1 and n=200 measured items. The rate card is $1/M input + $4/M output tokens. API-equivalent $/1k is a hypothetical rate-card value per `1,000` items, not a bill for local inference.
 
     | variant | MB | p50 ms | pred/s | API-equivalent $/1k | acc | f1 |
     |---|---|---|---|---|---|---|
@@ -442,46 +242,32 @@ sections:
     | `distilbert_tuned` fp32 | 255.5 | 9.0 | 110.7 | 0.0656 | 0.9010 | 0.9011 |
     | `distilbert_full_120k` fp32 | 255.5 | 8.7 | 112.5 | 0.0654 | 0.9460 | 0.9460 |
 
+    ## Measured alternatives
+
+    - **Tuned versus untuned bounded transformer:** validation selects HPO by +0.0073 (0.8953 against 0.8880); paired `95%` `CI` [`−0.0048`, `+0.0204`]; on bounded test the tuned model scores 0.9011 and the untuned 0.9021.
+    - **RoBERTa challenger (`encoder_b`, roberta-base, default settings):** 0.8982 bounded-test macro-F1, against 0.9021 for bounded DistilBERT; read the two encoders as tied at this data scale.
+    - **Four training epochs instead of two:** the probe peaks at 0.9477 validation macro-F1 in epoch 3, then declines while validation loss rises; the two-epoch default stays.
+    - **Other gate thresholds:** validation swept τ in {0.5, 0.6, 0.7, 0.8, 0.9}; τ = 0.6 won with `+0.00005` macro-F1 from 6 reviews and a tie-break toward fewer reviews.
+    - **Keyword model as the serving path:** 0.8714 bounded-test macro-F1 at ~`4,478` items/s against ~111 items/s for the transformer (about `40×`), zero token cost.
+
     ## Protocol
 
-    These details define the measurements behind the diagram and tables.
+    ```diagram auto-04-nlp-classification-4
+    ```
 
-    - Bounded sample split: seeded, stratified `4,000` articles → `3,600` train /
-      400 validation; shared test set of `1,000` articles, exactly 250 per topic
-      (bounded test draw seed 43). Full split: 108k train / 12k validation from
-      the 120k training portion.
-    - Model selection: validation `macro-F1` chooses HPO over the default by
-      +0.0073. A paired row bootstrap uses `2,000` resamples and seed 42; its
-      `95%` `CI` [`−0.0048`, `+0.0204`] crosses zero, so the result is inconclusive.
-      The choice is frozen before test scoring.
-    - Fresh holdout: `1,000` articles from the 6,600-row complement, per-class
-      stratified, seed 45, disjoint by construction; no retraining or
-      bounded-model reselection. Its non-regression gates cascade adoption.
-    - Scale ladder: identical hyperparameters and seed 42. Learning rate 2e-5
-      controls update size. Weight decay `0.01` discourages large internal
-      numbers. Warmup ratio 0.1 gradually increases the learning rate. Batch 32
-      means 32 items per update. Early-stop patience 1 allows one non-improving
-      check.
-    - Metrics: accuracy and macro-F1. Temperature scaling fits one `T` on
-      validation and measures `ECE` (`calibrate.py`), though neither `T` nor
-      `ECE` is recorded in committed artifacts. Seeded `Optuna` TPE, or
-      Tree-structured Parzen Estimator, uses past trials to choose new ones.
-      Median pruning stops unpromising trials. A separate 12-trial study peaks
-      at `0.8953`; three 6-trial seed reruns give `0.8953` / `0.8852` / `0.8926`
-      (mean `0.8910` ± `0.0042`).
-    - Serving probe: Apple M4 Max, CPU batch=1, n=200; hypothetical
-      API-equivalent rate card `$1` per 1M input + `$4` per 1M output tokens,
-      not a local inference bill. The selected cascade uses the full-data
-      transformer's raw, uncalibrated maximum softmax probability and escalates
-      rows below τ; the confidence has not received calibration adjustment.
-    - Selected cascade: fit τ on the bounded 400-row validation split, where
-      `356` rows (`89%`) overlap full-model training; review rows below τ=0.6
-      in batches of eight, then score test and fresh once. Fresh is disjoint
-      from bounded test. No test/fresh labels or examples enter tuning or
-      prompts. Bounded-test improvement and fresh-holdout non-regression gate
-      adoption. Prompts are the text instructions sent to the LLM.
+    This is the committed selected path that every cascade number above measures.
 
-    **In plain terms:** Use the full-data neural model for its 95.3% fresh score and send only uncertain cases for review; TF-IDF remains the cheaper baseline. Reviewing 22 fresh cases adds no proven advantage.
+    - Bounded sample split: seeded, stratified `4,000` articles → `3,600` train / 400 validation; shared test set of `1,000` articles, exactly 250 per topic (bounded test draw seed 43). Full split: 108k train / 12k validation from the 120k training portion.
+    - Model selection: validation `macro-F1` chooses HPO over the default by +0.0073. A paired row bootstrap uses `2,000` resamples and seed 42; its interval crosses zero, so the result is inconclusive. The choice is frozen before test scoring.
+    - Fresh holdout: `1,000` articles from the 6,600-row complement, per-class stratified, seed 45, disjoint by construction; no retraining or bounded-model reselection. Its non-regression gates cascade adoption.
+    - Scale ladder: identical hyperparameters and seed 42: learning rate 2e-5, weight decay `0.01`, warmup ratio 0.1, batch 32, early-stop patience 1.
+    - Metrics: accuracy and macro-F1. Temperature scaling fits one `T` on validation NLL and measures `ECE` (`calibrate.py`), though neither `T` nor `ECE` is recorded in committed artifacts. Seeded `Optuna` TPE with median pruning; a 12-trial study peaks at `0.8953`; three 6-trial seed reruns give `0.8953` / `0.8852` / `0.8926` (mean `0.8910` ± `0.0042`).
+    - Serving probe: Apple M4 Max, CPU batch=1, n=200; hypothetical API-equivalent rate card `$1` per 1M input + `$4` per 1M output tokens, not a local inference bill.
+    - Selected cascade: fit τ on the bounded 400-row validation split, where `356` rows (`89%`) overlap full-model training; the gate reads the full-data transformer's raw, uncalibrated maximum softmax probability; review rows below τ=0.6 with `kimi-for-coding` in batches of eight, then score test and fresh once. No test/fresh labels or examples enter tuning or prompts. Adoption rule in `src/nlp_classification/llm_cascade.py`: bounded-test cascade macro-F1 strictly above the transformer, and fresh cascade macro-F1 at or above it.
+    - Full-test evaluation: all 7,600 test rows scored once at frozen τ = 0.6; the 6,600 rows outside the bounded test are the primary estimate; paired bootstrap (2,000 resamples, seed 42) and exact two-sided McNemar.
+    - Example sources: the Amazon, Dell, Olympic 100 Free and Mount Sinai items, with their gold and predicted labels, come from `reports/misclassification_examples.json` (bounded `distilbert_tuned` model, bounded test). The fixed/broken counts, the Business/Sci-Tech swaps, the 10-of-47 gate coverage and the 0.50-confidence row (`fresh holdout:48`) come from `reports/llm_cascade_rows_20261126.jsonl`. Text lengths come from `reports/figures/eda_class_balance.json`; the confusion counts from `reports/figures/confusion_matrix_selected.json` and `confusion_matrix_full_data.json`; the confidence-ranking figures from `reports/risk_coverage/metrics.json`.
+
+    **In plain terms:** Start with the cheap model and more data, and treat any step that changes one answer in a thousand as unproven until a test built for that size says otherwise.
   figures: []
   metrics_keys: []
 roadmap:
@@ -501,36 +287,32 @@ roadmap:
   title: Calibrate the cascade gate
   detail: 'Gate: fit temperature on full-data validation confidence, then re-fit τ.'
 key_concepts:
-- '**Macro-F1**: the unweighted mean of per-topic F1, so a rare topic counts as much as a common one.'
-- '**Model ladder**: cheapest-first rungs judged by one metric pair. A rung must beat the rung below it to justify its extra
-  cost.'
-- '**Scale ladder**: the identical seeded protocol repeated at 3.6k / 10.8k / 36k / 108k training rows, leaving data size as the only varying
-  factor.'
-- '**Fresh holdout**: 1,000 disjoint articles excluded from fitting and bounded-model selection; fresh non-regression gates cascade adoption.'
-- '**Confidence-gated cascade**: the full-data transformer scores every item with raw maximum softmax confidence and escalates
-  low-confidence rows for LLM review; TF-IDF remains a separate cheaper baseline.'
-- '**Selective LLM cascade**: the full-data transformer keeps confident predictions. Only rows below bounded-validation-fitted τ=0.6
-  receive batched LLM review; 356 of the 400 fit rows overlap full-model training.'
-- '**Calibration (ECE)**: expected calibration error measures the mismatch between confidence and observed accuracy. Temperature scaling
-  is implemented, but no fitted temperature or before/after ECE pair is committed, so no calibration gain is claimed.'
+- '**Macro-F1**: the unweighted mean of per-topic F1, so a weak topic counts as much as a strong one.'
+- '**Model ladder**: rungs ordered cheapest first and judged by one metric pair. A rung must beat the rung below it to justify its extra cost.'
+- '**Scale ladder**: the identical seeded protocol repeated at 3.6k / 10.8k / 36k / 108k training rows, so data size is the only factor that changes.'
+- '**Fresh holdout**: 1,000 articles disjoint from the bounded test, never used for fitting or model choice; the review step must not lower its score.'
+- '**Confidence-gated review (selective LLM cascade)**: the full-data transformer labels every item with its raw maximum softmax confidence. Items below τ=0.6 go to a hosted LLM in batches of eight; the rest keep the transformer label. TF-IDF remains a separate, cheaper baseline.'
+- '**Adoption rule**: the review step is selected only if it raises bounded-test macro-F1 and does not lower fresh macro-F1. On 1,000 items, a one-answer swing can flip it.'
+- '**Paired comparison**: a paired bootstrap interval and an exact McNemar test score two policies on the same items; McNemar looks only at the items where they disagree.'
+- '**Calibration (ECE)**: expected calibration error measures the mismatch between confidence and observed accuracy. Temperature scaling is implemented, but no fitted temperature or before/after ECE pair is committed, so no calibration gain is claimed.'
 figure_captions:
-  eda_class_balance: Each bounded split has 25% per class, and training texts cluster at 20–50 words. Topic frequencies and
-    the 128-token cap do not explain the bounded differences.
-  training_curve: Two distinct full-120k histories in separate panels. Solid lines are the shipped two-epoch headline run;
-    dotted lines are the four-epoch probe, whose learning-rate schedule is not a continuation of the headline run. The star
+  eda_class_balance: Each bounded split has 25% per class, and training texts cluster at 20–50 words. Neither topic frequencies nor
+    the 128-token cap explains the differences between models on the bounded test.
+  scale_ladder: Controlled data-scale ladder for DistilBERT on the bounded 1,000-row test split. The MPS rungs (3.6k/10.8k/36k/108k
+    train rows, identical hyperparameters) rise by +1.3–1.6 points per 3× step. The lone CPU marker is the bounded model, whose
+    same-rows MPS twin sits 0.0002 test F1 away, so the fixed-device rungs carry the scale claim.
+  training_curve: Two distinct full-data DistilBERT histories in separate panels. Solid lines are the shipped two-epoch headline
+    run; dotted lines are the four-epoch probe, whose learning-rate schedule is not a continuation of the headline run. The star
     marks the headline's final validation macro-F1 (0.9464) beside, not within, the probe history. The probe peaks at 0.9477
     in epoch 3, then declines while validation loss rises.
-  hpo_history: Seeded 12-trial Optuna validation macro-F1 and running best. The paired HPO/default validation CI crosses zero;
-    the +0.0073 margin is about 1.7 seed standard deviations.
-  llm_cascade_comparison: Full-data transformer versus the committed τ=0.6 selective LLM cascade on validation, bounded test,
-    and disjoint fresh holdout. The committed fresh macro-F1 moves from 0.9529 to 0.9539 (+0.001) with 22 reviews.
-    A separate lower panel plots each run's fresh delta on a zoomed axis; the replication's paired 95% interval is
-    [−0.0081, +0.0060] (McNemar p = 1.000) around −0.0011 and includes zero. The threshold fit's 400 validation rows
-    include 356 full-model training rows (89%).
-  confusion_matrix_selected: Actual versus predicted topics for the validation-selected bounded model on the 1,000-row test
-    sample. Business → Sci/Tech remains the dominant off-diagonal pair.
-  confusion_matrix_full_data: Actual versus predicted topics for the headline full-data DistilBERT on the same 1,000 bounded-test
-    rows, using committed baseline_pred values from the per-row cascade replication. Business → Sci/Tech is 14 of 250 Business items.
-  scale_ladder: Controlled data-scale ladder on the bounded 1,000-row test split. The MPS rungs (3.6k/10.8k/36k/108k train
-    rows, identical hyperparameters) rise by +1.3–1.6 points per 3× step. The lone CPU marker is the bounded model, whose
-    same-rows MPS twin sits 0.0002 test F1 away, so the fixed-device rungs carry the scale claim.
+  hpo_history: Bounded DistilBERT on the 3,600-row sample, seeded 12-trial Optuna search. Validation macro-F1 per trial and running
+    best. The paired HPO/default validation CI crosses zero; the +0.0073 margin is about 1.7 seed standard deviations.
+  llm_cascade_comparison: Full-data DistilBERT versus the committed τ=0.6 selective LLM cascade on validation, bounded test,
+    and disjoint fresh holdout. The committed fresh macro-F1 moves from 0.9529 to 0.9539 (+0.001) with 22 reviews. A separate
+    lower panel plots each run's fresh delta on a zoomed axis; the replication's paired 95% interval is [−0.0081, +0.0060]
+    (McNemar p = 1.000) around −0.0011 and includes zero. The threshold was fit on mostly in-sample validation rows (see Limits).
+  confusion_matrix_selected: Bounded, validation-selected DistilBERT (3,600 training rows), not the full-data headline model.
+    Actual versus predicted topics on the 1,000-row bounded test sample; Business → Sci/Tech is the dominant off-diagonal pair
+    at 25 of 250.
+  confusion_matrix_full_data: Headline full-data DistilBERT on the same 1,000 bounded-test rows, using the transformer predictions
+    saved in the per-row cascade replication. Business → Sci/Tech is 14 of 250 Business items.

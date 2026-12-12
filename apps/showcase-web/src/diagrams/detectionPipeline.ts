@@ -27,10 +27,10 @@ export const DETECTION_PIPELINE_SPEC = {
     },
     {
       id: "features",
-      label: "Rolling features",
+      label: "Rolling + residual features",
       kind: "tool",
       facts: [
-        "Rolling mean/std per signal over windows [10, 60] minutes.",
+        "Rolling mean/std and residual features over windows [10, 60] samples.",
         "Warm-up rows are dropped so the scoring matrix is complete.",
       ],
     },
@@ -39,7 +39,7 @@ export const DETECTION_PIPELINE_SPEC = {
       label: "IsolationForest scores",
       kind: "model",
       facts: [
-        "Fit on the first 70% of the timeline only; tuned on train-side validation.",
+        "Fit on the first 70% of each series only (untuned defaults on NAB).",
         "Pointwise PR-AUC 0.527 overall on the nine evaluable series.",
       ],
     },
