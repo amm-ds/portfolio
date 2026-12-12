@@ -4,10 +4,10 @@
 benchmark (synthetic task, no download) · **Status:** working showcase on
 the standard platform
 
-> One laptop, seven LLM serving setups, 760 requests, zero failures; the
-> re-measurement gate returned STOP. The 4-bit MoE records 0.81 s p95 latency
-> (0.63 s median) at about $0.12 per 1M output tokens (electricity only).
-> Reuse the harness to re-measure target hardware.
+> Re-measurement gate: STOP. A rerun drifted 20.5% against a 10% tolerance, so
+> these numbers are one run. In it, a 4-bit MoE was the fastest of seven LLM
+> setups on one laptop (0.81 s p95, ~$0.12/1M output tokens in electricity),
+> but all seven scored 1.00 on my quality check.
 >
 > Anyone deciding between local and cloud LLM serving usually gets vendor
 > rate cards, not measurements of the stack they would actually run.
@@ -17,21 +17,54 @@ the standard platform
 >
 > [Case study source and figure specs on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/08-inference-serving)
 
-Every project in this portfolio serves LLMs through one local Ollama
-endpoint (ADR-0004 — no redundant gateway, see the project's DESIGN.md), and
-this benchmark is where that stack gets measured. An async load driver exercises models, quantizations,
-runners, and concurrency levels on a fixed structured-output task with
-validated schemas. The measurements describe eight synthetic prompts, not
-production traffic.
+## What the numbers say
 
-## Key results (real run, Ollama 0.40.4, Apple-Silicon Mac; author-reported 128 GB, unrecorded in JSON)
+Before I published this benchmark, I ran its headline measurement again, and
+it did not hold. My rule, written in advance, allowed the rerun's throughput to
+differ by 10%. It came back 20.5% faster, on a newer Ollama build with other
+heavy jobs on the laptop, so the gate returned STOP and I did not rerun the
+rest of the grid. Every number on this page describes one original run that I
+could not reproduce.
+
+That run sent 760 requests to seven local builds of open-weight models on one
+MacBook, at one, two, four and eight requests in flight, and none failed. The
+task was eight short general-knowledge questions I wrote myself, each answered
+in the same small structured format, so the measurements describe that task,
+not production traffic.
+
+The fastest build was a 4-bit mixture-of-experts model that uses about 3B of
+its 35B parameters per token. With one request at a time, 95% of its answers
+finished within 0.81 s, and it produced about 7× the tokens per second of a
+dense 32B model. Every build also passed both of my answer checks on every
+request, so the run shows which build is fastest, not which answers best.
+
+Load did not buy throughput. Aggregate tok/s is flat for gemma4, gpt-oss and
+qwen3:32b and falls for the qwen3.6 MoE (67.7 → 50.2) as concurrency rises.
+The extra time goes into waiting for the first token: at concurrency 8 the MoE's
+mean time to first token is 5.7 s. This run does not isolate memory bandwidth,
+batching, or another cause.
+
+p95 grows roughly in step with concurrency on every arm. The c=8/c=1 p95 ratios
+are 5.5× (gpt-oss), 6.2× (qwen3:32b), 6.4× (gemma4 MLX), and 9.6× (qwen3.6
+MoE), so a sub-second single-user p95 says little about eight users sharing the
+same laptop.
+
+Reasoning defaults turned out to be a serving concern. qwen3.6 defaults to
+thinking mode, which silently burned the entire 128-token budget (0 valid
+answers) in a smoke test. `reasoning_effort: none` (per-model override, `low`
+for gpt-oss) bounds the decode and took the schema-valid rate to 1.00.
+
+## Key results (one run, Ollama 0.40.4, Apple-Silicon Mac; 128 GB by my own record, not in the JSON)
+
+On this run, qwen3.6:35b-a3b-q4_K_M was the fastest build at every concurrency
+level, and nothing in the run says it is the best one.
 
 Full run: 19 cells, **760 requests, zero failures, schema-valid rate 1.00 and
 keyword-quality 1.00 in every cell** (8 fixed prompts x 5 repeats per cell,
-`temperature 0`, `max_tokens 128`, reasoning disabled). One caveat before
-reading on: these numbers are a single **author run** on one machine — host
-memory and load were not recorded in `data/bench_run.json`. The raw full-grid
-record is committed at
+`temperature 0`, `max_tokens 128`, `reasoning_effort` `none`, `low` for
+gpt-oss). These numbers are a single run of mine on one machine: host memory
+and load were not recorded in `data/bench_run.json`. The raw full-grid record
+is committed at
 [`data/bench_run.json`](https://github.com/amm-ds/portfolio/blob/main/projects/08-inference-serving/data/bench_run.json)
 (760 requests, 2026-10-15). An offline test re-derives latency percentiles,
 token totals, and rates for all 19 published cells from those raw records (cell
@@ -47,29 +80,26 @@ drift on both cells. Regenerate on your hardware with
 `bench --full && report` and compare cell-for-cell.
 
 **Re-measurement verdict: STOP.** The hand-assembled
-`reports/remeasure_gate.json` records run 1 at +20.5% drift, beyond the ±10%
-tolerance, and run 2 at +6.0%. The host moved from Ollama 0.40.4 to 0.40.17 and
-carried sustained co-tenant load; per E10, the rest of the grid was not run. The
-committed results are therefore not a successfully reproduced result on that
-host. The gate file labels the committed run 2026-11-16, but the raw record's
-`started_at` is 2026-10-15; the latter is the run date.
-`OLLAMA_NUM_PARALLEL` was not recorded, so the server-side parallel-request
-setting cannot be reconstructed. Output tok/s is not like-for-like across
-tokenizers. The untested, unused GSM8K quality-eval and quant-pair path was
-removed; it produced none of these results.
+`reports/remeasure_gate.json` re-measures the headline cell's aggregate
+throughput. Run 1 measured 81.64 tok/s against the committed 67.73, a drift of
++20.5%, beyond the ±10% tolerance; run 2 passed at +6.0% (71.80 tok/s), but the
+two runs disagree by 12.8% relative to their mean. The host moved from Ollama
+0.40.4 to 0.40.17, the committed models had been deleted and the gate model
+re-downloaded, and the machine carried sustained co-tenant load; per E10, the
+rest of the grid was not run. The committed results are therefore not a
+successfully reproduced result on that host.
 
-For outside placement, [Shrivastava et al. (arXiv:2511.05502)](https://arxiv.org/abs/2511.05502)
-report the highest sustained throughput for MLX among five Apple-Silicon
-runtimes under their settings, with Ollama behind. [vllm-metal v0.28](https://vllm.ai/blog/2026-09-22-vllm-metal-v0-28-0)
-adds scheduled concurrent serving on Apple Silicon, while [SiliconBench](https://neurips.cc/virtual/2026/poster/139658)
-evaluates nine engines through concurrency 16 with speed, memory, and fidelity
-checks. Their hardware, models, and tasks differ, so they are context rather
-than a like-for-like baseline. The flat or falling throughput here may be
-Ollama-specific; this run does not test a batching server.
+**Fastest is not best here.** Every cell scored 1.00 on both bounded checks, so
+the checks cannot rank the builds. The keyword check passes an answer that
+contains any one listed keyword, case-insensitive: the water-boiling prompt
+accepts "100" or "boil", and the question itself says "boil". The schema is
+also sent to the server as the required response format. Choosing the MoE for
+real traffic assumes its answers are good enough, which this run does not test.
 
 Each cell shows p95 latency in seconds / aggregate output tok/s for that
 model at the given concurrency; the bold row is the fastest arm at every
-concurrency — this is a cross-model grid, not a run ladder, so no Δ column.
+concurrency. This is a cross-model grid, not a run ladder, so there is no Δ
+column.
 
 | model | runner | c=1 | c=4 | c=8 |
 |---|---|---|---|---|
@@ -78,17 +108,26 @@ concurrency — this is a cross-model grid, not a run ladder, so no Δ column.
 | gemma4:31b (dense) | mlx | 2.52 s / 17.6 | 8.28 s / 18.4 | 16.06 s / 18.5 |
 | qwen3:32b (dense, --full) | llamacpp | 5.06 s / 9.6 | 16.31 s / 9.6 | 31.27 s / 9.4 |
 
+The latency chart shows that no build keeps its single-user p95 under load.
+
 ![p95 rises roughly linearly with concurrency on every arm (c=8/c=1 ratio 5.5–9.6×); whiskers span p50–p99. Lines connect measured rungs and do not add measurements between them.](../assets/projects/08-inference-serving/latency_concurrency.png){ width="100%" }
+
+The throughput chart shows first-token waits climbing with load while
+aggregate tok/s stays flat or falls.
 
 ![Mean time to first token and aggregate output throughput for the primary models at measured concurrency rungs 1, 2, 4, and 8.](../assets/projects/08-inference-serving/toks_per_s.png){ width="100%" }
 
-Engine panel (gemma4:31b family, concurrency 1): **MLX (unrecorded quantization) beats GGUF Q8_0
-on llama.cpp 2.9x on tok/s** (18.8 vs 6.4) with p95 2.47 s vs 7.12 s — but
-quant is confounded (the registry has no same-quant cross-runner pair), so
-this reads as engine+packaging, not a pure runner race. In plain words: the
-two engines were tested on differently compressed model files, so the
-number bundles the engine with the file format — it identifies the best
-combination, not which engine is intrinsically faster.
+Engine panel (gemma4:31b family, concurrency 1): **MLX (unrecorded
+quantization) reaches 2.9x the tok/s of GGUF Q8_0 on llama.cpp** (18.8 vs 6.4)
+with p95 2.47 s vs 7.12 s. Answer length does not explain it: on the
+water-boiling prompt, both builds wrote about 40 tokens, but the Q8_0 build
+never finished in under 5 s, while the MLX build never took longer than 3.2 s.
+Quant is confounded, though (the registry has no same-quant cross-runner pair),
+so this reads as engine+packaging, not a pure runner race. The two engines ran
+differently compressed model files, so the number identifies the best
+combination on this laptop, not which engine is intrinsically faster.
+
+The engine panel puts that pair side by side.
 
 ![MLX (unrecorded quantization) beats GGUF Q8_0 on llama.cpp by 2.9x on tok/s (18.8 vs 6.4) with p95 2.47 s vs 7.12 s at concurrency 1.](../assets/projects/08-inference-serving/engine_panel.png){ width="100%" }
 
@@ -97,6 +136,8 @@ Quality-vs-quant (same llama.cpp runner, concurrency 1): **QAT-int4 holds
 Q8_0** (9.8 vs 6.4 tok/s). The speed gap is measured; the quality result is a
 bounded schema/keyword tie, not evidence that quantization never hurts
 quality on other tasks.
+
+The benchmark setup, in one table:
 
 | dimension | setup |
 |---|---|
@@ -120,24 +161,13 @@ gpt-oss-20b is cheaper than its local $0.21 estimate. These are output-token
 prices, not matched-task benchmarks; the local figures exclude hardware and
 input tokens.
 
-## What the numbers say
-
-- **Aggregate throughput does not rise with concurrency here**: tok/s is flat
-  (gemma4, gpt-oss, qwen3:32b) or declining (qwen3.6: 67.7 -> 50.2) as
-  concurrency rises. This run does not isolate memory bandwidth, batching, or
-  another cause.
-- **p95 grows ~linearly with concurrency** on every arm: the c=8/c=1 p95
-  ratios are 5.5× (gpt-oss), 6.2× (qwen3:32b), 6.4× (gemma4 MLX), and 9.6×
-  (qwen3.6 MoE). Single-user p95 is the honest interactive SLO; the serving
-  layer's job is keeping that slope shallow.
-- **MoE vs dense at similar total size**: qwen3.6's 3B-active MoE serves
-  ~7x the tok/s of dense qwen3:32b.
-- **Reasoning defaults are a serving concern**: qwen3.6 defaults to thinking
-  mode, which silently burned the entire 128-token budget (0 valid answers);
-  `reasoning_effort: none` (per-model override, `low` for gpt-oss) makes the
-  decode bounded and took schema-valid rate to 1.00.
-
 ## Architecture
+
+Every project in this portfolio serves LLMs through one local Ollama
+endpoint (ADR-0004 — no redundant gateway, see the project's DESIGN.md), and
+this benchmark is where that stack gets measured. An async load driver
+exercises models, quantizations, runners, and concurrency levels on a fixed
+structured-output task with validated schemas.
 
 The bench harness pipeline moves one fixed prompt suite through an async
 load driver into the Ollama endpoint, validates every answer into the
@@ -176,8 +206,13 @@ graph LR
 
 ## Limits
 
-- All measurements come from one local Apple-Silicon host (`Ollama 0.40.4`); the committed re-measure gate returned `STOP` (+20.5% one-sided p95 drift), so absolute latencies are single-host snapshots rather than portable SLAs.
-- Quality checks (`json_schema` + keyword checklists) saturate at 100% across arms and act as a correctness guardrail rather than a broad capability benchmark.
+- **Re-measurement stopped.** The committed re-measure gate returned `STOP`: run 1 drifted +20.5% in aggregate throughput against a ±10% tolerance after the host moved to Ollama 0.40.17 under co-tenant load, so absolute latencies are single-host snapshots rather than portable SLAs. The gate file labels the committed run 2026-11-16, but the raw record's `started_at` is 2026-10-15; the latter is the run date.
+- **One host, state partly unrecorded.** All measurements come from one local Apple-Silicon host (`Ollama 0.40.4`). I report it as a quiet 128 GB machine, but host memory and load are not in `data/bench_run.json`, and `OLLAMA_NUM_PARALLEL` was not recorded, so the server-side parallel-request setting cannot be reconstructed.
+- **Saturated quality check.** Quality checks (`json_schema` + keyword checklists) saturate at 100% across arms and act as a correctness guardrail rather than a broad capability benchmark. Output tok/s is not like-for-like across tokenizers.
+- **Engine causality.** Packaging and quantization confound engine differences; no same-quant cross-runner pair exists, and the missing MLX build for qwen3.6 is recorded as a data point, not forced.
+- **Cost completeness.** Electricity only, at declared assumptions; hardware, input tokens and metered wall power are excluded.
+- **Outside placement.** [Shrivastava et al. (arXiv:2511.05502)](https://arxiv.org/abs/2511.05502) report the highest sustained throughput for MLX among five Apple-Silicon runtimes under their settings, with Ollama behind. [vllm-metal v0.28](https://vllm.ai/blog/2026-09-22-vllm-metal-v0-28-0) adds scheduled concurrent serving on Apple Silicon, while [SiliconBench](https://neurips.cc/virtual/2026/poster/139658) evaluates nine engines through concurrency 16 with speed, memory, and fidelity checks. Their hardware, models, and tasks differ, so they are context rather than a like-for-like baseline. The flat or falling throughput here may be Ollama-specific; this run does not test a batching server.
+- **Removed quality path.** The untested, unused GSM8K quality-eval and quant-pair path was removed; it produced none of these results.
 
 ## Reproduce
 

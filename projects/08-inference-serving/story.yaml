@@ -1,26 +1,17 @@
 project_id: 08-inference-serving
-short_version: One laptop, seven LLM serving setups, 760 requests, zero failures; the re-measurement gate returned STOP. The 4-bit MoE records 0.81 s p95 latency
-  (0.63 s median) at about $0.12 per 1M output tokens (electricity only). Reuse the harness to re-measure target hardware.
+short_version: "Re-measurement gate: STOP. A rerun drifted 20.5% against a 10% tolerance, so these numbers are one run. In it, a 4-bit MoE was the fastest of seven LLM setups on one laptop (0.81 s p95, ~$0.12/1M output tokens in electricity), but all seven scored 1.00 on my quality check."
 figure_captions:
-  quality_quant: 'A compact pass/fail table for the bounded quality guardrail at concurrency 1 — a saturated smoke check:
-    every arm ties at 1.00, so it does not establish quality. PASS means all 40 responses in that cell follow the Answer schema
-    or contain the required keywords, respectively. The MLX, QAT-int4, and Q8_0 arms pass both checks with zero failures.'
-  latency_concurrency: Latency is the time a request takes. The points show p95, the time within which 95% of responses finish,
-    at concurrency 1/2/4/8. Error bars span the committed p50–p99 values, from the median to the 99th percentile. Qwen3.6
-    rises from 0.81 s at c=1 to 7.80 s at c=8. This pattern describes this machine and run only.
-  toks_per_s: Mean time to first token (TTFT) and aggregate output throughput across concurrency 1/2/4/8. TTFT is the wait
-    before the first text arrives; aggregate tok/s is total output tokens divided by cell wall time. The 3B-active mixture-of-experts
-    model serves about 7× the tok/s of dense qwen3:32b on this machine, while TTFT rises under load.
-  engine_panel: MLX and llama.cpp are runners, the software that serves a model. For Gemma4:31b at c=1, MLX (unrecorded quantization) reaches
-    18.8 tok/s and 2.47 s p95 versus llama.cpp Q8_0 at 6.4 tok/s and 7.12 s. Quantization and packaging differ together, so
-    this compares combinations, not engines in isolation.
+  quality_quant: "The three extra Gemma 31B builds at one request in flight: 4-bit QAT and 8-bit Q8_0 on llama.cpp, and the MLX build. Each passes the schema check and the keyword check on all 40 answers with zero failures, like every cell in the run, so this table rules out broken output and does not compare quality."
+  latency_concurrency: "p95 latency for the four main builds at 1, 2, 4 and 8 requests in flight, with whiskers from p50 to p99. The Qwen MoE rises from 0.81 s to 7.80 s, and on every build p95 at eight requests is 5.5 to 9.6 times its single-request value. One machine, one run."
+  toks_per_s: "Mean time to first token and aggregate output tok/s (total output tokens over cell wall time) for the four main builds at 1, 2, 4 and 8 requests in flight. The Qwen MoE leads at every level, about 7× the dense Qwen 32B at one request, and its throughput falls from 67.7 to 50.2 tok/s while its first-token wait grows from 0.07 s to 5.7 s."
+  engine_panel: "Gemma 31B at one request: the MLX build (compression not recorded) reaches 18.8 tok/s and 2.47 s p95, against 6.4 tok/s and 7.12 s for the 8-bit Q8_0 build on llama.cpp, about 2.9× the throughput. Runner and compression change together, so this compares two packages, not two engines."
 roadmap:
 - status: shipped
   title: Standardize the task across all arms
   detail: 8 schema-checked prompts with keyword checklists.
 - status: shipped
   title: Commit the full measurement grid
-  detail: 760 requests on one laptop (author reports quiet; load unrecorded), zero failures.
+  detail: 760 requests on one laptop (I report quiet; load unrecorded), zero failures.
 - status: shipped
   title: Catch a silent config error pre-run
   detail: Thinking hit the 128-token cap; reasoning is none/low by model.
@@ -31,181 +22,102 @@ roadmap:
   title: Validate the choice on shipping hardware
   detail: 'Gate: quiet target hardware, matched-quant runners, and a graded task.'
 key_concepts:
-- '**Latency percentiles:** p50 is the median response time, p95 is the time within which 95% finish, and p99 is the 99th-percentile
-  time. Together they reveal delays that a mean can hide.'
-- '**Packaging confound:** the runner and quantization change together, so the 2.9× gap compares combinations rather than
-  engines alone.'
-- '**Bounded-task quality guardrail:** perfect schema and keyword scores make the timing comparisons fair, but do not prove
-  that quantization never hurts quality.'
-- '**Measurement portability:** absolute results describe one laptop (author reports quiet; load and memory unrecorded in
-  bench_run.json) and one serving stack; the harness should be rerun on the hardware that will ship.'
-- '**Electricity-only cost:** the $0.12-per-1M estimate uses measured tok/s and declared power assumptions. It excludes metered
-  wall power and hardware.'
+- '**Latency percentiles:** p50 is the median response time, p95 the time within which 95% of responses finish, and p99 the 99th-percentile time. With 40 requests per cell, p99 is the slowest one.'
+- '**Re-measurement gate:** a rule fixed before the rerun: if the headline cell''s throughput moves more than 10% from the committed value, the result is not called reproduced and the rest of the grid is not rerun.'
+- '**Packaging confound:** the runner and the compression format change together, so the 2.9× gap compares two complete builds rather than two engines.'
+- '**Bounded-task quality guardrail:** a schema check and a keyword check that every build passes. They rule out broken output, but they cannot rank builds or prove that compression never hurts quality.'
+- '**Measurement portability:** absolute results describe one laptop (I report it quiet and 128 GB; load and memory are not in bench_run.json) and one serving stack, so the harness should be rerun on the hardware that will ship.'
+- '**Electricity-only cost:** the $0.12-per-1M estimate uses measured tok/s and declared power assumptions. It excludes metered wall power, hardware and input tokens.'
 sections:
 - id: background
   text_md: |
-    **One laptop, seven local AI setups, `760` requests, zero failures; the re-measurement gate returned `STOP`.**
-    We measured seven local `LLM` builds on one MacBook (author-reported quiet
-    `128 GB`; load and memory unrecorded in `bench_run.json`). Stack: `Ollama
-    0.40.4`; `19` cells across concurrency `1/2/4/8` and packaging arms.
+    Before I published this benchmark, I ran its headline measurement again, and it did not hold. My rule, written in advance, allowed the rerun's throughput to differ by 10%. It came back 20.5% faster, on a newer Ollama build with other heavy jobs on the laptop, so the gate returned STOP. Everything below describes one original run that I could not reproduce.
+
+    That run sent 760 requests to seven local builds of open-weight models on a MacBook, at rising load, and none failed.
 
     ```diagram 08-serving-benchmark
     ```
 
-    Follow the benchmark in three steps:
+    Every published number is computed from these stored per-request records and can be checked without rerunning a model.
 
-    - **Same prompts & schema:** Run `8` fixed prompts under one strict answer schema across all `760` requests.
-    - **Sweep load (`1/2/4/8`):** Measure `p95` latency, median time, tokens/s, and failure rate at every concurrency level.
-    - **Outcome:** A `4`-bit `MoE` (`3B` active params) is fastest at `0.81 s` `p95` (`0.63 s` median, `7×` the dense `32B` output tok/s, `~$0.12` per `1M` output tokens); quality was not compared beyond a saturated format check.
+    The fastest build was a compressed mixture-of-experts model that uses fewer than a tenth of its parameters for each token. With one request at a time, its 95th-percentile response time was **0.81 s** (95% bootstrap interval 0.77 to 1.01 s), and it produced about 7× the tokens per second of a dense model of similar size. But every build passed my answer checks perfectly, so the run shows which build is fastest, not which answers best.
 
-    Next, the measurement contract behind each cell ([Objectives →](#sec-objectives)).
-
-    **In plain terms:** On a 128 GB MacBook (author-reported, host state unrecorded), a compact 4-bit model generated about 7× as many tokens per second as the 32B arm and answered about 6× faster at p95; quality checks were saturated.
+    **In plain terms:** One compact model was clearly the quickest on this laptop, but I could not reproduce the measurement, and my answer check could not tell the models apart. Reuse the harness, not the numbers.
   figures: []
   metrics_keys: []
 - id: objectives
   text_md: |
-    **Goal: choose the model, runner, and quantization for this workload on
-    this laptop.** Vendor numbers describe other hardware and tasks, so the
-    choice needs recorded local runs.
+    I wanted to choose a model, a runner and a compression level for one small structured task on my own laptop. The quick way is to read published tokens-per-second figures and take the top one. Those figures come from other hardware and other prompts, usually with a single user, and a local server can look fine for one person and stall for several. So I fixed what every measurement had to contain before running any model.
 
-    Use the measurement contract diagram as the study checklist. Its first
-    node defines a cell as one model, quantization, and concurrency rung,
-    with 40 requests. Its record and comparison nodes require four views:
-
-    - **Speed:** `p50`, `p95`, and `p99` latency, plus time to first token (TTFT),
-      the wait before the first text arrives. Throughput is output tokens
-      per second, measured per request and across the whole cell.
-    - **Load:** concurrency rungs `1/2/4/8` test whether a setup that is
-      fast for one user slows for several.
-    - **Quality and failures:** schema-valid answers follow the requested
-      structure, keyword hits contain required terms, and every failure is
-      counted.
-    - **Cost:** electricity only, under stated assumptions. Hosted-price
-      comparisons are dated and linked to public pricing pages, not a made-up rate card.
-
-    The comparison node also keeps runner and packaging together, and tests
-    quantization on one runner against a quantized baseline. The final node
-    draws a verdict from these recorded trade-offs rather than hiding them
-    in one score.
+    The unit is a cell: one build at one level of concurrency, answering the question set five times, which gives 40 requests. Each cell is judged on four separate records, and the verdict is read across them rather than from a blended score.
 
     ```diagram auto-08-inference-serving-1
     ```
 
-    Four views need a fixed task. The shared request schema and
-    its checks fix it ([Data →](#sec-data)).
+    Nothing in the contract folds speed, quality and cost into one number, so a trade-off stays visible.
 
-    **In plain terms:** Measure speed, response time, answer quality, and errors at 1, 2, 4, or 8 simultaneous users, plus estimated electricity cost per million tokens.
+    **Speed for one user and for several.** Each cell records the median, 95th and 99th percentile response times, the wait before the first token arrives (time to first token, TTFT), and output tokens per second. Load rises in four steps, from one to eight requests in flight, because a build that is quick alone can slow badly once requests queue.
+
+    **Answers that keep the format.** Every request must return the same small structured answer, every error is counted, and a keyword check confirms the answer names the expected fact. I set these as a floor that a fast build must not break, not as a ranking.
+
+    **Cost in electricity, with dated comparisons.** Local inference has no API bill, so I priced energy: measured speed times a declared power draw and electricity price. Hosted prices are quoted from public pages with the date I checked them, not from an invented rate card.
+
+    **Comparisons that do not overclaim.** When a runner and a compression format change together, the comparison is labelled as a combination. Compression levels are compared on one runner only, so that one thing changes at a time.
+
+    **A rerun before trust.** The plan required re-measuring the headline cell later and comparing its throughput with the committed value. Drift beyond 10% meant STOP: the result is not called reproduced, and the rest of the grid is not rerun. That is the rule that fired.
+
+    The table sets each part of the contract against the committed run.
+
+    | Contract | What is recorded | Committed run |
+    |---|---|---|
+    | No failures | errors per cell | 0 of 760 requests |
+    | Answer format | schema-valid rate | 1.00 in all 19 cells |
+    | Expected fact | keyword rate | 1.00 in all 19 cells |
+    | Speed, one request | p50 / p95 / p99, TTFT, tok/s | fastest p95 0.81 s (Qwen MoE) |
+    | Speed under load | the same at 1, 2, 4 and 8 in flight | fastest p95 rises to 7.80 s at 8 |
+    | Cost | electricity per 1M output tokens | about $0.12 for the fastest build |
+    | Reproducibility | headline throughput within ±10% on rerun | STOP: run 1 at +20.5% |
   figures: []
   metrics_keys: []
 - id: data
   text_md: |
-    The request-schema diagram shows the shared task. Synthetic means made
-    locally. The 8 synthetic prompts ask general-knowledge questions and need no
-    download or external license. The separately downloaded models retain their own licenses. Each prompt lists required keywords.
-    Each answer has one sentence, a confidence score, and a citation. This
-    fixed layout is the schema.
+    The task is eight general-knowledge questions I wrote for this benchmark, so nothing is downloaded and no dataset licence applies; the models carry their own licences. Each question comes with a short list of acceptable keywords. One asks, *"Approximately how fast does light travel in vacuum? One sentence, confidence, citation."* Its answer passes the keyword check if it contains 299, 300,000 or 300000, so either common way of writing the speed counts.
 
-    The request envelope fixes temperature at `0`, caps answers at `128`
-    tokens, and names the model and concurrency rung. Reasoning effort is `none`
-    for qwen3.6 and `low` for gpt-oss, as recorded in `params.yaml`.
+    Every answer must fit one schema: a sentence, a confidence score between zero and one, and a citation. The request around it is identical for every call: temperature 0, at most 128 output tokens, and reasoning set to `none`, except for gpt-oss, which needs `low`. Fixing the task this tightly is what makes timings comparable across builds, because every build is asked for the same short, bounded output.
 
-    ```diagram auto-08-inference-serving-2
-    ```
+    Each request lands in a raw record with its latency, time to first token, output tokens, both check results and any error. The first of the 760 records is the water-boiling question sent to the fastest build, answered in 53 tokens and 0.80 s, passing both checks.
 
-    The diagram's last step scores each answer. One Answer model in Pydantic
-    checks the layout. Pydantic is a Python library for data checks. One
-    deterministic parser applies the same rules to all 760 responses.
-    Deterministic means the same input gets the same result. This stops the
-    checker from making false gaps between setups. Free-form text would not
-    allow the same checks.
+    With temperature at zero, that build's answers repeated exactly. It wrote the same 53 tokens for the water-boiling question in all five repeats, and the same total output at every load level, so its slowdown under load is a matter of timing, not of longer answers.
 
-    All cells use these rules, so they can be compared. Timings still depend
-    on the machine. The diagram's records map to `data/prompts.json`,
-    `data/bench_run.json`, `reports/metrics.json`, `reports/report.html`, and
-    the figures. An offline test re-derives latency percentiles, token totals,
-    and rates for all 19 cells from the 760 raw records (taking cell wall time
-    from the stored cell) and checks them against the published cells. A
-    per-cell bootstrap over the 40 committed request latencies
-    (`reports/latency_bootstrap.json`, 2,000 draws, seed 42) bounds the
-    headline `qwen3.6` `c=1` p95 at `0.81 s` (`[0.77, 1.01]`), while the
-    re-measurement gate's `+6.0%` to `+20.5%` (`+6%` to `+20%`, one-sided)
-    run-to-run drift bounds `tok/s` (`67.7`) and electricity (`≈ $0.10–$0.12/1M`).
-    With `n=40`, the p95 bootstrap upper bound equals the cell maximum, so it is
-    coarse. The `2.9×` and `+53%` ratio bounds assume similar drift on both cells.
-    No new run is needed; `report` itself reads the precomputed cells.
+    The raw records are the source of truth. The cell aggregates, the report and every chart are computed from them offline, and a test recomputes the percentiles, token totals and rates of all 19 cells from the records and checks them against the published values. The one input taken from the stored cells instead is wall time, which the aggregate throughput divides by.
 
-    The schema gives every setup the same task. The quality
-    guardrail table makes timings comparable ([EDA →](#sec-eda)).
+    The builds come from three model families. Gemma appears in four builds, so that runner and compression can each be compared, and the fastest build, Qwen's mixture-of-experts model, is the Qwen MoE from here on.
 
-    **In plain terms:** Eight fixed local prompts, keyword checks, and one strict answer format give every AI setup the exact same test.
+    | Arm | Builds | Requests in flight | Cells |
+    |---|---|---|---:|
+    | Main grid | Qwen MoE, gpt-oss, Gemma 31B on MLX, dense Qwen 32B | 1, 2, 4, 8 | 16 |
+    | Extra Gemma 31B builds | 8-bit and 4-bit QAT on llama.cpp, MLX build | 1 | 3 |
+    | **Total** | 7 builds | | **19 cells, 760 requests** |
   figures: []
   metrics_keys: []
 - id: eda
   text_md: |
-    Read the quality-by-quantization table before any timing chart. For each
-    of the three quantization arms, PASS means all 40 responses in that cell
-    met the schema or keyword check. This visible tie reflects the full-grid
-    checks: all 760 responses follow the Answer schema and contain their
-    prompt's keywords, with both rates at `1.00` in every cell.
+    The first smoke test turned up a configuration problem that looked like a broken model. The Qwen MoE thinks before it answers by default, and its hidden reasoning used up the whole 128-token budget, so its cell returned no valid answers at all. Timing it in that state would have measured how fast it fills a budget with reasoning, not how fast it answers. Setting reasoning to `none` for that model, and to `low` for gpt-oss, and repeating the affected runs fixed it. Every committed cell ran with that setting.
 
-    Treat the table as a guardrail, not a general quality verdict. It shows
-    that the setups handled this small, bounded task equally well. It does
-    not prove that quantization never hurts quality on other tasks.
+    After that change, the checks stopped finding anything. In the committed run, all 760 answers fit the schema and contained an expected keyword, a rate of 1.00 in every one of the 19 cells. The table of the three extra Gemma builds shows the same tie: each passes both checks on all 40 answers.
 
-    One safeguard sits behind the clean table. A preliminary smoke pass found
-    that one model used long reasoning chains, exhausted its token budget,
-    and returned zero valid answers in its cell. Setting reasoning to `none` for qwen3.6, with the recorded `low` override
-    for gpt-oss, and repeating the affected runs made the displayed scores comparable.
+    A tie this complete says the check is easy, not that the builds are equal. The keyword check passes an answer that contains any one of its keywords, ignoring case. For the water-boiling question the keywords are "100" and "boil", and the question itself says "boil", so an answer that echoes the question passes whatever temperature it gives. As an illustration, "Water boils at 90 degrees at sea level" would pass. The format check is loose in a similar way: each request hands the schema to the server as its required response format, so a valid layout shows that the request was honoured, not that the answer is right.
 
-    The same deterministic parser produces every result. Human grading could
-    drift across 760 responses. A model judge would add another unmeasured
-    model. Neither method is used, so the checker itself does not create
-    artificial differences.
-
-    The guardrail clears the timing comparison. The serving grid
-    and the throughput figure build on it ([Training →](#sec-training)).
-
-    **In plain terms:** All 760 responses followed the required answer format and passed every keyword check (100%) once hidden reasoning text was turned off for a fair race.
+    I kept both checks, because they still do one job: they rule out a build that wins on speed by breaking the format or dropping the fact. They cannot rank builds by quality, and that limit decides how the results can be read.
   figures: [quality_quant]
   metrics_keys: []
 - id: training
   text_md: |
-    No model is trained here. The method is the serving setup, and the
-    findings are measurements.
+    Nothing is trained here. What I built is the measuring harness, and its main design question was how to create load. The simplest benchmark sends one request, waits for it, and divides tokens by seconds. That number says nothing about requests that overlap, which is the situation a server exists for.
 
-    Follow the serving-grid diagram from left to right. It combines seven
-    model builds: `qwen3.6:35b-a3b-q4_K_M`, `gpt-oss:20b`, `gemma4:31b`,
-    `qwen3:32b`, `gemma4:31b-it-q8_0`, `gemma4:31b-it-qat`, and `gemma4:31b-mlx`.
-    On llama.cpp, QAT-int4 reaches `9.83` tok/s versus `6.43` for Q8_0, a `53%`
-    throughput gain at concurrency 1. Qwen3.6 is a 4-bit `MoE` with 3B active
-    parameters, meaning about 3 billion parameters participate per token.
-    MXFP4 is a compact 4-bit floating-point format. No committed artifact
-    establishes precision for the plain gemma4:31b or qwen3:32b tags, or for
-    the separate gemma4:31b-mlx build.
+    ### Load is capped at the client, and one clock covers the cell
 
-    The diagram shows `Ollama` routing each model artifact to llama.cpp or MLX,
-    the two serving runners. Each then enters the measurement grid:
-    concurrency rungs `1/2/4/8` and five suite repeats per cell; quant and engine arms run only at concurrency 1. The dotted
-    box records a real limit. The registry has no MLX tag for the `MoE`; an
-    earlier conversion attempt failed on switch-expert weights, so that cell is
-    absent rather than forced.
-
-    ```diagram auto-08-inference-serving-3
-    ```
-
-    The TTFT-and-throughput figure shows two load responses. Read each line
-    across the concurrency rungs: mean time to first token rises while
-    aggregate tok/s is flat within run-to-run drift for gpt-oss and gemma4 MLX, and
-    falls about `26%` for qwen3.6. That pattern is consistent with serialized
-    decoding, but the run does not isolate memory bandwidth, batching, or another
-    cause. The `MoE` reaches about `7×` the dense 32B's rate. The figure does not
-    show stable per-request speed: that still falls as concurrency grows.
-
-    **Benchmark core: limit concurrency at the client and measure the whole
-    cell.** This code implements the diagram's measurement step. An asyncio
-    semaphore is a gate that limits active requests. Wall time spans every
-    request in the cell.
+    The harness shuffles a cell's 40 requests with a fixed seed and uses an asyncio semaphore to keep one, two, four or eight of them in flight. Each request streams its answer, so the harness sees the first token arrive as well as the last. A single clock spans the whole cell, which gives aggregate throughput: total output tokens divided by the cell's wall time. In the excerpt, the clock starts before the first request is released and stops after the last one returns.
 
     ```python
     semaphore = asyncio.Semaphore(concurrency)
@@ -232,149 +144,122 @@ sections:
 
     Excerpt from [bench.py](https://github.com/amm-ds/portfolio/blob/main/projects/08-inference-serving/src/inference_serving/bench.py).
 
-    The grid sets the throughput leader. The latency-versus-concurrency
-    chart marks the portability limit ([Evaluation →](#sec-evaluation)).
+    More load did not buy more throughput. For gpt-oss, the dense Qwen 32B and Gemma on MLX, aggregate tokens per second stayed flat as load rose, and for the Qwen MoE it fell about 26%.
 
-    **In plain terms:** The compact 4-bit model generates about 7× as many tokens per second as the 32B arm, though every setup slows down as more users ask at once.
+    The extra time went into waiting to start. With eight requests in flight, a Qwen MoE request took 6.6 s on average, and 5.7 s of that passed before its first token arrived. That pattern fits a server that decodes one request at a time, but this run does not isolate the cause, and the server's parallel-request setting was not recorded.
+
+    The throughput chart shows both effects together: first-token waits climb with load while throughput barely moves.
+
+    ### The runner comes with the download
+
+    I wanted to compare the two runners Ollama offers on Apple silicon, llama.cpp and MLX, on the same model. This Ollama build has no switch for that. It picks the runner from the model file, so the harness asks the server which runner actually loaded each model and records the answer. The price of that design is that a runner comparison is also a file comparison. The registry has no MLX build of the Qwen MoE, and an earlier attempt to convert it failed on its switch-expert weights, so that cell is recorded as missing rather than forced. For Gemma an MLX build exists, but its compression level is not recorded, so the only available pair changes runner and compression together.
+
+    ### Compression is compared on one runner
+
+    To see what compression alone buys, two Gemma 31B builds run on the same llama.cpp runner: an 8-bit build and a 4-bit build made with quantization-aware training (QAT), which trains the model to tolerate low-precision weights.
+
+    At one request, the QAT build produced 9.8 tokens per second against 6.4 for the 8-bit build, about 53% more, and both passed every check. The speed gain is measured. The quality tie is the saturated check again, so it does not show that the smaller build answers as well.
+
+    ### Active parameters set the pace
+
+    The Qwen MoE and the dense Qwen 32B are close in total size, but the MoE runs only about 3B parameters per token. It produced about 7× the dense model's tokens per second with one request in flight and still more than 5× with eight. That fits the much smaller active set, though the two are not matched on compression either, so it compares builds rather than isolating architecture.
   figures: [toks_per_s]
   metrics_keys: []
 - id: evaluation
   text_md: |
-    On this machine, the 4-bit `MoE` model is the fastest setup measured; choosing it for serving assumes its answers are good enough, which this run does not test. The
-    latency-versus-concurrency chart shows the load-sensitive part of that
-    verdict. Read the x-axis as one, two, four, or eight requests in flight.
-    Each point is `p95` latency, and each whisker spans the committed `p50`–`p99`
-    range.
+    How could these numbers mislead? Four ways matter here, and the first of them actually happened.
 
-    Follow the `MoE` line rather than only its fastest point. It starts at
-    `0.81` s for one request and rises to `7.80` s at eight. The
-    delay grows with every added request, and the four measured points
-    show by how much at each step. The chart supports a
-    sub-second single-user choice, but not a claim of flat latency under
-    load.
+    **The run might not repeat.** The plan was to re-measure the headline cell, the Qwen MoE with one request in flight, and compare its throughput with the committed 67.7 tokens per second, allowing 10% either way.
 
-    The chart also marks the portability limit. Its values come from one
-    author-reported quiet machine (load not recorded) and should be re-measured on the endpoint that will ship.
+    The first rerun came back 20.5% faster and failed the gate. A second rerun passed at 6.0%, but the two reruns disagreed with each other by about 13%, so that pass showed an unstable host, not a repeatable result.
 
-    Use one chart per dimension instead of a single summary score. This
-    preserves the trade-offs that a score would hide. The transferable asset
-    is the procedure: record latency, throughput, quality, and cost, then
-    choose from those measurements.
+    The host had changed under the benchmark. Ollama had moved from 0.40.4 to 0.40.17, every committed model had been deleted and the test model downloaded again, and the machine was carrying sustained heavy load from other jobs. Getting faster under heavier load suggests the newer server build helped, but the reruns cannot separate the version from the load.
 
-    The chart bounds the verdict. The engine panel then compares two
-    packaging combinations ([Results →](#sec-results)).
+    By the rule I set in advance, that meant STOP. The remaining cells were never rerun, and the committed numbers describe one original run. Both reruns were faster, by 6% to 20%, so I read that range as a one-sided bound: on this hardware, throughput may be that much higher than committed and electricity cost that much lower.
 
-    **In plain terms:** The compact 4-bit model wins on this MacBook, yet its 95th-percentile wait time rises from 0.8 seconds for 1 user to 7.8 seconds for 8 simultaneous users; re-measure on your own hardware.
+    **A percentile from 40 requests is coarse.** With nearest-rank percentiles, the 99th percentile is simply the slowest request in the cell, and the bootstrap interval on the headline p95 reaches up to that slowest request. The intervals still separate the fastest build from the runner-up at one request, but they cannot rank builds whose intervals overlap.
+
+    **The grader might invent differences.** One deterministic parser scores every answer with the same rules. A human grader's standards could drift across hundreds of answers, and a model judge would add another unmeasured model, so neither is used. The cost is the weakness the exploration found: an identical check that every build passes.
+
+    **The arithmetic might be wrong.** Aggregates are computed offline from the raw records, and a test recomputes every published cell from them, so an error in the percentile or throughput code would fail that test before it reached a chart.
+
+    The latency chart shows the cost of load that a single-user number hides: on every build, p95 with eight requests in flight is 5.5 to 9.6 times its single-request value.
   figures: [latency_concurrency]
   metrics_keys: []
 - id: results
   text_md: |
-    The engine panel shows one comparison within the committed run. For
-    Gemma4:31b at concurrency 1, read the throughput bars first and the `p95`
-    latency bars second. MLX with unrecorded quantization reaches 18.8 tok/s and `2.47` s, while
-    llama.cpp Q8_0 reaches 6.4 tok/s and `7.12` s. The panel therefore shows
-    about `2.9×` the throughput for the MLX-packaged combination.
+    On this run, the Qwen MoE was the fastest build at every load level I tried, and nothing in the run says it is the best one.
 
-    Keep the comparison at that level. Quantization and packaging change
-    together, so the figure does not isolate an engine effect. It compares
-    two serving combinations, not MLX and llama.cpp under otherwise identical
-    conditions. The conclusions retain the full grid, exact values, and
-    limits.
+    With one request in flight, its median response took 0.63 s and 95% of responses finished within **0.81 s** (95% bootstrap interval 0.77 to 1.01 s). It produced 67.7 output tokens per second, about 7× the dense Qwen 32B and nearly twice gpt-oss, the runner-up (one run, see Limits).
 
-    The panel keeps the comparison honest. The exact tables and
-    protocol are listed in the conclusions ([Conclusions →](#sec-conclusions)).
+    Tokens per second is not a perfectly fair yardstick across model families, because each model splits text into tokens its own way. Response time has no such problem, and at one request it ranks the seven builds in exactly the same order as throughput does, so the ranking does not depend on how tokens are counted.
 
-    **In plain terms:** Two different serving packages differed by 2.9× in speed, which reflects the full packaging stack rather than a pure engine-only speedup.
+    **It stayed fastest under load, but not fast.** With eight requests in flight its p95 rose to 7.80 s, still ahead of gpt-oss at 9.04 s and far ahead of the dense Qwen at 31.27 s. A sub-second answer is a single-user result on this laptop, not a property of the model.
+
+    **Fastest cannot mean best here.** Every build, the slowest included, scored 1.00 on both answer checks, so the ranking is a speed ranking among builds that all cleared a low bar. Choosing the MoE for real traffic assumes its answers are good enough for the task, and this run does not test that. A graded task that some builds can fail is the next step on the roadmap.
+
+    **The runner gap is large but not clean.** For Gemma at one request, the MLX build produced about 2.9× the tokens per second of the 8-bit build on llama.cpp, 18.8 against 6.4.
+
+    The difference is speed, not wordiness. Asked the water-boiling question, both builds wrote answers of almost the same length, but the llama.cpp build never finished in under 5 s, while the MLX build never took longer than 3.2 s.
+
+    That does not make MLX the faster runner. The MLX build's compression level is not recorded, the llama.cpp build is 8-bit, and the registry offers no pair with matching compression, so the 2.9× compares two complete packages. It says which combination to pick on this laptop, not which runner is faster. The runner chart sets the two builds side by side, throughput and tail latency.
+
+    **Electricity is cheap, and that settles less than it seems.** Local inference has no API bill. At its measured speed, and with the declared power draw and electricity price, the MoE's output costs about $0.12 per million tokens in electricity.
+
+    When I checked hosted prices on 2026-11-29, the same Qwen model started at $0.40 per million output tokens in the LiteLLM catalog, above my electricity cost, but gpt-oss started at $0.085 on OpenRouter, below its local $0.21. So local wins on one model and loses on the other, before counting the laptop, input tokens or metered power, none of which the estimate includes.
+
+    The table lists all seven builds at one request in flight, where every build was measured, with the eight-request p95 where that was measured too. Electricity uses each build's best measured throughput.
+
+    | Build | Runner | p95, 1 request | Output tok/s, 1 request | p95, 8 requests | Electricity per 1M output tokens |
+    |---|---|---:|---:|---:|---:|
+    | **Qwen MoE (qwen3.6:35b-a3b, Q4_K_M)** | llama.cpp | **0.81 s** | **67.7** | **7.80 s** | **$0.12** |
+    | gpt-oss 20B (MoE, MXFP4) | llama.cpp | 1.64 s | 36.8 | 9.04 s | $0.21 |
+    | Gemma 31B, MLX build | MLX | 2.47 s | 18.8 | — | $0.44 |
+    | Gemma 31B (`gemma4:31b`) | MLX | 2.52 s | 17.6 | 16.06 s | $0.45 |
+    | Gemma 31B, 4-bit QAT | llama.cpp | 4.69 s | 9.8 | — | $0.85 |
+    | Dense Qwen 32B | llama.cpp | 5.06 s | 9.6 | 31.27 s | $0.83 |
+    | Gemma 31B, 8-bit Q8_0 | llama.cpp | 7.12 s | 6.4 | — | $1.30 |
+
+    **In plain terms:** For one user on this kind of laptop, the compact MoE model is the setup to try first, at pennies per million tokens. Before relying on it, rerun the harness on the machine that will serve and add a task that grades the answers.
   figures: [engine_panel]
   metrics_keys: []
 - id: conclusions
   text_md: |
-    The evidence-lineage diagram below is the reading guide for this section.
-    Follow the raw request records into the published aggregates. Every
-    measured value and reference table below comes from that path, without
-    another run.
+    ## What I would reuse
 
-    ## Results summary
+    The most useful step in this project was a test I failed. I had a clean grid, zero failures and a clear winner, and a rerun of one cell under a rule written in advance showed that I could not reproduce it on the same laptop. Without the gate, this page would present a single run as a measurement of the hardware. If you publish a benchmark, rerun its headline cell under a tolerance you fixed beforehand, because one run cannot show how far its own numbers move.
 
-    On one Apple-silicon MacBook with macOS 26.5 arm64 (the author reports a
-    quiet `128 GB` machine; load and memory are not recorded in `bench_run.json`) and
-    `Ollama` 0.40.4, `qwen3.6:35b-a3b-q4_K_M` delivered the leading measured
-    result. This 3B-active `MoE` uses Q4_K_M, a 4-bit quantization format. At
-    concurrency 1, it measured `0.81` s `p95` latency, `0.63` s median latency, and
-    `67.73` output tok/s. Both bounded-task quality rates were `1.00` across 760
-    requests, with zero failures. Estimated cost was about `$0.12` per 1M output
-    tokens for electricity only.
-    [full evaluation report](https://amm-ds.github.io/portfolio/projects/08-inference-serving/)
+    **Record the host with the timings.** My run file stores the Ollama version and the platform, but not memory, load or the server's parallel-request setting. So "a quiet 128 GB machine" rests on my own note, and the parallel setting cannot be reconstructed at all. The gate file, written later, does record load averages, which is how I know the rerun host was busy. If you benchmark on a machine that does other work, write its load, memory and server settings into the same record as the timings.
 
-    ## What the evidence shows
+    **Check defaults that change what you measure.** The reasoning default turned a speed test into a test of how quickly a model fills its token budget with hidden reasoning. If a model can think before answering, set its reasoning budget explicitly and read one answer by hand before timing anything.
 
-    - **Packaging matters:** the raw-to-aggregate path gives the MLX build
-      (unrecorded quantization) about `2.9×` the tok/s of llama.cpp Q8_0. This is a combination
-      effect, not an isolated engine result.
-    - **The active `MoE` leads this run:** it produces `7×` the dense 32B's tokens
-      per second at `0.81` s p95.
-    - **Bounded-task quality held:** all 19 cells scored 1.00. This makes the
-      timing comparisons fair, but proves nothing broader about quality.
-    - **Portability stays limited:** one machine and one serving stack support
-      these absolute values; the transferable asset is the measurement harness.
-    - **The harness transfers:** record every request, recalculate aggregates
-      offline, and re-measure on the machine that will ship. The absolute
-      values do not transfer.
+    **A check every arm passes is a floor, not a ranking.** The schema and keyword checks earned their place by ruling out broken output, but once every build scored 1.00 they could no longer separate anything. If quality matters to the choice, include at least one task that some builds fail.
+
+    **Keep the raw requests.** Because every request is stored, I could re-derive all 19 cells, bootstrap the percentiles and price the electricity without running a model again. That record is the part of this project that transfers; the absolute values do not.
 
     ## Limits
 
-    - **Re-measurement stopped:** the hand-assembled `reports/remeasure_gate.json`
-      records `STOP`. Run 1 drifted `+20.5%`, beyond the `±10%` tolerance; run 2
-      passed at `+6.0%`. The host moved from `Ollama` 0.40.4 to 0.40.17 and
-      carried sustained co-tenant load. Per E10, the rest of the grid was not run.
-      The committed results therefore describe the original run, not a
-      successfully reproduced result on the re-measurement host. The gate file
-      labels the committed run 2026-11-16, but the raw record's `started_at` is
-      2026-10-15; the latter is the run date.
-    - **Outside placement:** [arXiv:2511.05502](https://arxiv.org/abs/2511.05502)
-      reports MLX's highest sustained throughput among five Apple-Silicon runtimes
-      under its settings, with Ollama behind. [vllm-metal v0.28](https://vllm.ai/blog/2026-09-22-vllm-metal-v0-28-0)
-      provides scheduled concurrent serving, and [SiliconBench](https://neurips.cc/virtual/2026/poster/139658)
-      tests nine engines through concurrency 16. Different hardware, models, and
-      tasks prevent a like-for-like comparison. Flat or falling throughput here
-      may be Ollama-specific; this run does not test a batching server.
-    - **Cost completeness:** the $0.12-per-1M estimate is electricity only at
-      declared assumptions; hardware and input tokens are excluded. Hosted output
-      prices checked 2026-11-29 start at `$0.40/1M` for Qwen3.6-35B-A3B in the
-      [LiteLLM catalog](https://models.litellm.ai/models/qwen3.6-35b-a3b), above
-      local electricity, and `$0.085/1M` for gpt-oss-20b on
-      [OpenRouter](https://openrouter.ai/openai/gpt-oss-20b/pricing), below the
-      local `$0.21` estimate. These are prices, not matched-task benchmarks.
-      Wall power was not measured; Project 13's separate 65 W assumption is also
-      unmeasured.
-    - **Engine causality:** packaging and quantization confound engine
-      differences. No same-quant cross-runner pair exists for these models; the
-      missing MLX tag and failed conversion attempt were recorded rather than forced.
-    - **Quality saturation and token accounting:** every cell scored `1.00` on
-      both bounded checks, and mean output length by cell was `34–45` tokens.
-      This saturated check does not compare answer quality. Output tok/s is not
-      like-for-like across tokenizers.
-    - **Unrecorded parallelism:** `OLLAMA_NUM_PARALLEL` was not recorded, so the
-      server-side parallel-request setting cannot be reconstructed.
-    - **Removed quality path:** the untested, unused GSM8K quality-eval and
-      quant-pair code was deleted; it produced none of this article's results.
-    - **Unproven repeats:** re-measurement on quiet, dedicated hardware waits
-      for access. Quantization-matched engine isolation waits for suitable
-      builds.
+    - **Re-measurement stopped:** the hand-assembled `reports/remeasure_gate.json` records `STOP`. Run 1 measured 81.64 tok/s against the committed 67.73, a drift of +20.5%, beyond the ±10% tolerance; run 2 passed at +6.0% (71.80 tok/s), and the two runs disagree by 12.8% relative to their mean. The host moved from Ollama 0.40.4 to 0.40.17, the committed models had been deleted and the gate model re-downloaded, and the machine carried sustained co-tenant load (load averages 17.07, 13.85 and 13.34). Per E10, the rest of the grid was not run. The committed results therefore describe the original run, not a successfully reproduced result on the re-measurement host. The gate file labels the committed run 2026-11-16, but the raw record's `started_at` is 2026-10-15; the latter is the run date.
+    - **One host, state partly unrecorded:** all measurements come from one Apple-silicon MacBook with macOS 26.5 arm64 and Ollama 0.40.4. I report it as a quiet 128 GB machine, but load and memory are not recorded in `bench_run.json`, so absolute latencies are single-host snapshots rather than portable service levels.
+    - **Outside placement:** [arXiv:2511.05502](https://arxiv.org/abs/2511.05502) reports MLX's highest sustained throughput among five Apple-Silicon runtimes under its settings, with Ollama behind. [vllm-metal v0.28](https://vllm.ai/blog/2026-09-22-vllm-metal-v0-28-0) provides scheduled concurrent serving, and [SiliconBench](https://neurips.cc/virtual/2026/poster/139658) tests nine engines through concurrency 16. Different hardware, models, and tasks prevent a like-for-like comparison. Flat or falling throughput here may be Ollama-specific; this run does not test a batching server.
+    - **Cost completeness:** the $0.12-per-1M estimate is electricity only at declared assumptions (100 W, $0.30/kWh); hardware and input tokens are excluded. Hosted output prices checked 2026-11-29 start at `$0.40/1M` for Qwen3.6-35B-A3B in the [LiteLLM catalog](https://models.litellm.ai/models/qwen3.6-35b-a3b), above local electricity, and `$0.085/1M` for gpt-oss-20b on [OpenRouter](https://openrouter.ai/openai/gpt-oss-20b/pricing), below the local `$0.21` estimate. These are prices, not matched-task benchmarks. Wall power was not measured; Project 13's separate 65 W assumption is also unmeasured.
+    - **Engine causality:** packaging and quantization confound engine differences. No same-quant cross-runner pair exists for these models; the missing MLX tag and failed conversion attempt were recorded rather than forced.
+    - **Quality saturation and token accounting:** every cell scored `1.00` on both bounded checks, and mean output length by cell was `34–45` tokens. The keyword check passes an answer containing any one listed keyword, and the schema is also sent to the server as the required response format. This saturated check does not compare answer quality. Output tok/s is not like-for-like across tokenizers.
+    - **Unrecorded parallelism:** `OLLAMA_NUM_PARALLEL` was not recorded, so the server-side parallel-request setting cannot be reconstructed.
+    - **Coarse percentiles:** with `n = 40` per cell, p99 is the maximum observation and the p95 bootstrap upper bound equals the cell maximum. The `2.9×` and `+53%` ratio bounds assume similar drift on both cells.
+    - **Removed quality path:** the untested, unused GSM8K quality-eval and quant-pair code was deleted; it produced none of this article's results.
+    - **Unproven repeats:** re-measurement on quiet, dedicated hardware waits for access. Quantization-matched engine isolation waits for suitable builds.
+
+    The charts and the full cell table are in the [full evaluation report](https://amm-ds.github.io/portfolio/projects/08-inference-serving/).
 
     ## Exact numbers
 
-    The diagram starts with the committed 2026-10-15 `--full` grid on one
-    Apple-silicon MacBook (author-reported quiet `128 GB` unified memory; host
-    load and memory are not recorded in `bench_run.json`), shared by the
-    central and graphics processors, with macOS 26.5 on the arm64 processor
-    architecture. `Ollama` 0.40.4 is the serving stack.
+    The committed grid is the 2026-10-15 `--full` run on one Apple-silicon MacBook (128 GB unified memory by my own record; host load and memory are not recorded in `bench_run.json`), shared by the central and graphics processors, with macOS 26.5 on the arm64 processor architecture. `Ollama` 0.40.4 is the serving stack. The evidence path below runs from the committed raw inputs to the published files without another run.
 
-          ```diagram auto-08-inference-serving-4
-          ```
+    ```diagram auto-08-inference-serving-4
+    ```
 
-    The first reference table maps each model name in the evidence path to its
-    architecture, quantization, and runner.
+    The first reference table maps each model name to its architecture, quantization, and runner.
 
     | model | architecture | quant | runner |
     |---|---|---|---|
@@ -384,10 +269,9 @@ sections:
     | qwen3:32b (`--full`) | dense | not recorded | llama.cpp |
     | gemma4 q8_0 / -qat (`--full`) | dense | Q8_0 / QAT-int4 | llama.cpp |
 
-    All 19 cells derived from the raw record have schema-valid rate `1.00`,
-    keyword quality rate `1.00`, and zero failures. The next table keeps selected cells, rounded to 4 decimals; all `19`
-    cells remain in `reports/metrics.json`: p50/p95/p99 latency in
-    seconds, mean TTFT in seconds, and aggregate tok/s.
+    No committed artifact establishes precision for the plain `gemma4:31b` or `qwen3:32b` tags, or for the separate `gemma4:31b-mlx` build. gpt-oss uses MXFP4, a compact 4-bit floating-point format.
+
+    All 19 cells derived from the raw record have schema-valid rate `1.00`, keyword quality rate `1.00`, and zero failures. The next table keeps selected cells, rounded to 4 decimals; all `19` cells remain in `reports/metrics.json`: p50/p95/p99 latency in seconds, mean TTFT in seconds, and aggregate tok/s.
 
     | cell | c=1 | c=2 | c=4 | c=8 |
     |---|---|---|---|---|
@@ -403,29 +287,42 @@ sections:
     | gemma4:31b-it-qat c=1 p50 / p95 / p99 | 3.4758 / 4.6887 / 4.9065 | — | — | — |
     | gemma4:31b-it-qat c=1 tok/s | 9.83 | — | — | — |
 
-    The tables also preserve a missing combination. The registry has no MLX tag
-    for qwen3.6:35b-a3b; an earlier conversion attempt failed on switch-expert
-    weights, the parameters used by this `MoE` design. The cell is recorded as
-    missing, not silently omitted. Engine comparisons remain
-    engine-plus-packaging comparisons.
+    The per-cell bootstrap (`reports/latency_bootstrap.json`, 2,000 resamples, seed 42) bounds the headline qwen3.6 c=1 p95 at 0.81 s [0.77, 1.01] and its p50 at 0.63 s [0.61, 0.68]. At c=1, the p95 intervals for the other builds are gpt-oss:20b [1.31, 1.78], gemma4:31b-mlx [2.20, 3.22], gemma4:31b [2.30, 2.68], qwen3:32b [4.36, 5.88], gemma4:31b-it-qat [4.39, 4.91], and gemma4:31b-it-q8_0 [6.38, 8.60]. The re-measurement gate's `+6.0%` to `+20.5%` (`+6%` to `+20%`, one-sided) run-to-run drift bounds aggregate throughput (`67.7` tok/s) and electricity (`≈ $0.10–$0.12/1M`).
+
+    The re-measurement gate, as recorded in `reports/remeasure_gate.json`:
+
+    | Gate run | Ollama | Aggregate tok/s | p95 (s) | Drift vs committed 67.73 | Verdict |
+    |---|---|---:|---:|---:|---|
+    | Committed run | 0.40.4 | 67.73 | 0.81 | — | — |
+    | Run 1 | 0.40.17 | 81.64 | 0.68 | +20.5% | fail |
+    | Run 2 | 0.40.17 | 71.80 | 0.84 | +6.0% | pass |
+    | **Gate** | | | | tolerance ±10% | **STOP** |
+
+    Electricity per 1M output tokens at each build's best measured aggregate throughput (`reports/report.html`, 100 W, $0.30/kWh): qwen3.6:35b-a3b-q4_K_M $0.1230 (67.7 tok/s), gpt-oss:20b $0.2085 (40.0), gemma4:31b-mlx $0.4435 (18.8), gemma4:31b $0.4496 (18.5), qwen3:32b $0.8327 (10.0), gemma4:31b-it-qat $0.8477 (9.8), gemma4:31b-it-q8_0 $1.2953 (6.4).
+
+    The tables also preserve a missing combination. The registry has no MLX tag for qwen3.6:35b-a3b; an earlier conversion attempt failed on switch-expert weights, the parameters used by this `MoE` design. The cell is recorded as missing, not silently omitted. Engine comparisons remain engine-plus-packaging comparisons.
+
+    ## Measured alternatives
+
+    Load scaling for the four main builds, from the committed cells (p95 at eight requests in flight over p95 at one; aggregate tok/s at one and at eight):
+
+    | Build | p95 c=8 / c=1 | tok/s c=1 → c=8 |
+    |---|---:|---|
+    | qwen3.6:35b-a3b-q4_K_M | 9.6× | 67.7 → 50.2 (−26%) |
+    | gemma4:31b (MLX) | 6.4× | 17.6 → 18.5 |
+    | qwen3:32b | 6.2× | 9.6 → 9.4 |
+    | gpt-oss:20b | 5.5× | 36.8 → 40.0 |
+
+    Quantization on one runner (llama.cpp, c=1): gemma4:31b-it-qat (QAT-int4) reaches `9.83` tok/s versus `6.43` for gemma4:31b-it-q8_0, a `53%` throughput gain, with both bounded checks at 1.00. Engine pair (c=1): gemma4:31b-mlx reaches 18.79 tok/s and 2.47 s p95 versus 6.43 tok/s and 7.12 s for gemma4:31b-it-q8_0, about 2.9×, with quantization confounded.
 
     ## Protocol
 
-    - **Cell construction:** model × quant × concurrency rung (1/2/4/8), with
-      5 suite repeats = 40 requests. Async HTTPX streaming uses a Python web
-      client to receive tokens as they arrive. Requests go to
-      `/v1/chat/completions` with `json_schema` enforcing the answer structure,
-      semaphore pacing, and a cooldown pause between cells.
-    - **Metric definitions:** nearest-rank p50/p95/p99 latency selects observed
-      response times at each percentile. With `n = 40`, p99 is the maximum observation. TTFT is averaged across requests.
-      Aggregate tok/s uses total output over cell wall time. Schema-valid rate,
-      keyword quality rate, and failures are recorded per cell.
-    - **Cost estimate:** divide `1M` tokens by measured tok/s to obtain hours,
-      then multiply by declared `0.1 kW` draw and `$0.30/kWh`. Hosted comparisons
-      use dated public prices, not a hypothetical rate card. The bounded default
-      (3 models × 3 rungs) targets under 45 minutes; `--full` adds qwen3:32b,
-      concurrency 2, and the quant/engine cells.
+    - **Cell construction:** model × quant × concurrency rung (1/2/4/8), with 5 suite repeats = 40 requests. Async HTTPX streaming receives tokens as they arrive. Requests go to `/v1/chat/completions` with `json_schema` enforcing the answer structure, semaphore pacing, and a cooldown pause between cells. Quant and engine arms run only at concurrency 1. The runner is read from `/api/ps`.
+    - **Request envelope:** temperature `0`, `max_tokens` `128`, `reasoning_effort` `none` (gpt-oss: `low`), all set in `params.yaml`.
+    - **Metric definitions:** nearest-rank p50/p95/p99 latency selects observed response times at each percentile. With `n = 40`, p99 is the maximum observation. TTFT is averaged across requests. Aggregate tok/s uses total output over cell wall time. Schema-valid rate, keyword quality rate, and failures are recorded per cell; the keyword rule is `check_output` in `src/inference_serving/bench.py` (any listed keyword, case-insensitive).
+    - **Cost estimate:** divide `1M` tokens by measured tok/s to obtain hours, then multiply by declared `0.1 kW` draw and `$0.30/kWh`. Hosted comparisons use dated public prices, not a hypothetical rate card. The bounded default (3 models × 3 rungs) targets under 45 minutes; `--full` adds qwen3:32b, concurrency 2, and the quant/engine cells.
+    - **Quoted examples:** the speed-of-light and water-boiling prompts and their keyword lists are in `data/prompts.json`. The first raw record (qwen3.6 c=1, water-boiling, 53 tokens, 0.80 s), the five water-boiling records per Gemma engine-pair build, and the qwen3.6 c=8 mean latency (6.58 s) and mean TTFT (5.73 s) come from `data/bench_run.json`. The gate runs and host state are in `reports/remeasure_gate.json`; the bootstrap intervals in `reports/latency_bootstrap.json`; the per-build electricity table in `reports/report.html`; hosted prices were checked on 2026-11-29 at the linked pages.
 
-    **In plain terms:** Across 760 local requests with zero errors, the compact 4-bit model is the fastest option on this laptop with a tie on the saturated format-and-keyword check—wait times still grow under concurrency, and broader accuracy is unmeasured.
+    **In plain terms:** On one laptop, in one run I could not reproduce, a compact 4-bit model was the fastest of seven setups and every setup passed the same easy answer check. The harness and its raw records are ready to rerun on the machine that will actually serve.
   figures: []
   metrics_keys: []

@@ -1,142 +1,94 @@
 project_id: 13-model-serving
-headline: 'The served LightGBM from experiment 12''s v2 recipe ships as a small FastAPI service: native LightGBM vs ONNX Runtime
-  measured under the same seeded load (thread-matched at 1 thread each, 5 repeats) — 1.7 ms p50 single-request native (ONNX 1.4 ms; n = 300 requests/cell),
-  peak median ~1,087 req/s at concurrency 4 (non-monotone across concurrency), 31k–47k rows/s batched, a measured 1,060 MB image (torch is gone from the serving
-  path), a 292 MB ONNX-only slim image, and about $0.000005–0.000007 electricity per 1k predictions on a laptop.'
-data_note: Served LightGBM re-derived from experiment 12's committed v2 recipe (UCI Bike Sharing hourly, sha256-pinned) — the identical
-  frame hash reproduces the committed 23.7636 test MAE to the last digit before serving begins; the v2 MLP (27.16) is the cited
-  validation runner-up, not the served model.
+headline: 'Project 12''s served LightGBM runs as a small FastAPI service with native and ONNX Runtime backends, measured under
+  the same seeded load at 1 thread each over 5 repeats: 1.7 ms single-request median native (ONNX 1.4 ms; n = 300 requests
+  per cell), peak median ~1,087 req/s at concurrency 4 with no clean knee, 31k–47k rows/s batched, a measured 1,060 MB image
+  with PyTorch gone from the serving path, a 292 MB ONNX-only image, and about $0.000005–0.000007 of electricity per 1k
+  predictions on a laptop.'
+data_note: The served LightGBM is rebuilt from project 12's v2 recipe on the sha256-pinned UCI Bike Sharing hourly data. The
+  rebuilt feature table matches project 12's checksum and reproduces its 23.7636 test MAE to the last digit before serving
+  begins; the v2 MLP (27.16) was project 12's validation runner-up, not the served model.
 limits: 'Single laptop, no GPU, one uvicorn worker, one model: absolute numbers, paired native-vs-ONNX deltas, and curve shapes
   are host-specific observations, not demonstrated transfer; localhost latency has no network term; the wattage behind the
   cost line is a declared assumption, not a measurement.'
-short_version: |
-  Project 12's v2 LightGBM (23.7636 test MAE) serves via one FastAPI schema,
-  native or ONNX, behind a 1e-4-plus-float32-term parity gate (2.6e-4).
-  1-thread, 5 repeats: 1.7 ms native (1.4 ms ONNX), peak 1,087 req/s, 31k-47k
-  rows/s; 1,060 MB / 292 MB.
+short_version: "I turned project 12's bike-demand model (LightGBM, test MAE 23.76) into a FastAPI service. It reproduces exactly, and its ONNX export matches within float32 rounding. One request takes 1.7 ms native, 1.4 ms ONNX; the ONNX-only image is 292 MB, down from 1,060 MB."
 sections:
 - id: background
   text_md: |
-    **What does it take to turn a trained model into software other systems can call?**
-    This study ships the selected hourly bike-rental `LightGBM` from project `12` behind a `FastAPI` service, comparing native LightGBM and ONNX Runtime under a warmed, paired benchmark (`300` requests per cell).
+    When I turned project 12's bike-rental forecaster into a web service, I expected the model to be the slow part. Published benchmarks time one LightGBM prediction at tens of microseconds, yet my service takes about 2 ms to answer a single request. The model, it seems, is the cheap part.
+
+    I rebuilt the model from its recipe, exported a copy to ONNX, a portable model format, and served both behind one FastAPI service. Nothing was timed until two gates passed: the rebuild had to reproduce the original test error exactly, and the export had to match the original's predictions.
 
     ```diagram 13-serving-pipeline
     ```
 
-    Follow the serving path in three steps:
+    Both gates sit before the load test, so every timing describes the chosen model, not a lookalike.
 
-    - **Rebuild & match:** Reproduce the model's `23.7636` mean absolute error (MAE) and gate the ONNX export on a `2.6e-4`-rental max-abs parity check.
-    - **Serve & probe:** Wrap both backends in one `FastAPI` service with schema checks and readiness probes.
-    - **Measure load:** Record `1.7 ms` `p50` native (`1.4 ms` `ONNX`, 1 thread each, 5 repeats), peak `~1,087 req/s` at c=4, `31k–47k rows/s` batched, and a `292 MB` `ONNX`-only image.
+    On one laptop, with each backend pinned to one thread, a single request takes 1.7 ms at the median with native LightGBM (repeat spread 1.63 to 2.03 ms) and 1.4 ms with ONNX. Throughput peaks near 1,087 requests a second, and the ONNX-only container image is 292 MB. These are one machine's numbers (see Limits).
 
-    Next, the three gates that protect the results ([Objectives →](#sec-objectives)).
-
-    **In plain terms:** We packaged the bike-rental model from project 12 into a live web service that answers in about 2 milliseconds, handles about a thousand requests per second, and ships in a container as small as 292 MB.
+    **In plain terms:** The bike-demand forecaster now runs as a small web service that answers in about two milliseconds. The figures come from one laptop, so treat them as a method to rerun on the target machine, not a capacity promise.
   figures: []
 - id: objectives
   text_md: |
-    **Three gates protect the results.** The same pinned data, v2 recipe, and
-    seed 42 must first reproduce experiment 12's committed test `MAE` (mean
-    absolute error). The portable `ONNX` export must then match the native
-    `LightGBM` model within the parity gate on `512` fixed probe rows. Only
-    after those checks does the paired serving benchmark begin.
+    The quick way to serve a model is to pickle it, put it behind a web route and time a few requests by hand. Each step can mislead. The pickle may not be the model that was evaluated, the exported copy may compute a slightly different function, and hand timing blends cold starts, different payloads and lucky runs into one number. So I fixed the checks before measuring anything, and the pipeline stops at the first one that fails.
 
-    ```diagram auto-13-model-serving-1
-    ```
+    **The rebuild must match exactly.** The retrained model has to land within 0.0001 of project 12's committed test error. The recipe is seeded and deterministic, so any larger drift would mean I was serving a different model.
 
-    The diagram's measurement gate uses four checks:
+    **The export must compute the same function.** The ONNX copy has to agree with native LightGBM on a fixed grid of probe rows, within a ten-thousandth of a rental plus a small term that grows with the size of the prediction. The exploration section explains why that second term is there.
 
-    - Reproduction: derived test `MAE` stays within tolerance of 12's committed 23.7636.
-    - Parity: `ONNX` matches native within `1e-4` max-abs plus a float32 relative term on 512 seeded probe rows.
-    - Paired benchmarking: both backends run pinned to 1 thread and receive identical request bytes (run sequentially, not interleaved). Warm-up is excluded, and each cell reports the median of `5` repeats with spread and 5-repeat bootstrap bands.
-    - Container evidence: measure image size, fresh-process memory, and electricity cost with declared assumptions.
+    **Both backends must face the same load.** Each one gets the same request bytes, one thread, its warm-up requests discarded and five repeats per setting. A latency gap can then come only from the backend, not from the test.
 
-    The identical recipe and feature contract show how the rebuilt served model
-    clears the first gate ([Data →](#sec-data)).
+    **Footprint and cost must be measured or carry their assumptions.** I read image sizes from the Docker daemon rather than estimating them from a package list, because a build can drag in far more than the code imports. The electricity cost depends on a wattage I declared, so the wattage sits next to the number.
 
-    **In plain terms:** We first check that the portable model matches the original, then give both versions the same requests so their speed, memory, and cost comparisons are fair.
+    | Check | Threshold | Result |
+    |---|---|---|
+    | Rebuild | test MAE within 0.0001 of project 12's 23.7636 | 23.7636, difference 0.0 |
+    | Export parity | max gap ≤ 1e-4 + 1e-5 × largest prediction, on 512 probe rows | 2.6e-4 rentals against a 6.8e-3 limit |
+    | Paired load | same bytes, 1 thread each, 20 warm-up requests excluded, median of 5 repeats | 0 errors in 7,200 requests per backend |
+    | Container | size measured by the Docker daemon; smoke test against a running container | 1,060 MB full, 292 MB ONNX-only; both smoke tests passed |
+    | Cost | electricity only, assumptions declared | 65 W and $0.30 per kWh, declared |
   figures: []
 - id: data
   text_md: |
-    **The same v2 recipe rebuilds the served model.** Experiment 12 selected
-    `LightGBM` by validation `MAE`. It used the UCI Machine Learning Repository's
-    [Bike Sharing hourly dataset](https://amm-ds.github.io/portfolio/data-registry/bike-sharing/).
-    The final `23.7636` `MAE` comes from the last 8-week test window, scored once.
+    The service answers one question: how many bikes will be rented in a given hour? Project 12 answered it with a LightGBM model trained on the [UCI Bike Sharing hourly data](https://amm-ds.github.io/portfolio/data-registry/bike-sharing/), two years of Capital Bikeshare rentals with weather and calendar fields. On a final eight-week test window, scored once, the model misses by 23.76 rentals an hour on average, against 72.98 for a seasonal-naive floor that repeats last week's count for the same hour. That gain of 49.2 rentals an hour is why it is the model I serve.
 
-    The diagram compares the original and rebuilt paths. Both use the pinned zip
-    and seed 42. Both use cyclical time features and date-aware count lags joined
-    on `timestamp - h`. The seeded `Optuna` study and final fit also match.
+    It is a tree model because of two bugs project 12 found in its own first version. Its count lags were shifted by row position, so they drifted after gaps in the series, and its pruning rule dropped atemp, the more informative of two near-duplicate temperature columns. The fixed recipe joins each lag on its exact timestamp and keeps atemp. That fix made the neural network worse and LightGBM better, so LightGBM became the served model.
 
-    ```diagram auto-13-model-serving-2
+    I did not import project 12's code. I re-implemented its small recipe with the same pinned data file, features, seeded tuning study and seed, and the rebuilt feature table matches project 12's checksum before any training starts.
+
+    The request schema is the feature list written as code. It takes the 15 fields the model uses: weather, cyclical encodings of hour, weekday and month, two calendar flags, and the rental counts one hour, one day and one week earlier. As in project 12, atemp is in and temp is out. This is the body my container smoke test sends, a clear midnight hour on a non-working day:
+
+    ```json
+    {"row": {"atemp": 0.5, "hum": 0.5, "windspeed": 0.1, "weathersit": 1,
+             "hour_sin": 0.0, "hour_cos": 1.0, "weekday_sin": 0.0, "weekday_cos": 1.0,
+             "month_sin": 0.0, "month_cos": 1.0, "holiday": 0, "workingday": 0,
+             "cnt_lag_1h": 100.0, "cnt_lag_24h": 120.0, "cnt_lag_168h": 110.0}}
     ```
 
-    The matching frame checksum confirms identical data. The higher-information
-    apparent-temperature field `atemp` is kept at correlation `r = 0.987` with
-    `temp` (the v2 pruning rule keeps the higher-information member). The rebuilt
-    model matches the test `MAE` digit for digit.
-
-    The request schema then enforces that feature selection: the 15 selected
-    numeric fields, with `atemp` present and `temp` absent. Raw hour is not a
-    model input — the cyclical encodings carry it.
-
-    With the rebuild verified, one probe grid can test export correctness and
-    later drive the benchmark ([EDA →](#sec-eda)).
-
-    **In plain terms:** The service uses exactly the same bike-rental inputs as project 12, reproduces its average error of 23.76 rentals per hour, and rejects malformed requests automatically.
+    The ONNX build inside the container answered with a prediction of 94.2 rentals, plus the backend's name and a request id. Change atemp to 1.5, outside the range of the data, and the same endpoint returns HTTP 422 with the list of failing fields before the model sees the row. A missing field, a word where a number belongs, or a weather code of zero gets the same answer.
   figures: []
 - id: eda
   text_md: |
-    **One probe grid tests correctness and later drives the benchmark.** The
-    diagram shows `512` seeded rows spanning weather situations `1`–`4`, cyclical
-    terms in `[-1, 1]`, temperatures in `[0, 1]`, and lags up to `800`. These
-    legal ranges match the dataset's quality gates, so a legal request stays
-    inside the training envelope.
+    A parity gate of a ten-thousandth of a rental, the obvious choice, would have rejected a correct export.
 
-    `ONNX Runtime` executes the portable graph. Its measured output gap from
-    native `LightGBM` is `2.6e-4` rentals on the raw prediction scale. The
-    implemented gate is `limit = 1e-4 + 1e-5 × max(1, max|native|)` — an absolute
-    term plus a float32 relative term, because the exported tree ensemble
-    accumulates leaf values in float32 and kernel-order noise scales with
-    output magnitude. The measured gap sits about `26×` inside the limit,
-    though above the bare `1e-4`, which it would fail without the term.
+    To test the export, I built a grid of 512 seeded probe rows that covers every legal value: all four weather codes, the cyclical terms and temperatures across their full ranges, and lag counts up to 800. These are the bounds the request schema enforces, so a request the service accepts sits inside the space the grid tested.
 
-    ```diagram auto-13-model-serving-3
-    ```
+    On that grid the ONNX copy differs from native LightGBM by at most 2.6e-4 rentals. That is above the bare tolerance, and the cause is arithmetic rather than a bug. ONNX stores the tree ensemble in float32, which keeps about seven significant digits, so the rounding error grows with the size of the prediction.
 
-    This tiny gap does not change a prediction at useful rental precision. The
-    schema also rejects out-of-range temperatures, weather codes, and missing
-    fields. These requests receive `HTTP 422` responses.
+    So the gate adds a float32 term that scales with the largest prediction on the grid. The limit comes to 6.8e-3 rentals, and the measured gap sits about 26 times inside it. At any precision that matters for a rental count, the two backends give the same answer.
 
-    The guarded service turns that verified export into a warmed, observable
-    API ([Training →](#sec-training)).
+    The grid had a second use. Serialised once with a fixed seed and replayed to both backends, it became the benchmark's payload, so every timing in the following sections compares the same bytes.
 
-    **In plain terms:** The original and portable models differ by at most 0.0003 rentals on the final prediction scale, the checks are repeatable, and bad inputs return clear errors.
+    **In plain terms:** The portable copy of the model agrees with the original to well under a thousandth of a bike, and the check that proves it still rejects any gap larger than a hundredth of a bike.
   figures: []
 - id: training
   text_md: |
-    **Training produces a guarded service.** Fitting the model takes `15.3 s`
-    in the committed run (seeded 50-trial `Optuna` study plus the final fit).
-    Training saves the `LightGBM` pickle and metadata. The `ONNX` export uses
-    opset `15` and a dynamic batch axis so one graph accepts different batch
-    sizes. The pipeline stops unless reproduction and parity both pass.
+    Nothing new is trained here. The work is turning a model file into a service that is safe to send traffic to, and each piece below exists because the simple version fails in a specific way.
 
-    ```diagram auto-13-model-serving-4
-    ```
+    ### Warm the model before taking traffic
 
-    On the service side of the diagram, `Pydantic` validates each request against
-    the feature bounds. The API provides `POST /predict`, `POST /predict/batch`, `/health`, and
-    `/ready`. Readiness turns on only after warm-up rows pass through the backend. Every response carries
-    a request id for tracing, and errors use structured envelopes instead
-    of stack traces.
+    The first request to a freshly started model server is usually its slowest, and a health check that only asks whether the process is alive will route that request anyway. My service separates the two questions. `/health` says the process is up. The app starts accepting requests only after startup has pushed 16 rows through the real backend and confirmed every output is finite, and `/ready` reports that state. A model that loads but returns NaN never becomes ready.
 
-    The `--backend native|onnx` flag is the only difference between the two
-    deployments shown. The compose healthcheck and benchmark harness both wait
-    for `/ready`,
-    so they measure a warmed service.
-
-    **Readiness core: warm the real backend before accepting traffic.** The
-    code below implements the diagram's readiness gate. Startup fails on
-    non-finite model output, and readiness follows successful inference.
+    The compose healthcheck, the smoke test and the benchmark driver all wait for `/ready`, and the benchmark also discards its first 20 requests per setting. On that path the container smoke test passed: the smoke service started only after the API reported healthy, then received its prediction. The excerpt shows the rule, that readiness is set only after real inference succeeds:
 
     ```python
     def warmup(self, n: int = 16) -> None:
@@ -155,181 +107,91 @@ sections:
 
     Excerpts from [model.py](https://github.com/amm-ds/portfolio/blob/main/projects/13-model-serving/src/model_serving/service/model.py) and [app.py](https://github.com/amm-ds/portfolio/blob/main/projects/13-model-serving/src/model_serving/service/app.py).
 
-    One paired protocol now measures that warmed service from three angles
-    ([Evaluation →](#sec-evaluation)).
+    ### One service, two backends
 
-    **In plain terms:** One web service runs both model backends behind automatic parity checks and health probes so traffic only arrives once the model is warmed up.
+    Two services for two backends would drift apart in validation, error handling and logging, and then a latency gap could come from any of those. So one FastAPI app takes a backend flag, native or ONNX, and shares everything else: the request schema, the single-row and batch prediction routes, a request id on every response, and error handling. A malformed body gets the 422 shown above, and an unexpected failure returns a structured error with its request id instead of a stack trace. Across the full benchmark, each backend served 7,200 requests without an error, and the tests check that a batch call returns the same values as the same rows sent one at a time.
+
+    ### Ship only what serving needs
+
+    The first version of this project served project 12's earlier neural network, and its image weighed 6.5 GB, mostly PyTorch and its CUDA stack, for a service that runs on a CPU. Serving the tree model took PyTorch out of the serving path. The full image still carries the tuning libraries, because it doubles as the environment that rebuilds the model.
+
+    For serving alone, a second image installs only six pinned packages, ONNX Runtime among them. LightGBM is imported only by the native backend, so the ONNX path never loads it. That image measures 292 MB, 3.6 times smaller than the full one, and its own smoke test passed: ready, then a valid prediction from a running container.
   figures: []
 - id: evaluation
   text_md: |
-    **The three figures below come from one paired, thread-matched protocol.**
-    An asynchronous driver starts each real service (both pinned to 1 thread),
-    waits for `/ready`, and excludes warm-up work. It sweeps `1/4/16/64`
-    simultaneous clients with `300` requests per cell and `5` repeats, then
-    reports medians, repeat spreads, and 2,000-resample 5-repeat bootstrap bands. Both
-    backends receive the same probe-grid bytes (run sequentially, not interleaved). The explicit multi-row batch
-    endpoint uses sizes `1/8/32/128`.
+    An earlier run of my paired benchmark was not paired where it mattered. Native LightGBM ran on one thread while ONNX Runtime used its default thread pool, so any gap between them mixed the runtime with its threading. I pinned both to one thread, raised the repeats from three to five and reran everything; every number in this article comes from that rerun. The other ways a laptop benchmark could mislead each have a control.
 
-    In `latency_concurrency_lines`, follow both curves as concurrency rises.
-    Single-request `p50` is `1.7 ms` native (`[1.63, 2.03]`) and `1.4 ms`
-    `ONNX` (`[1.40, 1.59]`); native/`ONNX` `p95` is `2.2/1.9 ms`. Native
-    throughput peaks near `1,087 req/s` at concurrency `4` (`ONNX` `1,083`),
-    then dips at `16` and partially rebounds at `64` (non-monotone, no clean
-    single knee). Beyond c=4, driver and service likely contend for one CPU. At
-    `64` clients, native/`ONNX` `p50` is `47.8/80.8 ms`.
+    **Different payloads.** Both backends replay the same seeded request stream from the probe grid, byte for byte. They run one after the other rather than interleaved, so a slow patch on the laptop could still land on one backend; the repeats are the defence against that.
 
-    In `batch_throughput_curve`, compare the rising throughput with per-request
-    latency. Throughput rises with batch size: native grows `39×` and `ONNX`
-    `92×` from size 1 to 128, reaching `30.5k` and `46.9k` rows/s respectively.
-    Each cell sends all `60` requests at once (`bench.py:287-288`), so batch
-    latency includes queueing under that saturated load. This tests the explicit
-    batch endpoint; it does not implement or demonstrate dynamic request
-    batching. The chart does not isolate queueing from computation.
+    **Cold starts and lucky runs.** The driver waits for `/ready` and discards warm-up requests. Each setting runs five times with 300 requests, and I report the median run with the spread across repeats and a bootstrap band.
 
-    In `backend_comparison_slope`, compare each paired native and `ONNX` point.
-    Both backends are pinned to 1 thread (`num_threads=1` native;
-    `intra_op_num_threads=1` and `inter_op_num_threads=1` `ONNX`), removing the
-    earlier default-thread-pool penalty on `ONNX`. `ONNX` is faster at c=1
-    (`×0.83`, non-overlapping repeat spreads), ties at c=4 (`×1.00`), leads
-    median at c=16 (`×0.71`, overlapping spreads), and trails median at c=64
-    (`×1.69`, overlapping spread `30.6–90.3 ms`). `ONNX` also leads at batch
-    size 128 (`46.9k` vs `30.5k` rows/s). The gaps remain host-specific
-    measurements, not a universal capability ranking.
+    **A shared CPU.** The load driver runs on the same laptop as the service, so at high concurrency the two compete for the processor. I did not measure CPU use, so those cells describe this setup rather than the service's capacity.
 
-    The measured ledger keeps these backend differences and host caveats
-    attached ([Results →](#sec-results)).
+    **Queueing inside batch timings.** The batch test fires all 60 requests of a setting at once, so per-request latency there includes time spent waiting in line. It measures the explicit batch endpoint; the service never merges separate requests into batches on its own, which is called dynamic batching, and the batch chart does not separate queueing from compute.
 
-    **In plain terms:** With both backends pinned to one thread, a single request finishes in 1.4–1.7 milliseconds, throughput peaks near 1,087 requests per second at four clients, and the largest batches process 31,000–47,000 rows per second.
+    The three charts beside this section are what those controls produced: latency against the number of simultaneous clients, each native setting paired with its ONNX twin, and throughput against batch size.
   figures: [latency_concurrency_lines, batch_throughput_curve, backend_comparison_slope]
 - id: results
   text_md: |
-    **The measured ledger keeps its caveats attached.** Every number traces
-    to `reports/metrics.json`; the footprint and cost figure adds the resource
-    evidence behind the deployment choice.
+    Both gates passed, and the service is fast. The rebuild matched project 12's test error to the last digit, and the ONNX copy stayed far inside its parity limit. With one client and one thread per backend, a single request takes 1.7 ms at the median with native LightGBM (repeat spread 1.63 to 2.03 ms) and 1.4 ms with ONNX. Each setting ran 300 requests, five times over.
 
-    - Gates: reproduction exact (`23.7636` vs `23.7636`); parity max-abs `2.6e-4` rentals on 512 probe rows, inside the `1e-4` + relative-term gate (limit `6.8e-3`).
-    - Latency: `p50` `1.7 ms` single-request native (`1.4 ms` `ONNX`, both 1 thread); native `p95` under `4.5 ms` through concurrency 4; native `p50` is `47.8 ms` at 64 clients, where CPU contention is likely but CPU use was not measured. n = 300 requests per cell, nearest-rank percentiles, median of 5 repeats with spread and 5-repeat bootstrap bands.
-    - Throughput: concurrency-4 medians are `1,087` native and `1,083` `ONNX` req/s;
-      native throughput is non-monotone (`562 → 1,087 → 809 → 884` req/s, no clean
-      single knee). The explicit benchmark does not enable dynamic request batching,
-      so the sag is not a batching artifact. Single-worker event-loop or client/server
-      CPU contention is a hypothesis, not an isolated cause. Zero errors
-      occur across `7,200` requests per backend.
-    - Batch: `30.5k` native and `46.9k` `ONNX` rows/s at size `128`; backend
-      throughput spreads reach `54%` at size `128`, so no all-cell tie is claimed.
+    **The model is probably the cheap part.** Published benchmarks of compiled tree runtimes put a single LightGBM prediction at tens of microseconds, on a different processor. Against that, most of my 1.7 ms is likely HTTP handling, JSON parsing and the uvicorn event loop rather than walking the trees. I did not profile the components, so this is an inference from outside numbers, not a measurement.
 
-    In `footprint_cost_bars`, compare the memory bars, image components,
-    and cost panel. RSS, or resident set size, is the memory held by a
-    running process. Fresh-process RSS is `213` native versus `112` `ONNX` MB.
-    The full image measures `1,060 MB` (decimal MB across components). Dropping
-    torch from the serving path is what shrinks it — the v1 image measured
-    `6.5 GB` with the MLP's torch stack.
+    **Throughput has no clean knee.** Native throughput rises from 562 requests a second with one client to 1,087 with four, then dips at sixteen clients and partly recovers at sixty-four. Past four clients the driver and the service share one processor, so those cells mix service capacity with contention.
 
-    The same figure's image comparison includes the ONNX-only slim image
-    (`Dockerfile.slim`, `docker-slim` command). It measures `292 MB` against
-    `1,060` MB, or `3.6×` smaller. Its smoke test checks `/ready` and one
-    contract-shaped prediction in a running container, recorded in
-    `reports/docker_slim.json`.
+    **Neither backend wins everywhere.** ONNX is faster with one client, and the repeat spreads do not overlap. With four clients the two tie; at sixteen ONNX leads and at sixty-four it trails, both with overlapping spreads. On the batch endpoint ONNX moves about half again as many rows a second as native at the largest batch. These are paired measurements on one host, not a general ranking of the runtimes.
 
-    The cost panel shows about `$0.000007` per 1k predictions native and
-    `$0.000005` `ONNX` at the committed concurrency-16 basis. It uses
-    median-of-repeats throughput on this host with declared assumptions of
-    65 W (watts) and `$0.30` per kWh. The peak median throughput sits at
-    concurrency 4 (non-monotone).
+    **The container shrank twice.** The full image measures 1,060 MB, down from 6.5 GB when the service carried PyTorch, and the ONNX-only image is 292 MB. A fresh ONNX process also holds about half the memory of a native one.
 
-    The compose smoke test also passes: a healthcheck-gated dependency lets
-    the one-shot smoke service request a real prediction from the API.
+    Electricity, at a declared 65 W draw, comes to a few millionths of a dollar per thousand predictions. I left out TLS, authentication, multiple workers or replicas, and GPU serving.
 
-    The study leaves out TLS and authentication, multi-worker or
-    multi-replica serving, and GPU serving. TLS encrypts network traffic,
-    authentication checks identity, and extra workers or replicas run more
-    service copies. The slim image ships beside the full image. LightGBM imports
-    sit behind the native backend, so `ONNX` never loads them. The slim build
-    pins six locked dependencies plus portfolio-core `--no-deps`; the enforced
-    prediction-parity check covers the exported model before this `ONNX`-only
-    runtime is built.
+    The table holds the values the verdict rests on. The full grid of percentiles and spreads is in Exact numbers.
 
-    The exact tables and protocol make every ledger value reproducible
-    ([Conclusions →](#sec-conclusions)).
+    | Measure | Native LightGBM | ONNX Runtime |
+    |---|---:|---:|
+    | Single-request p50, 1 client [repeat spread] | **1.7 ms** [1.63, 2.03] | **1.4 ms** [1.40, 1.59] |
+    | Single-request p95, 1 client | 2.2 ms | 1.9 ms |
+    | Throughput at 1 / 4 / 16 / 64 clients (req/s) | 562 → 1,087 → 809 → 884 | 662 → 1,083 → 1,041 → 538 |
+    | p50 at 64 clients | 47.8 ms | 80.8 ms |
+    | Batch endpoint at size 128 | 30.5k rows/s | 46.9k rows/s |
+    | Errors | 0 of 7,200 | 0 of 7,200 |
+    | Fresh-process memory (RSS) | 213 MB | 112 MB |
+    | Electricity per 1k predictions (16 clients; 65 W, $0.30 per kWh, declared) | ~$0.000007 | ~$0.000005 |
+    | Container image | 1,060 MB (both backends) | 292 MB (ONNX only) |
 
-    **In plain terms:** Both backends answer a typical request in under 2 milliseconds at one thread and cost under $0.000007 of electricity per 1,000 predictions under the stated assumptions. The lightweight container is 292 MB instead of 1,060 MB.
+    **In plain terms:** The service answers in under two milliseconds from a 292 MB container, and a thousand predictions cost a tiny fraction of a cent in electricity. Plan capacity from a rerun on the real host, because these numbers come from one laptop.
   figures: [footprint_cost_bars]
 - id: conclusions
   text_md: |
-    ## Results summary
+    ## What I would reuse
 
-    **Thread-matched at 1 thread each (5 repeats), single-request median latency
-    is 1.7 ms native and 1.4 ms ONNX, median throughput peaks near 1,087 req/s
-    at c=4 (non-monotone), the ONNX-only image is 3.6× smaller than the full
-    image (292 MB vs 1,060 MB), and torch is out of the serving path.** The
-    summary diagram below connects each deployment stage to its result.
-    Experiment 12's served `LightGBM` reproduces exactly, `ONNX` parity is gated
-    at `2.6e-4` rentals max-abs, and batching reaches `31k–47k` rows/s. The
-    measured full image is `1,060 MB`. Electricity costs `~$0.000007` native and
-    `~$0.000005` `ONNX` per 1k predictions under declared assumptions.
-    [full evaluation report](https://amm-ds.github.io/portfolio/projects/13-model-serving/)
+    The parity gap of 2.6e-4 rentals is the lesson I would pass on first. A tolerance of a ten-thousandth of a rental looks rigorous, and it would have failed an export that was correct. **If you gate a model export, size the tolerance for the arithmetic the runtime uses, because an absolute bound alone flags float32 rounding as a bug.** An absolute term plus one that scales with the prediction still catches a wrong export.
 
-    ```diagram auto-13-model-serving-5
-    ```
+    **Pin threads before you compare runtimes.** An earlier comparison let ONNX Runtime choose its own thread pool while LightGBM ran on one thread, so the gap measured configuration as much as the runtime.
 
-    ## What the experiment taught
+    **Measure the image, not the requirements file.** The first image was 6.5 GB of PyTorch and CUDA for a CPU service, which nobody would guess from the code. Measuring every build, and building a serving-only image beside the full one, is what put a 292 MB option on the table.
 
-    Each lesson below maps to a stage in the summary diagram.
+    **Gate traffic on readiness, not liveness.** A process that is up but has not run the model once should not receive requests. Warming the real backend at startup costs a few rows and removes the cold first request from every caller's experience.
 
-    - The export gate is non-negotiable. An `ONNX` graph needs comparison with
-      native predictions on a fixed grid before it counts as a verified
-      artifact. Here that comparison is an enforced pipeline stage.
-    - Absolute parity tolerances can need a relative float32 term. Kernel-order
-      noise scales with output magnitude, so a purely absolute gate sized for
-      small outputs can become too tight as outputs grow — the exported tree
-      ensemble's `2.6e-4`-rental gap is exactly that case.
-    - Paired payloads matter more than identical settings alone. Both
-      backends saw the same byte stream, so the concurrency and batch deltas
-      (native ahead on concurrency, `ONNX` ahead on large batches) are measured
-      host-specific deltas, not a universal backend ranking.
-    - Image measurement exposes hidden costs. The v1 image carried the MLP's
-      torch and CUDA stack (`6.5 GB`) for a CPU tabular service; the v2 served
-      model needs neither, and the full image lands at `1,060 MB` with the
-      `292 MB` ONNX-only variant beside it.
+    **Profile the request path before buying a faster model runtime.** If the trees are a small share of each request, a compiled tree runtime cannot move the total much. I have not profiled mine, so this is the next measurement, not a finding.
 
     ## Limits
 
-    These limits apply to every result in the table and summary diagram.
+    - **One laptop.** No GPU, one uvicorn worker, one model, both backends pinned to 1 thread. Absolute numbers, paired deltas, curve shapes, the non-monotone throughput (peak median 1,087 native / 1,083 ONNX req/s at concurrency 4, no clean single knee) and batch amortization are host-specific observations, not demonstrated transfer. Re-measure with the paired harness on the target deployment before quoting capacity.
+    - **Shared CPU, no network.** The load driver runs on the same machine as the service. Localhost latency has no network term, and high-concurrency cells include driver and service contention for the CPU, so they do not isolate pure service capacity. CPU use was not measured.
+    - **Where the 2 ms goes is not measured.** External context is not a matched benchmark: the [lleaves README benchmark](https://github.com/siboehm/lleaves#benchmarks) reports batch-1 compute of 52.31 µs for LightGBM, 11.00 µs for ONNX Runtime, 28.03 µs for Treelite and 9.61 µs for lleaves on an i7-4770 (minimum of 20,000 runs). [Treelite](https://treelite.readthedocs.io/en/latest/) and lleaves are compiled-tree alternatives, and [Triton's FIL backend](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/fil_backend/docs/model_config.html) also serves LightGBM on CPU with dynamic batching. None of them was benchmarked here, the request path was not profiled, and the split of my ~2 ms p50 between tree compute and web overhead is a hypothesis.
+    - **Sequential, not interleaved.** The backends run one after the other on byte-identical streams. Drift on the host between the two runs would land on one backend; five repeats and their spreads bound it but do not remove it.
+    - **Batch cells include queueing.** Each batch cell sends all 60 requests at once, so per-request batch latency includes queueing under saturated load. This tests the explicit batch endpoint only; it does not implement or demonstrate dynamic request batching.
+    - **Memory and size are snapshots.** Fresh-process RSS is the steady state after warm-up, not a peak under load, and the image size is the uncompressed on-disk total.
+    - **The full image is not minimal.** It still carries train-stage dependencies (the seeded tuning stack) because it doubles as the rebuild environment. The ONNX-only image (`Dockerfile.slim`, 292 MB, smoke-passed) is the minimal runtime; a CPU-only native image remains a separate, unbuilt variant.
+    - **Cost is an estimate.** Electricity only, at a declared 65 W and $0.30 per kWh. Project 08 assumes 100 W for LLM load on the same class of laptop; neither wattage is measured. There is no wall meter or amortized hardware. Re-derive the number on your hardware before quoting it.
+    - **Not built.** No TLS, authentication, multi-worker or multi-replica serving, or GPU path.
 
-    - Single laptop, no GPU, one worker, shared CPU (both backends pinned to 1
-      thread): absolute numbers, paired deltas, curve shapes, the non-monotone
-      throughput profile (peak median 1,087 native / 1,083 ONNX req/s at c=4, no
-      clean single knee), and batch amortization are host-specific observations,
-      not demonstrated transfer. High-concurrency cells likely include
-      contention, so they do not isolate pure service capacity. Re-measure with
-      the paired harness on the target deployment.
-    - External runtime context is not a matched benchmark. The [lleaves README
-      benchmark](https://github.com/siboehm/lleaves#benchmarks) reports batch-1
-      compute of 52.31 µs for LightGBM, 11.00 µs for ONNX Runtime, 28.03 µs for
-      Treelite, and 9.61 µs for lleaves on an i7-4770 (minimum of 20,000 runs).
-      [Treelite](https://treelite.readthedocs.io/en/latest/) and lleaves are
-      compiled-tree alternatives; [Triton's FIL backend](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/fil_backend/docs/model_config.html)
-      also serves LightGBM on CPU with dynamic batching. Against those tens-of-microseconds
-      compute measurements, this service's ~2 ms p50 is mostly HTTP, JSON, and
-      uvicorn event-loop overhead rather than tree compute. The components were
-      not profiled here, and none of those alternatives was benchmarked.
-    - No TLS, auth, multi-worker or GPU path. The paired harness needs both
-      backends; a CPU-only native image remains a separate variant.
-    - The full image still carries train-stage dependencies (the seeded HPO
-      stack) because it doubles as the re-derivation environment; the
-      ONNX-only slim image (`Dockerfile.slim`, `292 MB`, smoke-passed) is the
-      minimal runtime.
-    - Cost is electricity-only at a declared 65 W and `$0.30` per kWh. Project 08 assumes 100 W for LLM load on the same class of laptop; neither wattage is measured. There is
-      no wall meter or amortized hardware. Re-derive the number on your
-      hardware before quoting it.
+    The charts in the evaluation and results sections and the [full evaluation report](https://amm-ds.github.io/portfolio/projects/13-model-serving/) hold every supporting number.
 
     ## Exact numbers
 
-    The table gives the expert reference values behind the summary diagram.
-    The `p99` is the latency that `99%` of requests stay within. Thread-matched
-    (1 thread per backend), median of 5 repeats with repeat spread / 5-repeat
-    bootstrap band; 300 requests per concurrency level (20 warm-up excluded) and 60 per
-    batch size; zero errors in every cell.
+    Thread-matched (1 thread per backend), median of 5 repeats with repeat spread / 5-repeat bootstrap band; 300 requests per concurrency level (20 warm-up excluded) and 60 per batch size; zero errors in every cell.
 
     | cell | native p50 [spread/band] | native p95 [spread/band] | ONNX p50 [spread/band] | ONNX p95 [spread/band] | native req/s | ONNX req/s |
     |---|---|---|---|---|---|---|
@@ -342,35 +204,34 @@ sections:
     | batch 32 | 67.0 ms/req | — | 67.9 ms/req | — | 15,215 rows/s | 15,207 rows/s |
     | batch 128 | 187.3 ms/req | — | 83.2 ms/req | — | 30,524 rows/s | 46,858 rows/s |
 
-    Fresh-process RSS is `213` native versus `112` `ONNX` MB. Reproduction: the
-    derived test `MAE` equals experiment 12's committed v2 value to the last
-    digit (`23.76360139335002`, abs diff 0.0). Parity: `2.65e-4` rentals
-    max-abs on the raw prediction over 512 seeded probe rows, inside the
-    `1e-4` + relative-term gate (limit `6.8e-3`). The v1 study (served MLP,
-    25.4316) is kept under `previous_runs.v1` in `reports/metrics.json`.
+    - **Headline:** single-request p50 1.7 ms native (1.69 ms) and 1.4 ms ONNX (1.41 ms); p95 2.2 / 1.9 ms; native p95 stays under 4.5 ms through concurrency 4; at 64 clients native / ONNX p50 is 47.8 / 80.8 ms.
+    - **Paired ratios (ONNX ÷ native p50):** ×0.83 at c=1 (non-overlapping repeat spreads), ×1.00 at c=4, ×0.71 at c=16 (overlapping spreads), ×1.69 at c=64 (ONNX spread 30.6–90.3 ms).
+    - **Batch:** throughput rises 39× native and 92× ONNX from size 1 to 128. At size 128 ONNX is ahead by 54% (46.9k vs 30.5k rows/s; repeat ranges 27.4k–33.5k native and 45.2k–48.4k ONNX do not overlap), so no all-cell tie is claimed.
+    - **Reproduction:** derived test MAE equals project 12's committed v2 value to the last digit (`23.76360139335002`, abs diff 0.0, tolerance 0.0001). Served LightGBM: best iteration 456 after a 50-trial seeded Optuna study; validation MAE 31.94, test RMSE 37.10. Project 12's v2 MLP (test MAE 27.16) is the cited validation runner-up, not re-trained here.
+    - **Parity:** 2.65e-4 rentals max-abs on the raw prediction over 512 seeded probe rows, opset 15, dynamic batch axis. Gate: 1e-4 + 1e-5 × max(1, max|native|), limit 6.79e-3, about 26× the measured gap. The bare 1e-4 would fail.
+    - **Footprint:** fresh-process RSS 213 MB native vs 112 MB ONNX (median of 3 probes). Full image 1,060 MB (base 145 MB, venv 1,030 MB, model 1.2 MB, decimal MB). ONNX-only image 292 MB (venv 149 MB, model 2.0 MB), 3.6× smaller.
+    - **Smoke tests:** compose smoke on the full image (ONNX backend) returned prediction 94.22606658935547 for the smoke row; the ONNX-only image's smoke returned 232.84 for its own probe row.
+    - **Cost:** ~$6.70e-06 native and ~$5.20e-06 ONNX per 1k predictions at the committed concurrency-16 throughput basis, 65 W and $0.30 per kWh declared.
+    - **Stage runtimes:** train 16.0 s (seeded 50-trial study plus final fit), benchmark 31.2 s, Docker build and smoke 71.2 s.
+
+    ## Measured alternatives
+
+    - **ONNX Runtime vs native LightGBM (paired, 1 thread each):** ONNX is faster at one client, ties at four, leads the median at sixteen and trails at sixty-four with overlapping spreads, and leads at batch size 128. Neither is served alone; the full image keeps both behind one flag.
+    - **ONNX-only image vs full image:** 292 MB against 1,060 MB. The ONNX-only image fixes `SERVING_BACKEND=onnx`; requesting native fails loudly with an ImportError by design.
+    - **Unmatched threading (replaced):** an earlier run of the v2 benchmark pinned native LightGBM to one thread while ONNX Runtime used its default thread pool, with the median of 3 repeats. No numbers from it are quoted; the thread-matched 5-repeat rerun replaced it.
+    - **The v1 study (superseded):** before project 12's v2 recipe, this project served project 12's v1 MLP (test MAE 25.4316, reproduction tolerance 0.05), with native PyTorch against ONNX parity of 7.2e-07 in standardized output units. Its full image measured 6.5 GB (12.8 GB before `COPY --chown` replaced a later `chown -R`), and its ONNX-only image 291 MB. Its single-request p50 was 1.63 ms native and 1.58 ms ONNX, with concurrency-4 throughput of 933 and 970 req/s. These numbers come from a different model and are not comparable with the results above.
 
     ## Protocol
 
-    These controls produced the table and the summary diagram's measurements.
+    - **Reproduction:** same sha256-pinned UCI zip, same v2 recipe (timestamp-joined lags, keep-higher-information pruning, `atemp` kept over `temp` at r = 0.987), same seeded Optuna study and final fit, seed 42; scored once on the frozen 8-week test window. The rebuilt feature table must match project 12's dataset checksum.
+    - **Parity:** 512-row seeded probe grid over the schema bounds (weather codes 1–4, cyclical terms in [-1, 1], temperatures in [0, 1], lags up to 800); max-abs on the raw prediction plus a float32 relative term; the gate runs before the benchmark or Docker stages may start.
+    - **Service:** FastAPI with a pydantic request schema mirroring the 15-field feature contract; `POST /predict`, `POST /predict/batch` (1 to 1,024 rows), `GET /health`, `GET /ready`; startup warms 16 rows through the real backend; request id on every response; structured error envelopes; one `--backend native|onnx` flag.
+    - **Benchmark:** both backends run as separate service processes, sequentially and not interleaved, pinned to 1 thread each (`num_threads=1` native; `intra_op_num_threads=1` and `inter_op_num_threads=1` ONNX), on byte-identical seeded request streams (seed 42). 20 warm-up requests excluded; 300 requests per concurrency cell (1/4/16/64); median of 5 repeats with repeat spread and 2,000-resample 5-repeat bootstrap bands; nearest-rank percentiles; batch sizes 1/8/32/128 with 60 requests per size, all sent at once (`bench.py:287-288`); fresh-process RSS probed three times per backend.
+    - **Docker:** repo-root build context, frozen uv lockfile, multi-stage build, non-root user (ownership set during `COPY`), model baked in, healthcheck-gated readiness, compose smoke on `/health`, `/ready` and `/predict`. The ONNX-only `Dockerfile.slim` installs six pinned packages plus portfolio-core with `--no-deps`.
+    - **Cost:** median-of-repeats throughput at concurrency 16 × declared 65 W system draw × $0.30 per kWh.
+    - **Sources for quoted examples:** the smoke request body is `SMOKE_ROW` in `src/model_serving/service/smoke.py`, and its response value is `compose_smoke.prediction` in `reports/docker_run.json`. The 422 cases are `tests/test_schemas.py` (`test_atemp_out_of_range_is_422`, plus the missing-field, wrong-type and weather-code tests); those tests run against a small fixture model, and the status code does not depend on the model. Parity, reproduction, latency, throughput, memory and cost come from `reports/metrics.json`; the ONNX-only image from `reports/docker_slim.json`; stage runtimes from `reports/train_run.json` and `reports/metrics.json`. The unmatched-threading run is described in `DESIGN.md`. The v1 values come from `DESIGN.md` and from `previous_runs.v1` in `reports/metrics.json` as committed before `05ad899c`.
 
-    - Reproduction: same pinned zip (`sha256` gate), same v2 recipe and seed 42;
-      scored once on the frozen 8-week test window.
-    - Parity: 512-row seeded probe grid; max-abs on the raw prediction plus a
-      float32 relative term; gate enforced before benchmark or docker stages run.
-    - Benchmark: both backends run as separate service processes sequentially
-      (not interleaved; pinned to 1 thread each) behind the same `FastAPI` app
-      on byte-identical seeded request streams (seed 42). The saturated-cell
-      deltas are paired on identical payloads, not incidental. Warm-up is
-      excluded, with 300 requests per concurrency cell (1/4/16/64), median of
-      5 repeats with repeat spread and 2,000-resample 5-repeat bootstrap bands,
-      batch sizes 1/8/32/128 saturated, and fresh-process RSS
-      probed three times per backend. The benchmark stage runs in 31.2 s.
-    - Docker: repo-root build context, frozen uv lockfile, non-root,
-      healthcheck-gated readiness, compose smoke on /health /ready /predict.
-      The lockfile fixes package versions, and the service runs without
-      administrator rights.
-
-    **In plain terms:** Check that the portable model matches the original, warm up the server before accepting traffic, and use the 292 MB runtime when a small container matters more than the measured backend differences.
+    **In plain terms:** The reusable part is the procedure: rebuild exactly, check the export, warm before traffic, and measure both options under identical load. The open question is where the two milliseconds go, and answering it needs a profiler on the target host.
   figures: []
 roadmap:
 - status: shipped

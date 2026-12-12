@@ -21,7 +21,7 @@ export const SERVING_BENCHMARK_SPEC = {
       label: "Identical request envelope",
       kind: "tool",
       facts: [
-        "Temperature 0, bounded output tokens, reasoning disabled — every call.",
+        "Temperature 0, bounded output tokens; reasoning off (gpt-oss at low).",
         "Model tag and concurrency rung recorded per request.",
       ],
     },

@@ -22,7 +22,7 @@ export const UPLIFT_JUDGING_SPEC = {
       kind: "model",
       facts: [
         "Ranks likely buyers — Qini 13.01 [1.83, 24.36].",
-        "Highest curve area yet lowest budget profit: $4,881 at 25%.",
+        "Highest curve area, yet less money than the T-learner at 25%: $4,881.",
       ],
     },
     {
@@ -39,8 +39,8 @@ export const UPLIFT_JUDGING_SPEC = {
       label: "X-learner",
       kind: "model",
       facts: [
-        "Qini 5.90 [−5.45, 17.48] — the ranking signal is not established.",
-        "The second stage adds variance without signal at this propensity overlap.",
+        "Qini 5.70 [−5.71, 17.32] — the ranking signal is not established.",
+        "Known 1:1 propensity (0.5); built for lopsided arms, and these are balanced.",
       ],
     },
     {
@@ -49,7 +49,7 @@ export const UPLIFT_JUDGING_SPEC = {
       kind: "gate",
       facts: [
         "profit(f) = incremental conversions × $114 − mailed × send cost.",
-        "At $0.01 per email, mailing everyone wins: $16,103 per wave.",
+        "At $0.01 per email, mailing everyone wins: $16,103 (sample scale).",
       ],
     },
     {
@@ -67,7 +67,7 @@ export const UPLIFT_JUDGING_SPEC = {
       kind: "output",
       facts: [
         "Verdict covers $0.01–$0.50 per email; above ≈$0.30 targeting beats mail-everyone.",
-        "Top-25% policy mails 10,653 emails for ~61 of ~145 incremental conversions.",
+        "Top 25% of the list holds ~61 of ~145 measured incremental conversions.",
       ],
     },
   ],
