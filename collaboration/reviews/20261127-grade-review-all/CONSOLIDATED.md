@@ -58,7 +58,7 @@ Copy defects to fix before commit: the items listed per project above.
 
 ## Current status (2026-11-30)
 
-The **Scores** table below is the original 2026-11-27 review and is kept for the record. The current scores are in the last section, **Kimi paid round and cleanup regrade at `42aa702b` (live `003c0612`, 2026-12-11)**: 14 of 14 at or above 9.0, mean 9.08. The paragraph that follows describes the 2026-11-30 state and is kept for history. Seven projects are at 9.0 or above (03, 06, 08, 09, 11, 12, 15). 07 dropped to 8.8 on a newly found validation-split defect (F1). Recorded grades are unchanged and remain the owner's decision. Open fixes: 07's non-temporal validation split (F1); 01 and 10 copy (F2, F3); 13's thread-matched rerun (R10); 02's blend-edge interval (R3); 05's figures.
+The **Scores** table below is the original 2026-11-27 review and is kept for the record. The current scores are in the last section, **Storytelling redesign regrade at `14cab20f` (live `f384f1a`, 2026-12-12)**: 14 of 14 at or above 9.0, mean 9.14 (unrounded 9.139), with no thin round-ups remaining. The paragraph that follows describes the 2026-11-30 state and is kept for history. Seven projects are at 9.0 or above (03, 06, 08, 09, 11, 12, 15). 07 dropped to 8.8 on a newly found validation-split defect (F1). Recorded grades are unchanged and remain the owner's decision. Open fixes: 07's non-temporal validation split (F1); 01 and 10 copy (F2, F3); 13's thread-matched rerun (R10); 02's blend-edge interval (R3); 05's figures.
 
 ## Scores
 
@@ -399,3 +399,37 @@ Still open:
 - **N5:** there is no off-host disk alert.
 - **OQ-DVC-3:** the telco-churn registry checksum.
 - Thin margins: 01 (8.9875) and 10 (8.975) are round-ups.
+
+## Storytelling redesign regrade at `14cab20f` (live `f384f1a`, 2026-12-12)
+
+Source: `collaboration/designs/20261211-storytelling-redesign/POST-STORYTELLING-REGRADE.md`.
+- Graded on `14cab20f`, `main` = `origin/main`, clean. Live `/health` reports sha `f384f1a0…` (`ready: true`).
+- Method and rounding rule unchanged (7 sub-scores → 4 axes, midpoints round down).
+- **Verdict: approved, zero blocking findings.**
+- **F1 (retention cron `<none>` quote fix):** closed in `deploy/MAINTENANCE.md` (`37215c6a`) and verified on Hetzner `amm` `crontab -l`.
+- **Gates:** all 6 repo gates green (`lint_story_language.py`: 0 errors, 7 advisory warnings across all 14 stories, down from 191; `check_headline_numbers.py`: 25/25; `check_short_copy.py`: 42/42; `check_diagram_fences.py`: 48 fences, 0 unresolved; `check_docs.py`; `check_demo_contract.py`), plus `stamp_metrics_meta --check`, `ruff`, `mypy`, `13-model-serving` tests (45/45), and `apps/showcase-web` (56/56 test files / 771/771 tests, `eslint`, Vite build).
+
+| Project | C | L | R | S | Q | T | V | Unrounded | 42aa702b | **14cab20f** | Δ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 01 RAG | 9.1 | 9.3 | 9.1 | 9.0 | 8.9 | 9.0 | 9.0 | 9.0500 | 9.0 | **9.0** | 0 |
+| 02 Demand | 9.2 | 9.3 | 9.0 | 8.9 | 9.1 | 8.9 | 9.1 | 9.0750 | 9.0 | **9.1** | +0.1 |
+| 03 Anomaly | 9.3 | 9.3 | 9.2 | 8.9 | 9.2 | 9.1 | 9.1 | 9.1500 | 9.1 | **9.1** | 0 |
+| 04 NLP | 9.1 | 9.2 | 9.1 | 9.0 | 9.0 | 9.1 | 9.1 | 9.0875 | 9.0 | **9.1** | +0.1 |
+| 05 Churn | 9.2 | 9.3 | 9.1 | 8.9 | 9.0 | 9.0 | 9.1 | 9.0875 | 9.0 | **9.1** | +0.1 |
+| 06 Routing | 9.3 | 9.4 | 9.1 | 9.0 | 9.1 | 9.1 | 9.0 | 9.1250 | 9.1 | **9.1** | 0 |
+| 07 Mobility | 9.2 | 9.3 | 9.2 | 9.0 | 9.1 | 9.1 | 9.2 | 9.1625 | 9.1 | **9.2** | +0.1 |
+| 08 Serving | 9.2 | 9.3 | 8.9 | 8.8 | 9.1 | 9.0 | 9.2 | 9.0875 | 9.1 | **9.1** | 0 |
+| 09 Agentic | 9.3 | 9.4 | 9.3 | 9.1 | 9.3 | 9.2 | 9.2 | 9.2500 | 9.2 | **9.2** | 0 |
+| 10 Uplift | 9.2 | 9.3 | 9.0 | 8.8 | 8.9 | 9.1 | 9.1 | 9.0625 | 9.0 | **9.1** | +0.1 |
+| 11 Data eng | 9.2 | 9.3 | 9.2 | 9.0 | 9.2 | 9.2 | 9.2 | 9.1875 | 9.1 | **9.2** | +0.1 |
+| 12 Tabular | 9.2 | 9.3 | 9.1 | 9.1 | 9.2 | 9.0 | 9.2 | 9.1625 | 9.1 | **9.2** | +0.1 |
+| 13 Serving | 9.2 | 9.2 | 9.2 | 8.9 | 9.1 | 9.1 | 9.2 | 9.1375 | 9.0 | **9.1** | +0.1 |
+| 15 RL | 9.5 | 9.6 | 9.4 | 9.2 | 9.2 | 9.1 | 9.3 | 9.3250 | 9.3 | **9.3** | 0 |
+
+**Count: 14 of 14 at or above 9.0, with zero thin round-ups remaining.** `01` rose `8.9875 → 9.0500` (rounds down to `9.0` on the midpoint rule) and `10` rose `8.975 → 9.0625` (`9.1`). Mean of rounded overalls: `9.08 →` **`9.14`** (unrounded `9.084 → 9.139`). Eight projects rose `+0.1` (`02, 04, 05, 07, 10, 11, 12, 13`), six held, none dropped.
+
+What moved:
+- **C & L:** prose rewrite across all 14 case studies (code spans down from 103–323 to 3–17; zero bold openers, `#sec-` transitions, or plural/third-person voice).
+- **V:** refreshed background diagram specs (`03, 05, 06, 07, 08, 10, 11, 12, 13`) and dropped stale auto-generated fences (`71 → 48`).
+- **R:** factual corrections in `05` (served fairness slices in Limits), `07` (aligned headline & drift), `10` (committed X-learner row & population-scale sweep), and `13` (`0.05 → 0.0001` tolerance).
+- **S, Q, T:** unchanged (no experiments, models, or pipelines changed in this round).

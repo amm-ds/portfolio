@@ -6,6 +6,7 @@
 - Pre-build disk maintenance per `HETZNER.md`: `df -h /` showed `72%` (`11G` free), so pruned `7.949 GB` of Docker build cache (`docker builder prune -af`) and removed oldest non-running tag `003c061` (`7.19 GB`, keeping running `ed2b9a5` for rollback); disk moved `72% → 38%` (`23G` free) pre-build and settled at `72%` (`11G` free, `amm-ds-portfolio:f384f1a` + rollback `amm-ds-portfolio:ed2b9a5`) post-rollout.
 - Live verification on `f384f1a0`: `/health` reports `f384f1a0f737bbe874f1e9f56c808a2466de0734` and `ready: true`; HTTP 200 on `/`, `/projects`, and all 10 Batch 2 + Batch 3 project routes (`03, 04, 05, 06, 08, 10, 11, 12, 13, 15`).
 - Memory: api `63.83 MiB / 1 GiB` (`6.23%`), caddy `21.92 MiB / 256 MiB` (`8.56%`) — co-tenant headroom healthy.
+- Host cron verification (`F1` closure): `crontab -l` for `amm` confirmed `case "$img" in *":<none>") continue ;; esac;` (quoted `<none>` pattern, valid under `/bin/sh`) ahead of Monday `2026-12-14 04:32`.
 
 ---
 
