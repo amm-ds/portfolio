@@ -1,5 +1,14 @@
 # Deployment Report — alejandromerida.dev
 
+**2026-12-12 — Storytelling redesign Deploy #2 (Batch 2 `03, 04, 05, 06, 15` + Batch 3 `08, 10, 11, 12, 13` — all 14 case studies live).**
+
+- Deployed `f384f1a` (`ed2b9a58..f384f1a0`): Batch 2 (`867b6869`: `03-anomaly-detection`, `04-nlp-classification`, `05-ml-pipeline-churn`, `06-routing-optimization`, `15-dynamic-pricing-rl`, plus diagram label fixes in `churnCycle.ts`, `solverLadder.ts`, `detectionPipeline.ts`) and Batch 3 (`f384f1a0`: `08-inference-serving`, `10-uplift-experimentation`, `11-data-engineering`, `12-tabular-ml-lifecycle`, `13-model-serving`, plus diagram label fixes in `upliftJudging.ts`, `servingBenchmark.ts`). Repo-wide `lint_story_language.py` advisories dropped from `191` to `7` (`0` errors; `10/14` stories at `0` warnings).
+- Pre-build disk maintenance per `HETZNER.md`: `df -h /` showed `72%` (`11G` free), so pruned `7.949 GB` of Docker build cache (`docker builder prune -af`) and removed oldest non-running tag `003c061` (`7.19 GB`, keeping running `ed2b9a5` for rollback); disk moved `72% → 38%` (`23G` free) pre-build and settled at `72%` (`11G` free, `amm-ds-portfolio:f384f1a` + rollback `amm-ds-portfolio:ed2b9a5`) post-rollout.
+- Live verification on `f384f1a0`: `/health` reports `f384f1a0f737bbe874f1e9f56c808a2466de0734` and `ready: true`; HTTP 200 on `/`, `/projects`, and all 10 Batch 2 + Batch 3 project routes (`03, 04, 05, 06, 08, 10, 11, 12, 13, 15`).
+- Memory: api `63.83 MiB / 1 GiB` (`6.23%`), caddy `21.92 MiB / 256 MiB` (`8.56%`) — co-tenant headroom healthy.
+
+---
+
 **2026-12-11 — Storytelling redesign Deploy #1 (Pilot `01` + Batch 0 + Batch 1 `02, 07, 09`).**
 
 - Deployed `ed2b9a5` (`003c0612..ed2b9a58`): F1 image-retention cron quote fix (`37215c6a`), Opus post-exec review record (`5134db8a`), storytelling lint & calibrated editorial budgets (`5ee9d55b`, `3d122b58`), `docs/engineering/storytelling-guide.md` + 13-project rollout plan (`1077e816`), 5 refreshed background diagram specs (`22a008cd` + `F-07e` in `mobilityPipeline.ts`), headline-checker cleanups (`9ec43f09`), Pilot `01-rag-agent` (`31fb55d5`), and Batch 1 `02-demand-forecasting`, `07-open-data-mobility`, and `09-agentic-workflows` (`ed2b9a58`).
