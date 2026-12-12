@@ -43,7 +43,7 @@ def create_app(models_dir: Path | None = None, backend: BackendName | None = Non
     models_dir = models_dir or Path(os.environ.get("MODELS_DIR", str(DEFAULT_MODELS_DIR)))
     if backend is None:
         backend = "native" if os.environ.get("SERVING_BACKEND") == "native" else "onnx"
-    app = FastAPI(title="model-serving — champion tabular MLP", lifespan=_lifespan)
+    app = FastAPI(title="model-serving — served tabular LightGBM", lifespan=_lifespan)
     app.state.loader = ModelLoader(models_dir, backend)
 
     @app.middleware("http")

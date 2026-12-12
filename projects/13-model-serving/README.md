@@ -2,7 +2,7 @@
 
 **Working showcase.** The portfolio's model-serving case study: experiment 12's
 served LightGBM (23.7636 test MAE on UCI Bike Sharing hourly, v2 recipe)
-re-derived from its committed recipe (observed MAE diff `0.0` within the `0.05`
+re-derived from its committed recipe (observed MAE diff `0.0` within the `0.0001`
 reproduction gate; frame checksum matches project 12's contract), exported to
 ONNX under a hard parity gate, served behind a small FastAPI service with
 interchangeable native/ONNX backends, load-tested by a hand-written async
@@ -79,7 +79,7 @@ and records its readiness/prediction smoke in `reports/docker_slim.json`.
 
 ## Results
 
-Author run, one laptop (no GPU, one uvicorn worker, thread-matched 1 thread per
+My run on one laptop (no GPU, one uvicorn worker, thread-matched 1 thread per
 backend, 5 repeats): the reproduction gate is exact (**23.7636 vs 23.7636**,
 experiment 12's committed v2 LightGBM MAE) and the ONNX parity max-abs is
 **2.65e-4 rentals** on 512 seeded probe rows (tolerance 1e-4 plus a float32
@@ -95,10 +95,8 @@ concurrency (`562 → 1,087 → 809 → 884 req/s`, peak median at c=4, no clean
 single knee) with zero errors in every measured cell; the explicit batch
 endpoint reaches **30.5k rows/s native** and **46.9k rows/s ONNX** at size 128.
 The full image measures **1,060 MB** (torch is out of the serving path — the v1
-MLP image was 6.5 GB); the smoke-passed ONNX-only slim image is **292 MB**. The
-v1 study (served MLP, 25.4316) is kept under `previous_runs.v1` in
-`reports/metrics.json`. Full record in `reports/metrics.json` and
-`reports/docker_slim.json`.
+MLP image was 6.5 GB); the smoke-passed ONNX-only slim image is **292 MB**. The v1 study (served MLP, 25.4316) is documented in git history and `DESIGN.md`.
+Full record in `reports/metrics.json` and `reports/docker_slim.json`.
 
 ## Limits
 

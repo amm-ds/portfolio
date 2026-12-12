@@ -37,8 +37,9 @@
 3. **Base learners: HistGradientBoosting** (classifier/regressor) inside a
    one-hot `ColumnTransformer`, single-threaded fits
    (`threadpool_limits(1)` — OpenMP oversubscription slows HistGB ~200x).
-4. **X-learner combination**: `tau = g(x)*tau0(x) + (1-g(x))*tau1(x)` with a
-   regularized logistic propensity `g`, clipped to [0.05, 0.95].
+4. **X-learner combination**: `tau = g*tau0(x) + (1-g)*tau1(x)` using the
+   known 1:1 randomized design propensity `g = 0.5` (`models.py:128-131`),
+   replacing an earlier fitted logistic propensity.
 5. **Cost model** (all values in `params.yaml`, documented here):
    `revenue_per_conversion = $114` is the measured mean spend among converters
    in the snapshot — i.e. **revenue** per incremental conversion, not margin:
@@ -49,9 +50,10 @@
    **Mixed-scale convention (`qini.py:6-18, :93`):** two-arm `inc(f)` counts
    incremental conversions among the treated half of each slice (`≈ f·N/2`),
    whereas `mailed(f) = f·N` charges send cost on all rows. The $0.01 verdict
-   holds on either scale. Population-scale values and its cost grid were not
-   computed, so two-arm sample-scale dollars are not directly comparable to
-   the multi-arm DR block.
+   holds on either scale. A population-scale cost sweep (`scale_factor = 2.0`,
+   break-even `$0.5998`) is recorded in `analysis.cost_sensitivity.population_scale`,
+   while paired CIs are computed on sample-scale dollars, so two-arm sample-scale
+   dollars are not directly comparable to the multi-arm DR block.
 6. **Qini slice convention**: a top-f slice with no control rows counts its
    treated conversions as fully incremental; with no treated rows it
    contributes 0. At f=1 the curve ends at `n_t·(p_t − p_c)`.

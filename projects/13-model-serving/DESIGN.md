@@ -10,7 +10,7 @@ Workspace members are siblings, not dependencies: `13-model-serving` must not
 committed params and feature contract, same seed. The payoff is a reproduction
 gate rather than a hope: same pinned zip (sha256), same recipe, same seed
 reproduce 12's committed v2 test MAE (**23.7636**, observed `abs_diff = 0.0`
-inside `reproduction_tolerance = 0.05`; v1 MLP was 25.4316), and the
+inside `reproduction_tolerance = 0.0001`; v1 MLP was 25.4316), and the
 prepared-frame checksum matches 12's committed dataset contract (computed in
 `artifacts.py` and verified against 12's contract; not asserted automatically
 by the train stage).
@@ -18,7 +18,7 @@ by the train stage).
 ## 2. Two gates before anything serves
 
 - **Reproduction gate** — derived test MAE within `reproduction_tolerance`
-  (`0.05` in `params.yaml`) of 12's committed value (`23.7636`), raised in the
+  (`0.0001` in `params.yaml`) of 12's committed value (`23.7636`), raised in the
   train stage.
 - **Parity gate** — ONNX Runtime vs native LightGBM on a 512-row seeded probe
   grid (opset 15), max-abs on the predicted hourly rental count. The tolerance
@@ -36,10 +36,11 @@ A single FastAPI app whose only backend switch is `--backend native|onnx`
 (env-driven in the container). The benchmark feeds both backends
 **byte-identical request streams** derived from the same seeded probe grid as
 the parity gate — latency deltas attribute to the backend, not the load.
-Percentiles are nearest-rank; cells report the median of 3 repeats with
-warm-up excluded (experiment 08's discipline). Native is pinned to one thread
-while ONNX uses the runtime default; the threading asymmetry's effect is
-unmeasured, and no thread-matched rerun exists. Each batch cell sends all 60
+Percentiles are nearest-rank; cells report the median of 5 repeats with
+warm-up excluded (experiment 08's discipline), plus `[min, max]` repeat spread
+and 2,000-resample bootstrap bands. Both backends are thread-matched to 1 thread
+each (LightGBM `num_threads=1`, ONNX Runtime `intra_op_num_threads=1` and
+`inter_op_num_threads=1`). Each batch cell sends all 60
 requests at once (`bench.py:287-288`), so batch latency includes queueing under
 that saturated load rather than isolated computation.
 

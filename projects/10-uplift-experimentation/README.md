@@ -63,7 +63,7 @@ paired row bootstrap of the out-of-fold scores, n=1000, seed 1041):
 |---|---|---|---|
 | response model | 13.01 [1.83, 24.36] | $4,881 [$2,246, $7,386] | +$856 |
 | **T-learner (recommended)** | **12.03 [0.77, 24.39]** | **$6,838 [$4,430, $9,370]** | **+$2,812** |
-| X-learner | 5.90 [−5.45, 17.48] | $4,564 [$2,150, $7,306] | +$539 |
+| X-learner | 5.70 [−5.71, 17.32] | $4,554 [$2,203, $7,297] | +$529 |
 | random | 0.0 | $4,026 | — |
 | treat-everyone | 0.0 | — (full-mail: $16,103) | — |
 
@@ -72,7 +72,7 @@ among converters, this is revenue, not margin: the snapshot exposes no COGS,
 so "revenue minus send cost" here means revenue minus the email send cost
 alone), $0.01 per email.
 `value(f) = inc(f)·revenue − mailed(f)·cost`.
-**Scale convention (`qini.py:6-18, :93`):** two-arm `inc(f) = n_t(f)·(rate_t − rate_c)` counts incremental conversions among the **treated half** of each slice (`≈ f·N/2`), while `mailed(f) = f·N` charges send cost across **all** rows in the slice. At $0.01/email the verdict (`mail-everyone` wins; top-25% T-learner beats random by +70%) holds on either scale. Public copy reports only two-arm sample-scale dollars; population-scale values and its cost grid were not computed. Do not compare two-arm mixed-scale dollars directly against multi-arm DR dollars below.
+**Scale convention (`qini.py:6-18, :93`):** two-arm `inc(f) = n_t(f)·(rate_t − rate_c)` counts incremental conversions among the **treated half** of each slice (`≈ f·N/2`), while `mailed(f) = f·N` charges send cost across **all** rows in the slice. At $0.01/email the verdict (`mail-everyone` wins; top-25% T-learner beats random by +70%) holds on either scale. Public copy leads with two-arm sample-scale dollars because paired CIs are computed on that scale; a population-scale cost sweep (×2.0, break-even $0.5998) is recorded in `analysis.cost_sensitivity.population_scale`. Do not compare two-arm mixed-scale dollars directly against multi-arm DR dollars below.
 
 **Headline, honestly stated.** At the current $0.01 send cost, **mailing
 everyone maximizes revenue minus send cost**, $16,103 per wave vs $6,838 for
@@ -110,7 +110,7 @@ at these prices mailing everyone maximizes revenue minus send cost, and the
 model's value is efficiency, not the raw maximum.
 
 Qini area and revenue minus send cost at budget disagree for the response
-model (highest area, lowest budget value): the policy is chosen on the money,
+model (highest Qini area, yet less money than the T-learner at the 25% budget): the policy is chosen on the money,
 the curve explains why. The selection rule is fixed in advance: the
 recommended policy is the one with the highest revenue minus send cost at the
 25% budget, the response model is not chosen even though its Qini is

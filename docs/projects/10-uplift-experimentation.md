@@ -78,13 +78,9 @@ CIs from a paired row bootstrap.
 |---|---|---|---|---|
 | response model | 13.01 [1.83, 24.36] | $4,881 [$2,246, $7,386] | +13.01 | +$856 |
 | **T-learner (recommended) ← best** | **12.03 [0.77, 24.39]** | **$6,838 [$4,430, $9,370]** | **+12.03** | **+$2,812** |
-| X-learner | 5.90 [−5.45, 17.48] | $4,564 [$2,150, $7,306] | +5.90 | +$539 |
+| X-learner | 5.70 [−5.71, 17.32] | $4,554 [$2,203, $7,297] | +5.70 | +$529 |
 | random | 0.0 | $4,026 | — | — |
 | treat-everyone | 0.0 | — (full-mail $16,103) | — | — |
-
-The X-learner row predates the switch to the known 1:1 design propensity. The
-current committed values are 5.70 [−5.71, 17.32] Qini, $4,554
-[$2,203, $7,297] at the 25% budget, and +$529 over random.
 
 The Qini curves show the response model and the T-learner both well above
 random, with bands that overlap each other.
