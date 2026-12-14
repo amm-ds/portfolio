@@ -1,0 +1,79 @@
+{
+  "date": "2026-12-14",
+  "verdict": "GO",
+  "host": {
+    "cpu": "Apple M4 Max",
+    "ram_gb": 128,
+    "disk_free_gib_after_downloads": 13
+  },
+  "runtime": {
+    "mlx": "0.32.5",
+    "mlx_lm": "0.32.2",
+    "mlx_lm_lora": "5.10.2",
+    "sqlglot": "30.40.0",
+    "gdown": "6.5.2"
+  },
+  "base_model": {
+    "selected": "primary",
+    "hf_id": "Qwen/Qwen3.5-4B",
+    "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+    "total_param_tensors": 426,
+    "vision_param_tensors": 0,
+    "load_peak_mem_gb": 7.83
+  },
+  "large_model": {
+    "hf_id": "mlx-community/Qwen3.6-35B-A3B-4bit",
+    "revision": "38740b847e4cb78f352aba30aa41c76e08e6eb46",
+    "load_peak_mem_gb": 18.37,
+    "batched_peak_mem_gb": 23.98
+  },
+  "data": {
+    "spider_zip_sha256": "00636695dabed6b5f4b8328a16b13e069a2f16591d5efcce57660669c85b121b",
+    "spider_train_rows": 8659,
+    "spider_train_dbs": 146,
+    "spider_dev_rows": 1034,
+    "spider_dev_dbs": 20,
+    "spider_test_rows": 2147,
+    "spider_test_dbs": 40,
+    "spider_db_overlap": {
+      "train_dev": [],
+      "train_test": [],
+      "dev_test": []
+    },
+    "bird_dev_zip_sha256": "cdd6d19faeb45a23970b98d3ef6c40a87987c95459c2cf12076897a60cf5a630",
+    "bird_dev_rows": 1534,
+    "bird_dev_dbs": 11,
+    "spider_eval_ref_commit": "e97acc546ecbee8fa27fa8dbf025ef61493a876c"
+  },
+  "checks": {
+    "S0-1_disk": "PASS (13 GiB free >= 8 GiB; DPO must set fuse: false)",
+    "S0-2_load_thinking": "PASS (0 vision tensors; thinking off/on verified)",
+    "S0-3_lora_50_steps": "PASS (val loss 3.176 -> 0.282, train loss 1.562 -> 0.428, 32.465M trainable = 0.772%, 221.9s)",
+    "S0-4_adapter_inference": "PASS (10/10 dev outputs changed vs base)",
+    "S0-5_prompt_identity": "PASS (20/20 token-identical)",
+    "S0-6_dpo_feasibility": "PASS (10 steps in 35.6s, val loss 1.624 -> 0.000, acc 1.000, peak_mem 18.09 GB, no pre-fuse required; must pass fuse: false)",
+    "S0-7_large_model": "PASS (18.37 GB peak RAM < 64 GB, 5/5 SQL)",
+    "S0-8_thinking_budget": "PASS (5/5 SQL extracted under 2048 cap + </think> forcing)",
+    "S0-9_throughput": {
+      "qwen35_4b_off_s_per_item": 0.166,
+      "qwen35_4b_off_gen_tps": 233.8,
+      "qwen35_4b_on_s_per_item": 7.699,
+      "qwen35_4b_on_gen_tps": 267.5,
+      "qwen36_35b_off_s_per_item": 0.181,
+      "qwen36_35b_off_gen_tps": 220.2,
+      "compute_projection_h": 43.5,
+      "compute_cuts_required": []
+    },
+    "S0-10_data": "PASS (Spider test present, 0 DB overlaps, BIRD dev verified)",
+    "S0-11_sqlite_parity": "PASS (10/10 gold OK, INSERT/DROP/ATTACH forbidden, 2.00s timeout exact, 20/20 parity with official test-suite-sql-eval)",
+    "S0-12_hosted": {
+      "status": "PASS",
+      "model_env": "kimi-for-coding",
+      "model_id_served": "kimi-for-coding",
+      "latency_s": 1.3,
+      "input_tokens": 61,
+      "output_tokens": 16,
+      "cloud_equiv_usd": 0.000125
+    }
+  }
+}

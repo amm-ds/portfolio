@@ -1,0 +1,22 @@
+{
+  "note": "Published external anchors cited for context only — not re-run (OQ-6).",
+  "accessed": "2026-12-14",
+  "anchors": [
+    {
+      "model": "OmniSQL-7B",
+      "benchmark": "BIRD dev",
+      "setting": "greedy (LuthorSQL setup)",
+      "ex": 0.626,
+      "url": "https://arxiv.org/pdf/2611.17780",
+      "not_rerun": true
+    },
+    {
+      "model": "OmniSQL-32B",
+      "benchmark": "BIRD dev",
+      "setting": "majority vote",
+      "ex": 0.670,
+      "url": "https://arxiv.org/pdf/2503.02240",
+      "not_rerun": true
+    }
+  ]
+}

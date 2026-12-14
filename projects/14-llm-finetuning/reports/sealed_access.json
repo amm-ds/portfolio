@@ -1,0 +1,13 @@
+[
+  {
+    "ts": "2026-12-14T20:32:22.130711+00:00",
+    "purpose": "rename_build",
+    "set": "spider_test",
+    "n": 2147,
+    "git_sha": "17d51c83",
+    "paths": [
+      "projects/14-llm-finetuning/reports/seal.json",
+      "projects/14-llm-finetuning/data/raw/spider_data/test.json"
+    ]
+  }
+]

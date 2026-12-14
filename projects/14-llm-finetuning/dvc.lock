@@ -1,0 +1,64 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: uv run python -m llm_finetuning.cli prepare
+    deps:
+    - path: params.yaml
+      hash: md5
+      md5: 8940d021ebd15bf30e332669b79f5ed4
+      size: 4115
+    - path: src/llm_finetuning/data.py
+      hash: md5
+      md5: 5959c56b48aa0a8df156310737d5ce50
+      size: 11240
+    - path: src/llm_finetuning/seal.py
+      hash: md5
+      md5: 016586bb0fa94b8414e0a05f11beb12f
+      size: 7593
+    - path: src/llm_finetuning/sql_eval.py
+      hash: md5
+      md5: c6855c0d4e765190039037e4cb7c54c6
+      size: 13957
+    outs:
+    - path: data/raw
+      hash: md5
+      md5: f4cad23ddd64a55720ddaeeff64485ec.dir
+      size: 3328886159
+      nfiles: 2339
+    - path: data/splits.json
+      hash: md5
+      md5: 23663eb4b312209d28ec2d2ce427cf40
+      size: 317496
+    - path: reports/data_manifest.json
+      hash: md5
+      md5: 6747a7848a4e370ce3c27d019231d142
+      size: 3370
+    - path: reports/seal.json
+      hash: md5
+      md5: 24e983773af709f14342c494fd87041e
+      size: 695
+  rename:
+    cmd: uv run python -m llm_finetuning.cli rename
+    deps:
+    - path: data/splits.json
+      hash: md5
+      md5: 23663eb4b312209d28ec2d2ce427cf40
+      size: 317496
+    - path: params.yaml
+      hash: md5
+      md5: 8940d021ebd15bf30e332669b79f5ed4
+      size: 4115
+    - path: src/llm_finetuning/rename.py
+      hash: md5
+      md5: 2f4b0cbd75fbaa75b7587cc20d1e3755
+      size: 3536
+    outs:
+    - path: data/renamed
+      hash: md5
+      md5: c0c3bf5f344968fdf4eb73420c856fb5.dir
+      size: 124153856
+      nfiles: 60
+    - path: reports/rename_roundtrip.json
+      hash: md5
+      md5: 8793893bb2090e7e7df76faa84547d02
+      size: 224

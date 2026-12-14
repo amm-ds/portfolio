@@ -1,0 +1,7 @@
+frozen: true
+deps:
+- hash: md5
+  path: https://bird-bench.oss-cn-beijing.aliyuncs.com/dev.zip
+outs:
+- hash: md5
+  path: bird-dev

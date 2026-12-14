@@ -19,5 +19,7 @@ checksum mismatch, turning silent upstream drift into explicit failures
 | Wikipedia (HF) | [wikipedia](wikipedia.md) | CC BY-SA / GFDL (attribution required) | 01 |
 | UCI Bike Sharing (Capital Bikeshare hourly) | [bike-sharing](bike-sharing.md) | Free for research (cite Fanaee-T & Gama 2013) | 12 |
 | Hillstrom email marketing | [hillstrom](hillstrom.md) | MineThatData challenge data (research use, attribute) | 10 |
+| Spider 1.0 (Text-to-SQL) | [spider](spider.md) | CC BY-SA 4.0 (cite Yu et al. 2018) | 14 |
+| BIRD Dev (2024-06-27) | [bird](bird.md) | CC BY-SA 4.0 (cite Li et al. 2023) | 14 |
 
 Access scripts live in `scripts/` next to the cards.

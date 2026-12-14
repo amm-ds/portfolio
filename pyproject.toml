@@ -39,7 +39,7 @@ dev = [
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-extend-exclude = ["site", "apps/showcase-web/node_modules", "apps/showcase-web/dist"]
+extend-exclude = ["site", "apps/showcase-web/node_modules", "apps/showcase-web/dist", "projects/14-llm-finetuning/src/llm_finetuning/vendor"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "S", "C901", "ASYNC", "PERF", "PLR1714", "PLW0603", "PLW1510", "PLW2901"]
@@ -103,6 +103,7 @@ root_packages = [
     "data_engineering",
     "tabular_ml_lifecycle",
     "model_serving",
+    "llm_finetuning",
     "dynamic_pricing",
     "showcase_api",
 ]
@@ -124,6 +125,7 @@ modules = [
     "data_engineering",
     "tabular_ml_lifecycle",
     "model_serving",
+    "llm_finetuning",
     "dynamic_pricing",
 ]
 # Documented exception — 09's evaluation corpus is the committed Wikipedia
@@ -153,6 +155,7 @@ forbidden_modules = [
     "data_engineering",
     "tabular_ml_lifecycle",
     "model_serving",
+    "llm_finetuning",
     "dynamic_pricing",
     "showcase_api",
 ]
@@ -166,7 +169,7 @@ warn_unused_configs = true
 # it at runtime); type-check source only. Standalone application templates have
 # their own lockfiles, venvs, and strict mypy runs; their isolated dependencies
 # are not in the root venv, so the root sweep excludes them.
-exclude = ["tests/", "apps/agent-chat/", "apps/document-intelligence/"]
+exclude = ["tests/", "apps/agent-chat/", "apps/document-intelligence/", "projects/14-llm-finetuning/src/llm_finetuning/vendor/"]
 
 [[tool.mypy.overrides]]
 module = ["portfolio_core.*", "portfolio_eval.*"]
@@ -182,6 +185,7 @@ module = [
     "data_engineering.*",
     "tabular_ml_lifecycle.*",
     "model_serving.*",
+    "llm_finetuning.*",
     "dynamic_pricing.*",
 ]
 strict = true
@@ -195,6 +199,14 @@ module = [
     "pyarrow.*",
     "sb3_contrib.*",
     "stable_baselines3.*",
+    "mlx.*",
+    "mlx_lm.*",
+    "mlx_lm_lora.*",
+    "sqlglot.*",
+    "nltk.*",
+    "langdetect.*",
+    "absl.*",
+    "immutabledict.*",
 ]
 ignore_missing_imports = true
 

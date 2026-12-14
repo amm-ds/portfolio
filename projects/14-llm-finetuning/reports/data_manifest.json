@@ -1,0 +1,133 @@
+{
+  "archives": {
+    "spider": {
+      "sha256": "00636695dabed6b5f4b8328a16b13e069a2f16591d5efcce57660669c85b121b",
+      "bytes": 205800266
+    },
+    "bird_dev": {
+      "sha256": "cdd6d19faeb45a23970b98d3ef6c40a87987c95459c2cf12076897a60cf5a630",
+      "bytes": 346207293
+    }
+  },
+  "splits": {
+    "spider_train": {
+      "n": 8576,
+      "n_db": 145,
+      "dropped_overlap": [
+        "spider_train:2153",
+        "spider_train:2154",
+        "spider_train:2155",
+        "spider_train:2156",
+        "spider_train:2157",
+        "spider_train:2158",
+        "spider_train:2159",
+        "spider_train:2160",
+        "spider_train:2161",
+        "spider_train:2162",
+        "spider_train:2163",
+        "spider_train:2164",
+        "spider_train:2165",
+        "spider_train:2166",
+        "spider_train:2167",
+        "spider_train:2168",
+        "spider_train:2169",
+        "spider_train:2170",
+        "spider_train:2171",
+        "spider_train:2172",
+        "spider_train:2173",
+        "spider_train:2174",
+        "spider_train:2175",
+        "spider_train:2176",
+        "spider_train:2177",
+        "spider_train:2178",
+        "spider_train:2179",
+        "spider_train:2180",
+        "spider_train:2181",
+        "spider_train:2182",
+        "spider_train:2183",
+        "spider_train:2184",
+        "spider_train:2185",
+        "spider_train:2186",
+        "spider_train:2187",
+        "spider_train:2188",
+        "spider_train:2189",
+        "spider_train:2190",
+        "spider_train:2191",
+        "spider_train:2192",
+        "spider_train:2193",
+        "spider_train:2194",
+        "spider_train:2195",
+        "spider_train:2196",
+        "spider_train:2197",
+        "spider_train:2198",
+        "spider_train:2199",
+        "spider_train:2200",
+        "spider_train:2201",
+        "spider_train:2202",
+        "spider_train:2203",
+        "spider_train:2204",
+        "spider_train:2205",
+        "spider_train:2206",
+        "spider_train:2207",
+        "spider_train:2208",
+        "spider_train:2209",
+        "spider_train:2210",
+        "spider_train:2211",
+        "spider_train:2212",
+        "spider_train:2213",
+        "spider_train:2214",
+        "spider_train:2215",
+        "spider_train:2216",
+        "spider_train:2217",
+        "spider_train:2218",
+        "spider_train:2219",
+        "spider_train:2220",
+        "spider_train:2221",
+        "spider_train:2222",
+        "spider_train:2223",
+        "spider_train:2224",
+        "spider_train:2225",
+        "spider_train:2226",
+        "spider_train:2227",
+        "spider_train:2228",
+        "spider_train:2229",
+        "spider_train:2230",
+        "spider_train:2231",
+        "spider_train:2232"
+      ],
+      "exclusions": {
+        "gold_schema_error": [
+          "spider_train:3073"
+        ],
+        "gold_runtime_error": [
+          "spider_train:4433",
+          "spider_train:4434"
+        ]
+      }
+    },
+    "spider_dev": {
+      "n": 1034,
+      "n_db": 20,
+      "exclusions": {}
+    },
+    "spider_test": {
+      "n": 2147,
+      "n_db": 40,
+      "exclusions": {}
+    },
+    "bird_dev": {
+      "n": 1530,
+      "n_db": 11,
+      "exclusions": {
+        "gold_too_large": [
+          "bird_dev:384",
+          "bird_dev:406"
+        ],
+        "gold_timeout": [
+          "bird_dev:518",
+          "bird_dev:701"
+        ]
+      }
+    }
+  }
+}

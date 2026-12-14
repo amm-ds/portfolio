@@ -1,0 +1,137 @@
+stages:
+  prepare:
+    cmd: uv run python -m llm_finetuning.cli prepare
+    deps:
+      - src/llm_finetuning/data.py
+      - src/llm_finetuning/sql_eval.py
+      - src/llm_finetuning/seal.py
+      - params.yaml
+    outs:
+      - data/raw:
+          cache: false
+          persist: true
+      - data/splits.json:
+          cache: false
+      - reports/seal.json:
+          cache: false
+      - reports/data_manifest.json:
+          cache: false
+  rename:
+    cmd: uv run python -m llm_finetuning.cli rename
+    deps:
+      - src/llm_finetuning/rename.py
+      - data/splits.json
+      - params.yaml
+    outs:
+      - data/renamed:
+          cache: false
+          persist: true
+      - reports/rename_roundtrip.json:
+          cache: false
+  baselines_dev:
+    cmd: uv run python -m llm_finetuning.cli baselines-dev
+    deps:
+      - src/llm_finetuning
+      - params.yaml
+      - data/splits.json
+    outs:
+      - data/generations/dev:
+          cache: false
+          persist: true
+      - reports/dev/parity.json:
+          cache: false
+      - reports/dev/baselines_dev.json:
+          cache: false
+      - reports/dev/hosted_projection.json:
+          cache: false
+  train_sft:
+    cmd: uv run python -m llm_finetuning.cli train-sft
+    deps:
+      - src/llm_finetuning
+      - params.yaml
+      - data/splits.json
+      - reports/dev/baselines_dev.json
+    outs:
+      - reports/adapters/sft:
+          cache: false
+          persist: true
+      - reports/dev/sft_runs.json:
+          cache: false
+  dpo:
+    cmd: uv run python -m llm_finetuning.cli dpo
+    deps:
+      - src/llm_finetuning
+      - params.yaml
+      - reports/dev/sft_runs.json
+    outs:
+      - reports/adapters/dpo:
+          cache: false
+          persist: true
+      - reports/dev/dpo.json:
+          cache: false
+  dev_checks:
+    cmd: uv run python -m llm_finetuning.cli dev-checks
+    deps:
+      - src/llm_finetuning
+      - params.yaml
+      - reports/dev/sft_runs.json
+      - reports/dev/dpo.json
+      - data/renamed
+    outs:
+      - reports/dev/rename_dev.json:
+          cache: false
+      - reports/forgetting.json:
+          cache: false
+      - reports/serve_bench.json:
+          cache: false
+  seal_read:
+    cmd: uv run python -m llm_finetuning.cli seal-read
+    deps:
+      - src/llm_finetuning
+      - params.yaml
+      - reports/preregistration.json
+      - reports/system_lock.json
+      - reports/seal.json
+    outs:
+      - data/generations/sealed:
+          cache: false
+          persist: true
+      - reports/sealed_rows.jsonl:
+          cache: false
+      - reports/sealed_access.json:
+          cache: false
+          persist: true
+  evaluate:
+    cmd: uv run python -m llm_finetuning.cli evaluate
+    deps:
+      - src/llm_finetuning/evaluate.py
+      - params.yaml
+      - reports/sealed_rows.jsonl
+      - reports/preregistration.json
+      - reports/system_lock.json
+      - reports/dev
+      - reports/forgetting.json
+      - reports/serve_bench.json
+      - reports/external_anchors.json
+    metrics:
+      - reports/metrics.json:
+          cache: false
+  figures:
+    cmd: uv run python -m llm_finetuning.cli figures
+    deps:
+      - src/llm_finetuning/figures.py
+      - reports/metrics.json
+      - reports/sealed_rows.jsonl
+      - reports/dev/sft_runs.json
+    outs:
+      - reports/figures:
+          cache: false
+  report:
+    cmd: uv run python -m llm_finetuning.cli report
+    deps:
+      - src/llm_finetuning/report.py
+      - reports/metrics.json
+      - reports/figures
+    outs:
+      - reports/report.html:
+          cache: false

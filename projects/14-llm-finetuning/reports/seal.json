@@ -1,0 +1,20 @@
+{
+  "spider_test": {
+    "n": 2147,
+    "n_db": 40,
+    "ids_sha256": "53d43b0c120b6d98b1b5ce33b9abdd15ce306e315a775609426ff6aecab155d8",
+    "source_sha256": "00636695dabed6b5f4b8328a16b13e069a2f16591d5efcce57660669c85b121b"
+  },
+  "bird_dev": {
+    "n": 1530,
+    "n_db": 11,
+    "ids_sha256": "cc92fa1c8704f14560daf37f394d59315698557261bdc342c040ee80f62fefc9",
+    "source_sha256": "cdd6d19faeb45a23970b98d3ef6c40a87987c95459c2cf12076897a60cf5a630"
+  },
+  "spider_test_renamed": {
+    "n": 2147,
+    "n_db": 40,
+    "ids_sha256": "53d43b0c120b6d98b1b5ce33b9abdd15ce306e315a775609426ff6aecab155d8",
+    "source_sha256": "00636695dabed6b5f4b8328a16b13e069a2f16591d5efcce57660669c85b121b"
+  }
+}

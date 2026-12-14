@@ -1,0 +1,167 @@
+seed: 42
+models:
+  base:
+    primary:
+      hf_id: Qwen/Qwen3.5-4B
+      revision: 851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a
+    fallback:
+      hf_id: Qwen/Qwen3-4B
+      revision: 1cfa9a7208912126459214e8b04321603b3df60c
+    selected: primary
+    dtype: bfloat16
+  large:
+    hf_id: mlx-community/Qwen3.6-35B-A3B-4bit
+    revision: 38740b847e4cb78f352aba30aa41c76e08e6eb46
+  hosted:
+    model: kimi-for-coding
+    cap_usd: 5.00
+    max_requests: null
+    total_tokens_limit: null
+    n_items:
+      spider_test: null
+      bird_dev: null
+runtime:
+  mlx: "0.32.5"
+  mlx_lm: "0.32.2"
+  mlx_lm_lora: "5.10.2"
+  sqlglot: "30.40.0"
+data:
+  spider:
+    gdrive_id: 1403EGqzIDoHMdQF4c9Bkyl7dZLZ5Wt6J
+    archive: data/archives/spider_data.zip
+    sha256: 00636695dabed6b5f4b8328a16b13e069a2f16591d5efcce57660669c85b121b
+  bird_dev:
+    url: "https://bird-bench.oss-cn-beijing.aliyuncs.com/dev.zip"
+    archive: data/archives/bird_dev.zip
+    sha256: cdd6d19faeb45a23970b98d3ef6c40a87987c95459c2cf12076897a60cf5a630
+    bytes: 346207293
+  official_eval:
+    spider_test_suite:
+      repo: "https://github.com/taoyds/test-suite-sql-eval"
+      commit: e97acc546ecbee8fa27fa8dbf025ef61493a876c
+    bird:
+      repo: "https://github.com/AlibabaResearch/DAMO-ConvAI"
+      path: bird/llm/src/evaluation.py
+      commit: null
+  forgetting:
+    mmlu_pro:
+      hf_id: TIGER-Lab/MMLU-Pro
+      revision: null
+      n: 300
+      stratify: category
+    ifeval:
+      hf_id: google/IFEval
+      revision: null
+      n: 200
+      checker_commit: null
+  drop_train_rows_on_db_overlap: true
+prompt:
+  sample_values_per_column: 3
+  max_value_chars: 40
+  max_prompt_tokens: 6144
+  bird_evidence_line: "External knowledge: {evidence}"
+sql_eval:
+  timeout_s: 30
+  progress_handler_ops: 10000
+  max_result_rows: 100000
+  comparison:
+    spider: spider_test_suite
+    bird: bird_set
+baselines:
+  retrieval:
+    kind: tfidf_word_1_2
+    k_shots: 5
+  f2_grid:
+    - {id: c1, shots: 5, values: true, n: 1, repair: false}
+    - {id: c2, shots: 5, values: true, n: 5, repair: false}
+    - {id: c3, shots: 5, values: true, n: 5, repair: true}
+    - {id: c4, shots: 5, values: false, n: 5, repair: true}
+  f2_selected: null
+  sampling:
+    temperature: 0.7
+    top_p: 0.95
+  max_new_tokens: 512
+  thinking:
+    budget_tokens: 2048
+    answer_max_tokens: 512
+    temperature: 0.6
+    top_p: 0.95
+    top_k: 20
+lora:
+  common:
+    num_layers: -1
+    keys: null
+    scale: 2.0
+    dropout: 0.0
+    batch_size: 4
+    max_seq_length: 2048
+    grad_checkpoint: true
+    mask_prompt: true
+    optimizer: adamw
+    lr_schedule: cosine
+    warmup_frac: 0.03
+    epochs: 2
+    eval_every_epochs: 0.5
+  runs:
+    - {id: R1, rank: 16, lr: 1.0e-4, train: full}
+    - {id: R2, rank: 16, lr: 2.0e-4, train: full}
+    - {id: R3, rank: 32, lr: best_of_R1_R2, train: full}
+    - {id: R4, rank: best, lr: best, train: curated}
+    - {id: R5, rank: best, lr: best, train: best, quantized_base: 4bit, adoptable: false}
+  selection:
+    metric: spider_dev_ex
+    tie_break: [earlier_checkpoint, smaller_rank]
+dpo:
+  enabled: true
+  fuse: false
+  samples_per_question: 8
+  temperature: 0.8
+  max_pairs_per_question: 2
+  beta: 0.1
+  lr: 1.0e-5
+  epochs: 1
+  max_generation_hours: 10
+  adopt_min_dev_gain_pp: 1.0
+forgetting:
+  max_drop_pp: 2.0
+  max_new_tokens: 1024
+serve_bench:
+  split: spider_dev
+  n_items: 200
+  concurrency: 1
+  percentile: nearest_rank
+cost:
+  watts: 100
+  usd_per_kwh: 0.30
+intervals:
+  method: cluster_bootstrap
+  cluster: db_id
+  n_resamples: 2000
+  seed: 42
+  confidence: 0.95
+gates:
+  parity:
+    min_agreement: 1.0
+  H1:
+    comparison: Pstar_minus_F2
+    set: spider_test
+    min_point_pp: 4.0
+    ci_lower_gt_pp: 1.0
+  H2:
+    comparisons: [Pstar_minus_F3, Pstar_minus_F4]
+    set: spider_test
+    ci_lower_gt_pp: -2.0
+    max_output_tokens_ratio_vs_F3: 0.3333
+    max_p50_latency_ratio_vs_F4: 0.5
+  H3:
+    comparison: Pstar_minus_F2
+    set: bird_dev
+    ci_lower_gt_pp: -2.0
+  H4:
+    max_drop_pp: 2.0
+    score: mean_of_mmlu_pro_and_ifeval_prompt_strict
+  H5:
+    min_dev_gain_pp: 1.0
+compute_cuts: []
+disk:
+  min_free_gib_after_writes: 8
