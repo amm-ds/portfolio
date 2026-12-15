@@ -28,7 +28,7 @@ from llm_finetuning.forgetting import (
 )
 from llm_finetuning.prompts import Retriever, render_user_prompt, serialize_schema
 from llm_finetuning.rename import rename_db, rewrite_sql
-from llm_finetuning.runtime import Generator, HostedGenerator, MlxGenerator
+from llm_finetuning.runtime import Generator, HostedGenerator, MlxGenerator, warm_hf_safetensors
 from llm_finetuning.seal import append_access_log, load_sealed
 from llm_finetuning.sql_eval import CompareMode, grade
 from llm_finetuning.train_dpo import adopt, build_pairs_for_item
@@ -520,7 +520,8 @@ def _discover_checkpoints(adapter_dir: Path, final_iters: int) -> list[tuple[int
 def _default_sft_trainer(
     cfg: dict[str, Any], cfg_path: Path, adapter_dir: Path, log_path: Path
 ) -> tuple[float, float, list[dict[str, float | int]], list[dict[str, float | int]]]:
-    _ = cfg, adapter_dir
+    _ = adapter_dir
+    warm_hf_safetensors(str(cfg["model"]))
     t0 = time.perf_counter()
     rc, tail = _stream_subprocess(
         [sys.executable, "-m", "mlx_lm", "lora", "-c", str(cfg_path)],
@@ -1050,6 +1051,7 @@ def run_dpo_stage(
     dpo_cfg_path.write_text(yaml.safe_dump(dpo_cfg, sort_keys=False), encoding="utf-8")
     dpo_done = dpo_dir / "DONE.json"
     if not dpo_done.exists():
+        warm_hf_safetensors(base_spec.hf_id, base_spec.revision)
         wall_s = run_dpo_train(dpo_cfg_path, dpo_dir / "train.log")
         dpo_done.write_text(
             json.dumps({"iters": iters, "wall_s": wall_s}, indent=2) + "\n", encoding="utf-8"

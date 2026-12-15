@@ -33,6 +33,21 @@ class Generator(Protocol):
     ) -> list[list[Completion]]: ...
 
 
+def warm_hf_safetensors(model_id: str, revision: str | None = None) -> None:
+    """Read cached ``*.safetensors`` into OS page cache to prevent Metal load timeouts."""
+    import contextlib
+    from pathlib import Path
+
+    with contextlib.suppress(Exception):
+        from huggingface_hub import snapshot_download
+
+        snap_dir = Path(snapshot_download(model_id, revision=revision, local_files_only=True))
+        for sf in sorted(snap_dir.glob("*.safetensors")):
+            with sf.open("rb") as f:
+                while f.read(8 * 1024 * 1024):
+                    pass
+
+
 class MlxGenerator:
     """Local Apple Silicon MLX-LM generator (lazy-imports ``mlx_lm`` on first use)."""
 
@@ -57,6 +72,7 @@ class MlxGenerator:
         if self._model is None or self._tokenizer is None:
             from mlx_lm import load
 
+            warm_hf_safetensors(self.model_id, self.revision)
             kwargs: dict[str, Any] = {}
             if self.revision:
                 kwargs["revision"] = self.revision
