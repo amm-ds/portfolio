@@ -410,11 +410,10 @@ def _build_sft_dataset(
     *,
     curated: bool = False,
 ) -> int:
-    from mlx_lm import load
+    from transformers import AutoTokenizer
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    loaded = load(model_id, revision=revision)
-    tok: Any = loaded[1]
+    tok: Any = AutoTokenizer.from_pretrained(model_id, revision=revision)
     schema_cache: dict[Path, str] = {}
     seen_pairs: set[tuple[str, str]] = set()
     kept = 0
