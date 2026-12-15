@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 import json
+import platform
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
 from llm_finetuning.config import load_params
+from llm_finetuning.data import ids_sha256, sha256_file
 from llm_finetuning.data import prepare as run_prepare
-from llm_finetuning.data import sha256_file
 from llm_finetuning.evaluate import build_metrics, write_metrics_deterministic
 from llm_finetuning.figures import build_figures, write_figures
 from llm_finetuning.report import build_report
@@ -165,8 +166,43 @@ def dev_checks(
     root: Annotated[Path, typer.Option(help="Project root directory")] = _DEFAULT_ROOT,
 ) -> None:
     """Run forgetting suite, dev rename check, and serve-bench latency measurement."""
-    _ = root
-    typer.echo("dev-checks stage invoked.")
+    from llm_finetuning.runners import run_dev_checks
+
+    params = load_params(root / "params.yaml")
+    res = run_dev_checks(params, root)
+    typer.echo(f"Completed dev-checks; forgetting drop_pp={res['forgetting']['drop_pp']}")
+
+
+def _hash_dir_files(
+    root: Path, directory: Path, *, suffixes: set[str] | None = None
+) -> dict[str, str]:
+    if not directory.is_dir():
+        return {}
+    out: dict[str, str] = {}
+    for f in sorted(directory.rglob("*")):
+        if f.is_file() and (suffixes is None or f.suffix in suffixes):
+            out[str(f.relative_to(root))] = sha256_file(f)
+    return out
+
+
+def _build_hosted_f5_lock(root: Path) -> dict[str, Any]:
+    hosted_path = root / "reports/dev/hosted_projection.json"
+    if not hosted_path.exists():
+        return {}
+    h_doc = json.loads(hosted_path.read_text(encoding="utf-8"))
+    n_items = dict(h_doc.get("projected_n_items") or {})
+    subset_hashes: dict[str, str] = {}
+    splits_path = root / "data/splits.json"
+    if splits_path.exists():
+        splits = json.loads(splits_path.read_text(encoding="utf-8"))
+        for split_key, count in n_items.items():
+            if split_key in splits and isinstance(count, int) and count > 0:
+                subset_hashes[split_key] = ids_sha256(splits[split_key][:count])
+    return {
+        "n_items": n_items,
+        "subset_ids_sha256": subset_hashes,
+        "smoke_usd_cloud_equivalent": h_doc.get("smoke_usd_cloud_equivalent", 0.0),
+    }
 
 
 @app.command()
@@ -182,14 +218,55 @@ def lock(
     if not prereg_path.exists():
         typer.echo(f"Missing {prereg_path}", err=True)
         raise typer.Exit(code=1)
+
     params = load_params(root / "params.yaml")
+    base_dev_path = root / "reports/dev/baselines_dev.json"
+    f2_selected = params.baselines.f2_selected
+    if base_dev_path.exists():
+        base_dev = json.loads(base_dev_path.read_text(encoding="utf-8"))
+        f2_selected = str(base_dev.get("f2_selected") or f2_selected or "")
+
+    adapter_hashes: dict[str, str] = {}
+    sft_selected: dict[str, Any] = {}
+    sft_path = root / "reports/dev/sft_runs.json"
+    if sft_path.exists():
+        sft_selected = dict(json.loads(sft_path.read_text(encoding="utf-8")).get("selected") or {})
+        sel_rel = sft_selected.get("adapter_path")
+        if isinstance(sel_rel, str):
+            adapter_hashes.update(_hash_dir_files(root, root / sel_rel))
+
+    dpo_lock: dict[str, Any] = {}
+    dpo_path = root / "reports/dev/dpo.json"
+    if dpo_path.exists():
+        dpo_doc = json.loads(dpo_path.read_text(encoding="utf-8"))
+        dpo_lock = {
+            "enabled": bool(dpo_doc.get("enabled", False)),
+            "adopted": bool(dpo_doc.get("adopted", False)),
+            "dev_gain_pp": float(dpo_doc.get("dev_gain_pp", 0.0)),
+            "adapter_sha256": dpo_doc.get("adapter_sha256"),
+        }
+        if dpo_lock["adopted"]:
+            adapter_hashes.update(
+                _hash_dir_files(
+                    root, root / "reports/adapters/dpo", suffixes={".safetensors", ".json"}
+                )
+            )
+
     payload = {
         "created_at": datetime.now(UTC).isoformat(),
         "preregistration_sha256": sha256_file(prereg_path),
         "base_model": params.models.base.active().model_dump(),
-        "f2_selected": params.baselines.f2_selected,
-        "adapter_hashes": {},
-        "runtime": params.runtime.model_dump(),
+        "f2_selected": f2_selected,
+        "sft_selected": sft_selected,
+        "dpo": dpo_lock,
+        "adapter_hashes": adapter_hashes,
+        "hosted_f5": _build_hosted_f5_lock(root),
+        "generation_settings": {
+            "max_new_tokens": params.baselines.max_new_tokens,
+            "sampling": params.baselines.sampling.model_dump(),
+            "thinking": params.baselines.thinking.model_dump(),
+        },
+        "runtime": {**params.runtime.model_dump(), "macos": platform.mac_ver()[0]},
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")

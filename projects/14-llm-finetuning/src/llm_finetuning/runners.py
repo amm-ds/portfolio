@@ -5,11 +5,14 @@ from __future__ import annotations
 import contextlib
 import json
 import math
+import os
+import re
+import shutil
 import subprocess
 import sys
 import time
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -18,13 +21,27 @@ import numpy as np
 from llm_finetuning.baselines import Prediction, run_arm, run_f0
 from llm_finetuning.config import Params
 from llm_finetuning.data import Example, load_split, sha256_file
+from llm_finetuning.forgetting import (
+    ForgettingItem,
+    load_forgetting_items,
+    run_forgetting_detailed,
+)
 from llm_finetuning.prompts import Retriever, render_user_prompt, serialize_schema
 from llm_finetuning.rename import rename_db, rewrite_sql
-from llm_finetuning.runtime import HostedGenerator, MlxGenerator
+from llm_finetuning.runtime import Generator, HostedGenerator, MlxGenerator
 from llm_finetuning.seal import append_access_log, load_sealed
 from llm_finetuning.sql_eval import CompareMode, grade
 from llm_finetuning.train_dpo import adopt, build_pairs_for_item
 from llm_finetuning.train_lora import CheckpointEval, emit_lora_config, select, write_lora_config
+
+_TRAIN_LOSS_RE = re.compile(r"Iter\s+(\d+):\s+Train loss\s+([0-9.eE+-]+)")
+_VAL_LOSS_RE = re.compile(r"Iter\s+(\d+):\s+Val loss\s+([0-9.eE+-]+)")
+_PEAK_MEM_RE = re.compile(r"Peak mem\s+([0-9.]+)\s*GB", re.IGNORECASE)
+_CKPT_NAME_RE = re.compile(r"^(\d+)_adapters\.safetensors$")
+_R5_DEVIATION = {
+    "run": False,
+    "reason": "no 4-bit base id configured; reported-only; not adoptable",
+}
 
 
 def _norm_sql_verbatim(sql: str) -> str:
@@ -440,45 +457,257 @@ def _build_sft_dataset(
     return kept
 
 
-def run_train_sft(params: Params, root: Path) -> dict[str, Any]:
-    """WP-4: train LoRA SFT runs on Spider train and select best checkpoint on Spider dev."""
+def _parse_train_log(
+    log_path: Path,
+) -> tuple[list[dict[str, float | int]], list[dict[str, float | int]], float]:
+    """Parse Iter train-loss, val-loss, and peak GPU memory (GB) from an mlx-lm training log."""
+    train_curve: list[dict[str, float | int]] = []
+    val_curve: list[dict[str, float | int]] = []
+    peak_mem_gb = 0.0
+    if not log_path.exists():
+        return train_curve, val_curve, peak_mem_gb
+    for line in log_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        m_tr = _TRAIN_LOSS_RE.search(line)
+        if m_tr:
+            train_curve.append({"step": int(m_tr.group(1)), "loss": float(m_tr.group(2))})
+        m_va = _VAL_LOSS_RE.search(line)
+        if m_va:
+            val_curve.append({"step": int(m_va.group(1)), "loss": float(m_va.group(2))})
+        m_pm = _PEAK_MEM_RE.search(line)
+        if m_pm:
+            peak_mem_gb = max(peak_mem_gb, float(m_pm.group(1)))
+    return train_curve, val_curve, round(peak_mem_gb, 3)
+
+
+def _stream_subprocess(cmd: list[str], log_path: Path) -> tuple[int, str]:
+    """Run a subprocess streaming stdout+stderr line-buffered to ``log_path`` and console."""
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    tail: list[str] = []
+    with log_path.open("w", encoding="utf-8", buffering=1) as log_f:
+        proc = subprocess.Popen(  # noqa: S603
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            bufsize=1,
+        )
+        if proc.stdout is not None:
+            for line in proc.stdout:
+                log_f.write(line)
+                log_f.flush()
+                tail.append(line)
+                if len(tail) > 40:
+                    tail.pop(0)
+                if any(k in line for k in ("Iter ", "Val loss", "Saved ", "Peak mem", "Starting ")):
+                    print(f"  {line.rstrip()}", flush=True)
+        rc = proc.wait()
+    return rc, "".join(tail)
+
+
+def _discover_checkpoints(adapter_dir: Path, final_iters: int) -> list[tuple[int, Path]]:
+    """Return sorted ``(step, weights_path)`` pairs for all saved LoRA checkpoints in a run dir."""
+    found: dict[int, Path] = {}
+    if adapter_dir.exists():
+        for p in sorted(adapter_dir.iterdir()):
+            m = _CKPT_NAME_RE.match(p.name)
+            if m:
+                found[int(m.group(1))] = p
+    final_file = adapter_dir / "adapters.safetensors"
+    if final_file.exists() and (not found or final_iters > max(found)):
+        found[final_iters] = final_file
+    return sorted(found.items(), key=lambda item: item[0])
+
+
+def _default_sft_trainer(
+    cfg: dict[str, Any], cfg_path: Path, adapter_dir: Path, log_path: Path
+) -> tuple[float, float, list[dict[str, float | int]], list[dict[str, float | int]]]:
+    _ = cfg, adapter_dir
+    t0 = time.perf_counter()
+    rc, tail = _stream_subprocess(
+        [sys.executable, "-m", "mlx_lm", "lora", "-c", str(cfg_path)],
+        log_path,
+    )
+    wall_s = round(time.perf_counter() - t0, 2)
+    if rc != 0:
+        raise RuntimeError(f"mlx_lm lora failed (rc={rc}):\n{tail}")
+    train_curve, val_curve, peak_mem_gb = _parse_train_log(log_path)
+    return wall_s, peak_mem_gb, train_curve, val_curve
+
+
+def _default_mlx_factory(
+    model_id: str, revision: str | None, adapter_path: str | None
+) -> MlxGenerator:
+    return MlxGenerator(model_id, revision=revision, adapter_path=adapter_path)
+
+
+def _resolve_sft_hparams(
+    run_cfg: Any, candidates: Sequence[CheckpointEval], run_lrs: dict[str, float]
+) -> tuple[int, float]:
+    if run_cfg.lr == "best_of_R1_R2":
+        r12_cands = [c for c in candidates if c.run_id in {"R1", "R2"}]
+        lr = run_lrs[select(r12_cands).run_id] if r12_cands else 1.0e-4
+    elif isinstance(run_cfg.lr, str):
+        lr = run_lrs[select(candidates).run_id] if candidates else 1.0e-4
+    else:
+        lr = float(run_cfg.lr)
+    rank = (
+        select(candidates).rank
+        if (isinstance(run_cfg.rank, str) and candidates)
+        else (16 if isinstance(run_cfg.rank, str) else int(run_cfg.rank))
+    )
+    return rank, lr
+
+
+def _eval_sft_checkpoints(
+    params: Params,
+    run_id: str,
+    rank: int,
+    adoptable: bool,
+    n_tr: int,
+    iters: int,
+    adapter_dir: Path,
+    dev_gen_dir: Path,
+    dev_ex: Sequence[Example],
+    done_doc: dict[str, Any],
+    done_path: Path,
+    make_gen: Callable[[str, str | None, str | None], Generator],
+) -> tuple[list[dict[str, Any]], list[CheckpointEval]]:
+    base_spec = params.models.base.active()
+    cached_ckpts = done_doc.get("checkpoints")
+    if isinstance(cached_ckpts, list) and cached_ckpts:
+        cands = [
+            CheckpointEval(
+                run_id=run_id,
+                checkpoint_step=int(rec["step"]),
+                rank=rank,
+                dev_ex=float(rec["dev_ex"]),
+                adapter_path=(
+                    (
+                        adapter_dir
+                        / str(rec.get("file", f"{int(rec['step']):07d}_adapters.safetensors"))
+                    )
+                    if (
+                        adapter_dir
+                        / str(rec.get("file", f"{int(rec['step']):07d}_adapters.safetensors"))
+                    ).exists()
+                    else adapter_dir / "adapters.safetensors"
+                ),
+                adoptable=adoptable,
+            )
+            for rec in cached_ckpts
+        ]
+        return cached_ckpts, cands
+
+    discovered = _discover_checkpoints(adapter_dir, iters)
+    if not discovered:
+        raise RuntimeError(f"No saved adapter checkpoints found in {adapter_dir}")
+
+    ckpt_records: list[dict[str, Any]] = []
+    cands = []
+    for step, ckpt_path in discovered:
+        stage_dir = adapter_dir / f".eval_tmp_step_{step}"
+        if stage_dir.exists():
+            shutil.rmtree(stage_dir)
+        stage_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            shutil.copy2(ckpt_path, stage_dir / "adapters.safetensors")
+            cfg_json = adapter_dir / "adapter_config.json"
+            if cfg_json.exists():
+                shutil.copy2(cfg_json, stage_dir / "adapter_config.json")
+            gen = make_gen(base_spec.hf_id, base_spec.revision, str(stage_dir))
+            dev_sum, _ = _run_arm_cached(
+                f"P1_{run_id}_s{step}",
+                dev_ex,
+                gen,
+                dev_gen_dir / f"P1_{run_id}_step{step}.jsonl",
+                chunk_size=64,
+                shots=0,
+                include_values=True,
+                n=1,
+                repair=False,
+                max_tokens=params.baselines.max_new_tokens,
+                seed=params.seed,
+                timeout_s=params.sql_eval.timeout_s,
+            )
+            del gen
+            _clear_mlx_cache()
+        finally:
+            if stage_dir.exists():
+                shutil.rmtree(stage_dir)
+
+        dev_ex_score = float(dev_sum["ex"])
+        epoch = round(step * params.lora.common.batch_size / max(1, n_tr), 4)
+        print(
+            f"[WP-4] SFT {run_id} step={step} (ep={epoch:.2f}) dev EX = {dev_ex_score * 100:.2f}%",
+            flush=True,
+        )
+        ckpt_records.append(
+            {"step": step, "epoch": epoch, "dev_ex": dev_ex_score, "file": ckpt_path.name}
+        )
+        cands.append(
+            CheckpointEval(
+                run_id=run_id,
+                checkpoint_step=step,
+                rank=rank,
+                dev_ex=dev_ex_score,
+                adapter_path=ckpt_path,
+                adoptable=adoptable,
+            )
+        )
+    done_doc["checkpoints"] = ckpt_records
+    done_path.write_text(json.dumps(done_doc, indent=2) + "\n", encoding="utf-8")
+    return ckpt_records, cands
+
+
+def run_train_sft(
+    params: Params,
+    root: Path,
+    *,
+    trainer_fn: Callable[
+        [dict[str, Any], Path, Path, Path],
+        tuple[float, float, list[dict[str, float | int]], list[dict[str, float | int]]],
+    ]
+    | None = None,
+    generator_factory: Callable[[str, str | None, str | None], Generator] | None = None,
+    build_dataset_fn: Callable[[Sequence[Example], Sequence[Example], str, str, Path, bool], int]
+    | None = None,
+) -> dict[str, Any]:
+    """WP-4: train LoRA SFT runs with DONE.json guard, 0.5-epoch eval, and selected copy."""
     train_ex = load_split("spider_train", root)
     dev_ex = load_split("spider_dev", root)
     base_spec = params.models.base.active()
     sft_root = root / "reports/adapters/sft"
     sft_root.mkdir(parents=True, exist_ok=True)
-    data_full = root / "data/sft_full"
-    data_cur = root / "data/sft_curated"
+    dev_gen_dir = root / "data/generations/dev"
+    dev_gen_dir.mkdir(parents=True, exist_ok=True)
 
-    n_full = _build_sft_dataset(
-        train_ex, dev_ex, base_spec.hf_id, base_spec.revision, data_full, curated=False
+    ds_builder = build_dataset_fn or (
+        lambda tr, dv, mid, rev, out, cur: _build_sft_dataset(tr, dv, mid, rev, out, curated=cur)
     )
-    n_cur = _build_sft_dataset(
-        train_ex, dev_ex, base_spec.hf_id, base_spec.revision, data_cur, curated=True
+    run_trainer = trainer_fn or _default_sft_trainer
+    make_gen = generator_factory or _default_mlx_factory
+
+    n_full = ds_builder(
+        train_ex, dev_ex, base_spec.hf_id, base_spec.revision, root / "data/sft_full", False
+    )
+    n_cur = ds_builder(
+        train_ex, dev_ex, base_spec.hf_id, base_spec.revision, root / "data/sft_curated", True
     )
 
     run_records: list[dict[str, Any]] = []
     candidates: list[CheckpointEval] = []
-    best_r12_lr = 1.0e-4
-    best_r12_ex = -1.0
-    best_rank = 16
-    best_lr = 1.0e-4
+    run_lrs: dict[str, float] = {}
+    deviations: dict[str, dict[str, Any]] = {}
 
     for run_cfg in params.lora.runs:
-        if run_cfg.quantized_base is not None and "drop_r5" in params.compute_cuts:
-            continue
         if run_cfg.quantized_base is not None:
-            # Skip R5 if not configured with a quantized checkpoint id
+            deviations[run_cfg.id] = dict(_R5_DEVIATION)
+            print(f"[WP-4] Skipping {run_cfg.id}: {_R5_DEVIATION['reason']}", flush=True)
             continue
-        rank = best_rank if isinstance(run_cfg.rank, str) else int(run_cfg.rank)
-        if run_cfg.lr == "best_of_R1_R2":
-            lr = best_r12_lr
-        elif isinstance(run_cfg.lr, str):
-            lr = best_lr
-        else:
-            lr = float(run_cfg.lr)
 
-        d_dir = data_cur if run_cfg.train == "curated" else data_full
+        rank, lr = _resolve_sft_hparams(run_cfg, candidates, run_lrs)
+        run_lrs[run_cfg.id] = lr
+        d_dir = root / ("data/sft_curated" if run_cfg.train == "curated" else "data/sft_full")
         n_tr = n_cur if run_cfg.train == "curated" else n_full
         cfg = emit_lora_config(
             params,
@@ -491,102 +720,239 @@ def run_train_sft(params: Params, root: Path) -> dict[str, Any]:
         )
         cfg_path = write_lora_config(cfg, sft_root / f"{run_cfg.id}_config.yaml")
         adapter_dir = sft_root / run_cfg.id
-        adapter_file = adapter_dir / "adapters.safetensors"
+        done_path = adapter_dir / "DONE.json"
 
-        t0 = time.perf_counter()
-        if not adapter_file.exists():
+        if done_path.exists():
+            done_doc: dict[str, Any] = json.loads(done_path.read_text(encoding="utf-8"))
+            print(f"[WP-4] Reusing completed SFT {run_cfg.id} from DONE.json", flush=True)
+        else:
+            if adapter_dir.exists():
+                print(
+                    f"[WP-4] Removing incomplete adapter dir {adapter_dir} (no DONE.json)",
+                    flush=True,
+                )
+                shutil.rmtree(adapter_dir)
+            adapter_dir.mkdir(parents=True, exist_ok=True)
             print(
                 f"[WP-4] Training SFT {run_cfg.id} (rank={rank}, lr={lr}, iters={cfg['iters']})...",
                 flush=True,
             )
-            proc = subprocess.run(  # noqa: S603
-                [sys.executable, "-m", "mlx_lm", "lora", "-c", str(cfg_path)],
-                check=False,
-                capture_output=True,
-                text=True,
+            wall_s, peak_mem_gb, train_curve, val_curve = run_trainer(
+                cfg, cfg_path, adapter_dir, adapter_dir / "train.log"
             )
-            if proc.returncode != 0:
-                raise RuntimeError(f"SFT {run_cfg.id} failed:\n{proc.stderr[-2000:]}")
-        wall_s = round(time.perf_counter() - t0, 2)
+            done_doc = {
+                "run_id": run_cfg.id,
+                "iters": int(cfg["iters"]),
+                "wall_s": wall_s,
+                "peak_mem_gb": peak_mem_gb,
+                "config_sha256": sha256_file(cfg_path),
+                "train_loss_curve": train_curve,
+                "val_loss_curve": val_curve,
+            }
+            done_path.write_text(json.dumps(done_doc, indent=2) + "\n", encoding="utf-8")
+            if wall_s > 10.0 * 3600.0:
+                print(
+                    f"[WP-4] WARNING: {run_cfg.id} took {wall_s / 3600.0:.2f}h (> 10h limit); "
+                    "apply cut 4 before further runs per handoff §8.",
+                    flush=True,
+                )
 
-        # Evaluate saved adapter on full Spider dev
-        gen = MlxGenerator(
-            base_spec.hf_id,
-            revision=base_spec.revision,
-            adapter_path=str(adapter_dir),
-        )
-        preds = run_arm(
-            f"P1_{run_cfg.id}",
+        ckpt_records, run_cands = _eval_sft_checkpoints(
+            params,
+            run_cfg.id,
+            rank,
+            run_cfg.adoptable,
+            n_tr,
+            int(cfg["iters"]),
+            adapter_dir,
+            dev_gen_dir,
             dev_ex,
-            gen,
-            shots=0,
-            include_values=True,
-            n=1,
-            repair=False,
-            max_tokens=params.baselines.max_new_tokens,
-            seed=params.seed,
-            timeout_s=params.sql_eval.timeout_s,
+            done_doc,
+            done_path,
+            make_gen,
         )
-        dev_sum, _ = _grade_predictions(dev_ex, preds, timeout_s=params.sql_eval.timeout_s)
-        del gen
-        _clear_mlx_cache()
-
-        dev_ex_score = float(dev_sum["ex"])
-        print(f"[WP-4] SFT {run_cfg.id} dev EX = {dev_ex_score * 100:.2f}% ({wall_s}s)", flush=True)
+        candidates.extend(run_cands)
         run_records.append(
             {
                 "id": run_cfg.id,
                 "rank": rank,
                 "lr": lr,
                 "train": run_cfg.train,
-                "iters": cfg["iters"],
-                "wall_s": wall_s,
-                "checkpoints": [{"step": int(cfg["iters"]), "dev_ex": dev_ex_score}],
+                "iters": int(cfg["iters"]),
+                "wall_s": float(done_doc.get("wall_s", 0.0)),
+                "peak_mem_gb": float(done_doc.get("peak_mem_gb", 0.0)),
+                "train_loss_curve": list(done_doc.get("train_loss_curve", [])),
+                "val_loss_curve": list(done_doc.get("val_loss_curve", [])),
+                "checkpoints": ckpt_records,
             }
         )
-        candidates.append(
-            CheckpointEval(
-                run_id=run_cfg.id,
-                checkpoint_step=int(cfg["iters"]),
-                rank=rank,
-                dev_ex=dev_ex_score,
-                adapter_path=adapter_dir,
-                adoptable=run_cfg.adoptable,
-            )
-        )
-        if run_cfg.id in {"R1", "R2"} and dev_ex_score > best_r12_ex:
-            best_r12_ex = dev_ex_score
-            best_r12_lr = lr
-        if dev_ex_score >= max(c.dev_ex for c in candidates):
-            best_rank = rank
-            best_lr = lr
 
     winner = select(candidates)
-    out = {
+    selected_dir = sft_root / "selected"
+    if selected_dir.exists():
+        shutil.rmtree(selected_dir)
+    selected_dir.mkdir(parents=True, exist_ok=True)
+    src_weights = (
+        winner.adapter_path
+        if winner.adapter_path.is_file()
+        else winner.adapter_path / "adapters.safetensors"
+    )
+    dst_weights = selected_dir / "adapters.safetensors"
+    shutil.copy2(src_weights, dst_weights)
+    if (src_weights.parent / "adapter_config.json").exists():
+        shutil.copy2(
+            src_weights.parent / "adapter_config.json", selected_dir / "adapter_config.json"
+        )
+
+    out: dict[str, Any] = {
         "runs": run_records,
         "selected": {
             "run": winner.run_id,
             "checkpoint": winner.checkpoint_step,
+            "checkpoint_step": winner.checkpoint_step,
             "rank": winner.rank,
             "dev_ex": winner.dev_ex,
-            "adapter_path": str(winner.adapter_path.relative_to(root)),
-            "adapter_sha256": sha256_file(winner.adapter_path / "adapters.safetensors"),
+            "adapter_path": str(selected_dir.relative_to(root)),
+            "adapter_sha256": sha256_file(dst_weights),
         },
+        "deviations": deviations,
+        **deviations,
     }
+    base_dev_path = root / "reports/dev/baselines_dev.json"
+    if base_dev_path.exists():
+        f2_ex = float(
+            json.loads(base_dev_path.read_text(encoding="utf-8"))
+            .get("arms", {})
+            .get("F2", {})
+            .get("ex", 0.0)
+        )
+        if (winner.dev_ex - f2_ex) * 100.0 <= -5.0:
+            out["stop_warning"] = (
+                f"STOP condition triggered: selected P1 dev EX ({winner.dev_ex * 100:.2f}%) "
+                f"<= F2 dev EX ({f2_ex * 100:.2f}%) - 5.0 pp"
+            )
+            print(f"[WP-4] {out['stop_warning']}", flush=True)
+
     out_path = root / "reports/dev/sft_runs.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
     return out
 
 
-def run_dpo_stage(params: Params, root: Path) -> dict[str, Any]:
-    """WP-4: execution-feedback DPO on top of selected SFT adapter (fuse=false)."""
+def _default_dpo_trainer(cfg_path: Path, log_path: Path) -> float:
+    t0 = time.perf_counter()
+    rc, tail = _stream_subprocess(
+        [sys.executable, "-m", "mlx_lm_lora.train", "-c", str(cfg_path)],
+        log_path,
+    )
+    wall_s = round(time.perf_counter() - t0, 2)
+    if rc != 0:
+        raise RuntimeError(f"mlx_lm_lora DPO failed (rc={rc}):\n{tail}")
+    return wall_s
+
+
+def _sample_dpo_questions(
+    params: Params,
+    train_ex: Sequence[Example],
+    gen_p1: Generator,
+    prompt_for: Callable[[Example], str],
+    dpo_data_dir: Path,
+    clock_fn: Callable[[], float],
+) -> tuple[list[Example], dict[str, list[str]], dict[str, Any] | None]:
+    """Probe 64 questions, apply cut 3 iff projected > max_generation_hours, then sample rest."""
+    probe_n = min(64, len(train_ex))
+    probe_ex = list(train_ex[:probe_n])
+    t_probe0 = clock_fn()
+    probe_comps = gen_p1.generate(
+        [prompt_for(ex) for ex in probe_ex],
+        n=params.dpo.samples_per_question,
+        temperature=params.dpo.temperature,
+        max_tokens=params.baselines.max_new_tokens,
+        seed=params.seed,
+    )
+    sec_per_q = max(clock_fn() - t_probe0, 1e-9) / max(1, probe_n)
+    projected_h = sec_per_q * len(train_ex) / 3600.0
+
+    cut_meta: dict[str, Any] | None = None
+    if projected_h > params.dpo.max_generation_hours:
+        n_allowed = max(
+            probe_n,
+            min(
+                len(train_ex),
+                math.floor((params.dpo.max_generation_hours * 3600.0) / max(sec_per_q, 1e-9)),
+            ),
+        )
+        rest = list(train_ex[probe_n:])
+        extra_needed = max(0, n_allowed - probe_n)
+        rng = np.random.default_rng(params.seed)
+        extra_idx = (
+            sorted(rng.choice(len(rest), size=min(extra_needed, len(rest)), replace=False).tolist())
+            if extra_needed > 0 and rest
+            else []
+        )
+        target_rest = [rest[int(i)] for i in extra_idx]
+        target_train = probe_ex + target_rest
+        cut_meta = {
+            "cut": 3,
+            "n_questions": len(target_train),
+            "projected_h": round(projected_h, 4),
+        }
+    else:
+        target_rest = list(train_ex[probe_n:])
+        target_train = list(train_ex)
+
+    dpo_data_dir.mkdir(parents=True, exist_ok=True)
+    samples_cache = dpo_data_dir / "samples.partial.jsonl"
+    cached_texts: dict[str, list[str]] = {}
+    if samples_cache.exists():
+        for line in samples_cache.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                rec = json.loads(line)
+                cached_texts[str(rec["item_id"])] = [str(t) for t in rec["texts"]]
+
+    all_texts: dict[str, list[str]] = {
+        ex.item_id: [c.text for c in comps] for ex, comps in zip(probe_ex, probe_comps, strict=True)
+    }
+    pending = []
+    for ex in target_rest:
+        if ex.item_id in cached_texts:
+            all_texts[ex.item_id] = cached_texts[ex.item_id]
+        else:
+            pending.append(ex)
+
+    for start in range(0, len(pending), 64):
+        batch = pending[start : start + 64]
+        b_comps = gen_p1.generate(
+            [prompt_for(ex) for ex in batch],
+            n=params.dpo.samples_per_question,
+            temperature=params.dpo.temperature,
+            max_tokens=params.baselines.max_new_tokens,
+            seed=params.seed + start,
+        )
+        with samples_cache.open("a", encoding="utf-8") as f:
+            for ex, comps in zip(batch, b_comps, strict=True):
+                txts = [c.text for c in comps]
+                all_texts[ex.item_id] = txts
+                f.write(json.dumps({"item_id": ex.item_id, "texts": txts}) + "\n")
+    return target_train, all_texts, cut_meta
+
+
+def run_dpo_stage(
+    params: Params,
+    root: Path,
+    *,
+    generator_factory: Callable[[str, str | None, str | None], Generator] | None = None,
+    dpo_trainer_fn: Callable[[Path, Path], float] | None = None,
+    clock_fn: Callable[[], float] = time.perf_counter,
+) -> dict[str, Any]:
+    """WP-4: execution-feedback DPO on top of selected SFT adapter (full train unless cut 3)."""
     sft_doc = json.loads((root / "reports/dev/sft_runs.json").read_text(encoding="utf-8"))
     dev_ex_p1 = float(sft_doc["selected"]["dev_ex"])
     dpo_dir = root / "reports/adapters/dpo"
     dpo_dir.mkdir(parents=True, exist_ok=True)
 
     if not params.dpo.enabled:
-        doc = {
+        doc: dict[str, Any] = {
             "enabled": False,
             "n_pairs": 0,
             "dev_ex_p1": dev_ex_p1,
@@ -599,46 +965,36 @@ def run_dpo_stage(params: Params, root: Path) -> dict[str, Any]:
         )
         return doc
 
+    make_gen = generator_factory or _default_mlx_factory
+    run_dpo_train = dpo_trainer_fn or _default_dpo_trainer
     train_ex = load_split("spider_train", root)
     dev_ex = load_split("spider_dev", root)
     base_spec = params.models.base.active()
     sft_adapter_dir = root / sft_doc["selected"]["adapter_path"]
 
-    # Sample candidates from P1 on a deterministic 1,500-item subset of train for DPO pairs
-    rng = np.random.default_rng(params.seed)
-    idx_sub = sorted(
-        rng.choice(len(train_ex), size=min(1500, len(train_ex)), replace=False).tolist()
-    )
-    sub_train = [train_ex[i] for i in idx_sub]
-
-    gen_p1 = MlxGenerator(
-        base_spec.hf_id, revision=base_spec.revision, adapter_path=str(sft_adapter_dir)
-    )
     schema_cache: dict[Path, str] = {}
-    prompts: list[str] = []
-    for ex in sub_train:
+
+    def _prompt_for(ex: Example) -> str:
         if ex.db_path not in schema_cache:
             schema_cache[ex.db_path] = serialize_schema(ex.db_path, include_values=True)
         p, _ = render_user_prompt(ex, schema_cache[ex.db_path], ())
-        prompts.append(p)
+        return p
 
-    all_comps = gen_p1.generate(
-        prompts,
-        n=params.dpo.samples_per_question,
-        temperature=params.dpo.temperature,
-        max_tokens=params.baselines.max_new_tokens,
-        seed=params.seed,
+    gen_p1 = make_gen(base_spec.hf_id, base_spec.revision, str(sft_adapter_dir))
+    dpo_data_dir = root / "data/dpo_pairs"
+    target_train, all_texts_by_id, cut_meta = _sample_dpo_questions(
+        params, train_ex, gen_p1, _prompt_for, dpo_data_dir, clock_fn
     )
     del gen_p1
     _clear_mlx_cache()
 
     pairs = []
-    for ex, p, comps in zip(sub_train, prompts, all_comps, strict=True):
+    for ex in target_train:
         pairs.extend(
             build_pairs_for_item(
                 ex.item_id,
-                p,
-                [c.text for c in comps],
+                _prompt_for(ex),
+                all_texts_by_id.get(ex.item_id, []),
                 ex.gold_sql,
                 ex.db_path,
                 max_pairs=params.dpo.max_pairs_per_question,
@@ -646,38 +1002,31 @@ def run_dpo_stage(params: Params, root: Path) -> dict[str, Any]:
             )
         )
 
-    dpo_data_dir = root / "data/dpo_pairs"
-    dpo_data_dir.mkdir(parents=True, exist_ok=True)
-    with (dpo_data_dir / "train.jsonl").open("w", encoding="utf-8") as f:
-        for pair in pairs:
-            f.write(
-                json.dumps(
-                    {"prompt": pair.prompt, "chosen": pair.chosen, "rejected": pair.rejected}
+    for fname, subset in (("train.jsonl", pairs), ("valid.jsonl", pairs[: min(32, len(pairs))])):
+        with (dpo_data_dir / fname).open("w", encoding="utf-8") as f:
+            for pair in subset:
+                f.write(
+                    json.dumps(
+                        {"prompt": pair.prompt, "chosen": pair.chosen, "rejected": pair.rejected}
+                    )
+                    + "\n"
                 )
-                + "\n"
-            )
-    with (dpo_data_dir / "valid.jsonl").open("w", encoding="utf-8") as f:
-        for pair in pairs[: min(32, len(pairs))]:
-            f.write(
-                json.dumps(
-                    {"prompt": pair.prompt, "chosen": pair.chosen, "rejected": pair.rejected}
-                )
-                + "\n"
-            )
 
     if len(pairs) < 16:
-        doc = {
+        short_doc: dict[str, Any] = {
             "enabled": True,
+            "n_questions_sampled": len(target_train),
             "n_pairs": len(pairs),
             "dev_ex_p1": dev_ex_p1,
             "dev_ex_p2": dev_ex_p1,
             "dev_gain_pp": 0.0,
             "adopted": False,
+            **(cut_meta or {}),
         }
         (root / "reports/dev/dpo.json").write_text(
-            json.dumps(doc, indent=2) + "\n", encoding="utf-8"
+            json.dumps(short_doc, indent=2) + "\n", encoding="utf-8"
         )
-        return doc
+        return short_doc
 
     import yaml  # type: ignore[import-untyped]
 
@@ -695,25 +1044,25 @@ def run_dpo_stage(params: Params, root: Path) -> dict[str, Any]:
         "beta": params.dpo.beta,
         "max_seq_length": 1536,
         "grad_checkpoint": True,
-        "fuse": False,
+        "fuse": params.dpo.fuse,
         "seed": params.seed,
     }
     dpo_cfg_path = dpo_dir / "dpo_config.yaml"
     dpo_cfg_path.write_text(yaml.safe_dump(dpo_cfg, sort_keys=False), encoding="utf-8")
-    proc = subprocess.run(  # noqa: S603
-        [sys.executable, "-m", "mlx_lm_lora.train", "-c", str(dpo_cfg_path)],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    if proc.returncode != 0:
-        raise RuntimeError(f"DPO failed:\n{proc.stderr[-2000:]}")
+    dpo_done = dpo_dir / "DONE.json"
+    if not dpo_done.exists():
+        wall_s = run_dpo_train(dpo_cfg_path, dpo_dir / "train.log")
+        dpo_done.write_text(
+            json.dumps({"iters": iters, "wall_s": wall_s}, indent=2) + "\n", encoding="utf-8"
+        )
 
-    gen_p2 = MlxGenerator(base_spec.hf_id, revision=base_spec.revision, adapter_path=str(dpo_dir))
-    preds_p2 = run_arm(
+    gen_p2 = make_gen(base_spec.hf_id, base_spec.revision, str(dpo_dir))
+    sum_p2, _ = _run_arm_cached(
         "P2",
         dev_ex,
         gen_p2,
+        root / "data/generations/dev/P2.jsonl",
+        chunk_size=64,
         shots=0,
         include_values=True,
         n=1,
@@ -722,7 +1071,6 @@ def run_dpo_stage(params: Params, root: Path) -> dict[str, Any]:
         seed=params.seed,
         timeout_s=params.sql_eval.timeout_s,
     )
-    sum_p2, _ = _grade_predictions(dev_ex, preds_p2, timeout_s=params.sql_eval.timeout_s)
     del gen_p2
     _clear_mlx_cache()
 
@@ -731,17 +1079,388 @@ def run_dpo_stage(params: Params, root: Path) -> dict[str, Any]:
     adopted = adopt(dev_ex_p1, dev_ex_p2, min_gain_pp=params.dpo.adopt_min_dev_gain_pp)
     dpo_result: dict[str, Any] = {
         "enabled": True,
+        "n_questions_sampled": len(target_train),
         "n_pairs": len(pairs),
         "dev_ex_p1": dev_ex_p1,
         "dev_ex_p2": dev_ex_p2,
         "dev_gain_pp": gain_pp,
         "adopted": adopted,
         "adapter_sha256": sha256_file(dpo_dir / "adapters.safetensors"),
+        **(cut_meta or {}),
     }
     (root / "reports/dev/dpo.json").write_text(
         json.dumps(dpo_result, indent=2) + "\n", encoding="utf-8"
     )
     return dpo_result
+
+
+def _nearest_rank(values: Sequence[float], q: float) -> float:
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    idx = max(0, min(len(ordered) - 1, math.ceil(q * len(ordered)) - 1))
+    return float(ordered[idx])
+
+
+def _paired_forgetting_bootstrap_pp(
+    base_rows: Sequence[dict[str, Any]],
+    tuned_rows: Sequence[dict[str, Any]],
+    *,
+    n_resamples: int = 2000,
+    seed: int = 42,
+) -> tuple[float, float]:
+    """Paired row bootstrap 95% CI for ``(base_mean - tuned_mean) * 100`` in pp."""
+    mmlu_idx = [i for i, r in enumerate(base_rows) if r["suite"] == "mmlu_pro"]
+    if_idx = [i for i, r in enumerate(base_rows) if r["suite"] == "ifeval"]
+    base_ok = np.array([1.0 if r["ok"] else 0.0 for r in base_rows], dtype=float)
+    tuned_ok = np.array([1.0 if r["ok"] else 0.0 for r in tuned_rows], dtype=float)
+    rng = np.random.default_rng(seed)
+    drops = np.empty(n_resamples, dtype=float)
+    for b in range(n_resamples):
+        m_diff = 0.0
+        i_diff = 0.0
+        if mmlu_idx:
+            draw_m = rng.choice(mmlu_idx, size=len(mmlu_idx), replace=True)
+            m_diff = float(np.mean(base_ok[draw_m]) - np.mean(tuned_ok[draw_m]))
+        if if_idx:
+            draw_i = rng.choice(if_idx, size=len(if_idx), replace=True)
+            i_diff = float(np.mean(base_ok[draw_i]) - np.mean(tuned_ok[draw_i]))
+        if mmlu_idx and if_idx:
+            drops[b] = 50.0 * (m_diff + i_diff)
+        else:
+            drops[b] = 100.0 * (m_diff if mmlu_idx else i_diff)
+    lo, hi = np.percentile(drops, [2.5, 97.5])
+    return round(float(lo), 4), round(float(hi), 4)
+
+
+def run_dev_checks(
+    params: Params,
+    root: Path,
+    *,
+    generator_factory: Callable[[str, str | None, str | None], Generator] | None = None,
+    forgetting_items: Sequence[ForgettingItem] | None = None,
+) -> dict[str, Any]:
+    """WP-4 step 3: forgetting suite, dev rename check, and concurrency-1 serve-bench."""
+    make_gen = generator_factory or _default_mlx_factory
+    train_ex = load_split("spider_train", root)
+    dev_ex = load_split("spider_dev", root)
+    retriever = Retriever().fit(train_ex)
+
+    base_spec = params.models.base.active()
+    base_dev = json.loads((root / "reports/dev/baselines_dev.json").read_text(encoding="utf-8"))
+    sft_doc = json.loads((root / "reports/dev/sft_runs.json").read_text(encoding="utf-8"))
+    dpo_doc = json.loads((root / "reports/dev/dpo.json").read_text(encoding="utf-8"))
+
+    sel_f2_id = str(base_dev["f2_selected"])
+    sel_f2 = next(c for c in params.baselines.f2_grid if c.id == sel_f2_id)
+    adopted_dpo = bool(dpo_doc.get("adopted"))
+    adopted_arm = "P2" if adopted_dpo else "P1"
+    sft_adapter = str(root / sft_doc["selected"]["adapter_path"])
+    dpo_adapter = str(root / "reports/adapters/dpo")
+    pstar_adapter = dpo_adapter if adopted_dpo else sft_adapter
+
+    # 1. Catastrophic forgetting (base vs P* on 300 MMLU-Pro + 200 IFEval)
+    items = (
+        list(forgetting_items)
+        if forgetting_items is not None
+        else load_forgetting_items(params, root)
+    )
+    print(f"[WP-4 dev-checks] Running forgetting suite on {len(items)} items...", flush=True)
+    gen_base_f = make_gen(base_spec.hf_id, base_spec.revision, None)
+    base_fgt_rep, base_fgt_rows = run_forgetting_detailed(
+        gen_base_f, items, max_tokens=params.forgetting.max_new_tokens, seed=params.seed
+    )
+    del gen_base_f
+    _clear_mlx_cache()
+
+    gen_pstar_f = make_gen(base_spec.hf_id, base_spec.revision, pstar_adapter)
+    pstar_fgt_rep, pstar_fgt_rows = run_forgetting_detailed(
+        gen_pstar_f, items, max_tokens=params.forgetting.max_new_tokens, seed=params.seed
+    )
+    del gen_pstar_f
+    _clear_mlx_cache()
+
+    drop_pp = round((base_fgt_rep.mean_score - pstar_fgt_rep.mean_score) * 100.0, 4)
+    ci_lo_pp, ci_hi_pp = _paired_forgetting_bootstrap_pp(
+        base_fgt_rows,
+        pstar_fgt_rows,
+        n_resamples=params.intervals.n_resamples,
+        seed=params.intervals.seed,
+    )
+    forgetting_doc = {
+        "adopted_system": adopted_arm,
+        "n_mmlu_pro": base_fgt_rep.n_mmlu_pro,
+        "n_ifeval": base_fgt_rep.n_ifeval,
+        "base": {
+            "mmlu_pro_acc": round(base_fgt_rep.mmlu_pro_acc, 6),
+            "ifeval_strict_acc": round(base_fgt_rep.ifeval_strict_acc, 6),
+            "mean_score": round(base_fgt_rep.mean_score, 6),
+        },
+        "Pstar": {
+            "mmlu_pro_acc": round(pstar_fgt_rep.mmlu_pro_acc, 6),
+            "ifeval_strict_acc": round(pstar_fgt_rep.ifeval_strict_acc, 6),
+            "mean_score": round(pstar_fgt_rep.mean_score, 6),
+        },
+        "drop_pp": drop_pp,
+        "drop_ci95_pp": [ci_lo_pp, ci_hi_pp],
+        "pass_h4": bool(drop_pp <= params.gates.H4.max_drop_pp),
+    }
+    (root / "reports/forgetting.json").write_text(
+        json.dumps(forgetting_doc, indent=2) + "\n", encoding="utf-8"
+    )
+    print(
+        f"[WP-4 dev-checks] Forgetting drop = {drop_pp:+.2f} pp "
+        f"(95% CI [{ci_lo_pp:+.2f}, {ci_hi_pp:+.2f}] pp, H4={forgetting_doc['pass_h4']})",
+        flush=True,
+    )
+
+    # 2. Dev schema-rename check (F2 and P* on renamed Spider dev vs original dev)
+    renamed_maps = {}
+    dev_renamed: list[Example] = []
+    for ex in dev_ex:
+        dst_db = root / "data/renamed/spider_dev" / ex.db_id / f"{ex.db_id}.sqlite"
+        if ex.db_id not in renamed_maps:
+            renamed_maps[ex.db_id] = rename_db(ex.db_path, dst_db, seed=params.seed)
+        dev_renamed.append(
+            Example(
+                item_id=ex.item_id,
+                db_id=ex.db_id,
+                question=ex.question,
+                gold_sql=rewrite_sql(ex.gold_sql, renamed_maps[ex.db_id]),
+                db_path=dst_db,
+                evidence=None,
+            )
+        )
+
+    dev_gen_dir = root / "data/generations/dev"
+    gen_base_r = make_gen(base_spec.hf_id, base_spec.revision, None)
+    f2_ren_sum, _ = _run_arm_cached(
+        "F2_renamed_dev",
+        dev_renamed,
+        gen_base_r,
+        dev_gen_dir / "F2_renamed_dev.jsonl",
+        chunk_size=64,
+        retriever=retriever,
+        shots=sel_f2.shots,
+        include_values=sel_f2.values,
+        n=sel_f2.n,
+        repair=sel_f2.repair,
+        temperature=params.baselines.sampling.temperature if sel_f2.n > 1 else 0.0,
+        max_tokens=params.baselines.max_new_tokens,
+        seed=params.seed,
+        timeout_s=params.sql_eval.timeout_s,
+    )
+    del gen_base_r
+    _clear_mlx_cache()
+
+    gen_pstar_r = make_gen(base_spec.hf_id, base_spec.revision, pstar_adapter)
+    pstar_ren_sum, _ = _run_arm_cached(
+        f"{adopted_arm}_renamed_dev",
+        dev_renamed,
+        gen_pstar_r,
+        dev_gen_dir / f"{adopted_arm}_renamed_dev.jsonl",
+        chunk_size=64,
+        shots=0,
+        include_values=True,
+        n=1,
+        repair=False,
+        max_tokens=params.baselines.max_new_tokens,
+        seed=params.seed,
+        timeout_s=params.sql_eval.timeout_s,
+    )
+    del gen_pstar_r
+    _clear_mlx_cache()
+
+    f2_orig_ex = float(base_dev["arms"]["F2"]["ex"])
+    pstar_orig_ex = float(dpo_doc["dev_ex_p2"] if adopted_dpo else sft_doc["selected"]["dev_ex"])
+    rename_dev_doc = {
+        "adopted_system": adopted_arm,
+        "n": len(dev_renamed),
+        "F2": {
+            "original_ex": f2_orig_ex,
+            "renamed_ex": float(f2_ren_sum["ex"]),
+            "drop_pp": round((f2_orig_ex - float(f2_ren_sum["ex"])) * 100.0, 4),
+        },
+        adopted_arm: {
+            "original_ex": pstar_orig_ex,
+            "renamed_ex": float(pstar_ren_sum["ex"]),
+            "drop_pp": round((pstar_orig_ex - float(pstar_ren_sum["ex"])) * 100.0, 4),
+        },
+    }
+    (root / "reports/dev/rename_dev.json").write_text(
+        json.dumps(rename_dev_doc, indent=2) + "\n", encoding="utf-8"
+    )
+
+    # 3. Serve-bench (200 seeded dev items, concurrency 1)
+    rng = np.random.default_rng(params.seed)
+    bench_n = min(params.serve_bench.n_items, len(dev_ex))
+    bench_idx = sorted(rng.choice(len(dev_ex), size=bench_n, replace=False).tolist())
+    bench_ex = [dev_ex[int(i)] for i in bench_idx]
+
+    try:
+        loadavg = [round(x, 3) for x in os.getloadavg()]
+    except OSError:
+        loadavg = []
+
+    def _bench_arm(
+        arm_name: str,
+        gen: Generator,
+        *,
+        shots: int,
+        include_values: bool,
+        n: int,
+        repair: bool,
+        temperature: float,
+        max_tokens: int,
+        enable_thinking: bool = False,
+    ) -> dict[str, Any]:
+        cache_f = dev_gen_dir / f"serve_bench_{arm_name}.json"
+        if cache_f.exists():
+            return dict(json.loads(cache_f.read_text(encoding="utf-8")))
+        lats: list[float] = []
+        ots: list[int] = []
+        with contextlib.suppress(Exception):
+            import mlx.core as mx
+
+            mx.reset_peak_memory()
+        for ex in bench_ex:
+            t0 = time.perf_counter()
+            pred = run_arm(
+                arm_name,
+                [ex],
+                gen,
+                retriever=retriever if shots > 0 else None,
+                shots=shots,
+                include_values=include_values,
+                n=n,
+                repair=repair,
+                temperature=temperature,
+                max_tokens=max_tokens,
+                seed=params.seed,
+                enable_thinking=enable_thinking,
+                timeout_s=params.sql_eval.timeout_s,
+            )[0]
+            lats.append(time.perf_counter() - t0)
+            ots.append(pred.output_tokens)
+        peak_gb = 0.0
+        with contextlib.suppress(Exception):
+            import mlx.core as mx
+
+            peak_gb = round(float(mx.get_peak_memory()) / 1e9, 3)
+        mean_lat = float(np.mean(lats)) if lats else 0.0
+        usd_1k = (
+            (mean_lat * 1000.0 / 3600.0) * (params.cost.watts / 1000.0) * params.cost.usd_per_kwh
+        )
+        res = {
+            "n_items": len(bench_ex),
+            "p50_latency_s": round(_nearest_rank(lats, 0.50), 4),
+            "p95_latency_s": round(_nearest_rank(lats, 0.95), 4),
+            "mean_latency_s": round(mean_lat, 4),
+            "mean_output_tokens": round(float(np.mean(ots)), 2) if ots else 0.0,
+            "peak_mem_gb": peak_gb,
+            "usd_per_1k_queries": round(usd_1k, 6),
+        }
+        cache_f.write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
+        print(
+            f"[WP-4 serve-bench] {arm_name}: p50={res['p50_latency_s']}s "
+            f"p95={res['p95_latency_s']}s mean_ot={res['mean_output_tokens']}",
+            flush=True,
+        )
+        return res
+
+    serve_doc: dict[str, Any] = {
+        "n_items": len(bench_ex),
+        "concurrency": params.serve_bench.concurrency,
+        "percentile": params.serve_bench.percentile,
+        "loadavg_1m_5m_15m": loadavg,
+    }
+
+    gen_base_b = make_gen(base_spec.hf_id, base_spec.revision, None)
+    serve_doc["F1"] = _bench_arm(
+        "F1",
+        gen_base_b,
+        shots=0,
+        include_values=True,
+        n=1,
+        repair=False,
+        temperature=0.0,
+        max_tokens=params.baselines.max_new_tokens,
+    )
+    serve_doc["F2"] = _bench_arm(
+        "F2",
+        gen_base_b,
+        shots=sel_f2.shots,
+        include_values=sel_f2.values,
+        n=sel_f2.n,
+        repair=sel_f2.repair,
+        temperature=params.baselines.sampling.temperature if sel_f2.n > 1 else 0.0,
+        max_tokens=params.baselines.max_new_tokens,
+    )
+    serve_doc["F3"] = _bench_arm(
+        "F3",
+        gen_base_b,
+        shots=sel_f2.shots,
+        include_values=sel_f2.values,
+        n=1,
+        repair=sel_f2.repair,
+        temperature=params.baselines.thinking.temperature,
+        max_tokens=params.baselines.thinking.answer_max_tokens,
+        enable_thinking=True,
+    )
+    del gen_base_b
+    _clear_mlx_cache()
+
+    gen_large_b = make_gen(params.models.large.hf_id, params.models.large.revision, None)
+    serve_doc["F4"] = _bench_arm(
+        "F4",
+        gen_large_b,
+        shots=sel_f2.shots,
+        include_values=sel_f2.values,
+        n=sel_f2.n,
+        repair=sel_f2.repair,
+        temperature=params.baselines.sampling.temperature if sel_f2.n > 1 else 0.0,
+        max_tokens=params.baselines.max_new_tokens,
+    )
+    del gen_large_b
+    _clear_mlx_cache()
+
+    gen_p1_b = make_gen(base_spec.hf_id, base_spec.revision, sft_adapter)
+    serve_doc["P1"] = _bench_arm(
+        "P1",
+        gen_p1_b,
+        shots=0,
+        include_values=True,
+        n=1,
+        repair=False,
+        temperature=0.0,
+        max_tokens=params.baselines.max_new_tokens,
+    )
+    del gen_p1_b
+    _clear_mlx_cache()
+
+    if adopted_dpo:
+        gen_p2_b = make_gen(base_spec.hf_id, base_spec.revision, dpo_adapter)
+        serve_doc["P2"] = _bench_arm(
+            "P2",
+            gen_p2_b,
+            shots=0,
+            include_values=True,
+            n=1,
+            repair=False,
+            temperature=0.0,
+            max_tokens=params.baselines.max_new_tokens,
+        )
+        del gen_p2_b
+        _clear_mlx_cache()
+
+    (root / "reports/serve_bench.json").write_text(
+        json.dumps(serve_doc, indent=2) + "\n", encoding="utf-8"
+    )
+    return {
+        "forgetting": forgetting_doc,
+        "rename_dev": rename_dev_doc,
+        "serve_bench": serve_doc,
+    }
 
 
 def run_seal_read_stage(params: Params, root: Path) -> None:
