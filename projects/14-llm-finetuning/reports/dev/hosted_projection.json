@@ -1,0 +1,13 @@
+{
+  "smoke_n": 20,
+  "smoke_usd_cloud_equivalent": 0.017569,
+  "usd_per_spider_item": 0.000878,
+  "usd_per_bird_item_est": 0.001318,
+  "projected_n_items": {
+    "spider_test": 2147,
+    "bird_dev": 1263
+  },
+  "model_ids_served": [
+    "kimi-for-coding"
+  ]
+}

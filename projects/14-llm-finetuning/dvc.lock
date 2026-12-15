@@ -62,3 +62,37 @@ stages:
       hash: md5
       md5: 8793893bb2090e7e7df76faa84547d02
       size: 224
+  baselines_dev:
+    cmd: uv run python -m llm_finetuning.cli baselines-dev
+    deps:
+    - path: data/splits.json
+      hash: md5
+      md5: 23663eb4b312209d28ec2d2ce427cf40
+      size: 317496
+    - path: params.yaml
+      hash: md5
+      md5: 8940d021ebd15bf30e332669b79f5ed4
+      size: 4115
+    - path: src/llm_finetuning
+      hash: md5
+      md5: 99a54e15c895ca412a712d46a96095b9.dir
+      size: 334077
+      nfiles: 34
+    outs:
+    - path: data/generations/dev
+      hash: md5
+      md5: c153340025fb801fb2cde0d0638954dc.dir
+      size: 2643097
+      nfiles: 9
+    - path: reports/dev/baselines_dev.json
+      hash: md5
+      md5: 9208ed8b856e5d76f2cb1828510254c2
+      size: 6139
+    - path: reports/dev/hosted_projection.json
+      hash: md5
+      md5: 7940f194e70c9a6fd42f589793cddfc3
+      size: 261
+    - path: reports/dev/parity.json
+      hash: md5
+      md5: 289bf36cf1ce2815751263286aa9419c
+      size: 224

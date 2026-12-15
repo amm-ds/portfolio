@@ -62,7 +62,8 @@ class MlxGenerator:
                 kwargs["revision"] = self.revision
             if self.adapter_path:
                 kwargs["adapter_path"] = self.adapter_path
-            self._model, self._tokenizer = load(self.model_id, **kwargs)
+            loaded = load(self.model_id, **kwargs)
+            self._model, self._tokenizer = loaded[0], loaded[1]
         return self._model, self._tokenizer
 
     def format_chat(self, user_prompt: str, *, enable_thinking: bool) -> str:
@@ -88,75 +89,84 @@ class MlxGenerator:
         enable_thinking: bool = False,
     ) -> list[list[Completion]]:
         import mlx.core as mx
-        from mlx_lm import generate as mlx_generate
+        from mlx_lm import batch_generate
         from mlx_lm.sample_utils import make_sampler
 
         model, tok = self._ensure_loaded()
         sampler = make_sampler(temp=temperature)
-        out: list[list[Completion]] = []
-        for idx, user_prompt in enumerate(prompts):
-            rendered = self.format_chat(user_prompt, enable_thinking=enable_thinking)
-            pt = len(tok.encode(rendered, add_special_tokens=False))
-            samples: list[Completion] = []
-            for s in range(n):
-                mx.random.seed(seed + idx * 100 + s)
+        rendered_list = [self.format_chat(p, enable_thinking=enable_thinking) for p in prompts]
+        encoded_list = [tok.encode(r, add_special_tokens=False) for r in rendered_list]
+        chunk_size = 8 if enable_thinking else 32
+        out: list[list[Completion]] = [[] for _ in prompts]
+
+        for sample_idx in range(n):
+            mx.random.seed(seed + sample_idx * 10007)
+            for start in range(0, len(prompts), chunk_size):
+                end = min(len(prompts), start + chunk_size)
+                sub_enc = encoded_list[start:end]
+                sub_ren = rendered_list[start:end]
                 t0 = time.perf_counter()
+                max_tok = self.thinking_budget_tokens if enable_thinking else max_tokens
+                res = batch_generate(
+                    model,
+                    tok,
+                    sub_enc,
+                    max_tokens=max_tok,
+                    sampler=sampler,
+                    verbose=False,
+                )
+                dt_chunk = time.perf_counter() - t0
+                per_item_lat = dt_chunk / max(1, len(sub_enc))
+
+                # Handle thinking-budget forcing if any item hit budget without </think>
+                need_force: list[tuple[int, str, str]] = []
+                texts = list(res.texts)
                 if enable_thinking:
-                    raw = str(
-                        mlx_generate(
+                    for local_i, raw_t in enumerate(texts):
+                        if "</think>" not in raw_t:
+                            need_force.append((local_i, sub_ren[local_i], raw_t))
+                    if need_force:
+                        force_enc = [
+                            tok.encode(ren + raw_t + "\n</think>\n\n", add_special_tokens=False)
+                            for _, ren, raw_t in need_force
+                        ]
+                        t_f = time.perf_counter()
+                        f_res = batch_generate(
                             model,
                             tok,
-                            prompt=rendered,
-                            max_tokens=self.thinking_budget_tokens,
+                            force_enc,
+                            max_tokens=self.thinking_answer_max_tokens,
                             sampler=sampler,
                             verbose=False,
                         )
-                    )
-                    if "</think>" not in raw:
-                        cont = str(
-                            mlx_generate(
-                                model,
-                                tok,
-                                prompt=rendered + raw + "\n</think>\n\n",
-                                max_tokens=self.thinking_answer_max_tokens,
-                                sampler=sampler,
-                                verbose=False,
-                            )
-                        )
-                        think_tok = len(tok.encode(raw, add_special_tokens=False))
-                        ans_tok = len(tok.encode(cont, add_special_tokens=False))
-                        full_text = raw + "\n</think>\n\n" + cont
-                    else:
-                        head, tail = raw.split("</think>", 1)
+                        dt_force = (time.perf_counter() - t_f) / max(1, len(need_force))
+                        for (local_i, _, raw_t), cont_t in zip(
+                            need_force, f_res.texts, strict=True
+                        ):
+                            texts[local_i] = raw_t + "\n</think>\n\n" + cont_t
+                        per_item_lat += dt_force
+
+                for local_i, full_text in enumerate(texts):
+                    global_i = start + local_i
+                    pt = len(sub_enc[local_i])
+                    if enable_thinking and "</think>" in full_text:
+                        head, tail = full_text.split("</think>", 1)
                         think_tok = len(tok.encode(head, add_special_tokens=False))
                         ans_tok = len(tok.encode(tail, add_special_tokens=False))
-                        full_text = raw
-                    ot = think_tok + ans_tok
-                else:
-                    full_text = str(
-                        mlx_generate(
-                            model,
-                            tok,
-                            prompt=rendered,
-                            max_tokens=max_tokens,
-                            sampler=sampler,
-                            verbose=False,
+                        ot = think_tok + ans_tok
+                    else:
+                        think_tok = 0
+                        ot = len(tok.encode(full_text, add_special_tokens=False))
+                    out[global_i].append(
+                        Completion(
+                            text=full_text,
+                            prompt_tokens=pt,
+                            output_tokens=ot,
+                            thinking_tokens=think_tok,
+                            latency_s=per_item_lat,
+                            model_id_served=self.model_id,
                         )
                     )
-                    think_tok = 0
-                    ot = len(tok.encode(full_text, add_special_tokens=False))
-                dt = time.perf_counter() - t0
-                samples.append(
-                    Completion(
-                        text=full_text,
-                        prompt_tokens=pt,
-                        output_tokens=ot,
-                        thinking_tokens=think_tok,
-                        latency_s=dt,
-                        model_id_served=self.model_id,
-                    )
-                )
-            out.append(samples)
         return out
 
 

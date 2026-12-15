@@ -129,8 +129,11 @@ def baselines_dev(
     root: Annotated[Path, typer.Option(help="Project root directory")] = _DEFAULT_ROOT,
 ) -> None:
     """Run baselines F0-F5 on Spider dev and verify 100% parity gate."""
-    _ = root
-    typer.echo("baselines-dev stage invoked.")
+    from llm_finetuning.runners import run_baselines_dev
+
+    params = load_params(root / "params.yaml")
+    res = run_baselines_dev(params, root)
+    typer.echo(f"Completed baselines-dev; f2_selected={res['f2_selected']}")
 
 
 @app.command("train-sft")
@@ -138,8 +141,11 @@ def train_sft(
     root: Annotated[Path, typer.Option(help="Project root directory")] = _DEFAULT_ROOT,
 ) -> None:
     """Run LoRA SFT sweeps R1-R5 on Spider train and select best checkpoint on dev."""
-    _ = root
-    typer.echo("train-sft stage invoked.")
+    from llm_finetuning.runners import run_train_sft
+
+    params = load_params(root / "params.yaml")
+    res = run_train_sft(params, root)
+    typer.echo(f"Completed train-sft; selected={res['selected']}")
 
 
 @app.command()
@@ -147,8 +153,11 @@ def dpo(
     root: Annotated[Path, typer.Option(help="Project root directory")] = _DEFAULT_ROOT,
 ) -> None:
     """Run execution-feedback DPO on top of selected SFT adapter and test gate H5 on dev."""
-    _ = root
-    typer.echo("dpo stage invoked.")
+    from llm_finetuning.runners import run_dpo_stage
+
+    params = load_params(root / "params.yaml")
+    res = run_dpo_stage(params, root)
+    typer.echo(f"Completed dpo; adopted={res['adopted']} gain_pp={res['dev_gain_pp']}")
 
 
 @app.command("dev-checks")
@@ -192,8 +201,11 @@ def seal_read(
     root: Annotated[Path, typer.Option(help="Project root directory")] = _DEFAULT_ROOT,
 ) -> None:
     """Run the single audited evaluation across Spider test, BIRD dev, and renamed Spider test."""
-    _ = root
-    typer.echo("seal-read stage invoked.")
+    from llm_finetuning.runners import run_seal_read_stage
+
+    params = load_params(root / "params.yaml")
+    run_seal_read_stage(params, root)
+    typer.echo("Completed seal-read.")
 
 
 @app.command()

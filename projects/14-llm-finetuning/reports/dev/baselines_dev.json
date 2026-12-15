@@ -1,0 +1,254 @@
+{
+  "arms": {
+    "F0": {
+      "ex": 0.035783,
+      "n": 1034,
+      "hits": 37,
+      "verbatim_match_rate": 0.019342,
+      "error_classes": {
+        "schema_error": 748,
+        "wrong:aggregates": 7,
+        "wrong:group_by": 12,
+        "wrong:order_limit": 2,
+        "wrong:select": 12,
+        "wrong:tables": 189,
+        "wrong:where": 27
+      },
+      "mean_prompt_tokens": 0.0,
+      "mean_output_tokens": 0.0,
+      "mean_thinking_tokens": 0.0,
+      "model_ids_served": [
+        "none"
+      ]
+    },
+    "F1": {
+      "ex": 0.763056,
+      "n": 1034,
+      "hits": 789,
+      "verbatim_match_rate": 0.162476,
+      "error_classes": {
+        "runtime_error": 1,
+        "schema_error": 20,
+        "wrong:aggregates": 6,
+        "wrong:group_by": 4,
+        "wrong:joins": 74,
+        "wrong:order_limit": 1,
+        "wrong:other": 1,
+        "wrong:select": 19,
+        "wrong:tables": 89,
+        "wrong:where": 30
+      },
+      "mean_prompt_tokens": 849.76,
+      "mean_output_tokens": 29.63,
+      "mean_thinking_tokens": 0.0,
+      "model_ids_served": [
+        "Qwen/Qwen3.5-4B"
+      ]
+    },
+    "F2": {
+      "id": "c3",
+      "shots": 5,
+      "values": true,
+      "n": 1034,
+      "repair": true,
+      "ex": 0.764023,
+      "hits": 790,
+      "verbatim_match_rate": 0.179884,
+      "error_classes": {
+        "schema_error": 2,
+        "wrong:aggregates": 8,
+        "wrong:distinct": 2,
+        "wrong:group_by": 8,
+        "wrong:joins": 67,
+        "wrong:order_limit": 3,
+        "wrong:other": 1,
+        "wrong:select": 21,
+        "wrong:tables": 103,
+        "wrong:where": 29
+      },
+      "mean_prompt_tokens": 5496.67,
+      "mean_output_tokens": 148.51,
+      "mean_thinking_tokens": 0.0,
+      "model_ids_served": [
+        "Qwen/Qwen3.5-4B"
+      ]
+    },
+    "F3": {
+      "ex": 0.844294,
+      "n": 1034,
+      "hits": 873,
+      "verbatim_match_rate": 0.243714,
+      "error_classes": {
+        "schema_error": 1,
+        "wrong:aggregates": 4,
+        "wrong:distinct": 1,
+        "wrong:group_by": 5,
+        "wrong:joins": 60,
+        "wrong:order_limit": 2,
+        "wrong:other": 1,
+        "wrong:select": 4,
+        "wrong:tables": 61,
+        "wrong:where": 22
+      },
+      "mean_prompt_tokens": 1115.33,
+      "mean_output_tokens": 1217.18,
+      "mean_thinking_tokens": 1186.96,
+      "model_ids_served": [
+        "Qwen/Qwen3.5-4B"
+      ]
+    },
+    "F4": {
+      "ex": 0.830754,
+      "n": 1034,
+      "hits": 859,
+      "verbatim_match_rate": 0.396518,
+      "error_classes": {
+        "wrong:aggregates": 7,
+        "wrong:distinct": 10,
+        "wrong:group_by": 13,
+        "wrong:joins": 27,
+        "wrong:order_limit": 1,
+        "wrong:other": 5,
+        "wrong:select": 7,
+        "wrong:tables": 77,
+        "wrong:where": 28
+      },
+      "mean_prompt_tokens": 5491.58,
+      "mean_output_tokens": 147.04,
+      "mean_thinking_tokens": 0.0,
+      "model_ids_served": [
+        "mlx-community/Qwen3.6-35B-A3B-4bit"
+      ]
+    },
+    "F5_smoke_20": {
+      "ex": 0.95,
+      "n": 20,
+      "hits": 19,
+      "verbatim_match_rate": 0.45,
+      "error_classes": {
+        "wrong:aggregates": 1
+      },
+      "mean_prompt_tokens": 782.85,
+      "mean_output_tokens": 23.9,
+      "mean_thinking_tokens": 0.0,
+      "model_ids_served": [
+        "kimi-for-coding"
+      ]
+    }
+  },
+  "f2_grid": {
+    "c1": {
+      "id": "c1",
+      "shots": 5,
+      "values": true,
+      "n": 1034,
+      "repair": false,
+      "ex": 0.747582,
+      "hits": 773,
+      "verbatim_match_rate": 0.185687,
+      "error_classes": {
+        "runtime_error": 1,
+        "schema_error": 39,
+        "syntax_error": 1,
+        "wrong:aggregates": 9,
+        "wrong:group_by": 7,
+        "wrong:joins": 63,
+        "wrong:order_limit": 2,
+        "wrong:select": 15,
+        "wrong:tables": 95,
+        "wrong:where": 29
+      },
+      "mean_prompt_tokens": 1098.32,
+      "mean_output_tokens": 28.58,
+      "mean_thinking_tokens": 0.0,
+      "model_ids_served": [
+        "Qwen/Qwen3.5-4B"
+      ]
+    },
+    "c2": {
+      "id": "c2",
+      "shots": 5,
+      "values": true,
+      "n": 1034,
+      "repair": false,
+      "ex": 0.763056,
+      "hits": 789,
+      "verbatim_match_rate": 0.178917,
+      "error_classes": {
+        "schema_error": 4,
+        "wrong:aggregates": 8,
+        "wrong:distinct": 2,
+        "wrong:group_by": 8,
+        "wrong:joins": 67,
+        "wrong:order_limit": 3,
+        "wrong:other": 1,
+        "wrong:select": 21,
+        "wrong:tables": 102,
+        "wrong:where": 29
+      },
+      "mean_prompt_tokens": 5491.58,
+      "mean_output_tokens": 148.33,
+      "mean_thinking_tokens": 0.0,
+      "model_ids_served": [
+        "Qwen/Qwen3.5-4B"
+      ]
+    },
+    "c3": {
+      "id": "c3",
+      "shots": 5,
+      "values": true,
+      "n": 1034,
+      "repair": true,
+      "ex": 0.764023,
+      "hits": 790,
+      "verbatim_match_rate": 0.179884,
+      "error_classes": {
+        "schema_error": 2,
+        "wrong:aggregates": 8,
+        "wrong:distinct": 2,
+        "wrong:group_by": 8,
+        "wrong:joins": 67,
+        "wrong:order_limit": 3,
+        "wrong:other": 1,
+        "wrong:select": 21,
+        "wrong:tables": 103,
+        "wrong:where": 29
+      },
+      "mean_prompt_tokens": 5496.67,
+      "mean_output_tokens": 148.51,
+      "mean_thinking_tokens": 0.0,
+      "model_ids_served": [
+        "Qwen/Qwen3.5-4B"
+      ]
+    },
+    "c4": {
+      "id": "c4",
+      "shots": 5,
+      "values": false,
+      "n": 1034,
+      "repair": true,
+      "ex": 0.756286,
+      "hits": 782,
+      "verbatim_match_rate": 0.18472,
+      "error_classes": {
+        "runtime_error": 1,
+        "schema_error": 2,
+        "wrong:aggregates": 9,
+        "wrong:distinct": 3,
+        "wrong:group_by": 8,
+        "wrong:joins": 65,
+        "wrong:order_limit": 3,
+        "wrong:select": 16,
+        "wrong:tables": 116,
+        "wrong:where": 29
+      },
+      "mean_prompt_tokens": 3326.62,
+      "mean_output_tokens": 150.45,
+      "mean_thinking_tokens": 0.0,
+      "model_ids_served": [
+        "Qwen/Qwen3.5-4B"
+      ]
+    }
+  },
+  "f2_selected": "c3"
+}
