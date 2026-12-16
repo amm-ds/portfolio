@@ -41,7 +41,14 @@ def warm_hf_safetensors(model_id: str, revision: str | None = None) -> None:
     with contextlib.suppress(Exception):
         from huggingface_hub import snapshot_download
 
-        snap_dir = Path(snapshot_download(model_id, revision=revision, local_files_only=True))
+        snap_dir = Path(
+            snapshot_download(
+                model_id,
+                revision=revision,
+                allow_patterns=["*.safetensors"],
+                local_files_only=True,
+            )
+        )
         for sf in sorted(snap_dir.glob("*.safetensors")):
             with sf.open("rb") as f:
                 while f.read(8 * 1024 * 1024):

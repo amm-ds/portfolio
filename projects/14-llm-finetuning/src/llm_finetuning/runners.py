@@ -409,14 +409,48 @@ def _build_sft_dataset(
     out_dir: Path,
     *,
     curated: bool = False,
+    max_seq_length: int = 2048,
 ) -> int:
     from transformers import AutoTokenizer
 
     out_dir.mkdir(parents=True, exist_ok=True)
     tok: Any = AutoTokenizer.from_pretrained(model_id, revision=revision)
-    schema_cache: dict[Path, str] = {}
+    schema_cache_val: dict[Path, str] = {}
+    schema_cache_noval: dict[Path, str] = {}
     seen_pairs: set[tuple[str, str]] = set()
     kept = 0
+    fell_back_noval = 0
+    dropped_over_cap = 0
+
+    def _render_fit(ex: Example) -> tuple[str, str, bool] | None:
+        if ex.db_path not in schema_cache_val:
+            schema_cache_val[ex.db_path] = serialize_schema(ex.db_path, include_values=True)
+        user_p, _ = render_user_prompt(ex, schema_cache_val[ex.db_path], ())
+        rendered = str(
+            tok.apply_chat_template(
+                [{"role": "user", "content": user_p}],
+                tokenize=False,
+                add_generation_prompt=True,
+                enable_thinking=False,
+            )
+        )
+        completion = ex.gold_sql + str(tok.eos_token)
+        if len(tok.encode(rendered + completion, add_special_tokens=False)) <= max_seq_length:
+            return rendered, completion, False
+        if ex.db_path not in schema_cache_noval:
+            schema_cache_noval[ex.db_path] = serialize_schema(ex.db_path, include_values=False)
+        user_p2, _ = render_user_prompt(ex, schema_cache_noval[ex.db_path], ())
+        rendered2 = str(
+            tok.apply_chat_template(
+                [{"role": "user", "content": user_p2}],
+                tokenize=False,
+                add_generation_prompt=True,
+                enable_thinking=False,
+            )
+        )
+        if len(tok.encode(rendered2 + completion, add_special_tokens=False)) <= max_seq_length:
+            return rendered2, completion, True
+        return None
 
     with (out_dir / "train.jsonl").open("w", encoding="utf-8") as f:
         for ex in train_ex:
@@ -425,34 +459,28 @@ def _build_sft_dataset(
                 if key in seen_pairs:
                     continue
                 seen_pairs.add(key)
-            if ex.db_path not in schema_cache:
-                schema_cache[ex.db_path] = serialize_schema(ex.db_path, include_values=True)
-            user_p, _ = render_user_prompt(ex, schema_cache[ex.db_path], ())
-            rendered = tok.apply_chat_template(
-                [{"role": "user", "content": user_p}],
-                tokenize=False,
-                add_generation_prompt=True,
-                enable_thinking=False,
-            )
-            f.write(
-                json.dumps({"prompt": rendered, "completion": ex.gold_sql + tok.eos_token}) + "\n"
-            )
+            fit = _render_fit(ex)
+            if fit is None:
+                dropped_over_cap += 1
+                continue
+            rendered, completion, used_noval = fit
+            if used_noval:
+                fell_back_noval += 1
+            f.write(json.dumps({"prompt": rendered, "completion": completion}) + "\n")
             kept += 1
 
     with (out_dir / "valid.jsonl").open("w", encoding="utf-8") as f:
         for ex in dev_ex[:64]:
-            if ex.db_path not in schema_cache:
-                schema_cache[ex.db_path] = serialize_schema(ex.db_path, include_values=True)
-            user_p, _ = render_user_prompt(ex, schema_cache[ex.db_path], ())
-            rendered = tok.apply_chat_template(
-                [{"role": "user", "content": user_p}],
-                tokenize=False,
-                add_generation_prompt=True,
-                enable_thinking=False,
-            )
-            f.write(
-                json.dumps({"prompt": rendered, "completion": ex.gold_sql + tok.eos_token}) + "\n"
-            )
+            fit = _render_fit(ex)
+            if fit is None:
+                continue
+            rendered, completion, _ = fit
+            f.write(json.dumps({"prompt": rendered, "completion": completion}) + "\n")
+    print(
+        f"[WP-4] Built {out_dir.name}: kept={kept}, noval_fallback={fell_back_noval}, "
+        f"dropped_over_{max_seq_length}={dropped_over_cap}",
+        flush=True,
+    )
     return kept
 
 
@@ -682,7 +710,15 @@ def run_train_sft(
     dev_gen_dir.mkdir(parents=True, exist_ok=True)
 
     ds_builder = build_dataset_fn or (
-        lambda tr, dv, mid, rev, out, cur: _build_sft_dataset(tr, dv, mid, rev, out, curated=cur)
+        lambda tr, dv, mid, rev, out, cur: _build_sft_dataset(
+            tr,
+            dv,
+            mid,
+            rev,
+            out,
+            curated=cur,
+            max_seq_length=params.lora.common.max_seq_length,
+        )
     )
     run_trainer = trainer_fn or _default_sft_trainer
     make_gen = generator_factory or _default_mlx_factory

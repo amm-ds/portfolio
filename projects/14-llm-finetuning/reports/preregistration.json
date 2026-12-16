@@ -1,13 +1,13 @@
 {
   "protocol_version": 1,
-  "created_at": "2026-12-14T20:32:37.384116+00:00",
-  "params_sha256": "e0d575bcdebb604c957e0a21532c5558fb8732445bfcbece4994c1f639ac8232",
+  "created_at": "2026-12-16T10:15:13.134246+00:00",
+  "params_sha256": "c47f8141dfd7f7c484b93ba30004ceee4b379f12857967b31f99ddfb04a39954",
   "seal_sha256": "50960d89d4754067ce1932dc39403aabf047853b61265736ae122f2b88eb95df",
   "splits_sha256": "89216095c62d0d4b6002b6214f2c2a19c22c11a5e408b937b27aeadccb78ed9f",
   "base_model": {
-    "selected": "primary",
-    "hf_id": "Qwen/Qwen3.5-4B",
-    "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"
+    "selected": "fallback",
+    "hf_id": "Qwen/Qwen3-4B",
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c"
   },
   "gates": {
     "parity": {

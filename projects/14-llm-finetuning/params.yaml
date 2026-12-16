@@ -7,7 +7,7 @@ models:
     fallback:
       hf_id: Qwen/Qwen3-4B
       revision: 1cfa9a7208912126459214e8b04321603b3df60c
-    selected: primary
+    selected: fallback
     dtype: bfloat16
   large:
     hf_id: mlx-community/Qwen3.6-35B-A3B-4bit

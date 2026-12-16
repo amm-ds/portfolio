@@ -31,7 +31,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 def test_params_and_lora_selection_and_dpo(sample_db: Path, tmp_path: Path) -> None:
     params = load_params(PROJECT_ROOT / "params.yaml")
-    assert params.models.base.selected == "primary"
+    assert params.models.base.selected == "fallback"
 
     cfg = emit_lora_config(
         params,
