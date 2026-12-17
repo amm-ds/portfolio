@@ -1,4 +1,4 @@
-import { AppArticleSection, AppScreenshot } from "../components/AppArticle";
+import { AppArticleSection, AppScreenshot, ProseTag } from "../components/AppArticle";
 import { Card } from "../components/Card";
 import { LazyFlowDiagram } from "../components/diagrams/LazyFlowDiagram";
 import { useScrollSpy } from "../hooks/useScrollSpy";
@@ -160,21 +160,32 @@ export function DocumentIntelligenceArticle() {
             <LazyFlowDiagram specId="app-document-intelligence-architecture" />
             <div className="prose">
               <p>
-                The <strong>architecture diagram</strong> above traces a PDF through the API,
-                leased worker, parser, model, evidence resolver, and React workbench. Compare the
-                ownership boundaries: the model proposes content, while parser and application code
-                own source geometry and persistence. The diagram is not an accuracy result.
-              </p>
-              <p>
-                This standalone application turns a born-digital PDF into per-page analysis with
-                inspectable citations. Strict contracts, tenant isolation, leased background jobs,
-                and page-by-page progress make the model output usable in an application.
+                This standalone workbench turns born-digital PDFs into <strong>per-page cited
+                analysis</strong> with strict schemas, tenant isolation, leased background workers,
+                and progressive rendering. In the architecture above, the model proposes content
+                while parser and application code own source geometry and persistence.
               </p>
               <ul>
-                <li>One Pydantic AI call per page produces that page's summary, entities, and topics.</li>
-                <li>A separate tool-free agent powers page-scoped conversation with bounded history.</li>
-                <li>PyMuPDF, not the model, owns pages and bounding boxes.</li>
-                <li>Postgres, API, worker, React UI, fixtures, and evaluations ship together.</li>
+                <li>
+                  <ProseTag tag="APPROACH" />
+                  <strong>One call per page:</strong> a single structured Pydantic AI call extracts
+                  each page&apos;s summary, typed entities, and topics together.
+                </li>
+                <li>
+                  <ProseTag tag="DESIGN" />
+                  <strong>Page-scoped read-only chat:</strong> a separate tool-free agent answers
+                  questions strictly over the selected page with bounded history.
+                </li>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Parser-owned geometry:</strong> PyMuPDF — never the LLM — owns page
+                  boundaries, text passages, and highlight bounding boxes.
+                </li>
+                <li>
+                  <ProseTag tag="SCOPE" />
+                  <strong>Complete vertical stack:</strong> Postgres, FastAPI, leased worker, React
+                  PDF workbench, synthetic fixtures, and offline/live evals ship together.
+                </li>
               </ul>
             </div>
           </AppArticleSection>
@@ -187,19 +198,25 @@ export function DocumentIntelligenceArticle() {
             takeaway="Pages are analyzed independently: results stream in page by page, one slow page never blocks the document, and the model has no tools, storage, or path to persistence."
           >
             <div className="prose">
-              <p>
-                The model receives a single page of text wrapped in untrusted-document
-                delimiters. It has no tools, no repository or blob access, and no path
-                to storage or persistence. Documents may contain tables and images: table
-                text is included in the page context, and image regions are counted and
-                flagged. A page without an embedded text layer is flagged; raster OCR is
-                never silently claimed when it is unavailable.
-              </p>
-              <p>
-                Entity types use a controlled taxonomy mirrored by the workbench controls;
-                topic labels stay open and concise. Bounded retries and request/token
-                limits constrain each run; provider budgets remain an operational control.
-              </p>
+              <ul>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Strict sandboxed input:</strong> each call receives one page wrapped in{" "}
+                  <code>&lt;untrusted_document_page&gt;</code> delimiters with zero tools, zero
+                  storage/queue access, and hard request/token/timeout limits.
+                </li>
+                <li>
+                  <ProseTag tag="DESIGN" />
+                  <strong>Tables, images &amp; honest OCR flags:</strong> extracted table lines
+                  enter page context and image regions are counted; pages lacking an embedded text
+                  layer are flagged rather than silently claiming raster OCR.
+                </li>
+                <li>
+                  <ProseTag tag="SCOPE" />
+                  <strong>Controlled entities, open topics:</strong> entity types match the
+                  workbench&apos;s controlled taxonomy, while topic labels remain open and concise.
+                </li>
+              </ul>
             </div>
             {renderMarkdown(CONTRACT_SNIPPET)}
             {renderMarkdown(AGENT_SNIPPET)}
@@ -213,24 +230,40 @@ export function DocumentIntelligenceArticle() {
             takeaway="Summary, Entities, and Topics are three views over the same per-page record; Chat answers only about the page in view, with bounded history and source-checked citations."
           >
             <div className="prose">
-              <ul>
-                <li><strong>Summary:</strong> a page summary plus key points with supporting quotes.</li>
-                <li><strong>Entities:</strong> literal mentions, normalized names, types, and citations.</li>
-                <li><strong>Topics:</strong> open, concise labels for the page with supporting passages.</li>
-                <li><strong>Chat:</strong> page-scoped conversation over the selected page with bounded history and source-checked citations.</li>
-              </ul>
               <p>
-                Because all three analysis views come from one call, they share one page record.
-                Chat is deliberately scoped to the page in view: it receives that page's parsed
-                text and a bounded history window, and it can discuss nothing else.
+                All three analysis lenses share one persisted per-page record from a single LLM
+                call, while Chat stays strictly scoped to the currently viewed page:
               </p>
+              <ul>
+                <li>
+                  <ProseTag tag="DESIGN" />
+                  <strong>Summary:</strong> concise page summary plus key points anchored to
+                  verbatim quotes.
+                </li>
+                <li>
+                  <ProseTag tag="DESIGN" />
+                  <strong>Entities:</strong> literal mentions, normalized names, taxonomy types, and
+                  supporting citations.
+                </li>
+                <li>
+                  <ProseTag tag="DESIGN" />
+                  <strong>Topics:</strong> concise page-level topic labels tied to source passages.
+                </li>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Chat:</strong> read-only conversation over the selected page&apos;s text
+                  and bounded history, returning source-checked citations and discussing nothing
+                  outside that page.
+                </li>
+              </ul>
             </div>
             <LazyFlowDiagram specId="auto-app-document-intelligence-1" />
             <div className="prose">
               <p>
-                The <strong>page-analysis sequence</strong> above shows where structured output,
-                validation, persistence, and partial progress occur. Use it to follow one page's
-                lifecycle; it does not show that the model's content is complete or correct.
+                <ProseTag tag="NOTE" />
+                The sequence diagram traces one page through structured output, deterministic quote
+                validation, persistence, and progressive UI updates (lifecycle only, not a quality
+                claim).
               </p>
             </div>
           </AppArticleSection>
@@ -243,29 +276,43 @@ export function DocumentIntelligenceArticle() {
             takeaway="Model-supplied coordinates are discarded: each quote must match one contiguous parser passage after a unicode fold. Unmatched or synthetically joined quotes remain errors, never silent guesses."
           >
             <div className="prose">
-              <p>
-                Every summary key point, entity, and topic carries verbatim quotes.
-                Model-supplied coordinates are discarded: each quote is matched after a
-                unicode compatibility fold (ligatures, curly quotes, dashes) within one
-                parser-declared text span, extracted table line, or image placeholder.
-                Matching never joins disjoint regions. A quote occurring in several passages
-                resolves to the first whole-passage match and surfaces a warning; a quote matching
-                nothing stays a visible error on that page. The literal entity mention must occur
-                in its cited quote, and only matching PyMuPDF-owned geometry contributes page and
-                bounding-box coordinates.
-              </p>
-              <p>
-                This checks whether a quote exists in the source; it does not prove that the quote
-                supports the model's interpretation or that the analysis is complete.
-              </p>
+              <ul>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Exact parser-owned resolution:</strong> incoming model coordinates are
+                  discarded. Each verbatim quote matches after a unicode compatibility fold inside
+                  one parser-declared text span, table line, or image placeholder.{" "}
+                  <strong>Matching never joins disjoint regions.</strong>
+                </li>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Explicit warnings &amp; errors:</strong> multi-passage matches pick the
+                  first whole passage with an <code>ambiguous_evidence</code> warning; unmatched
+                  quotes surface as <code>unresolved_evidence</code> errors, and entity mentions
+                  must appear literally inside their cited quote.
+                </li>
+                <li>
+                  <ProseTag tag="CAVEAT" />
+                  <strong>Existence vs semantic support:</strong> resolution proves a quote exists
+                  on the page — not that it semantically proves the model&apos;s claim or that
+                  extraction is complete.
+                </li>
+              </ul>
             </div>
             {renderMarkdown(EVIDENCE_SNIPPET)}
             <div className="prose">
               <ul>
-                <li><strong>Partial pages:</strong> analysis progress is page-by-page; finished pages are visible while the worker continues.</li>
-                <li><strong>Tables and images:</strong> table text feeds the page context; image regions are counted and flagged on the page.</li>
-                <li><strong>No silent OCR:</strong> pages without an embedded text layer are flagged, not quietly passed to raster OCR.</li>
-                <li><strong>Bounded execution:</strong> expiring leases, owner-checked heartbeats, bounded retries, and <code>FOR UPDATE SKIP LOCKED</code>.</li>
+                <li>
+                  <ProseTag tag="DESIGN" />
+                  <strong>Progressive delivery:</strong> finished pages render immediately while the
+                  worker continues through remaining pages.
+                </li>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Resilient worker leasing:</strong> expiring leases, owner-checked
+                  heartbeats, bounded retries, and <code>FOR UPDATE SKIP LOCKED</code> prevent
+                  double-processing or silent stalls.
+                </li>
               </ul>
             </div>
           </AppArticleSection>
@@ -290,22 +337,23 @@ export function DocumentIntelligenceArticle() {
               />
             </div>
             <div className="prose">
-              <p>
-                Compare the <strong>summary and chat screenshots</strong>: both keep the source PDF
-                beside the model output, while chat narrows the question to the selected page.
-                Selecting a resolved citation highlights its source passage. The screenshots show
-                the interaction contract; the evaluation below supplies the quality evidence.
-              </p>
-              <p>
-                The React client renders the PDF with <code>pdfjs-dist</code> and overlays only
-                backend-resolved coordinates. Summary, Entities, Topics, and Chat are the
-                primary views; a per-page progress rail shows which pages are done, running,
-                or failed.
-              </p>
               <ul>
-                <li>Completed pages render as soon as the worker finishes them.</li>
-                <li>Loading, unresolved evidence, provider failure, and retry states remain explicit.</li>
-                <li>Chat history is bounded per page and never bleeds across pages.</li>
+                <li>
+                  <ProseTag tag="DESIGN" />
+                  <strong>Side-by-side PDF overlays:</strong> the React client renders PDFs via{" "}
+                  <code>pdfjs-dist</code> and overlays strictly backend-resolved coordinates when
+                  any citation is clicked.
+                </li>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Explicit per-page state:</strong> a page progress rail separates done,
+                  running, failed, and unresolved-evidence states as pages finish.
+                </li>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Page-isolated chat:</strong> conversation history stays bounded per page
+                  and never leaks across pages.
+                </li>
               </ul>
             </div>
           </AppArticleSection>
@@ -319,14 +367,25 @@ export function DocumentIntelligenceArticle() {
           >
             <div className="prose">
               <p>
-                Reports render from the server-side analysis record: what was analyzed is
-                what downloads. Both formats carry the page structure, so a downloaded
-                report reads the same way as the workbench.
+                Exports render directly from the server-side analysis record so downloaded files
+                mirror the workbench state verbatim:
               </p>
               <ul>
-                <li><strong>Full analysis:</strong> every completed page in one file, as JSON or Markdown.</li>
-                <li><strong>Selected page:</strong> the page in view only, same two formats.</li>
-                <li><strong>Honest state:</strong> pages still queued or failed at export time are listed, never silently omitted.</li>
+                <li>
+                  <ProseTag tag="DESIGN" />
+                  <strong>Full-document export:</strong> every analyzed page bundled into one JSON
+                  or Markdown report.
+                </li>
+                <li>
+                  <ProseTag tag="DESIGN" />
+                  <strong>Selected-page export:</strong> single-page JSON or Markdown snapshot for
+                  the page in view.
+                </li>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Honest status reporting:</strong> pages still queued or failed at export
+                  time remain listed explicitly instead of silently disappearing.
+                </li>
               </ul>
             </div>
           </AppArticleSection>
@@ -340,27 +399,39 @@ export function DocumentIntelligenceArticle() {
           >
             <div className="prose">
               <p>
-                The harness compares page output with committed references and retains every miss.
-                Offline fixtures verify the application path without credentials; only the explicit
-                live path measures a provider. The report records model, prompt/schema versions,
-                dataset revision, run errors, and evaluation methods.
+                Offline fixtures verify the application path without credentials; only the opt-in{" "}
+                <code>--live</code> runner scores a real provider against committed page references:
               </p>
-              <p><strong>Acceptance rules</strong></p>
               <ul>
-                <li>Summary key-point coverage uses best-match normalized token F1 with a 0.55 threshold; citation support is scored separately.</li>
-                <li>Entities use exact normalized text/name/type matches; topics use exact canonical labels or declared aliases.</li>
-                <li>Chat correctness uses normalized token F1 with the same 0.55 threshold, separate from citation support.</li>
-                <li>Any uncovered or unsupported key point, entity/topic F1 below 1.0, wrong or unsupported answer, citation or validation error, page failure, or table/image count mismatch makes that reference page an analysis miss.</li>
+                <li>
+                  <ProseTag tag="METRIC" />
+                  <strong>Summary &amp; chat scoring:</strong> key-point coverage and chat
+                  correctness use best-match normalized token F1 (<strong>0.55</strong> threshold),
+                  scored separately from citation support.
+                </li>
+                <li>
+                  <ProseTag tag="METRIC" />
+                  <strong>Strict entity &amp; topic matching:</strong> entities require exact
+                  normalized text/name/type matches; topics require exact canonical labels or
+                  declared aliases.
+                </li>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Strict page-miss ledger:</strong> any uncovered or unsupported key point,
+                  entity/topic F1 &lt; 1.0, wrong/unsupported chat answer, citation error, crash, or
+                  table/image count mismatch flags the page as an analysis miss.
+                </li>
               </ul>
             </div>
             {renderMarkdown(EVAL_SNIPPET)}
             <div className="prose">
               {renderMarkdown(LIVE_RESULT_TABLE)}
               <p>
-                This is one small provider run with no repeated-run variance estimate. Lexical and
-                exact-match metrics do not establish semantic correctness on other documents. Usage
-                and cost in this report are character-based estimates, not provider metering. There
-                is no human review step, correction-rate metric, or document-level classifier.
+                <ProseTag tag="CAVEAT" />
+                This is one small single-provider run with <strong>no repeated-run variance
+                estimate</strong>. Lexical/exact metrics do not establish semantic accuracy on
+                unseen documents, token/cost numbers are character-based estimates rather than
+                provider metering, and no human review or correction-rate loop is included.
               </p>
               <p>
                 <a href={`${REPO}/reports/live-metrics.json`} target="_blank" rel="noopener noreferrer">inspect the current live report →</a>{" · "}
@@ -390,19 +461,29 @@ export function DocumentIntelligenceArticle() {
             <div className="prose">
               <p><strong>Production handoff checklist</strong></p>
               <ul>
-                <li>Authenticate at the gateway, strip client identity headers, and inject secrets through a manager.</li>
-                <li>Run Postgres, migrations, API, and worker separately; test database and blob restores.</li>
-                <li>Use private encrypted storage and explicit retention/legal-hold policies.</li>
-                <li>Set provider budgets and acceptance thresholds for the actual document population.</li>
-                <li>Validate on representative documents from the real population before rollout.</li>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Gateway &amp; secret isolation:</strong> authenticate at the gateway,
+                  strip client identity headers, inject secrets via a manager, and store blobs in
+                  private encrypted storage with explicit retention/legal-hold rules.
+                </li>
+                <li>
+                  <ProseTag tag="DESIGN" />
+                  <strong>Topology &amp; recovery:</strong> run Postgres, migrations, API, and
+                  workers separately, and exercise database + blob restores before launch.
+                </li>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Population-specific validation:</strong> set provider budgets and
+                  acceptance thresholds on representative real documents before rollout.
+                </li>
+                <li>
+                  <ProseTag tag="LIMIT" />
+                  <strong>Explicit non-claims:</strong> committed fixtures are synthetic and
+                  born-digital; the app claims no raster OCR, handwriting support, straight-through
+                  processing, ROI, or unattended accuracy.
+                </li>
               </ul>
-              <p>
-                <strong>Limits:</strong> committed fixtures are synthetic and born-digital.
-                The app does not claim raster OCR, handwriting support, universal accuracy,
-                straight-through processing, ROI, or unattended accuracy. Pages without an
-                embedded text layer are flagged instead of silently OCR'd, and a real
-                rollout still needs representative data plus a security/privacy review.
-              </p>
               <p>
                 <a href={`${REPO}/README.md`} target="_blank" rel="noopener noreferrer">start with the app README →</a>
               </p>

@@ -1,5 +1,17 @@
 import type { ReactNode } from "react";
+import { PROSE_TAG_TONE } from "../lib/markdown";
 import { BusinessImplication } from "./BusinessImplication";
+
+/** Shared inline semantic pill matching story.yaml [[TAG]] rendering. */
+export function ProseTag({ tag }: { tag: string }) {
+  const key = tag.toUpperCase();
+  const tone = PROSE_TAG_TONE[key] ?? "blue";
+  return (
+    <>
+      <span className={`prose-tag prose-tag--${tone}`}>{key}</span>{" "}
+    </>
+  );
+}
 
 /** Shared section contract for full application case studies. */
 export function AppArticleSection({

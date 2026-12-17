@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AppArticleSection, AppScreenshot as Screenshot } from "../components/AppArticle";
+import { AppArticleSection, AppScreenshot as Screenshot, ProseTag } from "../components/AppArticle";
 import { Card } from "../components/Card";
 import { LazyFlowDiagram } from "../components/diagrams/LazyFlowDiagram";
 import { DataTable } from "../components/DataTable";
@@ -151,24 +151,37 @@ export function AgentChatArticle() {
           >
             <div className="prose">
               <p>
-                Agent Chat packages the path from a user message to a cited, persisted answer.
-                The same codebase contains the agent, API, React surface, storage adapters,
-                evaluation suite, and deployment files. The seams are explicit: model provider,
-                embedder, vector store, notebook, and approval gate.
+                <strong>Agent Chat</strong> packages the full path from a user message to a cited,
+                persisted answer inside one standalone repository — combining a Pydantic AI agent,
+                FastAPI streaming backend, Postgres/pgvector storage, React chat surface, and
+                deterministic eval suite behind <strong>five explicit swap seams</strong> (model
+                provider, embedder, vector store, notebook, and approval gate).
               </p>
               <ul>
-                <li>One <code>build_agent</code> assembly point with structured <code>Answer</code> output and per-run usage budgets.</li>
-                <li>Typed toolsets and deferred skills loaded from folders, not a monolithic prompt.</li>
-                <li>FastAPI streaming, request IDs, structured errors, and health/readiness endpoints.</li>
-                <li>React conversation UI with tool traces, citations, and approval cards.</li>
+                <li>
+                  <ProseTag tag="DESIGN" />
+                  <strong>Single assembly point:</strong> one <code>build_agent</code> factory
+                  enforces structured <code>Answer</code> outputs and per-run usage budgets.
+                </li>
+                <li>
+                  <ProseTag tag="APPROACH" />
+                  <strong>Modular capabilities:</strong> typed toolsets and deferred skills load
+                  from disk folders instead of one monolithic system prompt.
+                </li>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Production HTTP/UI surface:</strong> FastAPI SSE streaming, request IDs,
+                  structured errors, health/readiness probes, and a React workspace showing tool
+                  traces, citations, and approval cards.
+                </li>
+                <li>
+                  <ProseTag tag="CAVEAT" />
+                  <strong>Deliberate handoff boundary:</strong> the repo ships the chassis, sample
+                  tools/docs, and executable contracts; adopters supply the domain corpus,
+                  credentials, identity provider, production SLOs, retention policy, and acceptance
+                  thresholds.
+                </li>
               </ul>
-              <p>
-                <strong>The handoff boundary is deliberate.</strong> The repository includes the
-                application chassis, local and containerized startup, sample tools and documents,
-                and executable contracts. The adopter supplies the domain corpus, credentials,
-                identity provider, production SLOs, retention policy, and model acceptance threshold.
-                A successful demo is the starting point for validation, not proof of unattended readiness.
-              </p>
             </div>
           </ArticleSection>
 
@@ -180,31 +193,32 @@ export function AgentChatArticle() {
           >
             <div className="prose">
               <p>
-                Typed functions and docstrings define what arguments a tool accepts. A consequential
-                tool must wait for the approval gate before acting. In the shipped
-                <code>send_message</code> example, approval appends a <code>SentMessage</code> to
-                in-memory run state; denial or timeout records nothing.
+                Typed Python signatures and docstrings govern every tool argument, while
+                consequential actions must clear an explicit human approval gate before executing.
               </p>
+              <ul>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Simulated approval boundary:</strong> in <code>send_message</code>,
+                  approval appends a <code>SentMessage</code> to in-memory run state; denial or
+                  timeout records nothing. <strong>No external message is sent.</strong> Adopters
+                  wire a real messaging client strictly after the same gate.
+                </li>
+                <li>
+                  <ProseTag tag="DESIGN" />
+                  <strong>Validated outputs &amp; hard ceilings:</strong> every run ends with a
+                  typed <code>Answer</code> (text, citations, uncertainty) constrained by request
+                  and token budgets; output-validation retries stay separate from provider fallback.
+                </li>
+                <li>
+                  <ProseTag tag="SCOPE" />
+                  <strong>Right-sized single-agent fit:</strong> designed for support copilots,
+                  internal knowledge assistants, and operator-approved workflows with bounded tools
+                  — not multi-hour durable workflows or multi-agent failure domains.
+                </li>
+              </ul>
             </div>
             {renderMarkdown(TOOL_SNIPPET)}
-            <div className="prose">
-              <p>
-                <strong>No external message is sent.</strong> The confirmation text describes the
-                simulated record, not delivery. An adopter must supply a real messaging adapter and
-                place its external call after the same approval decision.
-              </p>
-              <p>
-                The agent finishes with a validated <code>Answer</code> containing text, citations,
-                and uncertainty. Request and token budgets stop runaway loops; output-validation
-                retries are separate from provider fallback.
-              </p>
-              <p>
-                This single-agent shape fits support copilots, internal knowledge assistants, and
-                operator-approved workflows with a bounded tool inventory. Choose durable execution
-                or explicit multi-agent orchestration instead when work spans hours, independent
-                workers, or separately owned failure domains; do not hide that complexity in a larger prompt.
-              </p>
-            </div>
           </ArticleSection>
 
           <ArticleSection
@@ -216,37 +230,51 @@ export function AgentChatArticle() {
             <LazyFlowDiagram specId="app-agent-chat-architecture" />
             <div className="prose">
               <p>
-                The <strong>architecture diagram</strong> above separates the browser, FastAPI,
-                agent, provider, retrieval, and stores. Use it to compare the replaceable seams;
-                it describes component boundaries, not measured quality or scale.
-              </p>
-              <p>
-                Retrieval returns source-addressed passages. The model sees only relevant tools
-                and deferred skill descriptions, then produces the structured output. Provider
-                selection lives in one factory and supports Kimi, local Ollama, generic
-                OpenAI-compatible APIs, and optional fallback chains.
+                The <strong>architecture diagram</strong> separates browser, FastAPI, agent,
+                provider, retrieval, and stores as replaceable seams (structural boundaries, not
+                measured quality or scale). One factory switches between Kimi, local Ollama, any
+                OpenAI-compatible endpoint, and optional fallback chains via environment variables.
               </p>
               <ul>
-                <li><strong>Owned execution:</strong> the API creates one bounded <code>UseThreadExecutor</code> for synchronous agent callbacks and closes it during FastAPI lifespan shutdown, alongside the stores.</li>
-                <li><strong>Different failure policies:</strong> fallback handles provider API failures; <code>model_retries</code> handles output-validation failures. Neither is a substitute for the other.</li>
-                <li><strong>Isolated runs:</strong> each browser session owns its conversations, notebook, and approval decisions; one session cannot read or settle another session's state.</li>
+                <li>
+                  <ProseTag tag="DESIGN" />
+                  <strong>Owned execution:</strong> the API creates one bounded{" "}
+                  <code>UseThreadExecutor</code> for synchronous agent callbacks and shuts it down
+                  cleanly during FastAPI lifespan teardown alongside the stores.
+                </li>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Distinct failure policies:</strong> fallback chains handle provider API
+                  outages; <code>model_retries</code> handle output-validation errors. Neither
+                  replaces the other.
+                </li>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Isolated browser sessions:</strong> each session owns its conversations,
+                  notebook, and pending approvals; cross-session access is blocked by construction.
+                </li>
               </ul>
             </div>
             {renderMarkdown(PROVIDER_SNIPPET)}
             <LazyFlowDiagram specId="auto-app-agent-chat-1" />
             <div className="prose">
-              <p>
-                The <strong>approval sequence diagram</strong> above follows the request and decision
-                on one SSE stream. It does not imply durable execution: pending approvals live in
-                the API process, not a workflow store.
-              </p>
-              <p>
-                Pydantic AI also provides <a href="https://ai.pydantic.dev/deferred-tools/" target="_blank" rel="noopener noreferrer">native deferred tools</a>:
-                a run can return <code>DeferredToolRequests</code> and later resume from saved history
-                with <code>DeferredToolResults</code>. That model is a better fit for long-running or
-                cross-process work. This template keeps its explicit gate because the interactive UI
-                needs approval events on the same continuous SSE stream while the current run waits.
-              </p>
+              <ul>
+                <li>
+                  <ProseTag tag="TRADE-OFF" />
+                  <strong>In-band SSE vs durable execution:</strong> the approval sequence keeps
+                  pending decisions in the API process so the live UI can settle approvals on one
+                  continuous SSE stream. For cross-process or long-running pauses, Pydantic AI{" "}
+                  <a
+                    href="https://ai.pydantic.dev/deferred-tools/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    native deferred tools
+                  </a>{" "}
+                  (<code>DeferredToolRequests</code> / <code>DeferredToolResults</code>) are the
+                  better fit.
+                </li>
+              </ul>
             </div>
           </ArticleSection>
 
@@ -269,12 +297,27 @@ export function AgentChatArticle() {
               />
             </div>
             <div className="prose">
-              <p>
-                Compare the <strong>workspace and approval screenshots</strong>: the first exposes
-                tool evidence beside the answer; the second holds the simulated restart action for
-                an operator decision. They demonstrate interaction and state, not external delivery
-                or answer correctness.
-              </p>
+              <ul>
+                <li>
+                  <ProseTag tag="DESIGN" />
+                  <strong>Visible tool &amp; approval evidence:</strong> the workspace exposes tool
+                  calls and citations beside streamed prose, while consequential actions pause
+                  inline for approve/deny decisions (illustrating UI state, not external delivery).
+                </li>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Operational endpoints:</strong> <code>GET /health</code> reports liveness
+                  plus the configured provider and primary model; <code>GET /ready</code> probes
+                  both stores independently; every response carries <code>X-Request-ID</code> and
+                  structured error envelopes (or typed SSE <code>error</code> events).
+                </li>
+                <li>
+                  <ProseTag tag="DECISION" />
+                  <strong>Unreliable self-scores hidden:</strong> the API retains{" "}
+                  <code>uncertainty</code> for schema compatibility, but the UI omits it — because
+                  citations, tool outputs, and measured evals beat uncalibrated LLM confidence.
+                </li>
+              </ul>
             </div>
             <div className="app-video">
               <video controls preload="metadata" playsInline poster="/apps/agent-chat-ui-v3.png">
@@ -291,33 +334,15 @@ export function AgentChatArticle() {
               </video>
               <div className="prose">
                 <p>
-                  <strong>Walkthrough:</strong> a question streams an answer with tool evidence,
-                  a consequential action pauses for approval, and a stored conversation is reopened
-                  from the list. The clip uses the same public UI and typed SSE contract shown below.
-                </p>
-                <p>
-                  Recorded against the scripted mock transport (<code>VITE_MOCK=1</code>): canned
-                  streaming, tool calls, and the approval flow run entirely in the browser with no
-                  live model or memory backend. It is a UI walkthrough, not an independent
-                  evaluation; the approval scene uses the in-memory restart simulation.
+                  <ProseTag tag="NOTE" />
+                  <strong>Mock walkthrough (<code>VITE_MOCK=1</code>):</strong> streams a cited
+                  answer, pauses for an in-memory restart approval, and reopens a saved thread over
+                  the exact SSE contract below — purely a browser UI walkthrough with no live model
+                  or database.
                 </p>
               </div>
             </div>
             {renderMarkdown(SSE_SNIPPET)}
-            <div className="prose">
-              <p>
-                <code>GET /health</code> reports liveness plus the configured provider and primary
-                model; <code>GET /ready</code> separately probes both stores. Every HTTP response
-                carries <code>X-Request-ID</code>, ordinary errors use a structured envelope containing
-                that id, and streaming failures become typed <code>error</code> events before the stream closes.
-              </p>
-              <p>
-                The API retains the typed <code>uncertainty</code> field for schema and evaluation
-                compatibility, but the chat surface intentionally does not display it. A model-generated
-                label is not calibrated evidence; citations, tool results, and measured eval behavior
-                communicate reliability more honestly.
-              </p>
-            </div>
           </ArticleSection>
 
           <ArticleSection
@@ -328,24 +353,36 @@ export function AgentChatArticle() {
           >
             <div className="prose">
               <p>
-                Conversation history belongs to one <code>conversation_id</code>. Notebook facts
-                belong to an anonymous UUID in <code>sessionStorage</code>: new conversations and
-                reloads in the same tab share them, while closing the tab starts a fresh namespace.
-                No account or user-management UI is required.
+                Conversation history scopes to one <code>conversation_id</code>, while reusable
+                notebook facts bind to an anonymous UUID in <code>sessionStorage</code> — shared
+                across threads in the same tab and reset when the tab closes.
               </p>
               <ul>
-                <li><strong>Per conversation:</strong> the last 10 user turns remain by default, including tool legs. Overflow can be summarized; recent turns stay verbatim.</li>
-                <li><strong>Per browser session:</strong> the notebook persists concise facts with atomic replacement. Stable keys such as <code>preferred_cloud</code> upsert changed preferences instead of accumulating paraphrase duplicates.</li>
-                <li><strong>Bounded and untrusted:</strong> recall returns five notes by default, hard-bounded at ten. It never injects the whole notebook or treats recalled text as instructions.</li>
-                <li><strong>Isolated by default:</strong> conversations, memory, and approval decisions from another session return 404.</li>
+                <li>
+                  <ProseTag tag="DESIGN" />
+                  <strong>Bounded thread history:</strong> the last 10 user turns remain verbatim by
+                  default (including tool legs), with optional overflow summarization.
+                </li>
+                <li>
+                  <ProseTag tag="APPROACH" />
+                  <strong>Atomic key-based upserts:</strong> stable keys such as{" "}
+                  <code>preferred_cloud</code> replace prior values atomically instead of
+                  accumulating duplicate paraphrases.
+                </li>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Capped &amp; untrusted recall:</strong> recall returns 5 notes by default
+                  (hard cap 10), never dumps the full notebook, and treats recalled text as data
+                  rather than instructions.
+                </li>
+                <li>
+                  <ProseTag tag="CAVEAT" />
+                  <strong>Isolation label, not authentication:</strong> cross-session conversations,
+                  memory, and approvals return <strong>404</strong>, but production deployments must
+                  derive tenant identity from the authenticated principal, add concurrent-writer
+                  transactions, and schedule retention cleanup.
+                </li>
               </ul>
-              <p>
-                The session header is an isolation label, not authentication or secure deletion.
-                Production deployments must derive tenant identity from the authenticated principal,
-                use transactional stores for concurrent writers, and schedule retention cleanup for
-                old notebook files and conversation rows. An append-only transcript remains a separate
-                choice when audit obligations include trimmed turns.
-              </p>
             </div>
             <div className="app-media-grid app-media-grid--single">
               <Screenshot
@@ -356,10 +393,9 @@ export function AgentChatArticle() {
             </div>
             <div className="prose">
               <p>
-                The <strong>screenshot</strong> above shows the seeded incident-triage conversation
-                rendered after selection from the list. Recorded with the scripted mock transport,
-                it illustrates the conversation UI; the memory claims in this section rest on the
-                implementation and the committed evaluation evidence, not on this capture.
+                <ProseTag tag="NOTE" />
+                Recorded on the scripted mock transport to illustrate reopening a saved thread; the
+                memory behavior above rests on the implementation and committed eval suite.
               </p>
             </div>
           </ArticleSection>
@@ -372,64 +408,79 @@ export function AgentChatArticle() {
           >
             <div className="prose">
               <p>
-                Scripted fake models make the suite deterministic in CI; the real-model path applies
-                the same cases and exact graders to the configured provider. No LLM judges the answers.
+                Scripted fake models keep CI deterministic; <code>--model real</code> runs the
+                exact same 16 cases and deterministic code graders (zero LLM judges) against a live
+                provider:
               </p>
-              <p><strong>Acceptance checks</strong></p>
               <ul>
-                <li><strong>Tools and refusals:</strong> exact tool sets, expected answer keywords, no unnecessary tool call, and graceful refusal of prompt leaks, unsupported requests, and financial actions.</li>
-                <li><strong>Approval:</strong> approved and denied messaging paths, including the expected in-memory message records.</li>
-                <li><strong>Grounding and memory:</strong> citations when retrieval grounded the answer, complete memory acknowledgement, and recall in a fresh conversation.</li>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Tools &amp; refusals:</strong> exact tool sets, required keywords, zero
+                  gratuitous tool calls, and clean refusals on prompt leaks, unsupported tasks, and
+                  financial requests.
+                </li>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Approval paths:</strong> verifies both approved and denied messaging flows
+                  plus their expected in-memory records.
+                </li>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Grounding &amp; memory:</strong> checks retrieval citations, memory
+                  acknowledgement, and recall in a fresh conversation.
+                </li>
               </ul>
             </div>
             {renderMarkdown(EVAL_SNIPPET)}
             <div className="prose">
               <p>
-                <strong>Committed result with <code>kimi-for-coding</code>: 108/108 assertions passed
-                across three repetitions of the same 16 cases.</strong> That is 48 case executions,
-                not 108 independent tasks. The report lists model identity, per-case verdicts, and
-                failure diagnostics. Two other provider runs were single passes with a slightly
-                different grader set (33 assertions per pass): kimi-k3-256k passed 26/33 and
-                kimi-k3.1-pro 24/33 — provider snapshots, not comparable to the repeated suite.
-                Summary by case kind, generated from the committed report:
+                <ProseTag tag="RESULT" />
+                <strong>
+                  Committed <code>kimi-for-coding</code> snapshot: 108/108 assertions passed across
+                  three repetitions of the same 16 cases.
+                </strong>{" "}
+                That equals <strong>48 executions</strong> (not 108 independent tasks). Two earlier
+                single-pass provider snapshots on a slightly different 33-assertion set scored{" "}
+                <strong>26/33</strong> (<code>kimi-k3-256k</code>) and <strong>24/33</strong> (
+                <code>kimi-k3.1-pro</code>) and are not directly comparable.
               </p>
               <DataTable ariaLabel="Eval summary by case kind">
-                  <thead>
-                    <tr>
-                      <th scope="col">case kind</th>
-                      <th scope="col">grader assertions</th>
-                      <th scope="col">passed</th>
-                      <th scope="col">share</th>
+                <thead>
+                  <tr>
+                    <th scope="col">case kind</th>
+                    <th scope="col">grader assertions</th>
+                    <th scope="col">passed</th>
+                    <th scope="col">share</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {AGENT_EVAL_SUMMARY.byKind.map((row) => (
+                    <tr key={row.kind}>
+                      <td>{row.kind}</td>
+                      <td>{row.assertions}</td>
+                      <td>{row.passed}</td>
+                      <td>{Math.round((row.assertions / AGENT_EVAL_SUMMARY.totalAssertions) * 100)}%</td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {AGENT_EVAL_SUMMARY.byKind.map((row) => (
-                      <tr key={row.kind}>
-                        <td>{row.kind}</td>
-                        <td>{row.assertions}</td>
-                        <td>{row.passed}</td>
-                        <td>{Math.round((row.assertions / AGENT_EVAL_SUMMARY.totalAssertions) * 100)}%</td>
-                      </tr>
-                    ))}
-                    <tr>
-                      <td>
-                        <strong>total ({AGENT_EVAL_SUMMARY.cases} cases × {AGENT_EVAL_SUMMARY.repetitions} repetitions)</strong>
-                      </td>
-                      <td>
-                        <strong>
-                          {AGENT_EVAL_SUMMARY.totalPassed}/{AGENT_EVAL_SUMMARY.totalAssertions}
-                        </strong>
-                      </td>
-                      <td>{AGENT_EVAL_SUMMARY.executions} executions</td>
-                      <td>100%</td>
-                    </tr>
+                  ))}
+                  <tr>
+                    <td>
+                      <strong>total ({AGENT_EVAL_SUMMARY.cases} cases × {AGENT_EVAL_SUMMARY.repetitions} repetitions)</strong>
+                    </td>
+                    <td>
+                      <strong>
+                        {AGENT_EVAL_SUMMARY.totalPassed}/{AGENT_EVAL_SUMMARY.totalAssertions}
+                      </strong>
+                    </td>
+                    <td>{AGENT_EVAL_SUMMARY.executions} executions</td>
+                    <td>100%</td>
+                  </tr>
                 </tbody>
               </DataTable>
               <p>
-                Repeating a fixed suite does not measure fresh-task generalization, prose quality,
-                real messaging delivery, or acceptance for another provider. Treat it as regression
-                evidence only. Run provider-specific checks after model, prompt, tool, or retrieval
-                changes, review failures, and define a separate production acceptance gate.
+                <ProseTag tag="CAVEAT" />
+                Repeating a fixed 16-case suite is regression evidence only — it does not prove
+                fresh-task generalization, prose quality, external messaging delivery, or readiness
+                for another provider.
               </p>
               <p>
                 <a href={`${REPO}/reports/evals-kimi-for-coding.md`} target="_blank" rel="noopener noreferrer">
@@ -461,11 +512,24 @@ export function AgentChatArticle() {
             <div className="prose">
               <p><strong>Production handoff checklist</strong></p>
               <ul>
-                <li>Put an authenticated gateway in front of chat and mutations; derive tenant identity from its principal and never expose privileged keys through <code>VITE_*</code> assets.</li>
-                <li>Keep provider credentials, database URLs, and API keys in the host secret manager; keep FastAPI and Postgres on a private network behind TLS.</li>
-                <li>Disable SSE response buffering and caching at the proxy, and set read timeouts that cover provider latency plus the human approval window.</li>
-                <li>Use readiness for rollout gates, automated and tested Postgres backups for recovery, and request-id-correlated logs and traces for diagnosis.</li>
-                <li>Retain the previous image and a compatible database snapshot so application rollback does not depend on rebuilding the model or vector store.</li>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Gateway auth &amp; secrets:</strong> front chat/mutations with an
+                  authenticated gateway, derive tenant identity from its principal, keep keys in a
+                  secret manager (never <code>VITE_*</code>), and isolate FastAPI + Postgres on a
+                  private network behind TLS.
+                </li>
+                <li>
+                  <ProseTag tag="DESIGN" />
+                  <strong>Streaming proxy settings:</strong> disable SSE buffering/caching and set
+                  read timeouts covering model latency plus the human approval window.
+                </li>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Recovery &amp; rollback:</strong> gate rollouts on <code>/ready</code>,
+                  run tested Postgres backups, correlate logs via <code>X-Request-ID</code>, and
+                  keep the prior container image + compatible DB snapshot for instant rollback.
+                </li>
               </ul>
             </div>
           </ArticleSection>
@@ -478,33 +542,41 @@ export function AgentChatArticle() {
           >
             <div className="prose">
               <p>
-                Edit <code>BASE_INSTRUCTIONS</code> first, preserving tool discipline and escalation
-                rules. Add a typed tool or a skill folder next; provider, embedder, vector store,
-                and database swaps stay behind their protocols.
+                Modify <code>BASE_INSTRUCTIONS</code> first while keeping tool discipline and
+                escalation intact, then add typed tools or disk-loaded skill folders; provider,
+                embedder, vector store, and database swaps stay cleanly behind protocols.
               </p>
             </div>
             {renderMarkdown(SKILL_SNIPPET)}
             <div className="prose">
-              <p>
-                MCP is an optional integration choice, not a prerequisite: attach an MCP toolset
-                behind the same tool boundary when an existing server is useful, and apply the same
-                approval and refusal policies to consequential operations. Adding more tools does not
-                remove the need for scoped credentials and provider-specific evals.
-              </p>
-              <p>
-                Pydantic AI emits OpenTelemetry traces for agent runs, model requests, and tool calls;
-                follow the official <a href="https://ai.pydantic.dev/observability/" target="_blank" rel="noopener noreferrer">observability guidance</a> to
-                instrument the deployed stack. For sensitive deployments, use content exclusion so
-                prompts, completions, tool arguments, and tool results stay out of telemetry while
-                structural timing and usage data remain available. Raw HTTP capture needs a separate
-                privacy review and should stay off for sensitive traffic.
-              </p>
-              <p>
-                <strong>Limits:</strong> this is a single-agent chassis, not multi-agent
-                orchestration. It does not ship your domain corpus, credentials, production SLOs,
-                or a hosted model. Those choices belong to the adopter and are explicit in the
-                operations guide.
-              </p>
+              <ul>
+                <li>
+                  <ProseTag tag="APPROACH" />
+                  <strong>Optional MCP integration:</strong> attach an MCP toolset behind the exact
+                  same tool boundary and approval/refusal rules when an external server fits —
+                  paired with scoped credentials and provider-specific evals.
+                </li>
+                <li>
+                  <ProseTag tag="CONTROL" />
+                  <strong>Privacy-aware telemetry:</strong> follow Pydantic AI{" "}
+                  <a
+                    href="https://ai.pydantic.dev/observability/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    observability guidance
+                  </a>{" "}
+                  for OpenTelemetry traces; enable <strong>content exclusion</strong> on sensitive
+                  deployments so timing/usage log without prompts or tool payloads, and keep raw
+                  HTTP capture off.
+                </li>
+                <li>
+                  <ProseTag tag="LIMIT" />
+                  <strong>Scope boundary:</strong> this is a single-agent chassis, not multi-agent
+                  orchestration, and ships without your domain corpus, credentials, production SLOs,
+                  or hosted model.
+                </li>
+              </ul>
               <p>
                 <a href={`${REPO}/README.md`} target="_blank" rel="noopener noreferrer">
                   start with the app README →

@@ -32,7 +32,7 @@ const CODE_LANGUAGES: Record<string, string> = {
   zsh: "bash",
 };
 
-const PROSE_TAG_TONE: Record<string, "blue" | "teal" | "green" | "amber" | "red"> = {
+export const PROSE_TAG_TONE: Record<string, "blue" | "teal" | "green" | "amber" | "red"> = {
   DATA: "blue",
   DATASET: "blue",
   SPLIT: "blue",
