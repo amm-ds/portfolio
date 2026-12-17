@@ -1,0 +1,37 @@
+{
+  "events": [
+    {
+      "argv": [
+        "/Users/alejandro/work/portfolio/projects/03-anomaly-detection/src/anomaly_detection/cli.py",
+        "nab-v2-tsbad",
+        "--n-jobs",
+        "4"
+      ],
+      "event": "started",
+      "event_sha256": "921ca596848772f277ff6da4dcd3e77e434330ca436b27761b0f9a34544ca3cf",
+      "git_head": "cc9ace670df431f23b0689532eb1692302c5935e",
+      "host": {
+        "cpu_count": 16
+      },
+      "n_jobs": 4,
+      "prev_sha256": "genesis",
+      "read_index": 1,
+      "scoring_core_sha256": "60eeb85028b00173097dbebd3bf0b45aea43b0a59054cc04bc9c541c5789565c",
+      "tsbad_manifest_sha256": "8609e8328336d592d99dd0ed55e4632cee6705dcb48bcf8cebada7c1fd901a8c",
+      "utc": "2026-12-17T12:05:06Z"
+    },
+    {
+      "artifacts": {
+        "tsbad_external.json": "7551400f44309531b30d7d11e54a0a48f556c63d6ec5328d79b512ca6e0c1816"
+      },
+      "event": "completed",
+      "event_sha256": "8837e0c3f2f7263bd822ca1bcef1861316dec8d1790f3d7e44e777ed83fa4be4",
+      "prev_sha256": "921ca596848772f277ff6da4dcd3e77e434330ca436b27761b0f9a34544ca3cf",
+      "read_index": 1,
+      "runtime_s": 4145.995245875005,
+      "utc": "2026-12-17T13:14:12Z"
+    }
+  ],
+  "protocol_id": "nab_v2",
+  "schema_version": 1
+}
