@@ -19,30 +19,26 @@
 >
 > [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/10-uplift-experimentation)
 
-At one cent per email, mailing every customer beats any model I built. That is
-an awkward finding for a project about choosing who gets an email, and it is
-the most useful thing the project found.
+This project builds an **uplift modeling and causal policy-evaluation pipeline**
+on Kevin Hillstrom's checksum-pinned March 2008 randomized email experiment
+(64,000 customers split across Mens email, Womens email, and no-email control).
+Because randomization assigns every arm, conversion differences measure causal
+lift directly — primarily on the 42,613-customer Mens-vs-control contrast.
 
-In March 2008 a retailer split 64,000 customers at random between a men's
-merchandise email, a women's email and no email. Because chance decided who got
-what, the gap between the groups is what the email caused, and a model that
-ranks customers by that gap (their uplift) can be judged against real outcomes
-rather than against its own predictions. I work mainly on the men's email
-against no email, 42,613 customers.
+At one cent per email, mailing every customer still beats every targeting model
+evaluated. Within a 25% send budget, however, five-fold cross-fitted T-learner
+targeting beats random sends by +$2,812 (+70%), and a send-cost sweep maps the
+exact break-even where targeting overtakes full-list mailing.
 
-Before any model, I validate the pinned snapshot and check that the groups are
-balanced, then read the campaign effect as a plain difference in means:
-conversion rises by 0.68 percentage points, with a standard error of 0.09. I
-test whether CUPED with prior-year spend sharpens that read, and it barely
-does: it removes 0.08% of conversion variance and 0.52% of visit variance. A
-power analysis shows the read needs 3,063 customers per arm at 5% significance
-and 80% power, against 21,306 available.
+Before modelling, the pipeline validates balance and power (21,306 customers
+per arm versus 3,063 required at 5% significance and 80% power) and checks
+whether CUPED with prior-year spend sharpens the +0.68-point conversion lift (SE
+0.09); it trims just 0.08% of conversion variance and 0.52% of visit variance.
 
-I then rank customers three ways: a response model of who will buy, which is
-what most campaign scoring does, and a T-learner and an X-learner that estimate
-what the email adds, all hand-rolled on scikit-learn with five-fold cross-fitted
-scores. I judge each ranking by its Qini curve and by revenue minus send cost
-under a documented cost model: $114 of revenue per extra conversion, the
+Three five-fold cross-fitted scikit-learn rankers — a response model, a
+T-learner, and an X-learner — are evaluated on Qini curves and revenue minus
+send cost under a documented cost model: $114 of revenue per extra conversion,
+the
 measured mean spend of converters, and $0.01 per email. The snapshot has no
 product costs, so this is revenue, not margin. Every learned policy carries a
 paired-bootstrap 95% interval from 1,000 resamples of the out-of-fold scores,

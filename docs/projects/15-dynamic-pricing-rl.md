@@ -9,19 +9,18 @@
 
 > A masked PPO pricing policy lost to a tuned fixed price on 600 M5-calibrated series: 0.5120 vs 0.5217 sealed mean profit, -1.86% (paired 95% CI [-0.0114, -0.0080]). It beat three simpler rules with zero violations; the simulator's assumed elasticity rewards the top price.
 
-The learned pricing policy lost. I gave a reinforcement-learning agent 91 days
-to price each product in a shop simulator calibrated from Walmart's M5 sales
-data, under hard rules: one price step at a time, at most one change a week,
-and no selling stock it did not have. It learned well enough to beat the
-reference, markdown and adaptive Thompson baselines. It did not beat a fixed
-rule that walks the price up to the top of the ladder, 1.30×, and holds it there.
+This project evaluates a **constrained reinforcement-learning pricing policy
+(`MaskablePPO`)** inside a 91-day retail simulator calibrated from 600 Walmart
+M5 store-item series, enforcing hard business constraints (one ladder step at a
+time, 7-day cooldown, finite inventory) via action masking.
 
-The primary test fails: on 1,000 sealed test episodes the learner trails that
-fixed rule. The safety gate passes: every executable policy finished every test
-episode with zero rule violations. These are simulator results, and the top
-price wins under a shopper response to price that I assumed rather than
-measured. I would not deploy the learner; what I would keep is the test bench
-that made the loss impossible to miss.
+On 1,000 sealed test episodes, the learned policy beat reference, markdown, and
+adaptive Thompson baselines with zero rule violations (P2 pass), yet lost to a
+validation-locked fixed rule (`B1`) that climbs to the 1.30× cap and holds it:
+0.5120 vs 0.5217 normalised profit (-1.86%, P1 fail). These are simulator
+results driven by an assumed elasticity prior rather than measured shopper
+behaviour, so the learner stays unshipped while the single-read masked test
+bench remains the reusable deliverable.
 
 [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/15-dynamic-pricing-rl)
 

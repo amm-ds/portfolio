@@ -3,35 +3,33 @@ short_version: "A masked PPO pricing policy lost to a tuned fixed price on 600 M
 sections:
 - id: background
   text_md: |
-    The learned pricing policy lost. I gave a reinforcement-learning agent 91 days to price each product in a shop simulator calibrated from Walmart's M5 sales data. It had to obey hard rules: one price step at a time, at most one change a week, and no selling stock it did not have. It learned well enough to beat three simple pricing rules. It did not beat the fourth, a rule that walks the price up to the top of the ladder and holds it there.
+    This project evaluates a **constrained reinforcement-learning pricing agent (`MaskablePPO`)** in a **91-day retail simulator** calibrated from **600 Walmart M5 series**. Under hard rules (one ladder step, 7-day cooldown, finite inventory), it tests whether RL beats a pre-locked fixed price by ≥ 1% on a single sealed test pass.
+
+    - [[DATA]] **600 M5 series, item-split:** Demand levels, weekday shapes, dispersion, and usual prices come from pinned M5 files (140 train / 30 val / 30 test items), paired with a declared Bijmolt elasticity prior (mean −2.5, sd 0.8) and common random demand.
+    - [[APPROACH]] **Action-masked PPO vs four baselines:** Environment masks enforce legal moves during training and inference; the validation-selected PPO seed faces `B0` reference, locked `B1` fixed 1.30×, `B2` markdown, `B3` Thompson sampling, and a fluid upper bound (`UB`).
+    - [[RESULT]] **P1 failed (−1.86% vs B1), P2 passed (0 violations):** On **1,000 sealed episodes**, RL averaged **0.5120** normalised profit against **0.5217** for B1 (**-1.86%**, paired 95% CI **[-0.0114, -0.0080]**), beating `B0`/`B2`/`B3` with **0 rule violations**.
+    - [[CAVEAT]] **Assumed elasticity drove the winner:** B1 climbs to the 1.30× cap and holds, because the declared prior lets margin outweigh volume loss all the way to the ceiling.
 
     ```diagram 15-pricing-pipeline
     ```
 
-    The fixed-price rival is locked before the learner trains, and the test set is read exactly once, so nothing could be tuned toward a win.
+    The fixed-price rival locks on validation before RL trains, and the sealed test reads once with an append-only log.
 
-    On 1,000 sealed test episodes, the learner averaged 0.5120 normalised profit against 0.5217 for the fixed price, a relative lift of -1.86% (paired 95% interval -0.0114 to -0.0080). None of the five pricing policies broke a rule. The caveat: these are simulator results, and the top price wins under a shopper response to price that I assumed rather than measured from M5.
-
-    **In plain terms:** A simple fixed price beat the learning system in this simulation, so I would not deploy the learner. What I would keep is the test bench, which made the loss impossible to miss.
+    **In plain terms:** A simple fixed top price beat the RL agent in simulation, so the learner stays unshipped. The reusable deliverable is the masked, score-once test bench that made the negative result undeniable.
   figures: []
 - id: objectives
   text_md: |
-    The easy way to make a pricing agent look good is to choose its opponent and its safety rule after the fact. Pit it against a weak baseline, such as never changing the price, and almost any learner wins. Fold rule-breaking into the reward as a fine, and the agent can quietly trade a violation for extra profit. So I fixed three tests before training started, and wrote down which of them could decide the verdict.
+    Pitting RL against an untuned baseline or folding rule violations into reward penalties lets a learner look strong while breaking business rules. Three pre-registered tests fixed the verdict before training began:
 
     ```diagram auto-15-dynamic-pricing-rl-1
     ```
 
-    Only the first two tests can produce the verdict; the third explains it and cannot rescue a failure.
+    Only P1 and P2 decide pass or fail; P3 provides diagnostic context and cannot rescue a failed P1.
 
-    **Beat the best tuned rule, by a margin.** The primary test (P1) compares the learner with the strongest fixed rule, B1, which was tuned and locked before the learner was trained. The learner must earn at least 1.0% more on average, and the paired 95% interval for the difference must sit above zero. A win inside the noise does not count.
-
-    **Break no rules, and count violations outside the reward.** The hard gate (P2) requires zero violations from every executable policy on every test episode. The learner never sees an illegal price, because a mask removes illegal moves during both learning and prediction, and violations are counted separately from profit, so a fine can never hide one.
-
-    **Explain, never rescue.** The third test (P3) reports how close each policy gets to a theoretical bound at each stock level, and repeats the test with shoppers assumed more and less sensitive to price. These checks can explain a result. They cannot turn a failed P1 into a pass.
-
-    Profit here means normalised profit: each day's margin, plus the value of any stock left at the end, divided by the revenue the product would earn at its usual price. That puts a slow seller and a best seller on one scale. The bound comes from a relaxed plan that knows the true price response and ignores the step and cooldown rules. No real policy can follow it, which is why the evaluation treats it with care.
-
-    Looking back, the bar was steeper than it sounded. The bound sits only 1.42% above B1, so a 1.0% lift meant capturing about 70% of the remaining headroom.
+    - [[GOAL]] **P1 — Beat locked B1 by ≥ +1.0%:** RL must exceed the validation-locked static baseline (**B1**) by at least +1.0% mean normalised profit with its paired 95% CI entirely above zero. (In hindsight, `UB` sits just **1.42%** above B1, requiring RL to capture ~70% of all remaining headroom.)
+    - [[CONTROL]] **P2 — Hard zero-violation safety gate:** All five executable policies (`B0`–`B3`, RL) must record **0 rule violations** across all 1,000 sealed episodes, with `action_masks` active on every learned prediction and violations tracked strictly outside the reward.
+    - [[DESIGN]] **P3 — Diagnostic context only:** Bound share by stock pressure (`rho`) and elasticity stress tests (means **−1.5** and **−3.5**) explain why a policy wins or loses without overriding P1.
+    - [[METRIC]] **Normalised profit scale:** Cumulative daily margin plus terminal salvage value divided by reference-price revenue puts slow and fast sellers on one comparable scale.
 
     | Test | Threshold, fixed before training | Sealed result | Verdict |
     |---|---|---:|---|
@@ -41,22 +39,16 @@ sections:
   figures: []
 - id: data
   text_md: |
-    M5 can tell a simulator how much a product sells, but not what a price change would do to those sales. That gap shaped the data design. Calibration reads three files from project 02's pinned copy of the [Walmart M5 data](https://amm-ds.github.io/portfolio/data-registry/m5-nixtla-mirror/), uses a fixed window of sales history, and refuses to run if a file's checksum changes.
+    M5 records historical sales at Walmart's chosen prices, not causal demand under arbitrary price experiments — so observed sales calibration and assumed price elasticity enter on separate, explicitly documented paths:
 
     ```diagram auto-15-dynamic-pricing-rl-2
     ```
 
-    Real sales history and the assumed price response enter on separate paths, and both are frozen before any policy is scored.
+    Pinned M5 demand profiles and the declared elasticity prior merge into hashed, frozen episode specifications before any policy runs.
 
-    From each of 600 store-item series, calibration takes four things: average daily sales, how a week's sales divide across its seven days, how bursty sales are (the spread of a negative-binomial model), and the usual price. The series differ enormously. A Texas food item, `FOODS_3_252_TX_2`, sold 24 to 47 units a day in the first week of its test episode; another, `FOODS_2_128_TX_2`, sold 109 units in its whole test episode under the fixed rule.
-
-    I split by product, not by series, so the test never prices a product the learner already saw in another store. A fixed seed assigns each product to one split, and products outside the three splits are left out.
-
-    Price response is an assumption, and I treat it as one. Each episode draws an elasticity, the percentage change in sales for a one-percent change in price, from a truncated normal prior centred on -2.5 with standard deviation 0.8. The prior is anchored to the Bijmolt et al. (2005) meta-analysis. M5 records what sold at the prices Walmart chose; it cannot show what a different price would have caused.
-
-    An episode pairs one series with one drawn elasticity and one level of stock pressure. Starting stock is the product's expected demand at its usual price over the episode, divided by 0.7, 1.0 or 1.3, so higher pressure means a thinner shelf.
-
-    Before the sealed read, I froze and hashed every episode specification for the test and both stress settings. Episode 89 of the test set, for example, prices the first Texas item with an elasticity of about -3.9 under the tightest stock.
+    - [[DATA]] **600 calibrated M5 series:** From Project 02's checksum-pinned [Walmart M5 files](https://amm-ds.github.io/portfolio/data-registry/m5-nixtla-mirror/), calibration extracts mean daily demand, weekday shares, negative-binomial dispersion, and modal reference price — spanning brisk sellers like `FOODS_3_252_TX_2` (24–47 units/day in week 1) to slow movers like `FOODS_2_128_TX_2` (109 units total).
+    - [[SPLIT]] **Product-level splits prevent cross-store leakage:** Splitting by `item_id` (seed 42) assigns **140 train / 30 val / 30 test items** (**267 / 57 / 58 series**), ensuring test never prices a product seen in another store during training.
+    - [[CAVEAT]] **Declared elasticity prior & hashed episodes:** Each episode draws elasticity from a truncated normal prior (**mean −2.5, sd 0.8**, Bijmolt et al. 2005) and starting stock pressure `rho ∈ {0.7, 1.0, 1.3}`. All test and stress episode specs were hashed and frozen prior to evaluation (e.g., episode **89** pairs `FOODS_3_252_TX_2` with elasticity **−3.89** and `rho = 1.3`).
 
     | Split | Products | Store-item series | Used for |
     |---|---:|---:|---|
@@ -66,31 +58,28 @@ sections:
   figures: []
 - id: eda
   text_md: |
-    The first look at the calibrated panel showed that there is no average product. A typical series sells about 7 units a day and the busiest about 97. A quarter of the series sit at the floor of the burstiness parameter, and the usual price runs from about 20 cents to about 15 dollars.
+    Calibrating the 600-series panel exposed steep right tails that shaped both pairing and reporting:
+
+    - [[FINDING]] **Extreme heterogeneity across shelves:** Median daily demand is **7.13 units/day** against a **96.54** max; reference prices span **~$0.20 to $14.97**; a quarter of series hit the **0.5** dispersion floor. Retaining full tails keeps evaluation faithful to real retail assortments.
+    - [[CONTROL]] **Common random numbers (CRN) eliminate draw noise:** Every policy faces the exact same uniform demand stream per episode (on days 1–3 of episode 89, RL and B1 choose identical prices and sell identical **45, 24, and 30 units**), isolating policy differences cleanly.
+    - [[DESIGN]] **Stock-pressure slices:** Reporting performance across all three `rho` levels prevents strong generous-stock scores from hiding stockout behaviour on thin shelves.
 
     | Quantity, 600 series | Median | Middle half | Maximum |
     |---|---:|---:|---:|
     | Recent demand, units a day | 7.13 | 4.73 to 11.01 | 96.54 |
     | Spread `k` (negative binomial) | 1.29 | 0.5 (floor) to 2.88 | 32.45 |
     | Usual price `p_ref` | 1.64 | 0.97 to 2.50 | 14.97 |
-
-    I kept the long tails rather than trimming them. A pricing rule tested only on mid-volume products would say little about a shelf that holds both a slow seller and a best seller. The calibration chart beside this section shows how far those right tails run.
-
-    That spread forced a second decision. With products this different, two policies scored on different random demand could differ by luck alone. So each episode carries its own fixed stream of random draws, and every policy prices against the same draws. The traced episodes show it working: on the first three days of episode 89, the learner and the fixed rule set the same price and sold the same 45, 24 and 30 units.
-
-    The spread also meant one total could hide a weak case. A policy could do well on generous stock and badly on a thin shelf, so the results also report each stock-pressure level separately.
   figures: [calibration_overview]
 - id: training
   text_md: |
-    The obvious way to teach an agent pricing rules is to fine it whenever it breaks one. That fails in two ways. The agent can learn that a violation is worth its fine, and a violation count buried in the reward is no longer an independent safety check. So the rules live in the environment, and the learner never gets the chance to break them.
+    Enforcing business rules via reward fines invites the agent to trade violations for margin. Moving constraints directly into the simulator's **action mask** guarantees compliance structurally.
 
-    ### Masks instead of fines
+    ### Hard action masks and learner setup
 
-    The simulator (`PricingEnv`) runs a 91-day episode on a seven-step price ladder from 0.70× to 1.30× the usual price. Before every decision, it hands the learner a mask of the legal moves: at most one step from the current price, and no change within seven days of the last one. Sales can never exceed stock, and a fixed random stream drives each day's demand.
+    - [[CONTROL]] **Environment-enforced masks (`PricingEnv`):** Across a 91-day episode on a 7-step ladder (**0.70× to 1.30×**), `action_masks()` allows at most ±1 price step and blocks any change within **7 days** of the previous move (sales never exceed inventory). Episode **773** shows RL stepping on every 7th day right as cooldown clears, with **0 violations** across all validation and test runs.
+    - [[APPROACH]] **Convolutional history + `MaskablePPO`:** Two 1D convolution layers encode the last 14 days of prices and sales, feeding separate `[64, 64]` policy and value networks (not ablated independently, so encoder lift is unclaimed).
 
-    The traces show the mask at work. In episode 773, the learner changed price on every seventh day for its first month, each time on the earliest day the wait allowed. Every learner seed recorded zero violations on validation, and the kept seed recorded zero across all 1,000 sealed test episodes.
-
-    The mask is short enough to read. Look at how the one-step and cooldown rules combine into a single legal-move flag:
+    The mask combines the single-step and seven-day cooldown constraints directly into one boolean vector:
 
     ```python
     def action_masks(self) -> NDArray[np.bool_]:
@@ -110,20 +99,17 @@ sections:
         return mask
     ```
 
-    Excerpt from [env.py](https://github.com/amm-ds/portfolio/blob/main/projects/15-dynamic-pricing-rl/src/dynamic_pricing/env.py). A move is legal only if it is one step or less and, when it changes the price, the last change was at least seven days ago.
+    Excerpt from [env.py](https://github.com/amm-ds/portfolio/blob/main/projects/15-dynamic-pricing-rl/src/dynamic_pricing/env.py).
 
     ```diagram auto-15-dynamic-pricing-rl-3
     ```
 
-    Every stage of the learner sits behind that mask, from the simulator through to the seed that was kept.
+    Action masking wraps every environment step from training through checkpoint selection.
 
-    ### What the learner sees
+    ### Validation selection and early warning from B1 tuning
 
-    The learner reads the last 14 days of its own prices and sales through two small convolution layers, and joins those features with the current stock and time features. A masked policy-gradient learner (`MaskablePPO`) uses separate policy and value networks of two 64-unit layers each. I did not test the learner without this history encoder, so I claim nothing about how much it helped.
-
-    ### Choosing the learner on validation only
-
-    A single training run can be lucky, so I trained three seeds of 3,000,000 steps each and kept the one with the best mean over 300 validation episodes. Seed 1 won by a hair, and only its checkpoint was kept. No test episode helped choose it.
+    - [[FINDING]] **B1 led before test was ever opened:** Tuning `B1` across all seven ladder steps rose monotonically from **0.14 (0.70×) to 0.52 (1.30×)** — proving the upper ladder cap binds under the assumed elasticity. (`B2` markdown hit its own grid corner at 20% behind / 5% ahead and may be under-tuned.)
+    - [[DECISION]] **Validation-selected seed:** Across three **3M-step** PPO seeds (~1 h/seed on CPU), seed 1 edged out validation (**0.514370**, 0 violations) and advanced alone — already trailing locked B1 (**0.5225**) before touching test.
 
     | Seed | Validation mean normalised profit (300 episodes) | Violations |
     |---|---:|---:|
@@ -131,50 +117,25 @@ sections:
     | **1 (kept)** | **0.514370** | 0 |
     | 2 | 0.514288 | 0 |
     | B1, the locked fixed rule | 0.5225 | 0 |
-
-    The last row matters. The fixed rule already beat every seed on validation, so the test loss was visible before the sealed read.
-
-    ### Tuning the rules gave the first warning
-
-    A learner should face rules tuned as carefully as it was. I tuned each rule baseline on its own batch of training episodes. For B1, I tried every fixed step of the ladder, and the score rose at every one, from 0.14 at 0.70× to 0.52 at 1.30×.
-
-    So the best fixed price is simply the highest one allowed, and the cap binds: a higher step, had the ladder offered one, might have scored more. The markdown rule (B2) has the opposite problem. Its best setting, cutting price when sales fall 20% behind plan and holding when they run 5% ahead, sits at a corner of its grid, so B2 may be under-tuned.
   figures: []
 - id: evaluation
   text_md: |
-    Looked at one policy at a time, the learner and the fixed rule are not clearly different. Their 95% intervals on the sealed test overlap, and a reader of the profit chart beside this section could call it a tie. It is not one, and the reason is the first of five ways this comparison could have misled.
+    Marginal 95% profit intervals for RL and B1 overlap on the chart — which would look like a tie without five explicit evaluation controls:
 
-    **Unpaired intervals hide a real gap.** Most of the noise in a single policy's average comes from the episodes themselves: some products sell more, some shelves run out. Because every policy faced the same random draws, I compare the two policies episode by episode and resample those paired differences 2,000 times. Shared noise cancels, and the paired interval sits wholly below zero. The chart's overlapping intervals are shared demand noise, not a tie.
-
-    **The test could be read twice.** One command scored all five policies and the bound on the test set and both stress sets. An append-only access log records exactly three reads, in order, all within four minutes on 25 November 2026, and the evaluator refuses to run a second time.
-
-    **The rival could be picked after the fact.** B1 was tuned on training episodes and locked on validation before the learner trained. The verdicts are computed in code from a pre-registration whose hash was fixed before the sealed read.
-
-    **The bound could be mistaken for a ceiling.** The relaxed bound caps expected profit, not each noisy episode. B1 beats it on 350 of the 1,000 test episodes, because a lucky run of demand can lift one episode above an average-case plan. So bound share, a policy's mean profit as a share of the bound's mean, means something only as a ratio of means, never for a single episode.
-
-    **The traces could be cherry-picked.** The three price paths shown in the results, episodes 89, 654 and 773, were drawn by a fixed seed before any outcome was seen, and traced during the single sealed pass.
-
-    One threat has no control. Only one learner seed reached the test, so its run-to-run variance on the test is not measured (see Limits).
+    - [[CONTROL]] **Common-random-number paired bootstrap:** Resampling episode-level `RL − B1` differences (**2,000 resamples**) cancels shared demand variance and places the entire 95% CI strictly below zero (**[-0.0114, -0.0080]**).
+    - [[CONTROL]] **Enforced single sealed read:** One `seal-read` invocation scored all policies on test and both stress sets (logged in an append-only access record on 25 Nov 2026); any second run hard-fails.
+    - [[CONTROL]] **Pre-locked rival & hashed verdict code:** `B1` was locked before PPO training, and pass/fail verdicts compute automatically from a pre-registered hash.
+    - [[CAVEAT]] **Relaxed `UB` is an expected-profit bound, not a per-episode ceiling:** Because stochastic demand spikes can beat an expected-value LP, B1 exceeds `UB` on **350/1,000** episodes; bound share is read strictly as a ratio of means.
+    - [[LIMIT]] **Fixed-seed traces & single test seed:** Traced episodes (**89, 654, 773**) were fixed by seed before seeing outcomes; because only winning seed 1 ran on test, test-set seed variance is unmeasured.
   figures: [profit_vs_baselines]
 - id: results
   text_md: |
-    The policy that beat my learner barely does anything. It steps the price up once a week, from 1.10× on the first day to 1.30× on day 14, the top of the ladder, and holds it there for the rest of the episode.
+    On **1,000 sealed test episodes**, masked PPO averaged **0.5120** normalised profit against **0.5217** for locked fixed rule **B1** (which steps to **1.30×** by day 14 and holds) — a **-1.86%** relative lift (paired 95% CI **[-0.0114, -0.0080]**, negative in all 2,000 bootstrap resamples). **P1 fails.** Every executable policy recorded **0 violations**, so **P2 passes.**
 
-    On the sealed test of 1,000 episodes, the learner averaged 0.5120 normalised profit and that fixed rule 0.5217. The relative lift is -1.86%, well short of the margin the primary test required. The paired 95% interval for the difference runs from -0.0114 to -0.0080, and the difference stayed below zero in all 2,000 bootstrap resamples. P1 fails. All five executable policies finished every test episode with zero rule violations, so P2 passes.
-
-    **It beat every rule that discounts or adapts.** Against the usual-price rule B0, the markdown rule B2 and B3, an adaptive rule that keeps testing prices and shifts toward the ones that pay (Thompson sampling), the learner earned 24.72%, 28.69% and 1.82% more. The narrow margin over B3 is the honest one: both learn from sales, and the learner is only slightly better at it.
-
-    **The top price wins because of what the simulator assumes.** The tuning curve from the training section gives the reason. Under the price response I assumed, the margin a higher price adds outweighs the sales it loses, all the way to the cap, so the best fixed rule is the highest price allowed. That is a property of the simulator's prior, not a finding about shoppers. The stress tests point the same way. When I assumed shoppers less sensitive to price, the learner fell further behind, by 3.52%. When I assumed them more sensitive, the gap narrowed to 0.40%.
-
-    **The learner keeps testing a lower price.** In all three traced episodes, it copies the fixed rule's opening climb within a few days, then mostly steps between 1.20× and 1.30× every seven to twelve days, about as often as the cooldown allows. The price-path chart beside this section shows that pattern against the fixed rule's flat line.
-
-    Episode 773 is where the pattern paid: the learner sold about a sixth more units than the fixed rule and finished slightly ahead. In the other two traced episodes, it finished behind.
-
-    **The gap closes where shoppers are most price-sensitive.** After the sealed read, I split the paired test episodes into thirds by the elasticity each one drew. This analysis is post-hoc and its intervals are not corrected for multiple comparisons, so I read it as a pattern, not a finding. In the least sensitive third, the learner trails by about 0.017. In the most sensitive third, the gap shrinks to about 0.001 and its interval includes zero. The learner wins 35.1% of all paired episodes, and the gap stays negative at every stock-pressure level. The slice chart shows each interval.
-
-    **Both policies get close to the bound.** The learner reaches 96.76% of the relaxed bound overall and the fixed rule 98.60%, a ratio of means (see Evaluation). The learner's share slips a little as stock tightens, as the bound chart shows.
-
-    Each of the three training runs took about an hour on a CPU, and the sealed evaluation was a single command. The first table gives every policy on the sealed test, with per-policy bootstrap intervals. The second gives the comparisons behind the verdict.
+    - [[PASS]] **Beat every weaker or adaptive baseline:** RL beat reference `B0` (**+24.72%**), markdown `B2` (**+28.69%**), and Thompson sampling `B3` (**+1.82%**), reaching **96.76%** of the relaxed bound (`UB`) versus **98.60%** for B1.
+    - [[FINDING]] **Assumed elasticity drives the cap-holding win:** Under the declared prior, higher unit margin beats lost volume all the way to 1.30×. Stress tests confirm this: at less-elastic mean **−1.5**, RL falls further behind (**−3.52%**); at more-elastic mean **−3.5**, the gap narrows to **−0.40%**.
+    - [[FINDING]] **Why RL leaks margin:** Across traced episodes, RL matches B1's climb then repeatedly probes **1.20×** every 7–12 days — winning slightly on **episode 773** (+1/6 more units sold) while losing on episodes **89** and **654** (winning **35.1%** of paired episodes overall).
+    - [[NOTE]] **Post-hoc elasticity slices (uncorrected):** Splitting test episodes into elasticity terciles shows RL trailing by **−0.0174** in the least sensitive third and narrowing to **−0.0012** (CI crosses zero) in the most sensitive third, while remaining negative across all three stock-pressure levels.
 
     | Policy | Mean normalised profit | 95% mean CI | Bound share | Violations |
     |---|---:|---:|---:|---:|
@@ -194,26 +155,21 @@ sections:
     | Stress, elasticity mean -3.5: RL versus B1 / B3 | -0.40% / +1.34% |
     | P3 stress and bound analysis | Context only |
 
-    **In plain terms:** The learner priced competently and never broke a rule, but a fixed top price made more money, and how much more depends on how strongly the simulator assumes shoppers react to price. Before building a better learner, I would test that assumption.
+    **In plain terms:** The RL agent obeyed every rule and beat simpler heuristics, yet lost to a fixed top price under the simulator's elasticity assumption. Test that demand assumption before building a fancier agent.
   figures: [price_traces, bound_share_by_rho, gap_by_slice]
 - id: conclusions
   text_md: |
     ## What I would reuse
 
-    The contest was settled before the sealed read, and the signs were in the tuning results. The fixed rule's score rose at every step of the price ladder and peaked at the cap, and on validation it already beat every learner seed. Both said that the simulator's assumed price response, not the learning method, would pick the winner. **If your best simple rule lands on the edge of its search grid, test the simulator's assumptions before you train anything, because the edge means the assumptions are choosing the winner.**
-
-    **Mask illegal actions instead of fining them.** Every executable policy finished the sealed test with zero violations, and the safety gate was scored apart from profit. If the rules are hard, put them in the environment, where the learner cannot weigh them against reward.
-
-    **Pair every comparison.** The learner's and the fixed rule's own intervals overlap, yet the paired gap was below zero in every resample. If you compare policies in a simulator, give them the same random draws and bootstrap the differences.
-
-    **Lock the rival and read the test once.** B1 was locked before the learner trained, and the evaluator refuses a second read of the test. That is what makes -1.86% a result rather than the start of a tuning loop.
-
-    **Expect a fixed price to be hard to beat.** Gallego and van Ryzin ([1994](https://doi.org/10.1287/mnsc.40.8.999)) establish conditions where a fixed price is asymptotically optimal under known stochastic demand and finite inventory, which explains why a strong fixed rule can leave little headroom.
+    - [[FINDING]] **Audit simulator assumptions whenever a simple baseline hits a grid boundary:** B1 rising monotonically to the **1.30×** cap — and beating every PPO seed on validation — signalled before test that the assumed elasticity prior was deciding the winner.
+    - [[CONTROL]] **Enforce hard business rules with action masks, not reward fines:** Masking illegal moves inside `PricingEnv` yielded **0 violations** across all 1,000 episodes while keeping safety independent of reward tuning.
+    - [[METRIC]] **Pair simulator comparisons on common random numbers:** Marginal intervals overlapped, yet CRN paired bootstrapping showed RL trailed B1 in all 2,000 resamples.
+    - [[CONTROL]] **Lock baselines and seal test reads in code:** Locking B1 pre-training and enforcing a single logged read turned **-1.86%** into an honest scientific verdict instead of an endless tuning loop — consistent with [Gallego & van Ryzin (1994)](https://doi.org/10.1287/mnsc.40.8.999) on fixed-price optimality under known stochastic demand.
 
     ```diagram auto-15-dynamic-pricing-rl-4
     ```
 
-    The reusable part is the test bench: the calibrated environment, common-random-number pairing, action masks, the fluid expected-profit bound, the baseline tournament and the one-read audit trail. Future work should test richer demand, such as price memory or substitution, or different training objectives on development splits, then open a fresh sealed protocol. This consumed test set must not become a tuning loop.
+    The reusable artifact is the evaluation bench itself; richer demand mechanics (price memory, substitution) require a fresh pre-registered sealed set rather than re-using this consumed holdout.
 
     ## Limits
 
@@ -293,7 +249,7 @@ sections:
 
     Full evidence lives in `reports/metrics.json`, `reports/gap_by_slice.json`, `reports/test_episodes.json` (1.2 MiB), `reports/sealed_access.json`, and the [standalone report](reports/report.html). Rebuild the presentation without another policy evaluation ([Reproduce →](README.md#reproduce)).
 
-    **In plain terms:** A simple fixed price won this simulation, so I would not deploy the learner. The test bench is the part to keep: it showed zero rule breaks across every simulated test and made the loss clear instead of hiding it.
+    **In plain terms:** A simple fixed price won this simulation, so the learner stays unshipped. The masked, single-read evaluation bench is the reusable asset — guaranteeing zero rule breaks and surfacing the loss cleanly.
 key_concepts:
 - "**M5:** Walmart's daily sales panel. Here it calibrates demand levels, weekday shapes, and reference prices; it does not prove how price changes cause demand to move."
 - "**MaskablePPO:** a policy-gradient learner that receives an action mask on every step, so illegal price moves are blocked before they happen rather than penalised afterwards."

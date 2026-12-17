@@ -5,20 +5,18 @@ with a seeded synthetic CI path · **Status:** working showcase
 
 > On 7,043 IBM telco customers, a calibrated churn policy frozen at 0.175 costs $601 versus $1,035 for contact-everyone (cost delta −$434, 95% CI −$508 to −$353). Across 20 re-run splits the saving's 95% range is $340 to $439.
 
-A churn model that predicts nobody will leave is right about most customers,
-and it is the most expensive policy on the table. On the 1,409 customers I held
-out for the final test, it is 73.5% accurate because most of them stay, and it
-misses all 374 who leave. With a wasted retention offer priced at 1 and a missed
-churner at 5, that is a bill of 1,870, more than any policy I priced.
+This project builds a **cost-aware customer churn pipeline** on IBM's 7,043-row
+telco dataset, packaged as a single production scikit-learn artifact that accepts
+raw CRM rows. Predicting nobody churns hits 73.5% accuracy on the 1,409-row
+holdout yet misses all 374 churners — costing 1,870 under a 1-vs-5 mistake price
+model, worse than any policy evaluated.
 
-So I graded the contact list on cost instead of grading the model on accuracy.
-Boosted trees estimate each customer's chance of leaving, isotonic calibration
-brings those chances in line with observed churn, and a cutoff chosen on
-training data alone decides who gets an offer. The 601 and 1,035 values are
-modeled cost units on one 1,409-row holdout, not realized ROI. One fitted
-scikit-learn pipeline applies outlier caps, missingness indicators, imputation,
-scaling and one-hot encoding in both training and serving, so the serving API
-accepts a raw CRM row.
+Grading the call list on total cost instead, boosted trees estimate churn risk,
+isotonic calibration aligns probabilities with observed churn, and an
+out-of-fold training cutoff (0.175) decides who receives an offer. The 601 and
+1,035 values are modeled cost units on one 1,409-row holdout, not realized ROI.
+One fitted scikit-learn pipeline applies outlier caps, missingness indicators,
+imputation, scaling, and one-hot encoding identically in training and serving.
 
 ## Acceptance gates
 

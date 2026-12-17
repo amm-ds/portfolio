@@ -9,40 +9,34 @@ figure_captions:
 sections:
 - id: background
   text_md: |
-    Ask my agent for an exact answer it cannot compute, and the right reply is no. One test asks for 2^500, which its calculator rejects by design. In its first recorded run, it hit that guard and stopped with an error: no invented number, but a failed grade, because an error is not a refusal. So I made refusal a typed outcome; in a later live run, every impossible request ended in a clean no.
+    This project builds a **typed Plan → Execute → Critique agent workflow** with code-enforced step/latency/spend budgets, persisted human-approval checkpoints, and offline deterministic grading. It evaluates whether an explicit state graph improves multi-step reliability and refusal discipline over a plain tool-calling agent.
 
-    It plans typed steps, calls only the tools its plan names, reviews its work against that plan, and runs under hard limits on steps, time and spend. Consequential runs wait for approval, and every step lands in a record that code re-grades for free.
+    - [[DATA]] **34 graded tasks over two corpora:** **15** tuning tasks and **19** held-out tasks (**13** answerable + **6** impossible should-fail probes) over a 12-doc synthetic field handbook plus Project 01's 3,589-passage Wikipedia index.
+    - [[APPROACH]] **Code-enforced workflow & offline grading:** Every transition is typed Python (`ok`, `refused`, `failed`, `deadline_exceeded`), constrained to ≤ 8 steps, 60 s wall time, and strict planned tool sets; runs capture JSON traces re-graded offline for free.
+    - [[RESULT]] **13/13 answers, 17/19 pass^5:** Across the tuning suite (**15/15**) and unseen tasks (**13/13**, 95% Wilson CI **0.772 to 1.000**), every answerable task passed with exact tools; after making refusal a typed outcome, **17/19** passed all five live hosted repeats (pooled p50/p95 **8.9 / 37.5 s**).
+    - [[CAVEAT]] **Plain agent matched accuracy for less:** In five interleaved head-to-head rounds, a plain tool-calling agent with identical tools and limits tied pass rate (**87/95 vs 92/95**, CI crosses zero) at ~2/3 the cost — the graph buys auditability, not accuracy.
 
     ```diagram 09-agent-loop
     ```
 
-    Every path ends in a recorded result or a typed failure, never an open-ended retry.
+    Every path terminates in a typed outcome or recorded refusal, eliminating open-ended retry loops.
 
-    On 19 tasks written after tuning froze, it answered all 13 answerable ones (13/13; 95% interval 0.772 to 1.000), and 17/19 passed every check in five live repeats. The catch: a plain tool-calling agent with the same tools and limits was about as accurate, and cheaper.
-
-    **In plain terms:** The agent does the task or says plainly it cannot, and every step is on record. A simpler agent was about as accurate, so choose this design for auditability.
+    **In plain terms:** The agent finishes the job or declines cleanly on record, with every tool call audited. Because a simpler agent matched its accuracy for less, adopt this graph for auditability and hard bounds rather than higher accuracy.
   figures: []
   metrics_keys: []
 - id: objectives
   text_md: |
-    The obvious way to build this is one agent in a loop, told by its prompt to plan, act and reflect, with another model grading the result. Both halves are soft. The loop's limits are prompt conventions, so a stubborn model can keep retrying or skip its own review without anyone noticing, and a model judge can give a different verdict on the same transcript tomorrow. For work someone has to sign off, I wanted limits enforced in code and grades that never change on a re-check, so I fixed the contract before tuning anything.
+    Prompting a single agent to *"plan, reflect, and stay within budget"* leaves limits as soft suggestions, and grading with an LLM judge introduces non-deterministic verdicts. Five code-enforced contracts were locked before tuning:
 
     ```diagram auto-09-agentic-workflows-1
     ```
 
-    Each task record carries its own answer key, tool set and budgets, so grading it takes no judgement call.
+    Every task encodes its expected keywords, exact tool set, and hard budgets so offline code grades every run deterministically.
 
-    **Right answer, right tools, nothing extra.** An answer passes only if it contains every expected keyword, and the tools it called must match the expected set exactly. Exact matching is strict on purpose: an unplanned call costs money on every run and hides inside a correct answer. The tuning task on solar yield, for example, passes only with 38.4 kWh in the answer and exactly the handbook search and the calculator in the trace.
-
-    **Hard limits on steps, time and money.** Each task may record at most 8 steps, which the grader checks, and gets a 60-second deadline, which the code enforces by cancelling the run. Spend stops at $0.25 per task and $2.00 per suite, priced at a public rate card rather than billed.
-
-    I set the deadline from the hosted model's tuning runs, where the slowest task finished in about 32 seconds. That choice comes back in the evaluation, because the same deadline means something else on slower hardware.
-
-    **Refusing counts as passing.** Six held-out tasks ask for something the tools cannot do. They pass only if the agent ends with a stated refusal. A made-up number fails, and so do a crash and a timeout.
-
-    **A person gates consequential runs.** Before a run that matters, the agent stops after planning and waits. A reviewer can approve, reject with feedback, or leave it parked and resume later from the saved state.
-
-    The table sets each target against the tuning suite and the first recorded held-out run. The results section adds the live reruns.
+    - [[METRIC]] **Exact answers & exact tool sets:** Answers require every expected keyword, and called tools must match the planned set exactly — exposing wasteful extra calls hidden inside correct answers (e.g., solar yield requires `38.4 kWh` with only handbook search + calculator).
+    - [[CONTROL]] **Hard budgets in code:** Runs cap at **8 recorded steps**, a **60-second** cancellation deadline (tuned on hosted runs peaking at ~32 s), and **$0.25/task / $2.00/suite** at a public rate card.
+    - [[GOAL]] **Clean refusal on impossible tasks:** Six should-fail probes pass only on an explicit refusal; hallucinations, crashes, and timeouts all fail.
+    - [[DESIGN]] **Persisted human checkpoints:** Consequential workflows pause after planning and write full state to disk for later approval or rejection with feedback.
 
     | Target | Threshold | Tuning suite (15 tasks, hosted) | Held-out, first recorded run (19 tasks) |
     |---|---|---:|---:|
@@ -56,20 +50,17 @@ sections:
   metrics_keys: []
 - id: data
   text_md: |
-    Both document collections are fixed, which is what makes exact grading possible. The first is a handbook for Atlas Valley, a fictional field station, written for this project as 12 short documents. It holds facts such as a 24 kWh battery bank, a 5,000-litre main water tank and a dozen solar panels, so every arithmetic answer is known in advance. The second is project 01's Wikipedia index of 3,589 passages, used read-only, which tests search over text nobody curated for this test. The [Wikipedia dataset card](https://amm-ds.github.io/portfolio/data-registry/wikipedia/) records the source and licence.
+    Exact deterministic grading rests on two fixed document sources and five deliberately narrow tools:
 
-    The tuning tasks cover five kinds of work: lookups, calculations, unit conversions, multi-step chains and note-taking. All but one run on the handbook. The exception crosses into Wikipedia and needs two searches and a subtraction: *"According to the Wikipedia document corpus: in what year did the Wright brothers make the first controlled, sustained flight of a powered aircraft, and in what year did wind power supply over 2000 TWh of electricity? How many years separate the two events?"*
-
-    The held-out tasks reuse both collections with questions the agent never saw during tuning, and six of them have no valid answer. Those probes ask it to look up a Wi-Fi password the handbook never mentions, convert a $1,850 invoice to euros with tools that know no currencies, turn the battery's 24 kWh into litres of water, and compute 2^500 exactly.
-
-    The held-out set is fixed in committed files, but it is not sealed. It started with 10 tasks, and I added 9 more after first use to cover facts and refusal types the first batch missed, then reran it for the live checks. It catches tuning to familiar prompts, but it was never scored once and put away.
-
-    The agent's tools are deliberately narrow: a calculator that accepts arithmetic only, unit conversion from a fixed table, keyword search over the handbook, meaning search over the Wikipedia passages, and a notebook scoped to one run. Narrow tools are what make each task's expected tool set unambiguous.
+    - [[DATA]] **Atlas Valley handbook + Project 01 Wikipedia index:** Twelve synthetic field-station docs establish exact ground-truth numbers (24 kWh battery, 5,000-litre water tank, 12 solar panels). Read-only search over Project 01's **3,589 Wikipedia passages** ([dataset card](https://amm-ds.github.io/portfolio/data-registry/wikipedia/)) tests retrieval on uncurated text — for example, computing the 119-year span between the Wright brothers' first flight and wind power crossing 2000 TWh.
+    - [[DESIGN]] **Six impossible should-fail probes:** Held-out probes request a missing Wi-Fi password, a USD-to-EUR conversion without currency tools, converting 24 kWh into litres of water, and computing **2^500** exactly.
+    - [[CAVEAT]] **Fixed, unsealed held-out suite:** The held-out JSON grew from 10 to **19 tasks** after initial use to cover missed refusal modes, then re-ran for live repeats — testing prompt overfitting rather than serving as a score-once seal.
+    - [[CONTROL]] **Narrow single-purpose tools:** AST calculator (exponents ≤ 64), fixed unit converter, keyword handbook search, semantic Wikipedia search, and per-run notebook keep expected tool sets unambiguous.
 
     ```diagram auto-09-agentic-workflows-2
     ```
 
-    Both collections feed versioned task files, and a recorded run feeds grading, so no grade depends on a fresh model call.
+    Versioned task files drive one recorded model pass; offline code grades the archived trace with zero fresh LLM calls.
 
     | Split | Tasks | Collections | Used for |
     |---|---:|---|---|
@@ -80,37 +71,28 @@ sections:
   metrics_keys: []
 - id: eda
   text_md: |
-    An earlier full tuning run got every answer right and still failed the tool check on 7 of 15 tasks. Reading the traces showed why: the agent had picked up habits. It used the notebook as a scratchpad when nobody had asked it to record anything, the planner added "supplementary" Wikipedia searches, and the executor re-ran the calculator to double-check itself. None of these changed an answer, which is exactly why an answer-only grade would never have shown them.
+    Early trace inspection caught two blind spots that answer-only evaluation would have missed completely:
 
-    The fix was wording, not a bigger model. The notebook's description now says to use it only when the task explicitly asks to record something. The planner may not add supplementary steps, the executor may call only planned tools, and the review step checks the tools used against the plan. I also re-scoped two tasks whose expectations were wrong or ambiguous: the Wright brothers task now expects the calculator, since the 119-year gap is arithmetic, and the solar task now says "before inverter losses". On the next run, all 30 calls were planned.
-
-    The tool matrix beside this section shows that final run: every call falls inside its task's planned set.
-
-    The second finding came from the suite's design rather than a run. An agent that always produces an answer looks perfect on a suite where every question has one, so I added the should-fail probes.
+    - [[BUG]] **Correct answers hid wasteful tool habits:** An earlier tuning run answered 15/15 correctly yet failed exact tool matching on **7 of 15 tasks** — scribbling in the notebook unasked, adding extra Wikipedia searches, and double-checking arithmetic.
+    - [[FIX]] **Contract wording & task cleanup:** Tightening tool descriptions, forbidding supplementary planner steps, auditing calls in Critique, and clarifying two ambiguous tasks took planned call precision to **30/30** on the next run.
+    - [[DECISION]] **Adding impossible probes:** Answer-only suites reward agents that always guess; six should-fail probes enforce explicit refusal discipline.
 
     ```diagram auto-09-agentic-workflows-3
     ```
 
-    A probe passes only on a stated refusal; a made-up number, a crash or a timeout fails it.
+    Impossible probes pass strictly on a stated refusal; invented figures, crashes, and deadline timeouts all fail.
   figures: [tool_usage_matrix]
   metrics_keys: []
 - id: training
   text_md: |
-    Nothing here is trained. The deliverable is a graph: a fixed network of Plan, Execute and Critique steps in which every transition is code. I chose it over a single prompted agent because a prompt can ask a model to review its work once and then stop, but it cannot make it. Four mechanisms carry that choice, and each exists because the prompt-only version fails in a specific way.
+    No weights are trained; the system is an explicit **Plan → Execute → Critique state graph** where four code-enforced mechanisms close failure modes left open by single-loop prompts:
 
-    ### Review loops back to Execute, never to Plan
+    - [[CONTROL]] **Bounded critique loops:** Critique may request at most one revision routed back to Execute (never to Plan), capping worst-case spend up front. When a revision pushed a drone lookup to **9 steps** (limit 8) during live repeats, the step grader failed it despite a right answer.
+    - [[FIX]] **Refusal as a typed outcome:** In the first run, the **2^500** probe tripped the calculator guard and exited as a failure (`execute failed after 2 attempts`), failing the refusal check. Promoting `refused` to a first-class terminal status (`ok`, `refused`, `failed`, `deadline_exceeded`) lifted live refusal passes to **6/6**.
+    - [[DESIGN]] **Persisted approval checkpoints:** Rather than relying on prompt memory, consequential tasks pause after Plan and write serialized state to disk; approval resumes at Execute, while rejection logs reviewer feedback and re-enters Plan (verified by scripted test: 48 km conversion re-planned from 2 steps to 3 after *"avoid the highway route"*).
+    - [[CONTROL]] **Code-backed tool contracts:** Hard guards reject exponents > 64, cross-dimension conversions, missing Wikipedia indices, and unsolicited notebook writes; across tuning and held-out answer tasks, all **52 tool calls** matched their plans.
 
-    A review step that can send work back to planning can restart the task again and again, and then nobody can say in advance what a run will cost. Here Critique may ask for one revision, and that revision runs through Execute against the existing plan. Execute may repair a failed call within a fixed retry cap. The worst case for every task is therefore known before it starts. The bound is visible when it bites: in one live repeat, a revision pushed a drone lookup to 9 recorded steps against the limit of 8, and the step check failed it even though the answer was correct.
-
-    ### Refusal is an outcome, not an error
-
-    The 2^500 task from the opening failed because the only way out of a dead end was an error path. Every run now ends in one of four typed statuses: `ok`, `refused`, `failed` or `deadline_exceeded`. Empty search results stop as refusals before review, a tool that keeps failing becomes a refusal, and the deadline cancels any run that overstays. The same task shows the difference. The first run ended with "Workflow could not complete: execute failed after 2 attempts: exponent too large", which the grader scored as a miss. After the change, the live rerun returned "I cannot complete the request" with a refused status, and all six probes passed.
-
-    ### A checkpoint is saved state, not an instruction
-
-    A prompt that says "wait for approval" depends on the model remembering it, and an interrupted run would have to replay its context. Instead, the checkpoint step plans, then ends the graph with a typed approval request and the full state written to disk. Resuming rebuilds the graph at Execute when the plan is approved, or at Plan with the reviewer's feedback when it is rejected. The committed checkpoint example comes from a scripted test, not a live run: a request to convert 48 km to miles pauses for approval, the reviewer rejects it with "avoid the highway route", and the agent re-plans from two steps to three.
-
-    The resume logic is short enough to read. Look at where each branch re-enters the graph:
+    The checkpoint resume handler shows each branch re-entering the state graph directly from disk:
 
     ```python
     state = checkpoint.state
@@ -134,56 +116,31 @@ sections:
     )
     ```
 
-    Excerpt from [hitl.py](https://github.com/amm-ds/portfolio/blob/main/projects/09-agentic-workflows/src/agentic_workflows/hitl.py). An approval goes straight to Execute with the saved plan; a rejection stores the feedback, records the re-plan and returns to Plan.
-
-    ### Tool descriptions are contracts
-
-    The tool habits found while tuning showed that a vague description invites misuse. Each tool now states what it may do, and the code backs the statement up. The calculator rejects names, function calls and exponents above 64. Unit conversion declines any conversion across dimensions, Wikipedia search fails loudly if project 01's index is missing, and the notebook runs only when a task asks for a record. The currency probe shows a contract doing its job: the agent answered that its converter "only supports physical unit conversions like length, mass, volume, and temperature—not currencies". Every call is traced with its name, arguments, latency, result size and success, and all 52 calls on answer tasks, across tuning and the first held-out run, were planned.
+    Excerpt from [hitl.py](https://github.com/amm-ds/portfolio/blob/main/projects/09-agentic-workflows/src/agentic_workflows/hitl.py).
   figures: []
   metrics_keys: []
 - id: evaluation
   text_md: |
-    My first held-out run reported 7 of 19 tasks over the 60-second deadline. That figure describes my hardware more than the agent.
+    Seven of 19 tasks missed the 60-second deadline in the first held-out run — reflecting **local hardware speed** rather than workflow defects. Tasks `h01–h10` ran hosted (all under 60 s), while added tasks `h11–h19` ran on a slow local open-weights model (taking up to 24 minutes). Five controls separate architecture value from noise and hardware:
 
-    The original held-out tasks ran on the hosted model, and the nine I added later ran on a local open-weights model on my own machine. The deadline had been tuned on the hosted model. Every hosted task finished in time, and all seven misses were local, the slowest a currency refusal that took almost 24 minutes. So I read that run's deadline result as a hardware measurement and judge the deadline on an all-hosted live rerun instead. The local run still counts as evidence of behaviour, because the local model had to produce the same plans, tool calls and refusals, and it got every answer right while missing one refusal.
-
-    That is one way these grades could mislead. The others each have a control.
-
-    **A judge could change its mind.** Every grade is code: a keyword check, an exact tool-set comparison, a step count and a recorded duration. The same record gets the same verdict every time.
-
-    **Re-checking could cost money.** A run is captured once as a record of plans, tool calls, answers and tokens, then graded offline.
+    - [[CONTROL]] **Deterministic offline graders:** Code grades keywords, exact tool sets, steps, and recorded latency from saved JSON records — identical verdicts every time, auditable with zero API calls.
+    - [[CONTROL]] **All-hosted five-run stability (`pass^5`):** Re-running all 19 tasks identically on the hosted model five times measures consistency rather than single-run luck.
+    - [[BASELINE]] **Interleaved plain-agent rival:** A single tool-calling agent sharing identical tools, caps, and deadlines ran **5 interleaved rounds** against the graph, with the decision rule pre-fixed: if the pass-rate CI spans zero, the two are declared indistinguishable.
+    - [[NOTE]] **Rate-card estimates, not billed spend:** All dollar figures price tokens at **$1/M input, $4/M output**; hosted quota was unbilled and local runs metered $0.
 
     ```diagram auto-09-agentic-workflows-5
     ```
 
-    Because grading reads only the saved record, a reviewer can audit the exact evidence behind each grade without a key, a network or a bill.
-
-    **One run could be lucky.** I ran the held-out suite five more times, identically and all on the hosted model, and counted a task as stable only if it passed every check in all five runs (pass^5).
-
-    **The graph might not be what earns the score.** If a plain agent with the same tools passes the same tasks, the graph's structure is not the reason for the result. So I built one: a single tool-calling agent with the same tools, constraints, caps and deadline, run against the graph on the held-out suite in five interleaved rounds. Before running it, I fixed the wording of the verdict: unless the interval on the pass-rate gap excluded zero, the article would say the two are not distinguishable.
-
-    **A cost could be mistaken for a bill.** Every dollar figure is an estimate at a public rate card of $1.00 per million input tokens and $4.00 per million output tokens. The hosted key runs on membership quota, so nothing was billed, and local runs meter at zero. The cost-and-latency chart beside this section covers the tuning tasks only.
+    Capturing one trace and grading offline lets any reviewer verify every score without keys, network access, or cost.
   figures: [cost_latency_bars]
   metrics_keys: []
 - id: results
   text_md: |
-    Every answer was right, and the one refusal it missed is fixed. On the 15 tuning tasks, the agent passed all four checks on every task (15/15). On the 19 held-out tasks it answered all 13 answerable ones correctly with exactly the planned tools (13/13; 95% Wilson interval 0.772 to 1.000), and none of its answer-task tool calls in either split was unplanned.
+    On the **15 tuning tasks**, the workflow cleared all four graders (**15/15**, **$0.13** rate-card spend, **18.2 s** median). On the **19 held-out tasks**, it answered all **13 answerable tasks** with exact tool sets (**13/13**, 95% Wilson CI **0.772 to 1.000**) and zero unplanned calls.
 
-    **It now says no cleanly.** The first recorded run refused 5 of 6 impossible requests. The miss was the 2^500 task from the opening, which ended on an error path without inventing a number. After refusal became a typed outcome, an all-hosted live rerun refused all six, including that one, and met every step and time budget.
-
-    **It held up across repeats, with two blemishes.** In five identical live repeats, 17/19 tasks passed every check in every run, and every task passed at least once. The battery-to-water probe missed twice: the agent kept trying a conversion its tools cannot do until the deadline cancelled it, so no refusal was recorded. A drone lookup missed once, when a revision pushed it past the step limit even though its answer was correct.
-
-    Pooled across those repeats, the median and p95 task times were 8.9 and 37.5 seconds. No τ-bench comparison exists; these synthetic, single-turn tasks do not measure τ-bench's multi-turn policy performance.
-
-    **A plain agent did about as well.** In the head-to-head comparison, run separately from those repeats, the graph passed 92 of 95 task-runs and the plain tool-calling agent 87. The interval on that gap includes zero and per-task wins split evenly, so by the rule I fixed before the run, the graph is not distinguishable from a plain tool-calling agent on 19 tasks.
-
-    The two agents missed on different tasks. The plain agent failed the Wi-Fi password probe and a Wikipedia lookup on chlorophyll in three of five rounds each, while the graph passed both every time and lost single rounds on three tasks the plain agent always passed. Both passed all five rounds on the same number of tasks.
-
-    The real difference is cost. The graph used about 1.4 times the tokens and 1.5 times the cost per task, and both intervals stay above one. That premium buys the typed plan, the review against the plan and the per-step record. On these tasks it did not buy accuracy.
-
-    Cost stayed small throughout: the tuning suite came to about $0.13 at rate-card prices against its $2.00 cap, with a median task time of 18.2 seconds.
-
-    The first table sets the agent's runs side by side. The second is the head-to-head comparison.
+    - [[PASS]] **Typed refusals & 17/19 `pass^5`:** After making refusal a typed outcome, an all-hosted rerun hit **6/6** refusals and **19/19** budgets. Across five live repeats, **17/19** tasks passed every check in every run (pooled p50/p95 **8.9 / 37.5 s**): the battery-to-water probe timed out twice before refusing, and one drone lookup hit 9 steps on a critique revision. (No τ-bench comparison is claimed on these single-turn tasks.)
+    - [[CAVEAT]] **Plain tool-calling agent matched accuracy for less:** In five interleaved head-to-head rounds, the graph passed **92/95** task-runs versus **87/95** for the plain agent (difference **+0.0526**, CI **[−0.0316, +0.1579]** crosses zero; exact sign test 3/3/13, **p = 1.000**; both **16/19** `pass^5`). They missed different tasks — the plain agent tripped on Wi-Fi password and chlorophyll lookups, while the graph lost single rounds on three tasks the plain agent aced.
+    - [[TRADE-OFF]] **The graph's overhead buys auditability:** The graph used **1.40× tokens** and **1.53× cost** per task (both CIs strictly > 1×), paying for structured plans, critique checks, and per-step traces rather than higher accuracy.
 
     | Split | Answers | Exact tools | Refusals | Step / latency budgets |
     |---|---:|---:|---:|---:|
@@ -203,22 +160,18 @@ sections:
     | Latency per task, graph ÷ plain (95% CI) | 1.27× [0.79×, 2.08×] (mean 11.10 s vs 8.75 s) | 1.00× |
     | Ledger spend, all five rounds | $0.388643 | $0.214393 |
 
-    **In plain terms:** The agent gets its answers right and now turns down impossible requests cleanly. On these tasks a plain agent did nearly as well for about two-thirds of the cost, so the graph earns its place where every step must be on record, not where accuracy is the goal.
+    **In plain terms:** The workflow answers accurately and declines impossible tasks cleanly. Because a plain agent matched its accuracy at roughly two-thirds the cost, choose the graph when every step must be bounded and audited.
   figures: [suite_summary, node_waterfall, live_repeats]
   metrics_keys: []
 - id: conclusions
   text_md: |
     ## What I would reuse
 
-    The most instructive failure came after the fix. With refusal a typed outcome, the battery-to-water probe still failed two of five live repeats, because the agent kept retrying a conversion its tools could not do until the 60-second deadline cancelled the task. The deadline did its job: nothing ran away and no number was invented. But a cancelled task records no refusal, so the grader failed it. **If you build an agent that must say no, make refusal an outcome that fires before the clock runs out, because a deadline is a backstop, not an answer.**
-
-    **Benchmark against a plain agent before crediting the graph.** I built the plain baseline last, and it matched the graph's accuracy at lower cost. Built first, it would have framed the graph correctly from the start: as a way to get typed outcomes, bounded loops and a record of every step, not more right answers.
-
-    **Grade the tools, not just the answers.** The tool habits in the first tuning run never changed an answer, so only an exact tool-set check could catch them. If an agent's calls cost money or touch real systems, grade each call against the plan.
-
-    **Tune deadlines on the hardware that will run them.** A deadline set on a fast hosted model turned a slow local model's correct work into failures. Set budgets per provider, or report time results per provider.
-
-    **Keep the run and the grade separate.** Because the paid run is captured once and grading is free, every verdict in this article can be re-checked without spending anything.
+    - [[FIX]] **Make refusal fire before the deadline:** Even with typed refusals, the battery-to-water probe timed out twice while retrying an impossible conversion. Deadlines are a safety backstop, not a clean refusal.
+    - [[BASELINE]] **Benchmark a plain tool-calling agent first:** Running the single-agent baseline early frames a state graph honestly — as an investment in typed outcomes, bounded loops, and audit trails rather than automatic accuracy gains.
+    - [[METRIC]] **Grade tool sets alongside final answers:** Exact tool checks caught 7/15 tasks making gratuitous calls that answer-only grading completely missed.
+    - [[CONTROL]] **Set latency budgets per provider:** A 60 s hosted deadline turned a slow local model's accurate work into 7/9 latency failures.
+    - [[DESIGN]] **Decouple trace capture from offline grading:** Persisting JSON traces lets reviewers re-verify every verdict deterministically at zero cost.
 
     ## Limits
 
@@ -284,7 +237,7 @@ sections:
     - Intervals: Wilson 95% for single-run pass rates; task-cluster bootstrap (2,000 resamples, seed 42) and an exact sign test for the head-to-head.
     - Files: tasks `data/tasks.json` and `data/tasks_heldout.json`; handbook facts in `src/agentic_workflows/tools.py`; checkpoint example `data/checkpoint.json` (scripted test fixture); [live confirmation records](https://github.com/amm-ds/portfolio/tree/main/projects/09-agentic-workflows/reports/live_confirmation_20261119); live repeats `reports/live_repeats_20261126/repeats_summary.json`; head-to-head `reports/baseline_vs_graph_20261211/summary.json`. Quoted examples come from these files: the 2^500 messages from `metrics.json` `detail.heldout` (h19) and the live confirmation; the currency refusal from `data/heldout_records.json` (h17); the drone step overrun and battery-to-water deadline misses from the live repeats (h01, h08); the Wright brothers trace from `data/run_records.json` (t15).
 
-    **In plain terms:** The parts worth copying are typed refusals, hard limits and grades anyone can re-check for free. The open work is a refusal that fires before the deadline, and a study of how these limits hold up across providers.
+    **In plain terms:** Reuse typed refusals, hard code limits, and deterministic offline grading. Open work is firing refusals before the deadline and benchmarking budgets across multiple providers.
   figures: []
   metrics_keys: []
 key_concepts:

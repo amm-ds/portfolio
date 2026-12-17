@@ -18,26 +18,18 @@ working showcase on the standard platform
 >
 > [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/09-agentic-workflows)
 
-Ask my agent for an exact answer it cannot compute, and the right reply is
-no. One held-out task asks it to use its calculator for 2^500, and the
-calculator rejects exponents above 64 by design. In the first recorded run,
-the agent hit that guard twice and stopped with an error message. It invented
-no number, yet the grader failed it, because an error is not a refusal. So I
-made refusal a typed outcome, and in a later all-hosted live run all six
-impossible requests ended in a clean, recorded no.
+This project builds a **typed Plan → Execute → Critique agent workflow** with
+code-enforced step/latency/spend limits, persisted human-approval checkpoints,
+and deterministic offline grading across 34 tasks over a 12-doc synthetic field
+handbook plus Project 01's read-only Wikipedia index.
 
-Real work is a chain of dependent steps, and a mistake in the middle corrupts
-everything after it. That is why I built this agent as an explicit typed graph
-rather than one prompted loop. It plans, calls only the tools its plan names,
-reviews its work against the plan, retries within fixed bounds, and pauses at
-a human checkpoint before consequential runs. A deterministic harness grades
-every run on answers, exact tool sets, step counts and time, with cost and
-latency budgets per task, and one arm searches project 01's real Wikipedia
-index.
-
-The twist came last. A plain tool-calling agent with the same tools and limits
-was about as accurate on the held-out tasks, and cheaper. What the graph buys
-is an audit trail, not a higher score.
+In the first recorded held-out run, an impossible `2^500` request tripped the
+calculator guard and exited as an error rather than a clean refusal; promoting
+refusal to a first-class typed outcome lifted an all-hosted rerun to 6/6 clean
+refusals and 17/19 `pass^5` across five live repeats. In an interleaved
+head-to-head comparison, a plain tool-calling agent with identical tools and
+limits matched pass rate at roughly two-thirds the cost — showing that the state
+graph buys an audit trail and hard bounds rather than higher accuracy.
 
 ## Example trace
 

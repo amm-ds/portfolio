@@ -13,23 +13,19 @@
 
 [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/11-data-engineering)
 
-pandas silently lost 1,658 taxi trips. The city's zone table gives trips that
-start outside New York the borough "N/A", pandas's CSV reader took that text
-for a missing value, and the group-by dropped every row that carried it. There
-was no error. I caught it only because three other engines answered the same
-question and pandas came back one borough short.
+This project benchmarks **four Python analytical data engines — pandas 2.3.3,
+Polars (lazy), DuckDB (SQL), and built-in sqlite3** — across ten realistic
+file-analytics tasks over one checksum-pinned month of New York yellow-taxi
+trips (2,964,624 rows from January 2024): Parquet read, CSV read, daily
+group-by, zone join, daily top-N window, filtered scan, string group-by,
+distinct sort, Parquet write, and 31-file Hive-partitioned read.
 
-So this benchmark checks answers before it reports speed. I ran ten everyday
-data tasks over one pinned month of New York yellow-taxi trips, 2,964,624 of
-them from January 2024, on pandas 2.3.3, Polars (lazy), DuckDB (SQL) and the
-sqlite that ships with Python. The tasks are a parquet read, a CSV read, a
-per-day group-by, a zone join, a top-N-per-day window, a filtered scan, a
-string group-by, a distinct sort, a parquet write and a 31-file partitioned
-read. Every engine returns canonical rows, and after the timed runs I compare
-them across engines row for row. Python's sqlite cannot read parquet or CSV
-itself, so each sqlite task loads the file into an in-memory database inside
-the timed cell. Loading is included but not timed separately, so the sqlite
-numbers measure the whole load-plus-query workflow.
+Every engine returns canonical rows checked row for row after timing — a parity
+gate that caught pandas silently dropping 1,658 trips because its default CSV
+reader treated the zone table's literal `"N/A"` borough (*Outside of NYC*) as
+missing. Because stdlib sqlite cannot read Parquet or CSV directly, each timed
+sqlite cell loads the file into an in-memory database before querying; loading
+is included inside each cell and not timed separately.
 
 The engines also do not perform identical physical reads: pandas reads all
 eight projected columns, while Polars, DuckDB, and sqlite prune to the columns

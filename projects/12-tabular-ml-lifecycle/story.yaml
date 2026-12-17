@@ -12,37 +12,34 @@ short_version: "The LightGBM I serve forecasts hourly Capital Bikeshare rentals 
 sections:
 - id: background
   text_md: |
-    My first forecast of hourly bike rentals had two quiet bugs. Its lag features, the counts from an hour, a day and a week earlier, counted rows instead of hours. After a 36-hour hole in the data in October 2012, "one hour ago" read a count from a day and a half earlier. A pruning rule also dropped the better of two near-identical temperature columns.
+    This project builds a **full tabular ML and deep-learning lifecycle** forecasting hourly **Capital Bikeshare** rentals in Washington, D.C. from two years of weather and calendar data, benchmarking classical trees against a hand-written PyTorch MLP under strict temporal validation and data-quality gates.
 
-    I forecast Capital Bikeshare demand in Washington, D.C., against a planner's habit: expect the count from the same hour last week. Fixing both bugs made my neural network worse and the boosted trees (LightGBM) better, so the model I serve changed.
+    - [[DATA]] **UCI Bike Sharing hourly panel:** **17,379** checksum-pinned hourly rows (2011–2012, 165 missing hours), split strictly by time into training, an 8-week validation window, and a frozen 8-week test window (**1,344** hours).
+    - [[BUG]] **Two silent defects flipped the winner:** Version 1 shifted lags by row position (drifting up to **36 hours** across an October 2012 outage) and dropped `atemp`, the stronger temperature feature. Fixing both lifted LightGBM (**25.37 → 23.76**) and hurt the MLP (**25.43 → 27.16**), shifting selection to LightGBM.
+    - [[RESULT]] **23.8 MAE vs 73.0 floor (−49.2 gain):** On the frozen test window, served LightGBM beats same-hour-last-week by **49.2 rentals/hour** (hourly 95% CI **44.4 to 54.0**; day-block and week-block intervals also clear zero).
+    - [[CAVEAT]] **Single city & unequal tuning:** Evidence covers one fleet over two years with binary holiday flags, and LightGBM received 50 HPO trials against one fixed MLP configuration.
 
     ```diagram 12-lifecycle-pipeline
     ```
 
-    Every stage replays from one seeded pipeline, and none reads the last eight weeks before they are scored.
+    Every stage replays deterministically from one seed, and no modelling choice touches the final eight weeks.
 
-    On those eight weeks, scored once, the served LightGBM misses by **23.8** rentals an hour against 73.0 for last week's count. The gain of 49.2 rentals an hour has a 95% interval of 44.4 to 54.0 by hourly resampling; resampling whole days or weeks widens it, but it stays above zero. It is one city over two years.
-
-    **In plain terms:** The tree model cuts the error of repeating last week to about a third, and getting the date arithmetic right decided which model to trust.
+    **In plain terms:** Tuned LightGBM cuts hourly bike-forecast error to roughly a third of repeating last week, and fixing timestamp lag arithmetic decided which model deserved to ship.
   figures: []
 - id: objectives
   text_md: |
-    The cheapest way to make a forecast look good is to compare it with a rule nobody uses, then keep whichever model scores best on the test weeks. I ruled out both before training anything. The bar is the count from the same hour last week, the seasonal naive floor, because it already carries the daily and weekly rhythm a planner leans on. The model is chosen on a separate validation window that ends where the test weeks begin.
+    Comparing against an irrelevant baseline or picking whichever model wins on test turns evaluation into overfitting. Five rules were fixed before fitting any model:
 
     ```diagram auto-12-tabular-ml-lifecycle-1
     ```
 
-    Both questions in the diagram, whether a model clears the floor and whether the hand-written network keeps up with the trees, lead to the same last check: where the forecast is still wrong.
+    Both core questions — clearing the seasonal floor and testing whether a hand-written neural network keeps pace with trees — terminate in an error map showing where the forecast fails.
 
-    **Beat the floor by more than noise.** The score is mean absolute error (MAE), the average miss in rentals per hour. A lower MAE alone is not enough, because a few unusual weeks can flatter any model. The gain over the floor needs a paired bootstrap interval that excludes zero, with both models scored on exactly the same resampled hours.
-
-    **Choose on validation, score the test weeks once.** Hyperparameter search, early stopping and the choice of model all read the eight weeks before the test window. The final eight weeks give each candidate one score. Anything scored on them later, such as the regularization ablation, is a diagnostic and never picks a winner.
-
-    **Make every model earn its place.** The ladder climbs from the floor through a linear model (ridge) and a random forest to tuned LightGBM and a small neural network, a multilayer perceptron (MLP) whose training loop I wrote by hand. A more complex model has to beat the simpler ones on validation, or it adds nothing.
-
-    **Show where it is wrong.** An average hides structure, so the served model's errors are mapped by hour, season and weather. A planner needs to know which hours not to trust.
-
-    **Make it repeatable.** Every run uses one fixed seed, LightGBM runs deterministically on one thread, and the network shuffles with a seeded generator, so a rerun reproduces each score.
+    - [[BASELINE]] **Clear the seasonal-naive floor beyond noise:** Every candidate faces same-hour-last-week on MAE (rentals/hour), requiring paired bootstrap intervals that exclude zero.
+    - [[CONTROL]] **Validation-only selection:** HPO, early stopping, and winner choice read only the 8-week validation slice; later regularization ablations are post-freeze diagnostics and never select a model.
+    - [[APPROACH]] **Earned complexity ladder:** Ridge → Random Forest → Optuna-tuned **LightGBM** → hand-written **PyTorch MLP** (hour embedding, Huber loss, dropout, weight decay, early stopping).
+    - [[METRIC]] **Diagnose residual structure:** Errors map by hour, season, and weather so planners know which hours to distrust.
+    - [[CONTROL]] **Deterministic replay:** Seed 42, single-threaded LightGBM, and seeded PyTorch shuffling make every score reproducible.
 
     | Target | Threshold | Result on the frozen test window |
     |---|---|---|
@@ -54,20 +51,16 @@ sections:
   figures: []
 - id: data
   text_md: |
-    The data is the University of California, Irvine (UCI) Bike Sharing series: 17,379 hourly rows from Capital Bikeshare in Washington, D.C., across 2011 and 2012. Each row holds the hour's rental count, the calendar and the weather. The download is pinned by checksum, and the [dataset card](https://amm-ds.github.io/portfolio/data-registry/bike-sharing/) records its source and terms. A seeded synthetic twin with the same columns lets the automated tests run the whole pipeline without network access.
+    The **UCI Bike Sharing** hourly series spans **17,379 rows** across 2011–2012 (checksum-pinned per [the dataset card](https://amm-ds.github.io/portfolio/data-registry/bike-sharing/)), paired with a seeded synthetic twin for offline CI.
 
     ```diagram auto-12-tabular-ml-lifecycle-2
     ```
 
-    The real file and the twin pass through the same checks before the split, so the tests exercise the exact path the real data takes.
+    Both real and synthetic files run through identical validation gates before splitting so tests exercise the exact production code path.
 
-    Two columns had to go first. The counts of casual and registered riders sum exactly to the target, so a model given them would be reading the answer. Both are dropped when the file loads.
-
-    The harder property is that the series has holes. Of the hours in the two years, 165 are missing, most of them early in the first year, plus one 36-hour hole at the end of October 2012 that falls inside the validation window. Twenty-six data-quality checks run before any model and cap missing hours at 2% of rows, so the series passes. A gap check says nothing about what a lag feature does with a gap, though, and that is where the first bug lived.
-
-    The corrected rule is simple. A lag reads the count at exactly its hour, and if that hour is missing, the lag is unknown. Rows with an unknown lag leave the training and validation windows, 250 and 43 rows respectively. The test window keeps every hour, and its 28 unknown lag values are filled with the training median, so every model is scored on identical hours.
-
-    Time decides every split. The final eight weeks are the test window, the eight before them are validation, and everything earlier is training, after a one-week warm-up that gives each row its weekly lag. The table shows each window before and after the unknown-lag rule.
+    - [[CONTROL]] **Leakage columns dropped at load:** `casual` and `registered` sum identically to total rentals and are stripped immediately upon ingestion.
+    - [[BUG]] **165 missing hours & timestamp-joined lags:** Twenty-six DQ gates cap missing hours at 2%, passing the series despite a **36-hour October 2012 gap** inside validation. Joining lags strictly on `timestamp - h` turns missing references into `NaN`: unknown-lag rows drop from train (**250**) and validation (**43**), while test keeps all **1,344** hours with **28** missing lags median-imputed from training.
+    - [[SPLIT]] **Strict chronological 8-week windows:** After a 1-week lag warm-up, training takes everything prior to the final 16 weeks, validation takes weeks −16 to −8, and test takes the final 8 weeks once.
 
     | Window | Hours | After the unknown-lag rule | Used for |
     |---|---:|---:|---|
@@ -77,23 +70,23 @@ sections:
   figures: []
 - id: eda
   text_md: |
-    The first chart I made looked wrong. Average rentals by hour, one panel per season, showed spring as the quietest season and winter peaking almost as high as summer. The dates explain it: the dataset's season codes run one season early. Its "spring" covers 21 December to 20 March, and its "winter" covers 23 September to 20 December.
+    Exploratory charts uncovered a dataset quirk, commuter periodicity, and a collinear temperature pair:
 
-    The model never uses the season code, because the month already enters as a feature, but the error maps do. Every season name in this article therefore carries the dataset's meaning, and the late-December test days fall under "spring".
-
-    Every panel shows the same commuter shape: a morning peak at 8 a.m. and an evening peak at 5 to 6 p.m. That rhythm is why the hour enters as a point on a circle, so that 11 p.m. sits next to midnight, and why the lags look back exactly one hour, one day and one week.
-
-    Temperature matters, but it cannot stand in for the calendar: at the same temperature, demand differs from one season to the next. Two temperature columns are near-duplicates, though. The measured temperature and the feels-like temperature correlate at r = 0.99, so the pruning rule had to drop one of them, and it dropped the wrong one.
-
-    Scale chose the metric. Counts fall to a handful of rentals in the small hours, where a percentage error explodes, so the headline is MAE in rentals per hour. Percentage error (MAPE) is reported with its denominator floored at one rental, and root mean squared error (RMSE), which punishes large misses more, is secondary.
+    - [[FINDING]] **Shifted UCI season codes:** UCI labels 21 Dec–20 Mar as *"spring"* and 23 Sep–20 Dec as *"winter"*. Models use month rather than season code, while residual maps keep UCI's season labels (putting late-December test days in *"spring"*).
+    - [[DESIGN]] **Bimodal commuter peaks:** Clear **8 a.m.** and **5–6 p.m.** peaks drive cyclical hour encodings (`sin`/`cos`) and exact **1 h, 24 h, and 168 h** lags.
+    - [[FINDING]] **Near-duplicate temperatures (`r = 0.99`):** Measured `temp` and feels-like `atemp` correlate at **0.99**, requiring deterministic pruning — where v1 dropped the stronger column by mistake.
+    - [[METRIC]] **MAE over MAPE:** Near-zero overnight counts explode percentage errors, making **MAE** primary, RMSE secondary, and MAPE floored at 1 rental.
   figures: [rentals_by_hour_season, temp_vs_rentals, correlation_heatmap]
 - id: training
   text_md: |
-    The lag bug was one line long. The first version built "the count h hours ago" by shifting the column h rows, which is correct only when no hour is missing, and in this series 165 are. Any row whose look-back window spans a gap reads too far back. After the October 2012 hole the drift reaches 36 hours.
+    Fixing two subtle v1 pipeline bugs reversed which model led validation and changed the artifact deployed in [Project 13](https://amm-ds.github.io/portfolio/projects/13-model-serving/).
 
-    ### Lags that count hours, not rows
+    ### Timestamp lags and corrected temperature pruning
 
-    The fix joins each lag on its timestamp, so a missing hour gives an unknown value instead of borrowing an earlier row. The excerpt shows both versions. The old branch's own comment gives the bug away: it shifts by k steps, and a step is a row, not an hour.
+    - [[BUG]] **Row-shift lags drifted 36 hours:** Shifting by row position (`shift(h)`) broke across the 165 missing hours; joining on `timestamp - h` guarantees exact wall-clock lookbacks.
+    - [[FIX]] **Keep higher mutual information (`atemp`):** Feels-like temperature (`atemp`, MI **0.161**) outscores `temp` (**0.153**); v1 inverted the comparison and kept `temp`. Permutation importance cannot separate correlated twins, while both methods rank **168 h, 1 h, and 24 h lags** first (**15 of 16** features retained).
+
+    Compare the timestamp-joined branch against the old positional-shift branch whose own comment exposed the assumption:
 
     ```python
     if lag_mode == "timestamp":
@@ -109,44 +102,20 @@ sections:
 
     Excerpt from [features.py](https://github.com/amm-ds/portfolio/blob/main/projects/12-tabular-ml-lifecycle/src/tabular_ml_lifecycle/features.py).
 
-    ### Keeping the more informative twin
+    ### Model ladder and why the winner flipped
 
-    The second bug was a flipped comparison. Mutual information, a measure of how much a feature reveals about the target, ranks feels-like temperature slightly above measured temperature, 0.161 against 0.153. The rule was meant to keep the higher-scoring member of a correlated pair and dropped it instead. The corrected rule keeps feels-like temperature.
-
-    A second method could not settle the pair. Permutation importance, the rise in validation error when one feature is shuffled, credits measured temperature with about three rentals and feels-like temperature with slightly less than nothing. That is typical of near-duplicates: shuffle one copy and the model still has the other. The two methods agree on what matters most. The week-ago, hour-ago and day-ago counts rank first under both, followed by the hour of day, and fifteen of the sixteen candidate features enter the ladder.
-
-    ### The ladder
-
-    Each rung has to beat the one below it on validation. Repeating last week scores 62.4 there, ridge 56.6 and a random forest 36.2. LightGBM, tuned by a time-boxed Optuna search, reaches 31.9.
-
-    The network is the rung I wrote by hand. It feeds the hour through a small learned embedding beside the standardized numeric features, trains with a Huber loss that softens very large errors, and uses dropout, weight decay and early stopping against overfitting. Early stopping restores the best validation epoch rather than the last: the run stopped ten epochs after its best one and went back to it, at 35.1.
-
-    Training error keeps falling to about 21 while validation error stalls, the gap the regularization controls exist to close. The learning curves cannot answer the opposite question, whether more rows would help, because both models' curves turn non-monotone at the full training set.
-
-    ### Which model the fixes favoured
-
-    Before the fixes, the network and LightGBM were level on validation, separated by a fraction of a rental and well inside the noise. The network led, so the protocol served it, and on the test weeks it scored 25.43.
-
-    Rerun on the corrected recipe with everything else unchanged, the two moved in opposite directions. LightGBM's test error fell from 25.37 to 23.76, and the network's rose from 25.43 to 27.16.
-
-    Paired on the same test hours and resampled by whole days, both shifts exclude zero: the network lost about 1.7 rentals an hour and LightGBM gained about 1.6. I do not have a tested explanation for why the network lost ground.
-
-    On validation the corrected LightGBM now leads 31.9 to 35.1, and the paired interval on that gap excludes zero, so there is no tie to break. That is why LightGBM is the served model, and why my [model-serving API](https://amm-ds.github.io/portfolio/projects/13-model-serving/) serves LightGBM too.
+    - [[APPROACH]] **Validation progression:** Seasonal naive **62.4** → Ridge **56.6** → Random Forest **36.2** → **LightGBM (Optuna HPO) 31.9**, ahead of the hand-written **PyTorch MLP at 35.1** (restoring best epoch 16 after patience 10 while train MAE kept dropping toward ~21; learning curves turn non-monotone at full data).
+    - [[RESULT]] **Opposite shifts on test:** Before the fixes, the MLP led a statistical tie and served at **25.43** test MAE. After the fixes, **LightGBM improved 25.37 → 23.76 (−1.61)** while **MLP worsened 25.43 → 27.16 (+1.73)** — both day-block paired shifts excluding zero, giving LightGBM a decisive validation margin (**31.9 vs 35.1**).
   figures: [mi_lollipop, mlp_loss_curves, learning_curves]
   metrics_keys: [seasonal_naive, ridge, random_forest, lightgbm_hpo, mlp]
 - id: evaluation
   text_md: |
-    The lag bug also broke the yardstick. The seasonal naive floor is itself a lag, last week's count, so in the first run it read the wrong hours too and scored 83.2 on the test weeks. Rebuilt on timestamps, it scores 73.0. A floor that is too easy to beat inflates every gain, and this one had inflated the headline gain from 49.2 to 57.8.
+    Because the seasonal-naive floor is itself a 168-hour lag, v1's positional bug inflated the floor too (**83.2 → 73.0**), exaggerating the apparent gain (**57.8 → 49.2**). Five controls bound every claim:
 
-    **The test weeks could leak into the choice.** Validation makes every choice, and the test weeks give each candidate one score. The regularization ablation was scored on them only after the freeze, and those scores are labelled diagnostics. They never pick a variant.
-
-    **Neighbouring hours are not independent.** A busy evening tends to sit next to other busy evenings, so resampling single hours overstates how much evidence eight weeks hold. The primary interval resamples hours. As a sensitivity check, I also resample whole 24-hour and 168-hour blocks, keeping each day or week intact for both models. The week-block interval rests on only eight blocks, so it is coarse, and none of these intervals measures the uncertainty of choosing the model.
-
-    **The floor might be the weakest naive rule available.** It is. Same-hour-yesterday scores 64.1 on the test weeks and the previous hour 65.5, both better than last week's 73.0.
-
-    Against yesterday, the strongest of the three, LightGBM still gains 40.3 rentals an hour. Every interval on that gain excludes zero, and the widest, by day blocks, runs from 29.7 to 52.3.
-
-    **The comparison is unequal, in one direction.** LightGBM got a 50-trial search capped at four minutes, while the network got one configuration fixed by hand before the run. Part of LightGBM's lead is tuning effort, so this is a verdict on tuned trees against one fixed network, not on deep learning.
+    - [[FIX]] **Timestamp-aligned floor:** Rebuilding same-hour-last-week on exact timestamps sets an honest **73.0** bar.
+    - [[CONTROL]] **Day-block & week-block sensitivity:** Because hourly errors are serially correlated, **24-hour** and **168-hour** paired block bootstraps sit beside hourly resampling; all three clear zero (week-block **33.0 to 63.8** across 8 blocks).
+    - [[BASELINE]] **Stronger naive comparators:** Same-hour-yesterday (**64.1**) and previous-hour (**65.5**) both beat same-hour-last-week; LightGBM still beats yesterday by **40.3 rentals/hour** (day-block CI **29.7 to 52.3**).
+    - [[CAVEAT]] **Unequal tuning & strict freeze:** LightGBM got 50 Optuna trials (240 s cap) against one hand-fixed MLP config — disclosed rather than hidden. Post-freeze regularization ablations never override validation selection.
 
     | Way the score could mislead | Control | What it found |
     |---|---|---|
@@ -155,28 +124,15 @@ sections:
     | Serial dependence | Day-block and week-block resampling beside the hourly interval | All three intervals exclude zero; week block 33.0 to 63.8 |
     | A weak floor | Score two stronger naive rules | Gain over same-hour-yesterday 40.3, day-block interval 29.7 to 52.3 |
     | Unequal tuning | Disclosed, not corrected | 50 trials for LightGBM, one fixed configuration for the network |
-
-    The charts beside this section show each model's single test score against the three naive rules, where the served model's errors cluster by hour, season and weather, and how its misses grow with demand.
   figures: [model_comparison, residual_heatmap, residual_vs_fitted]
 - id: results
   text_md: |
-    LightGBM wins clearly, against an honest bar. On the final eight weeks, scored once after validation had already chosen it, the served LightGBM misses by **23.8** rentals an hour against 73.0 for the same hour last week. The paired gain is 49.2 rentals an hour, with a 95% interval of 44.4 to 54.0 from hourly resampling. Resampled by whole days the interval is 37.4 to 61.2, and by whole weeks 33.0 to 63.8. All three exclude zero, and the block intervals are the more cautious reading.
+    On the frozen 8-week test window, validation-selected **LightGBM** scores **23.8 MAE** (**23.76**) against **73.0** for same-hour-last-week — a paired gain of **49.2 rentals/hour** (hourly 95% CI **44.4 to 54.0**; 24-hour block **37.4 to 61.2**; 168-hour block **33.0 to 63.8**).
 
-    The gain is smaller than the first run's because the corrected floor is harder to beat, not because the model got worse. Four behaviours sit behind the average.
-
-    **It misses most in holiday week.** The worst cell on the error map is 5 p.m. on the late-December days the dataset codes as spring, which the model over-forecasts by 61 rentals on average. Holidays reach the model only as a yes-or-no flag, so my reading is that it sees a week of absent commuters as an ordinary week. That is a hypothesis, and holiday features are the test.
-
-    **It splits by time of day and by weather.** In the rest of the test window, the dataset's "winter", mornings run the other way, under-forecast by up to 32 rentals in the early-morning rush. Evenings in poor weather are over-forecast by up to 45, while some midday hours in middling weather are under-forecast by up to 35.
-
-    **It runs low when demand is high.** Across the test window the average residual, actual minus forecast, is +4.3 rentals, so the model leans low. The lean grows with demand: for forecasts between 300 and 600 rentals, it averages +13.7.
-
-    **A better network exists on paper, and I did not ship it.** The regularization ablation switches dropout, weight decay and early stopping on and off, eight variants in all. With dropout and weight decay both off, the network scored 29.5 on validation, ahead of the served LightGBM's 31.9. It was never a candidate. The network's configuration was fixed before the ablation ran, and promoting a variant found by a search the other models never got would be choosing on a different contest. It needs its own frozen run, which is next on the roadmap. The ablation also shows that the controls interact: early stopping helps when dropout is off and hurts when it is on.
-
-    The network does keep one edge. Its percentage error is lower, 47.7% against 53.3%, which points to relatively better accuracy on quiet hours, while LightGBM wins on average error and on large misses.
-
-    One caveat covers all of this. It is one bike system in one city over two years and four seasons, with holidays as simple flags, and the test weeks are a single stretch of November and December. The intervals measure noise within that stretch, not how the model would do on another fleet, another year or a summer test window. Transfer is plausible and unmeasured.
-
-    The table gives each candidate's validation score, which chose the model, and its single test score.
+    - [[MISS]] **Late-December holiday evenings are the biggest blind spot:** At 5 p.m. in UCI *"spring"* (late December), LightGBM over-forecasts by **61 rentals** on average — likely because binary holiday flags cannot distinguish holiday-week commute drops from normal weekdays (hypothesis for next iteration).
+    - [[FINDING]] **Time-of-day & high-demand under-prediction:** Non-holiday winter mornings under-forecast by up to **32 rentals**, poor-weather evenings over-forecast by up to **45**, and overall residuals lean **+4.3** low (widening to **+13.7** for 300–600 rental hours).
+    - [[NOTE]] **Stronger ablation MLP left unshipped by contract:** Turning dropout and weight decay off in the 2×2×2 post-freeze ablation reached **29.5** validation MAE (ahead of LightGBM's **31.9**). Because it was never a pre-freeze candidate, it stays unshipped pending its own frozen run. The shipped MLP still holds lower **MAPE** (**47.7% vs 53.3%**) on quiet hours.
+    - [[LIMIT]] **Single-fleet scope:** Results cover one city across two years with a Nov–Dec test stretch; transfer to summer or other fleets is unmeasured.
 
     | Candidate | Validation MAE | Test MAE | Test RMSE | Test MAPE |
     |---|---:|---:|---:|---:|
@@ -186,25 +142,18 @@ sections:
     | **LightGBM, tuned (served)** | **31.94** | **23.76** | **37.10** | **53.3%** |
     | MLP, hand-written loop | 35.13 | 27.16 | 40.42 | 47.7% |
 
-    The charts beside this section show the eight ablation variants on validation and each model's change from the first run to the corrected recipe.
-
-    **In plain terms:** Plan with this forecast on ordinary days, and treat holiday weeks and the busiest hours with suspicion, because that is where it misses. The next gain is more likely to come from better holiday features than from a different model.
+    **In plain terms:** Trust this forecast on regular commuter days, and treat holiday weeks and peak-rush hours cautiously. Better holiday features will likely matter more than switching model families.
   figures: [ablation_dotplot, sensitivity_pruning_lags]
 - id: conclusions
   text_md: |
     ## What I would reuse
 
-    The bug that changed my served model lived in one line and broke nothing visible. A lag built by shifting rows is correct only on a complete series, and nothing in an ordinary pipeline checks that the series is complete. Here it cost the network its lead and handed the floor an easy score. The test that now guards it builds a series with a three-hour gap and checks that the hour after the gap has no "one hour ago" value. **If you build lag features on real timestamps, join on the timestamp and test the join on a series with a hole in it.**
+    - [[BUG]] **Join lags on wall-clock timestamps and unit-test a gap:** Positional `shift(h)` silently drifted 36 hours across missing timestamps and inverted the served winner. Adding a 3-hour-gap unit test catches it on day one.
+    - [[CONTROL]] **Test feature-selection rules in code, not comments:** One unit test asserting the higher-MI column survives would have caught v1's inverted temperature pruning immediately.
+    - [[BASELINE]] **Expect naive floors to share lag bugs:** Fixing timestamp lags moved the floor by 10.2 MAE — changing the headline gain more than swapping models did.
+    - [[DECISION]] **Keep post-freeze diagnostics out of selection:** Even when an ablation MLP hit 29.5 validation MAE, holding the pre-registered freeze keeps selection honest until a fair equal-budget rerun.
 
-    **Write the selection rule as a test, not a comment.** The pruning rule said "keep the more informative copy" and the code did the opposite. A test now asserts that the higher-scoring member of the pair survives, which is a check that costs one line.
-
-    **Build the floor from the same code as everything else, and expect it to share your bugs.** The floor is a lag, so the lag bug made it too easy to beat. Rebuilding it moved the headline gain more than switching the served model did.
-
-    **Keep diagnostics out of selection, even when they look better.** The best ablation variant beat the served model on validation and was still not promoted, because no other model got that search. A challenger earns its place in a frozen run of its own.
-
-    **Price the comparison you are actually making.** LightGBM got a tuning search and the network got one configuration. Equal budgets are the fairer test, and the next round gives the network its own search.
-
-    Outside work points the same way. [Grinsztajn et al. (NeurIPS 2022)](https://arxiv.org/abs/2207.08815) find tree-based models state of the art on medium-sized tabular data. [TabArena](https://arxiv.org/abs/2506.16791) finds gradient-boosted trees still strong, foundation models leading on small IID datasets, and cross-model ensembles advancing the state of the art. [TabPFN-TS](https://arxiv.org/abs/2501.02945) reports the strongest covariate-informed results on fev-bench and competitive univariate results on GIFT-Eval. I ran no foundation-model or cross-model ensemble baseline, so the network's loss here is consistent with that evidence and is not a general verdict on deep learning.
+    External literature aligns with this picture ([Grinsztajn et al. 2022](https://arxiv.org/abs/2207.08815), [TabArena](https://arxiv.org/abs/2506.16791), [TabPFN-TS](https://arxiv.org/abs/2501.02945)); no foundation-model or cross-model ensemble arm was tested here, so the MLP's loss is not a blanket verdict on deep learning.
 
     ## Limits
 
@@ -283,7 +232,7 @@ sections:
     - **Compute:** seed 42 throughout; train stage `61.2 s` plus evaluate `14.3 s` on a recorded 16-core arm64 host, with torch pinned to one thread. Evaluation includes the eight deterministic post-freeze ablation refits. Lineage uses `_meta.git_sha` in `reports/metrics.json`.
     - **Examples quoted in this article:** season dates and hourly peaks from `reports/figures/rentals_by_hour_season.json` and the dataset's `season` codes; missing hours and the October 2012 gap from `data/feature_selection.json` (`leakage_policy`, `nan_lag_policy`); the lag excerpt from `src/tabular_ml_lifecycle/features.py`; the three-hour-gap test from `tests/test_sensitivity.py::test_timestamp_lags_join_on_wall_clock_hours` and the pruning test from `test_variant_pruning_keeps_the_higher_mi_member`; MI and permutation scores from `data/feature_selection.json`; the ladder and loss curves from `reports/train_runs.json`; residual cells from `reports/figures/residual_heatmap.json` and `residual_vs_fitted.json`; the first-run comparison from `reports/sensitivity_pruning_lags.json`.
 
-    **In plain terms:** Keep LightGBM as the forecast to beat, and hold any challenger, including the better network variant, to the same frozen test window and the same rules. The open questions are holiday weeks and other cities.
+    **In plain terms:** Keep LightGBM as the forecast to beat, and hold every challenger — including the stronger ablation MLP — to the same frozen protocol. Holiday weeks and cross-city transfer remain the open work.
   figures: [bootstrap_ci]
 roadmap:
 - status: shipped

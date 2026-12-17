@@ -37,28 +37,28 @@ figure_captions:
 sections:
 - id: background
   text_md: |
-    At one cent per email, mailing every customer beats any model I built. That is an awkward finding for a project about choosing who gets an email, and it is the most useful thing the project found.
+    This project builds an **uplift modeling and causal policy-evaluation pipeline** on the canonical **64,000-customer Hillstrom randomized email experiment** (Mens email, Womens email, and no-email control). It tests whether targeting customers by predicted incremental conversion beats both random sends under a fixed budget and mailing the entire list at **$0.01/email**.
 
-    In March 2008 a retailer split its customers at random between a men's merchandise email, a women's email and no email. Because chance decided who got what, the gap between the groups is what the email caused. I ranked customers by that gap, their uplift, and priced each ranking as revenue from the extra purchases minus the cost of each send.
+    - [[DATA]] **Hillstrom randomized snapshot:** **64,000** customers across three equal arms (~21,300 each), pinned by checksum; primary policy economics run on the **42,613-customer** Mens-vs-control contrast with five-fold out-of-fold scoring.
+    - [[APPROACH]] **Causal rankers + paired bootstraps:** Five-fold cross-fitted **response**, **T-learner**, and **X-learner** models are priced at **$114/extra conversion** minus send cost, judged by 1,000 paired row bootstraps and a **$0.005–$0.50** cost sweep.
+    - [[RESULT]] **Beats random at 25% budget, loses to full mail at $0.01:** Within a 25% budget, the T-learner beats random by **+$2,812** (+70%, paired 95% CI **+$718 to +$4,767**), yet mailing everyone earns **$9,265 more** (CI **−$13,125 to −$5,808**).
+    - [[CAVEAT]] **Targeting only pays at higher send costs:** In sample-scale dollars, top-25% targeting overtakes full mail above **~$0.30/email** (~$0.60 rescaled), and all three learners remain statistically tied on Qini curve area.
 
     ```diagram 10-uplift-judging
     ```
 
-    Every policy faced the same randomized customers, the same prices and the same resampled intervals.
+    Every policy is graded on the exact same randomized customers, dollar assumptions, and paired resamples.
 
-    With a budget for a quarter of the list, my best ranking, a T-learner, beat a random quarter by **$2,812** (70%) on the 42,613 customers in the men's-email comparison, with a paired interval of +$718 to +$4,767. Mailing everyone still earned $9,265 more. In these sample-scale dollars the top quarter beats mailing everyone only once a send costs about 30 cents, and my three learners cannot be told apart on ranking quality.
-
-    **In plain terms:** When email is almost free, send it to everyone. A targeting model earns its keep only when the budget is capped or each send costs real money.
+    **In plain terms:** When email is nearly free, send it to everyone. Uplift targeting earns its keep only when send volume is capped or each contact carries meaningful cost.
   figures: []
 - id: objectives
   text_md: |
-    The obvious way to choose who gets an email is to rank customers by how likely they are to buy. That list is full of people who would have bought anyway, so the email takes credit for sales it did not cause and the budget goes to customers who needed no persuading. I built the success rules around the extra purchases instead, and fixed them before scoring any policy.
+    Ranking customers by purchase probability fills the call list with sure things who would have bought anyway, crediting the campaign for unpersuaded sales. Four rules anchored the evaluation on **incremental conversions** before any policy was scored:
 
-    The first rule was that the experiment itself had to hold up. The three groups had to look alike before the campaign, and each needed enough customers to detect the effect I later measured. If either check failed, no model built on top could be trusted.
-
-    The second rule fixed the money. A policy earns $114 for each extra purchase, the average spend of customers who bought, and pays one cent per email. That is revenue rather than margin, because the 2008 file carries no product costs. I compare policies at a budget of a quarter of the list, because a capped budget is where choosing matters, and the recommended policy is whichever earns the most at that budget, whatever its ranking score says.
-
-    The third rule was about certainty. Every gap between two policies gets a 95% interval from 1,000 paired bootstrap resamples, in which the same resampled customers score every policy, and a claim counts only when its interval clears zero. The fourth rule was that the verdict had to survive a change of price, so I swept the send cost from half a cent to 50 cents.
+    - [[CONTROL]] **Verify experiment integrity first:** Randomized arms must balance on pre-campaign spend and clear statistical power before trusting any downstream causal model.
+    - [[METRIC]] **Judge policies on budget-constrained dollars:** Each incremental conversion pays **$114** (observed converter revenue, not margin) minus **$0.01/email**; the recommended model is whichever earns the most at a **25% budget**, regardless of Qini area.
+    - [[CONTROL]] **Paired bootstrap significance:** Every policy contrast carries a 1,000-resample paired 95% CI; only zero-excluding gaps count as established wins.
+    - [[DESIGN]] **Send-cost stress sweep:** Sweeping contact cost from **$0.005 to $0.50** tests where targeting actually overtakes full-list mailing.
 
     | Rule, fixed before scoring | Result |
     |---|---|
@@ -70,38 +70,33 @@ sections:
   figures: []
 - id: data
   text_md: |
-    Each of the 64,000 rows is one customer as the retailer saw them before the campaign. It records months since their last purchase, prior-year spend, whether they had bought men's or women's merchandise, whether they were new, whether they bought by phone, on the web or both, and the type of area they lived in. One area type arrives spelled "Surburban", and I keep the upstream spelling rather than clean it. Three outcomes follow the campaign: whether the customer visited the site, whether they bought, and how much they spent.
+    The checksum-pinned March 2008 snapshot records **64,000 customers** with pre-campaign history (recency, prior-year spend, men's/women's purchase flags, newbie flag, channel, and area type — keeping upstream `"Surburban"` unedited) plus three post-campaign outcomes (visit, conversion, spend).
 
-    The file is pinned by its checksum, so the run fails loudly if the upstream copy ever changes. From it I build two frames. The two-arm frame keeps only the men's email and the no-email group, 42,613 customers, because one clean contrast keeps the money comparison readable and the men's email moved purchases most. The three-arm frame keeps all 64,000 customers, for reading each email separately and for choosing between them per customer.
+    - [[SPLIT]] **Two analysis frames from one snapshot:** The primary **two-arm frame** (**42,613** customers: Mens vs control) isolates policy economics on the stronger email; the **three-arm frame** (**64,000** customers) evaluates per-email lift and multi-arm channel selection.
+    - [[CONTROL]] **Strict pre-treatment features:** Treatment assignment and all three outcomes never enter the feature matrix, ensuring scores reflect only pre-campaign attributes.
 
     ```diagram auto-10-uplift-experimentation-3
     ```
 
-    The lineage shows why the headline and the per-email reads never share a dollar figure: they come from different frames of the same pinned file.
-
-    Models see only what was known before the campaign. The assignment and the three outcomes never enter a feature set, so a score can only reflect who a customer was before the email, never how they answered it.
+    Keeping two-arm and three-arm frames separate prevents mixing distinct dollar denominators across headlines and channel policies.
   figures: []
 - id: eda
   text_md: |
-    The emails moved visits by points and purchases by fractions of a point. About one customer in ten visited the site without an email, against nearly one in five after the men's email.
+    Initial checks verified randomization, set conversion as the primary target, and tested whether covariate adjustment sharpened precision:
 
-    Purchases sit on a different scale. The no-email group bought at 0.57%, the men's email lifted that to 1.25%, and the women's to 0.88%. Money attaches to purchases, so purchase became the outcome that decides policy, and the men's email, with the larger lift, became the headline contrast.
-
-    Before trusting any of those gaps, I checked that the groups started alike. Each holds about 21,300 customers, and their mean prior-year spend is within about two dollars of $242. Prior spend is the strongest pre-campaign signal in the file, so a broken randomization would most likely show there, and it does not.
-
-    Prior spend turned out to be a weak lever in a second way. CUPED, which subtracts the part of an outcome that pre-campaign data already predicts, left the effect unchanged and removed only 0.08% of the variance in purchases and 0.52% in visits. Adding recency as a second covariate barely moved either.
-
-    That null result settled where the experiment's precision comes from: size, not adjustment. Each arm holds about seven times the 3,063 customers a two-proportion test needs to detect the measured lift.
+    - [[FINDING]] **Strong visit lift, sparse purchase lift:** Visits rose from **10.6%** (control) to **18.3%** (Mens) and **15.1%** (Womens). Conversions sit an order of magnitude lower — **0.57%** control vs **1.25%** Mens and **0.88%** Womens — making conversion the financial outcome and Mens email the primary contrast.
+    - [[PASS]] **Clean randomization & ample power:** All three arms hold ~**21,300** customers with mean prior spend within **$2 of $242** — roughly **7×** the **3,063/arm** required for 80% power.
+    - [[MISS]] **CUPED variance reduction was negligible:** Adjusting with log prior-year spend left the effect unchanged and cut only **0.08%** of conversion variance (**0.52%** for visits; **0.12% / 0.95%** adding recency). Precision here comes from sample size, not covariate adjustment.
   figures: [eda_segment_profile, cuped_variance]
 - id: training
   text_md: |
-    A model that predicts who will buy is good at finding customers who would have bought anyway. That was my first ranking, the response model, and it is how most campaign scoring works. Its flaw shows up in money rather than in its curve. It has the largest Qini area of my three rankings, 13.01, measured between its curve of extra purchases and random targeting, yet at the quarter-list budget it earns $4,881 against $6,838 for the T-learner.
+    Standard propensity scoring (**response model**) scored the highest Qini area (**13.01**) yet earned only **$4,881** at the 25% budget versus **$6,838** for the T-learner. Modeling incremental lift directly fixed that gap:
 
-    The fix is to model the gap directly. A T-learner fits one purchase model on emailed customers and another on the no-email group, then scores each customer by the difference, an estimate of what the email adds for that person. The paired interval on the response model's shortfall runs from $48 to $3,617, so the T-learner's money edge is real, though its low end sits close to zero.
+    - [[APPROACH]] **T-learner & known-propensity X-learner:** The **T-learner** fits separate treatment and control purchase models and scores `mu1 - mu0`, beating the response model at 25% budget by a paired CI of **$48 to $3,617**. The **X-learner** imputes individual effects and blends with the known **0.5** randomization propensity (replacing a noisy fitted propensity model); on balanced 1:1 arms it still trailed (**5.70** Qini, CI spans zero).
+    - [[CONTROL]] **Complete 5-fold cross-fitting:** Every customer is scored strictly out-of-fold by models that never saw their row, failing loudly if any row goes unscored.
+    - [[CAVEAT]] **Three-arm planning dollars vs reality:** Picking each customer's highest predicted arm sends Mens to **76%**, Womens to **20%**, and none to **4%**, promising **$36.3k vs $30.1k** (Mens-only) on summed predicted uplift — a planning projection tested against observed outcomes in Evaluation.
 
-    The X-learner is built for experiments where one group is much smaller than the other. It imputes each customer's effect from the opposite group's model, fits a second model to those imputed effects, and blends the two by the chance of being emailed. An earlier version estimated that chance with its own model. Assignment here was a fair coin between two equal groups, so I replaced the estimate with the known 0.5 rather than add a noisy model of a number I already knew.
-
-    The excerpt shows both learners: the T-learner's score is the difference of its two predictions in the return value, and the X-learner's blend uses the fixed weight.
+    The learner block contrasts T-learner subtraction directly with the fixed-propensity X-learner blend:
 
     ```python
     # T-learner arms.
@@ -133,48 +128,26 @@ sections:
     ```
 
     Excerpt from [models.py](https://github.com/amm-ds/portfolio/blob/main/projects/10-uplift-experimentation/src/uplift_experimentation/models.py).
-
-    Even with the known weight, the X-learner trails, with a Qini area of 5.70 whose interval spans zero. Its design pays off when the groups are lopsided, and these are balanced, so I read the result as a poor fit for this experiment rather than a verdict on the method.
-
-    Every score is out of fold. A model that scores the customers it trained on looks better than it is, so I split the customers into five folds and score each fold with models trained on the other four. The run stops if any customer is left without a score, so every number downstream is graded on customers the scoring model never saw.
-
-    For the three-arm frame I trained one T-learner per email and let each customer take whichever email promised more, or none when neither promised a gain. That plan sends the men's email to 76% of customers, the women's to 20% and nothing to 4%.
-
-    The plan's own arithmetic sums predicted uplift, and by that measure it earns $36.3k at the quarter-list budget against $30.1k for sending only the men's email. Those are the model's dollars, graded by the model, and the evaluation tests them against what customers actually did.
   figures: [profit_frontier_multi_arm, recommended_arm_distribution]
 - id: evaluation
   text_md: |
-    How could these dollar figures mislead? I checked four ways, and one of them actually happened.
+    Four statistical traps can distort uplift valuations — and one reversed a projected $6k gain:
 
-    Two policies scored on the same customers share most of their noise, and comparing their separate intervals throws that away. The response model's money interval, $2,246 to $7,386, overlaps the T-learner's, $4,430 to $9,370, which suggests no difference. The paired bootstrap draws the customers once per resample and scores every policy on that same draw, so the shared noise cancels and the gap between the two clears zero.
+    - [[CONTROL]] **Paired bootstraps cancel shared noise:** Marginal intervals for response (**$2,246–$7,386**) and T-learner (**$4,430–$9,370**) overlap heavily; evaluating every policy on identical bootstrap draws isolates the real gap (**+$48 to +$3,617**).
+    - [[CAVEAT]] **Frame choice shifts Qini bounds:** Mens Qini (**12.03**) clears zero under two-arm resampling (**[0.77, 24.39]**) yet crosses zero under three-arm resampling (**[−0.47, 24.21]**), showing borderline curve-area evidence.
+    - [[MISS]] **Model planning overestimated channel choice:** Summing predicted uplift promised **+$6,152** for best-arm routing over Mens-only, yet observed **doubly robust (DR)** and **IPW** valuation put best-arm **−$2,962 behind** (CI **−$7,861 to +$2,006**). Planning projections stay strictly separated from observed results.
+    - [[LIMIT]] **Coarse individual calibration:** Across deciles, the top tenth predicted **2.5 percentage points** lift against **1.1 points** observed (**~2.25×** optimistic; overall spread 3–4× too wide), confirming the score sorts lists roughly without forecasting individual customer lift.
 
-    An interval also depends on what gets resampled. The men's-email ranking has one Qini score, 12.03, and two intervals. Resampling only the two-arm frame gives 0.77 to 24.39, while resampling all three arms together, as the per-email comparison does, gives one that starts just below zero. Neither is wrong, and together they say the ranking's lower bound sits near zero, so I treat the curve-area evidence as weak whichever version a reader picks.
-
-    The failure that actually happened was in the channel plan. Summing predicted uplift, the plan beat sending only the men's email by about $6,150. When I valued the same two policies on observed purchases, using doubly robust and inverse-propensity estimates with the known one-in-three assignment, the plan came out $2,962 behind, with an interval from −$7,861 to +$2,006. The plan's own arithmetic promised a gain that the observed outcomes do not support, so planning dollars and observed dollars live in separate tables, and only the observed ones count as results.
-
-    The last check asks whether a predicted effect means anything for one customer. Splitting the ranked list into tenths, the top tenth was predicted a lift of 2.5 percentage points and measured 1.1, about 2.25 times too optimistic, while the bottom tenth was predicted to lose purchases and measured a small, uncertain gain. The order is broadly right and the sizes are not, so the ranking can sort a mailing list but cannot promise how any one customer will respond.
-
-    **In plain terms:** Treat the ranking as a coarse sorting tool, not a forecast for each customer, and do not trust the model's own dollar estimates until an experiment confirms them.
+    **In plain terms:** Use uplift scores to rank a list, not to predict individual customer lift — and never trust model-summed dollar projections until confirmed on observed outcomes.
   figures: [uplift_by_decile, qini_per_arm]
 - id: results
   text_md: |
-    Targeting beat random, and mailing everyone beat targeting. On the men's-email comparison, the T-learner's top quarter beats a random quarter by **$2,812** (+70%) in revenue minus send cost, and the paired 95% interval runs from +$718 to +$4,767. Mailing all 42,613 customers earns $16,103, and the paired gap from the top-quarter policy to full mail is −$9,265, with an interval from −$13,125 to −$5,808. Both intervals clear zero, so both statements survive resampling.
+    On the **42,613-customer** Mens-vs-control contrast at a 25% budget, the **T-learner** beats random sends by **+$2,812** (+70%, paired 95% CI **+$718 to +$4,767**), capturing **~61 of 145** incremental conversions versus ~36 for random. Yet mailing everyone at **$0.01/email** earns **$16,103**, beating top-25% targeting by **$9,265** (paired CI **−$13,125 to −$5,808**).
 
-    The win over random is concentration. Among the customers who actually got the email, the top quarter of the ranked list accounts for about 61 of the 145 extra purchases the email caused, where a random quarter holds about 36.
-
-    Full mail wins because at one cent a send costs almost nothing, so every extra buyer further down the list is worth more than the postage to reach them. Raise the price and that changes. Trimming the list by a tenth starts to pay at 20 cents, and the top quarter alone beats mailing everyone above about 30 cents.
-
-    At 50 cents the top quarter still earns $1,618 while mailing everyone loses $4,777, which is where targeting separates a profit from a loss.
-
-    Those dollars carry one caveat that moves the break-even. Only half the customers in the comparison were emailed, so the extra purchases I can count come from the emailed half of each slice, while the send cost is charged on every customer in it. That sample-scale accounting understates the revenue of a real send by about half. Rescaled so that revenue and cost cover the same customers, the break-even roughly doubles to about 60 cents, and at one cent full mail still wins. I quote the sample-scale dollars because they are the ones the paired intervals were computed on.
-
-    The ranking beats random, but the learners cannot be told apart. Every paired difference in Qini area spans zero. On money at the budget the T-learner beats the response model narrowly, but its edge over the X-learner spans zero too. I recommend the T-learner because the rule fixed in advance picks the most money at the budget, not because it is a proven better ranker.
-
-    The same caution covers the second email. Per-customer channel choice beats random sends on observed purchases but not the men's email alone, as the evaluation shows, and the women's email has a weak ranking of its own, with a Qini interval that spans zero.
-
-    Three limits frame every dollar here. The $114 is revenue, not margin, and contact fatigue is not priced, so real margins would be thinner. The data are a single campaign, so the next one needs its own randomized no-email holdout before these numbers guide a send.
-
-    The first table prices each ranking at the quarter-list budget; the second gives the paired gaps the verdicts rest on, all from the same resamples of the two-arm frame.
+    - [[FINDING]] **Break-even depends directly on contact cost:** At $0.01/email, almost every incremental buyer covers postage. Trimming the bottom 10% starts paying at **$0.20/email**; top-25% targeting overtakes full mail above **~$0.30/email**, earning **$1,618 vs −$4,777** at **$0.50**.
+    - [[CAVEAT]] **Sample-scale accounting halves apparent break-even:** Because only half of the two-arm frame was emailed while send cost charges every targeted row, rescaling to full deployment doubles the break-even to **~$0.60/email** (leaving full mail even stronger at $0.01). Sample-scale dollars stay primary because paired CIs are computed on them.
+    - [[LIMIT]] **Learners tie on ranking; channel routing unproven:** Every paired Qini gap spans zero, and T-learner vs X-learner dollars span zero too; T-learner is recommended solely by the pre-fixed 25%-budget dollar rule. On three arms, Womens Qini spans zero and best-arm routing fails to beat Mens-only on observed DR/IPW.
+    - [[RISK]] **Revenue, not margin:** Valuing conversions at **$114** revenue omits product margin and contact fatigue, and a single March 2008 snapshot requires a fresh randomized holdout before guiding new spend.
 
     | Policy | Qini area [95% CI] | Revenue minus send cost at 25% budget [95% CI] | Gain over random |
     |---|---|---|---|
@@ -194,17 +167,17 @@ sections:
     | T-learner − X-learner, Qini area | [−5.88, 18.14] | not established |
     | response − X-learner, Qini area | [−5.37, 19.87] | not established |
 
-    **In plain terms:** Use the ranking when the budget is capped or postage is expensive. Expect it to sort the list roughly, not to settle which learner or which email is best.
+    **In plain terms:** Deploy uplift ranking when send budgets are capped or postage is costly. Treat it as a coarse list sorter, not a decisive verdict between learners or email variants.
   figures: [qini_curves, profit_frontier, cost_sensitivity]
   metrics_keys: []
 - id: conclusions
   text_md: |
     ## What I would reuse
 
-    - **Choose the policy on money at a fixed budget, and write that rule down first.** My response model had the largest Qini area and still earned less than the T-learner at the budget. With the rule fixed in advance, the curve explains the choice instead of making it.
-    - **Value a plan on observed outcomes before quoting it.** Summed predicted uplift said per-customer channel choice gained about $6,150 over the men's email alone. Doubly robust and inverse-propensity estimates on the randomized outcomes could not tell it apart from sending one email, and their point estimates pointed the other way.
-    - **Make revenue and cost cover the same customers, or label the scale on every dollar.** In a two-arm experiment only the emailed half produces countable lift, and charging postage on the full slice halves the apparent break-even.
-    - **Check the experiment before the model.** Balance and power are what make every later dollar causal. Here the groups matched on prior spend and each arm held about seven times the customers the measured lift needed.
+    - [[DECISION]] **Lock the budget-dollar decision rule first:** The response model posted the highest Qini area yet lost to the T-learner on dollars at the 25% budget. Fixing the dollar rule in advance prevents post-hoc metric shopping.
+    - [[CONTROL]] **Validate multi-arm plans on observed DR/IPW outcomes:** Summed predicted uplift promised +$6,152 for channel routing that observed doubly robust valuation turned into −$2,962 (CI crosses zero).
+    - [[METRIC]] **Align revenue and cost denominators explicitly:** Charging postage across treated + control rows while counting lift only on treated rows halves the apparent break-even; label sample-scale vs population-scale on every dollar.
+    - [[CONTROL]] **Audit randomization and power before modelling:** Verified balance (~$242 prior spend) and 7× required power are what make every downstream causal number credible.
 
     ## Limits
 
@@ -277,7 +250,7 @@ sections:
     - **Power:** two-proportion test at 5% significance and 80% power. **CUPED:** log prior-year spend; the multivariate version adds recency.
     - **Worked examples and their sources:** arm sizes, visit and conversion rates and prior spend from `reports/figures/eda_segment_profile.json`; policy ladder, paired intervals, cost sweeps (`analysis.cost_sensitivity.rows`, `analysis.cost_sensitivity.population_scale`), deciles (`analysis.deciles`) and CUPED from `reports/metrics.json` `analysis`; per-email AUUC, observed DR/IPW and planning from `reports/metrics.json` `multi_arm`; the top-quarter concentration from `t_learner.profit_at_budget` and `random.profit_at_budget` (value + 10,653 × $0.01, divided by $114); column list and the "Surburban" spelling from `docs/data-registry/hillstrom.md`; the learner excerpt from `src/uplift_experimentation/models.py`; the superseded X-learner row from `reports/metrics.json` at commit `2c23aa20`.
 
-    **In plain terms:** The experiment is sound and the ranking is useful when sends are capped or costly. Before spending on it, rerun with a fresh no-email holdout and real margins.
+    **In plain terms:** The experiment is sound and uplift ranking helps whenever sends are capped or expensive. Before committing spend, run a fresh randomized holdout with real product margins.
   figures: []
 key_concepts:
 - '**Uplift versus response modeling:** Uplift scores the extra purchase an email causes. A response model predicts purchases,

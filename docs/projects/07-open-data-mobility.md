@@ -12,17 +12,18 @@ trips) + NOAA GHCN-Daily weather · **Status:** flagship — complete
 >
 > [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/07-open-data-mobility)
 
-At the evening peak, the average Manhattan taxi zone sees more than a hundred
-pickups an hour. In the Bronx, the busiest hour of the day averages fewer than
-one per zone. A dispatcher staging cars an hour ahead must plan for both, and the
-usual rule is simple: expect what happened at this hour yesterday.
+This project builds a **next-hour urban mobility demand forecaster and p90
+staffing band** across all 265 New York City taxi zones from 41.2 million 2024
+yellow-taxi trips joined with Central Park weather. Demand spans more than 100
+pickups per zone-hour at Manhattan's evening peak down to under one per zone in
+the Bronx, challenging a dispatcher's same-hour-yesterday rule across every
+regime.
 
-I built a forecast to beat that rule in every city taxi zone. It counts each
-yellow-taxi pickup by zone and hour, adds Central Park weather, and trains a tree
-model (LightGBM) to predict the next hour, plus an upper band to staff to. On
-October to December, months no tuning step ever saw, it beats the rule by 18.1%,
-short of the 20% I set before training. The band is on target everywhere except
-for pickups recorded outside New York City.
+On the held-out October–December window, served LightGBM cuts MAE by 18.1%
+against aligned same-hour-yesterday — clear of noise, yet short of the 20%
+target set before training. The p90 staffing band hits 90.9% city-wide coverage,
+falling short only on the catch-all bucket of trips recorded outside New York
+City.
 
 The map shows why one city-wide number cannot describe every zone: demand piles
 up in Manhattan and at the airports, and most zones barely register.

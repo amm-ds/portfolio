@@ -12,20 +12,17 @@
 > 49.2 rentals an hour (95% CI 44.4–54.0). Fixing two lag and pruning bugs is why
 > it, not my neural network, is served.
 
-My first forecast of hourly bike rentals had two quiet bugs. Its lag features,
-the counts from an hour, a day and a week earlier, counted rows instead of
-hours. The series has missing hours, so after a 36-hour hole in October 2012
-the feature called "one hour ago" read a count from a day and a half earlier. A
-pruning rule meant to keep the more informative of two near-identical
-temperature columns dropped it instead.
+This project builds an **end-to-end tabular ML and deep-learning lifecycle** for
+hourly Capital Bikeshare demand in Washington, D.C. (17,379 UCI hourly rows),
+benchmarking Ridge, Random Forest, Optuna-tuned LightGBM, and a hand-written
+PyTorch MLP against same-hour-last-week under 26 data-quality checks and a
+frozen 8-week test window.
 
-I built the forecast for Capital Bikeshare in Washington, D.C., from public
-data, and its job is to beat the rule a planner would use by habit: expect the
-count from the same hour last week. Fixing both bugs made my hand-written
-neural network worse and the tuned boosted trees (LightGBM) better, so the
-model I serve changed. The lifecycle around it is the other deliverable: a
-pinned download, 26 data-quality checks, a written feature-selection contract,
-a seeded five-model ladder, and a test window no choice touches.
+Fixing two silent defects from v1 — positional `shift()` lags that drifted up to
+36 hours across an October 2012 outage, and an inverted pruning rule that
+dropped `atemp` instead of `temp` — worsened the MLP (25.43 → 27.16) and
+improved LightGBM (25.37 → 23.76), shifting the validation-selected served model
+to LightGBM.
 
 [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/12-tabular-ml-lifecycle)
 

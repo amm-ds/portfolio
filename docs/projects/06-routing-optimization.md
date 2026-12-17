@@ -9,21 +9,18 @@
 
 > My route planner trades trucks for distance. On 56 benchmark days with time windows, it lands 4.23% above the best published distance in about a second, with 3.73 more trucks on average. On 5 days it drives less than the published plan and still loses: fewer trucks rank first.
 
-My search finds a shorter route than the best published plan on five of the 56
-days, and it is still worse on every one of them, because it uses more trucks.
-On one of those days it needs eight trucks where the published plan needs two.
-The benchmark ranks fleet size before distance, so the shorter plan loses.
+This project benchmarks an **eight-rung solver ladder for vehicle routing with
+time windows (VRPTW)** across all 56 standard Solomon 100-customer instances:
+one depot, delivery time windows, and truck load limits, with every route
+validated in code before scoring.
 
-I built a ladder of route planners for the standard Solomon benchmark: one
-depot, 100 customers a day, each with a delivery time window, and trucks with a
-load limit. Every plan passes a code check for load and windows before it is
-scored. The top rung, adaptive large neighbourhood search (ALNS), removes and
-reinserts customers across trucks. It averages 4.23% more distance than the
-SINTEF best-known plans (95% bootstrap interval 3.22% to 5.28%) in about 1.1 s
-per day, with 3.73 more trucks on average. SINTEF best-known routes are
-published fleet-first references, not distance-only optimality certificates, so
-distance and fleet size are reported together: adding vehicles can shorten
-distance, and either number alone hides the trade.
+The top heuristic rung, adaptive large neighbourhood search (ALNS), averages
+4.23% above SINTEF best-known distances (95% bootstrap CI 3.22% to 5.28%) in
+about 1.1 s per day, while using 3.73 more trucks on average. On five of the 56
+days ALNS drives shorter than the published plan yet still loses under SINTEF's
+fleet-first convention because it deploys more trucks (on R211, eight trucks
+against the published two). Distance and fleet size are therefore reported
+together throughout.
 
 The C101 plan below is what a checked one-second answer looks like: one more
 truck than the published plan, at 3.77% more distance.

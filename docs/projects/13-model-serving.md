@@ -15,19 +15,18 @@
 
 [Case study source and figure specs on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/13-model-serving)
 
-When I turned project 12's bike-rental forecaster into a web service, I
-expected the model to be the slow part. Published benchmarks time one LightGBM
-prediction at tens of microseconds, yet my service takes about 2 ms to answer a
-single request. The model, it seems, is the cheap part (not profiled, see
-Limits).
+This project packages **Project 12's bike-demand LightGBM model** into a
+production **FastAPI service** supporting both native LightGBM and ONNX Runtime
+behind one schema, readiness warm-up gate, and container build. Every timing is
+gated by exact training reproduction (23.7636 test MAE, 0.0 difference) and
+float32-scaled export parity across 512 probe rows (2.6e-4 max-abs gap).
 
-I rebuilt the model from its recipe, exported a copy to ONNX, a portable model
-format, and served both behind one FastAPI service. Nothing was timed until two
-gates passed: the rebuild had to reproduce the original test error exactly, and
-the export had to match the original's predictions. Then a paired, warmed,
-seeded load test measured both backends on the same request bytes. The reusable
-asset is that procedure; the absolute numbers, curve shapes and paired deltas
-are one laptop's observations, to re-measure on the target deployment.
+Under thread-matched localhost load testing (1 thread per backend, 5 repeats),
+single-request p50 is 1.7 ms native and 1.4 ms ONNX — suggesting HTTP/JSON/ASGI
+handling likely dominates tens-of-microseconds tree compute (unprofiled; see
+Limits). The reusable asset is this gated serving and benchmarking procedure;
+absolute timings and curve shapes belong to one laptop and should be re-measured
+on target hardware.
 
 The latency chart is the headline: both backends answer a single request in
 under 2 ms, and latency climbs with concurrency once the driver and the service

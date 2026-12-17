@@ -19,24 +19,22 @@ the standard platform
 
 ## What the numbers say
 
-Before I published this benchmark, I ran its headline measurement again, and
-it did not hold. My rule, written in advance, allowed the rerun's throughput to
-differ by 10%. It came back 20.5% faster, on a newer Ollama build with other
-heavy jobs on the laptop, so the gate returned STOP and I did not rerun the
-rest of the grid. Every number on this page describes one original run that I
-could not reproduce.
+This project benchmarks **seven local open-weight LLM setups** on an
+Apple-silicon MacBook across **19 concurrency cells (760 structured JSON-schema
+requests, zero failures)**. Before publication, a pre-set reproducibility gate
+re-measured the headline cell against a ±10% drift tolerance; it drifted +20.5%
+faster on a newer Ollama build under heavy background load, returning **STOP**
+and halting the rest of the rerun. Every figure on this page therefore describes
+one original run that did not reproduce on the upgraded host.
 
-That run sent 760 requests to seven local builds of open-weight models on one
-MacBook, at one, two, four and eight requests in flight, and none failed. The
-task was eight short general-knowledge questions I wrote myself, each answered
-in the same small structured format, so the measurements describe that task,
-not production traffic.
+The task consists of eight short general-knowledge prompts answered in one
+strict JSON schema, so measurements characterize that bounded workload rather
+than open-ended production traffic.
 
-The fastest build was a 4-bit mixture-of-experts model that uses about 3B of
-its 35B parameters per token. With one request at a time, 95% of its answers
-finished within 0.81 s, and it produced about 7× the tokens per second of a
-dense 32B model. Every build also passed both of my answer checks on every
-request, so the run shows which build is fastest, not which answers best.
+The fastest build was a 4-bit mixture-of-experts model activating ~3B of its 35B
+parameters per token: 0.81 s p95 at concurrency 1 and ~7× the throughput of
+dense Qwen 32B. Every build scored 1.00 on both bounded answer checks, so the
+benchmark ranks speed among passing builds rather than answer quality.
 
 Load did not buy throughput. Aggregate tok/s is flat for gemma4, gpt-oss and
 qwen3:32b and falls for the qwen3.6 MoE (67.7 → 50.2) as concurrency rises.
