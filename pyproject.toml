@@ -39,7 +39,7 @@ dev = [
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-extend-exclude = ["site", "apps/showcase-web/node_modules", "apps/showcase-web/dist", "projects/14-llm-finetuning/src/llm_finetuning/vendor"]
+extend-exclude = ["site", "apps/showcase-web/node_modules", "apps/showcase-web/dist", "projects/14-llm-finetuning/src/llm_finetuning/vendor", "projects/03-anomaly-detection/src/anomaly_detection/vendor/tsb_ad"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "S", "C901", "ASYNC", "PERF", "PLR1714", "PLW0603", "PLW1510", "PLW2901"]
@@ -169,7 +169,7 @@ warn_unused_configs = true
 # it at runtime); type-check source only. Standalone application templates have
 # their own lockfiles, venvs, and strict mypy runs; their isolated dependencies
 # are not in the root venv, so the root sweep excludes them.
-exclude = ["tests/", "apps/agent-chat/", "apps/document-intelligence/", "projects/14-llm-finetuning/src/llm_finetuning/vendor/"]
+exclude = ["tests/", "apps/agent-chat/", "apps/document-intelligence/", "projects/14-llm-finetuning/src/llm_finetuning/vendor/", "projects/03-anomaly-detection/src/anomaly_detection/vendor/tsb_ad/"]
 
 [[tool.mypy.overrides]]
 module = ["portfolio_core.*", "portfolio_eval.*"]

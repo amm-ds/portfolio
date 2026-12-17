@@ -134,6 +134,7 @@ dependencies = [
     { name = "portfolio-eval" },
     { name = "scikit-learn" },
     { name = "scipy" },
+    { name = "statsmodels" },
     { name = "typer" },
 ]
 
@@ -146,6 +147,7 @@ requires-dist = [
     { name = "portfolio-eval", editable = "libs/portfolio-eval" },
     { name = "scikit-learn", specifier = ">=1.5" },
     { name = "scipy", specifier = ">=1.10" },
+    { name = "statsmodels", specifier = ">=0.14" },
     { name = "typer", specifier = ">=0.12" },
 ]
 

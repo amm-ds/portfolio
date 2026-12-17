@@ -374,10 +374,7 @@ def nab_v2_tsbad(
     """Phase D external check on TSB-AD-U-Eva (327 non-NAB files, single guarded read)."""
     config = get_config()
     jobs = _validate_n_jobs(n_jobs, config.nab_v2.n_jobs)
-    from anomaly_detection.nab_v2_tsbad import (  # type: ignore[import-not-found]
-        prepare_tsbad_manifest,
-        run_nab_v2_tsbad,
-    )
+    from anomaly_detection.nab_v2_tsbad import prepare_tsbad_manifest, run_nab_v2_tsbad
 
     if prepare:
         manifest = prepare_tsbad_manifest(config)
