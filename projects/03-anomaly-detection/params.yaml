@@ -16,3 +16,35 @@ n_estimators: 300
 lof_neighbors: 20
 hpo_trials: 30
 calibration_min_context: 30
+
+nab_v2:
+  nab_commit: ea702d75cc2258d9d7dd35ca8e5e2539d71f3140
+  split_manifest: manifests/nab_v2_split.json
+  reports_subdir: nab_v2
+  probation_percent: 0.15
+  probation_cap_rows: 750
+  refit_every_frac: 0.10
+  max_fit_rows: 20000
+  ocsvm_max_fit_rows: 5000
+  n_jobs: 8
+  period_candidates_hours: [24.0, 168.0]
+  period_min_acf: 0.2
+  subseq_len_bounds: [8, 256]
+  mp_history_rows: 10000
+  scale_floor_frac: 0.001
+  if_n_estimators: 200
+  pca_variance: 0.9
+  pca_max_components: 10
+  paa_segments: 16
+  cusum_clip: 10.0
+  paging_window_days: 14.0
+  paging_trim_frac: 0.005
+  threshold_update_hours: 1.0
+  near_tie_f1: 0.01
+  cv_folds: 4
+  n_boot: 2000
+  bootstrap_seed: 42
+  random_band_seeds: 16
+  vus_max_buffer: 100
+  vus_buffer_step: 2
+  vus_n_thresholds: 250

@@ -9,7 +9,7 @@ from datetime import date
 from pathlib import Path
 from typing import Literal
 
-from portfolio_core.schemas import RunConfig
+from portfolio_core.schemas import PortfolioBaseModel, RunConfig
 from pydantic import Field, field_validator
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -18,6 +18,41 @@ ModelName = Literal["isolation_forest", "lof", "ocsvm"]
 
 ALLOWED_MODELS: tuple[str, ...] = ("isolation_forest", "lof", "ocsvm")
 SIGNALS: tuple[str, ...] = ("cpu", "mem", "latency_ms")
+
+
+class NabV2Config(PortfolioBaseModel):
+    """Configuration for the NAB v2 causal streaming protocol."""
+
+    nab_commit: str = "ea702d75cc2258d9d7dd35ca8e5e2539d71f3140"
+    split_manifest: str = "manifests/nab_v2_split.json"
+    reports_subdir: str = "nab_v2"
+    probation_percent: float = Field(default=0.15, gt=0, lt=1)
+    probation_cap_rows: int = Field(default=750, gt=0)
+    refit_every_frac: float = Field(default=0.10, gt=0, le=0.5)
+    max_fit_rows: int = Field(default=20_000, gt=0)
+    ocsvm_max_fit_rows: int = Field(default=5_000, gt=0, le=5_000)
+    n_jobs: int = Field(default=8, ge=1, le=8)
+    period_candidates_hours: list[float] = Field(default_factory=lambda: [24.0, 168.0])
+    period_min_acf: float = 0.2
+    subseq_len_bounds: tuple[int, int] = (8, 256)
+    mp_history_rows: int = Field(default=10_000, gt=0)
+    scale_floor_frac: float = 0.001
+    if_n_estimators: int = 200
+    pca_variance: float = 0.90
+    pca_max_components: int = 10
+    paa_segments: int = 16
+    cusum_clip: float = 10.0
+    paging_window_days: float = 14.0
+    paging_trim_frac: float = 0.005
+    threshold_update_hours: float = 1.0
+    near_tie_f1: float = 0.01
+    cv_folds: int = 4
+    n_boot: int = 2_000
+    bootstrap_seed: int = 42
+    random_band_seeds: int = 16
+    vus_max_buffer: int = 100
+    vus_buffer_step: int = 2
+    vus_n_thresholds: int = 250
 
 
 class AnomalyConfig(RunConfig):
@@ -69,6 +104,7 @@ class AnomalyConfig(RunConfig):
     snapshot_date: date = Field(
         default=date(2024, 1, 1), description="Snapshot date recorded on the dataset contract."
     )
+    nab_v2: NabV2Config = Field(default_factory=NabV2Config)
 
     @field_validator("windows")
     @classmethod
@@ -125,3 +161,11 @@ class AnomalyConfig(RunConfig):
     @property
     def figures_dir(self) -> Path:
         return self.reports_path / "figures"
+
+    @property
+    def nab_v2_reports_path(self) -> Path:
+        return self.reports_path / self.nab_v2.reports_subdir
+
+    @property
+    def nab_v2_split_path(self) -> Path:
+        return self.resolve(self.nab_v2.split_manifest)

@@ -271,6 +271,31 @@ def nab_vus() -> None:
         )
 
 
+@app.command("nab-v2-seal")
+def nab_v2_seal() -> None:
+    """Seal the 58-series NAB v2 DEV/SEALED split manifest and checksum sidecar."""
+    from datetime import UTC, datetime
+
+    from portfolio_core.io import sha256_of
+
+    from anomaly_detection.nab_corpus import seal_split
+
+    config = get_config()
+    manifest = seal_split(config, datetime.now(UTC))
+    digest = sha256_of(config.nab_v2_split_path)
+    dev = manifest["counts"]["dev"]
+    sealed = manifest["counts"]["sealed"]
+    typer.echo(
+        f"sealed nab_v2 split -> {config.nab_v2_split_path} (sha256={digest})\n"
+        f"DEV:    series={dev['series']} with_windows={dev['series_with_windows']} "
+        f"windows={dev['windows_total']} kept={dev['windows_kept']} "
+        f"clipped={dev['windows_clipped']} dropped={dev['windows_dropped']}\n"
+        f"SEALED: series={sealed['series']} with_windows={sealed['series_with_windows']} "
+        f"windows={sealed['windows_total']} kept={sealed['windows_kept']} "
+        f"clipped={sealed['windows_clipped']} dropped={sealed['windows_dropped']}"
+    )
+
+
 @app.command()
 def nsl() -> None:
     """NSL-KDD production track: fetch, map, and run the transfer probe."""
