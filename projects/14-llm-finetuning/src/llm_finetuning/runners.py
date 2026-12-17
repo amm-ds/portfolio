@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import yaml  # type: ignore[import-untyped]
 
 from llm_finetuning.baselines import Prediction, run_arm, run_f0
 from llm_finetuning.config import Params
@@ -32,10 +33,19 @@ from llm_finetuning.runtime import Generator, HostedGenerator, MlxGenerator, war
 from llm_finetuning.seal import append_access_log, load_sealed
 from llm_finetuning.sql_eval import CompareMode, grade
 from llm_finetuning.train_dpo import adopt, build_pairs_for_item
-from llm_finetuning.train_lora import CheckpointEval, emit_lora_config, select, write_lora_config
+from llm_finetuning.train_lora import (
+    CheckpointEval,
+    effective_sft_schedule,
+    emit_lora_config,
+    select,
+    write_lora_config,
+)
 
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 _TRAIN_LOSS_RE = re.compile(r"Iter\s+(\d+):\s+Train loss\s+([0-9.eE+-]+)")
 _VAL_LOSS_RE = re.compile(r"Iter\s+(\d+):\s+Val loss\s+([0-9.eE+-]+)")
+_TABLE_TRAIN_RE = re.compile(r"^\s*(\d+)\s+([0-9.eE+-]+)\s+[▼▲·\-=]\s+[0-9.]+")
+_TABLE_VAL_RE = re.compile(r"^\s*(\d+)\s+val\s+([0-9.eE+-]+)\s+[0-9.]+s\b")
 _PEAK_MEM_RE = re.compile(r"Peak mem\s+([0-9.]+)\s*GB", re.IGNORECASE)
 _CKPT_NAME_RE = re.compile(r"^(\d+)_adapters\.safetensors$")
 _R5_DEVIATION = {
@@ -487,17 +497,18 @@ def _build_sft_dataset(
 def _parse_train_log(
     log_path: Path,
 ) -> tuple[list[dict[str, float | int]], list[dict[str, float | int]], float]:
-    """Parse Iter train-loss, val-loss, and peak GPU memory (GB) from an mlx-lm training log."""
+    """Parse train-loss, val-loss, and peak GPU memory (GB) from an mlx-lm training log."""
     train_curve: list[dict[str, float | int]] = []
     val_curve: list[dict[str, float | int]] = []
     peak_mem_gb = 0.0
     if not log_path.exists():
         return train_curve, val_curve, peak_mem_gb
-    for line in log_path.read_text(encoding="utf-8", errors="replace").splitlines():
-        m_tr = _TRAIN_LOSS_RE.search(line)
+    for raw_line in log_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = _ANSI_RE.sub("", raw_line)
+        m_tr = _TRAIN_LOSS_RE.search(line) or _TABLE_TRAIN_RE.match(line)
         if m_tr:
             train_curve.append({"step": int(m_tr.group(1)), "loss": float(m_tr.group(2))})
-        m_va = _VAL_LOSS_RE.search(line)
+        m_va = _VAL_LOSS_RE.search(line) or _TABLE_VAL_RE.match(line)
         if m_va:
             val_curve.append({"step": int(m_va.group(1)), "loss": float(m_va.group(2))})
         m_pm = _PEAK_MEM_RE.search(line)
@@ -525,8 +536,20 @@ def _stream_subprocess(cmd: list[str], log_path: Path) -> tuple[int, str]:
                 tail.append(line)
                 if len(tail) > 40:
                     tail.pop(0)
-                if any(k in line for k in ("Iter ", "Val loss", "Saved ", "Peak mem", "Starting ")):
-                    print(f"  {line.rstrip()}", flush=True)
+                clean = _ANSI_RE.sub("", line)
+                if any(
+                    k in clean
+                    for k in (
+                        "Iter ",
+                        "Val loss",
+                        "Saved ",
+                        "Peak mem",
+                        "Starting ",
+                        "save  ",
+                        "val ",
+                    )
+                ) or _TABLE_TRAIN_RE.match(clean):
+                    print(f"  {clean.rstrip()}", flush=True)
         rc = proc.wait()
     return rc, "".join(tail)
 
@@ -709,6 +732,7 @@ def run_train_sft(
     dev_gen_dir = root / "data/generations/dev"
     dev_gen_dir.mkdir(parents=True, exist_ok=True)
 
+    _, eff_max_seq = effective_sft_schedule(params)
     ds_builder = build_dataset_fn or (
         lambda tr, dv, mid, rev, out, cur: _build_sft_dataset(
             tr,
@@ -717,7 +741,7 @@ def run_train_sft(
             rev,
             out,
             curated=cur,
-            max_seq_length=params.lora.common.max_seq_length,
+            max_seq_length=eff_max_seq,
         )
     )
     run_trainer = trainer_fn or _default_sft_trainer
@@ -760,6 +784,18 @@ def run_train_sft(
 
         if done_path.exists():
             done_doc: dict[str, Any] = json.loads(done_path.read_text(encoding="utf-8"))
+            log_file = adapter_dir / "train.log"
+            if (
+                not done_doc.get("train_loss_curve") or not done_doc.get("val_loss_curve")
+            ) and log_file.exists():
+                tr_c, va_c, pm_gb = _parse_train_log(log_file)
+                if tr_c:
+                    done_doc["train_loss_curve"] = tr_c
+                if va_c:
+                    done_doc["val_loss_curve"] = va_c
+                if pm_gb > 0 and not done_doc.get("peak_mem_gb"):
+                    done_doc["peak_mem_gb"] = pm_gb
+                done_path.write_text(json.dumps(done_doc, indent=2) + "\n", encoding="utf-8")
             print(f"[WP-4] Reusing completed SFT {run_cfg.id} from DONE.json", flush=True)
         else:
             if adapter_dir.exists():
@@ -770,7 +806,8 @@ def run_train_sft(
                 shutil.rmtree(adapter_dir)
             adapter_dir.mkdir(parents=True, exist_ok=True)
             print(
-                f"[WP-4] Training SFT {run_cfg.id} (rank={rank}, lr={lr}, iters={cfg['iters']})...",
+                f"[WP-4] Training SFT {run_cfg.id} (rank={rank}, lr={lr}, iters={cfg['iters']}, "
+                f"max_seq={cfg['max_seq_length']})...",
                 flush=True,
             )
             wall_s, peak_mem_gb, train_curve, val_curve = run_trainer(
@@ -779,6 +816,7 @@ def run_train_sft(
             done_doc = {
                 "run_id": run_cfg.id,
                 "iters": int(cfg["iters"]),
+                "max_seq_length": int(cfg["max_seq_length"]),
                 "wall_s": wall_s,
                 "peak_mem_gb": peak_mem_gb,
                 "config_sha256": sha256_file(cfg_path),
@@ -793,13 +831,14 @@ def run_train_sft(
                     flush=True,
                 )
 
+        run_iters = int(done_doc.get("iters", cfg["iters"]))
         ckpt_records, run_cands = _eval_sft_checkpoints(
             params,
             run_cfg.id,
             rank,
             run_cfg.adoptable,
             n_tr,
-            int(cfg["iters"]),
+            run_iters,
             adapter_dir,
             dev_gen_dir,
             dev_ex,
@@ -814,7 +853,8 @@ def run_train_sft(
                 "rank": rank,
                 "lr": lr,
                 "train": run_cfg.train,
-                "iters": int(cfg["iters"]),
+                "iters": run_iters,
+                "max_seq_length": int(done_doc.get("max_seq_length", cfg["max_seq_length"])),
                 "wall_s": float(done_doc.get("wall_s", 0.0)),
                 "peak_mem_gb": float(done_doc.get("peak_mem_gb", 0.0)),
                 "train_loss_curve": list(done_doc.get("train_loss_curve", [])),
@@ -876,6 +916,9 @@ def run_train_sft(
 
 
 def _default_dpo_trainer(cfg_path: Path, log_path: Path) -> float:
+    cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+    if isinstance(cfg, dict) and cfg.get("model"):
+        warm_hf_safetensors(str(cfg["model"]))
     t0 = time.perf_counter()
     rc, tail = _stream_subprocess(
         [sys.executable, "-m", "mlx_lm_lora.train", "-c", str(cfg_path)],
@@ -1064,8 +1107,6 @@ def run_dpo_stage(
         )
         return short_doc
 
-    import yaml  # type: ignore[import-untyped]
-
     iters = max(20, math.ceil(params.dpo.epochs * len(pairs) / 2))
     dpo_cfg = {
         "model": base_spec.hf_id,
@@ -1087,7 +1128,6 @@ def run_dpo_stage(
     dpo_cfg_path.write_text(yaml.safe_dump(dpo_cfg, sort_keys=False), encoding="utf-8")
     dpo_done = dpo_dir / "DONE.json"
     if not dpo_done.exists():
-        warm_hf_safetensors(base_spec.hf_id, base_spec.revision)
         wall_s = run_dpo_train(dpo_cfg_path, dpo_dir / "train.log")
         dpo_done.write_text(
             json.dumps({"iters": iters, "wall_s": wall_s}, indent=2) + "\n", encoding="utf-8"

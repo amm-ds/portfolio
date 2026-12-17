@@ -492,3 +492,38 @@ def test_dvc_yaml_train_sft_cmd_unchanged() -> None:
     """Test 6: cmd for train_sft in dvc.yaml is unchanged."""
     dvc = yaml.safe_load((PROJECT_ROOT / "dvc.yaml").read_text(encoding="utf-8"))
     assert dvc["stages"]["train_sft"]["cmd"] == "uv run python -m llm_finetuning.cli train-sft"
+
+
+def test_cut4_and_mlx_lm_032_ansi_log_parser(tmp_path: Path) -> None:
+    """Cut 4 caps SFT to 1 epoch & max_seq_length=1536; ANSI table logs parse loss curves."""
+    from llm_finetuning.runners import _parse_train_log
+    from llm_finetuning.train_lora import emit_lora_config
+
+    params = load_params(PROJECT_ROOT / "params.yaml")
+    params.compute_cuts = []
+    cfg_full = emit_lora_config(
+        params, run_id="R1", rank=16, lr=1e-4, data_dir=tmp_path, adapter_dir=tmp_path, n_train=100
+    )
+    assert cfg_full["iters"] == 50 and cfg_full["max_seq_length"] == 2048
+
+    params.compute_cuts = ["4"]
+    cfg_cut4 = emit_lora_config(
+        params, run_id="R2", rank=16, lr=2e-4, data_dir=tmp_path, adapter_dir=tmp_path, n_train=100
+    )
+    assert cfg_cut4["iters"] == 25 and cfg_cut4["max_seq_length"] == 1536
+
+    log_p = tmp_path / "train.log"
+    log_p.write_text(
+        "\x1b[38;5;244m     1\x1b[0m    \x1b[1;35mval\x1b[0m \x1b[1m4.467\x1b[0m    "
+        "\x1b[38;5;244m30.92s\x1b[0m\n"
+        "  \x1b[38;5;244m  25\x1b[0m    \x1b[1;32m0.730 ▼\x1b[0m    \x1b[1m   19\x1b[0m    "
+        "\x1b[38;5;244m  5.2k\x1b[0m\n"
+        "  \x1b[38;5;244m4247\x1b[0m    \x1b[1;35mval\x1b[0m \x1b[1m0.154\x1b[0m    "
+        "\x1b[38;5;244m38.97s\x1b[0m\n"
+        "  \x1b[38;5;244m4247\x1b[0m    \x1b[1;33m0.065 ▲\x1b[0m    \x1b[1m   14\x1b[0m    "
+        "\x1b[38;5;244m744.7k\x1b[0m\n",
+        encoding="utf-8",
+    )
+    tr, va, _ = _parse_train_log(log_p)
+    assert tr == [{"step": 25, "loss": 0.73}, {"step": 4247, "loss": 0.065}]
+    assert va == [{"step": 1, "loss": 4.467}, {"step": 4247, "loss": 0.154}]

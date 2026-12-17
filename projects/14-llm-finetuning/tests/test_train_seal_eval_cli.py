@@ -42,7 +42,8 @@ def test_params_and_lora_selection_and_dpo(sample_db: Path, tmp_path: Path) -> N
         adapter_dir=tmp_path / "a",
         n_train=100,
     )
-    assert cfg["iters"] == 50 and cfg["lora_parameters"]["rank"] == 16
+    assert cfg["iters"] == 25 and cfg["max_seq_length"] == 1536
+    assert cfg["lora_parameters"]["rank"] == 16
 
     cands = [
         CheckpointEval("R1", 200, 16, 0.80, tmp_path / "r1_200"),

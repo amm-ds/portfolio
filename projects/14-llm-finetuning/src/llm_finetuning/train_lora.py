@@ -32,6 +32,20 @@ class Selection:
     adapter_path: Path
 
 
+def has_cut(params: Params, cut_id: str) -> bool:
+    """Return True if ``cut_id`` (e.g. ``'4'`` or ``'cut_4'``) is active in ``compute_cuts``."""
+    norm = {str(c).strip().lower().removeprefix("cut_") for c in params.compute_cuts}
+    return cut_id.strip().lower().removeprefix("cut_") in norm
+
+
+def effective_sft_schedule(params: Params) -> tuple[float, int]:
+    """Return ``(epochs, max_seq_length)`` respecting pre-registered cut 4 (1 ep, 1,536)."""
+    c = params.lora.common
+    if has_cut(params, "4"):
+        return min(float(c.epochs), 1.0), min(int(c.max_seq_length), 1536)
+    return float(c.epochs), int(c.max_seq_length)
+
+
 def emit_lora_config(
     params: Params,
     *,
@@ -44,7 +58,8 @@ def emit_lora_config(
 ) -> dict[str, Any]:
     """Build an ``mlx_lm lora`` config mapping for one SFT run."""
     c = params.lora.common
-    iters = math.ceil(c.epochs * n_train / c.batch_size)
+    epochs, max_seq_len = effective_sft_schedule(params)
+    iters = math.ceil(epochs * n_train / c.batch_size)
     eval_every = max(1, math.ceil(c.eval_every_epochs * n_train / c.batch_size))
     cfg: dict[str, Any] = {
         "model": params.models.base.active().hf_id,
@@ -59,7 +74,7 @@ def emit_lora_config(
         "steps_per_eval": eval_every,
         "save_every": eval_every,
         "adapter_path": str(adapter_dir / run_id),
-        "max_seq_length": c.max_seq_length,
+        "max_seq_length": max_seq_len,
         "grad_checkpoint": c.grad_checkpoint,
         "mask_prompt": c.mask_prompt,
         "seed": params.seed,

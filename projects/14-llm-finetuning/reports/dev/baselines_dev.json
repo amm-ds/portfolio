@@ -22,27 +22,29 @@
       ]
     },
     "F1": {
-      "ex": 0.763056,
+      "ex": 0.709865,
       "n": 1034,
-      "hits": 789,
-      "verbatim_match_rate": 0.162476,
+      "hits": 734,
+      "verbatim_match_rate": 0.167311,
       "error_classes": {
-        "runtime_error": 1,
-        "schema_error": 20,
-        "wrong:aggregates": 6,
-        "wrong:group_by": 4,
-        "wrong:joins": 74,
+        "runtime_error": 3,
+        "schema_error": 29,
+        "syntax_error": 3,
+        "wrong:aggregates": 9,
+        "wrong:distinct": 3,
+        "wrong:group_by": 3,
+        "wrong:joins": 78,
         "wrong:order_limit": 1,
-        "wrong:other": 1,
-        "wrong:select": 19,
-        "wrong:tables": 89,
-        "wrong:where": 30
+        "wrong:other": 5,
+        "wrong:select": 29,
+        "wrong:tables": 110,
+        "wrong:where": 27
       },
-      "mean_prompt_tokens": 849.76,
-      "mean_output_tokens": 29.63,
+      "mean_prompt_tokens": 815.16,
+      "mean_output_tokens": 28.17,
       "mean_thinking_tokens": 0.0,
       "model_ids_served": [
-        "Qwen/Qwen3.5-4B"
+        "Qwen/Qwen3-4B"
       ]
     },
     "F2": {
@@ -51,50 +53,51 @@
       "values": true,
       "n": 1034,
       "repair": true,
-      "ex": 0.764023,
-      "hits": 790,
-      "verbatim_match_rate": 0.179884,
+      "ex": 0.746615,
+      "hits": 772,
+      "verbatim_match_rate": 0.230174,
       "error_classes": {
-        "schema_error": 2,
-        "wrong:aggregates": 8,
-        "wrong:distinct": 2,
-        "wrong:group_by": 8,
-        "wrong:joins": 67,
-        "wrong:order_limit": 3,
-        "wrong:other": 1,
-        "wrong:select": 21,
-        "wrong:tables": 103,
-        "wrong:where": 29
+        "runtime_error": 2,
+        "schema_error": 17,
+        "wrong:aggregates": 6,
+        "wrong:distinct": 1,
+        "wrong:group_by": 10,
+        "wrong:joins": 63,
+        "wrong:order_limit": 2,
+        "wrong:other": 3,
+        "wrong:select": 9,
+        "wrong:tables": 119,
+        "wrong:where": 30
       },
-      "mean_prompt_tokens": 5496.67,
-      "mean_output_tokens": 148.51,
+      "mean_prompt_tokens": 5318.26,
+      "mean_output_tokens": 127.06,
       "mean_thinking_tokens": 0.0,
       "model_ids_served": [
-        "Qwen/Qwen3.5-4B"
+        "Qwen/Qwen3-4B"
       ]
     },
     "F3": {
-      "ex": 0.844294,
+      "ex": 0.807544,
       "n": 1034,
-      "hits": 873,
-      "verbatim_match_rate": 0.243714,
+      "hits": 835,
+      "verbatim_match_rate": 0.232108,
       "error_classes": {
-        "schema_error": 1,
-        "wrong:aggregates": 4,
+        "schema_error": 2,
+        "syntax_error": 2,
+        "wrong:aggregates": 6,
         "wrong:distinct": 1,
-        "wrong:group_by": 5,
-        "wrong:joins": 60,
-        "wrong:order_limit": 2,
-        "wrong:other": 1,
-        "wrong:select": 4,
-        "wrong:tables": 61,
-        "wrong:where": 22
+        "wrong:group_by": 4,
+        "wrong:joins": 61,
+        "wrong:order_limit": 1,
+        "wrong:select": 6,
+        "wrong:tables": 98,
+        "wrong:where": 18
       },
-      "mean_prompt_tokens": 1115.33,
-      "mean_output_tokens": 1217.18,
-      "mean_thinking_tokens": 1186.96,
+      "mean_prompt_tokens": 1074.16,
+      "mean_output_tokens": 808.28,
+      "mean_thinking_tokens": 780.04,
       "model_ids_served": [
-        "Qwen/Qwen3.5-4B"
+        "Qwen/Qwen3-4B"
       ]
     },
     "F4": {
@@ -143,26 +146,27 @@
       "values": true,
       "n": 1034,
       "repair": false,
-      "ex": 0.747582,
-      "hits": 773,
-      "verbatim_match_rate": 0.185687,
+      "ex": 0.72147,
+      "hits": 746,
+      "verbatim_match_rate": 0.226306,
       "error_classes": {
-        "runtime_error": 1,
-        "schema_error": 39,
-        "syntax_error": 1,
-        "wrong:aggregates": 9,
-        "wrong:group_by": 7,
-        "wrong:joins": 63,
-        "wrong:order_limit": 2,
-        "wrong:select": 15,
-        "wrong:tables": 95,
+        "runtime_error": 3,
+        "schema_error": 65,
+        "wrong:aggregates": 7,
+        "wrong:distinct": 1,
+        "wrong:group_by": 9,
+        "wrong:joins": 57,
+        "wrong:order_limit": 3,
+        "wrong:other": 3,
+        "wrong:select": 9,
+        "wrong:tables": 102,
         "wrong:where": 29
       },
-      "mean_prompt_tokens": 1098.32,
-      "mean_output_tokens": 28.58,
+      "mean_prompt_tokens": 1051.73,
+      "mean_output_tokens": 25.1,
       "mean_thinking_tokens": 0.0,
       "model_ids_served": [
-        "Qwen/Qwen3.5-4B"
+        "Qwen/Qwen3-4B"
       ]
     },
     "c2": {
@@ -171,26 +175,27 @@
       "values": true,
       "n": 1034,
       "repair": false,
-      "ex": 0.763056,
-      "hits": 789,
-      "verbatim_match_rate": 0.178917,
+      "ex": 0.731141,
+      "hits": 756,
+      "verbatim_match_rate": 0.229207,
       "error_classes": {
-        "schema_error": 4,
-        "wrong:aggregates": 8,
-        "wrong:distinct": 2,
-        "wrong:group_by": 8,
-        "wrong:joins": 67,
-        "wrong:order_limit": 3,
-        "wrong:other": 1,
-        "wrong:select": 21,
-        "wrong:tables": 102,
+        "runtime_error": 3,
+        "schema_error": 44,
+        "wrong:aggregates": 6,
+        "wrong:distinct": 1,
+        "wrong:group_by": 10,
+        "wrong:joins": 60,
+        "wrong:order_limit": 2,
+        "wrong:other": 3,
+        "wrong:select": 9,
+        "wrong:tables": 111,
         "wrong:where": 29
       },
-      "mean_prompt_tokens": 5491.58,
-      "mean_output_tokens": 148.33,
+      "mean_prompt_tokens": 5258.66,
+      "mean_output_tokens": 125.28,
       "mean_thinking_tokens": 0.0,
       "model_ids_served": [
-        "Qwen/Qwen3.5-4B"
+        "Qwen/Qwen3-4B"
       ]
     },
     "c3": {
@@ -199,26 +204,27 @@
       "values": true,
       "n": 1034,
       "repair": true,
-      "ex": 0.764023,
-      "hits": 790,
-      "verbatim_match_rate": 0.179884,
+      "ex": 0.746615,
+      "hits": 772,
+      "verbatim_match_rate": 0.230174,
       "error_classes": {
-        "schema_error": 2,
-        "wrong:aggregates": 8,
-        "wrong:distinct": 2,
-        "wrong:group_by": 8,
-        "wrong:joins": 67,
-        "wrong:order_limit": 3,
-        "wrong:other": 1,
-        "wrong:select": 21,
-        "wrong:tables": 103,
-        "wrong:where": 29
+        "runtime_error": 2,
+        "schema_error": 17,
+        "wrong:aggregates": 6,
+        "wrong:distinct": 1,
+        "wrong:group_by": 10,
+        "wrong:joins": 63,
+        "wrong:order_limit": 2,
+        "wrong:other": 3,
+        "wrong:select": 9,
+        "wrong:tables": 119,
+        "wrong:where": 30
       },
-      "mean_prompt_tokens": 5496.67,
-      "mean_output_tokens": 148.51,
+      "mean_prompt_tokens": 5318.26,
+      "mean_output_tokens": 127.06,
       "mean_thinking_tokens": 0.0,
       "model_ids_served": [
-        "Qwen/Qwen3.5-4B"
+        "Qwen/Qwen3-4B"
       ]
     },
     "c4": {
@@ -227,26 +233,26 @@
       "values": false,
       "n": 1034,
       "repair": true,
-      "ex": 0.756286,
-      "hits": 782,
-      "verbatim_match_rate": 0.18472,
+      "ex": 0.726306,
+      "hits": 751,
+      "verbatim_match_rate": 0.235977,
       "error_classes": {
-        "runtime_error": 1,
-        "schema_error": 2,
-        "wrong:aggregates": 9,
-        "wrong:distinct": 3,
-        "wrong:group_by": 8,
-        "wrong:joins": 65,
-        "wrong:order_limit": 3,
-        "wrong:select": 16,
-        "wrong:tables": 116,
-        "wrong:where": 29
+        "schema_error": 23,
+        "wrong:aggregates": 10,
+        "wrong:distinct": 2,
+        "wrong:group_by": 10,
+        "wrong:joins": 72,
+        "wrong:order_limit": 2,
+        "wrong:other": 1,
+        "wrong:select": 9,
+        "wrong:tables": 117,
+        "wrong:where": 37
       },
-      "mean_prompt_tokens": 3326.62,
-      "mean_output_tokens": 150.45,
+      "mean_prompt_tokens": 3126.13,
+      "mean_output_tokens": 128.18,
       "mean_thinking_tokens": 0.0,
       "model_ids_served": [
-        "Qwen/Qwen3.5-4B"
+        "Qwen/Qwen3-4B"
       ]
     }
   },

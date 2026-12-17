@@ -162,6 +162,6 @@ gates:
     score: mean_of_mmlu_pro_and_ifeval_prompt_strict
   H5:
     min_dev_gain_pp: 1.0
-compute_cuts: []
+compute_cuts: ["4"]
 disk:
   min_free_gib_after_writes: 8
