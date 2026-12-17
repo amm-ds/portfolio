@@ -1,0 +1,120 @@
+{
+  "family_selection_counts": {
+    "c1if_k5": 1,
+    "c2c_subif_q4": 3
+  },
+  "folds": {
+    "realAWSCloudwatch/ec2_cpu_utilization_24ae8d": 1,
+    "realAWSCloudwatch/ec2_cpu_utilization_53ea38": 1,
+    "realAWSCloudwatch/ec2_disk_write_bytes_1ef3de": 3,
+    "realAWSCloudwatch/elb_request_count_8c0756": 2,
+    "realKnownCause/ambient_temperature_system_failure": 2,
+    "realKnownCause/ec2_request_latency_system_failure": 3,
+    "realKnownCause/machine_temperature_system_failure": 2,
+    "realKnownCause/nyc_taxi": 1,
+    "realTraffic/TravelTime_387": 0,
+    "realTraffic/occupancy_t4013": 0,
+    "realTraffic/speed_6005": 0,
+    "realTraffic/speed_7578": 3
+  },
+  "generated_at_utc": "2026-12-17T11:43:09Z",
+  "held_out_F_mean": 0.45712917350848387,
+  "in_sample_F_mean": 0.4831870477830586,
+  "optimism_mean": 0.026057874274574747,
+  "per_fold": [
+    {
+      "fold": 0,
+      "held_out_F": 0.5,
+      "in_sample_F": 0.46186616703858085,
+      "n_admissible": 35,
+      "selected": "c2c_subif_q4|b0.01|p2of3|s0.995|c12",
+      "test_keys": [
+        "realTraffic/TravelTime_387",
+        "realTraffic/occupancy_t4013",
+        "realTraffic/speed_6005"
+      ],
+      "train_keys": [
+        "realAWSCloudwatch/ec2_cpu_utilization_24ae8d",
+        "realAWSCloudwatch/ec2_cpu_utilization_53ea38",
+        "realAWSCloudwatch/ec2_disk_write_bytes_1ef3de",
+        "realAWSCloudwatch/elb_request_count_8c0756",
+        "realKnownCause/ambient_temperature_system_failure",
+        "realKnownCause/ec2_request_latency_system_failure",
+        "realKnownCause/machine_temperature_system_failure",
+        "realKnownCause/nyc_taxi",
+        "realTraffic/speed_7578"
+      ]
+    },
+    {
+      "fold": 1,
+      "held_out_F": 0.43650793650793646,
+      "in_sample_F": 0.5111526091918249,
+      "n_admissible": 36,
+      "selected": "c1if_k5|b0.01|p2of3|soff|c12",
+      "test_keys": [
+        "realAWSCloudwatch/ec2_cpu_utilization_24ae8d",
+        "realAWSCloudwatch/ec2_cpu_utilization_53ea38",
+        "realKnownCause/nyc_taxi"
+      ],
+      "train_keys": [
+        "realAWSCloudwatch/ec2_disk_write_bytes_1ef3de",
+        "realAWSCloudwatch/elb_request_count_8c0756",
+        "realKnownCause/ambient_temperature_system_failure",
+        "realKnownCause/ec2_request_latency_system_failure",
+        "realKnownCause/machine_temperature_system_failure",
+        "realTraffic/TravelTime_387",
+        "realTraffic/occupancy_t4013",
+        "realTraffic/speed_6005",
+        "realTraffic/speed_7578"
+      ]
+    },
+    {
+      "fold": 2,
+      "held_out_F": 0.4793103448275862,
+      "in_sample_F": 0.4687627187627187,
+      "n_admissible": 37,
+      "selected": "c2c_subif_q4|b0.01|p2of3|s0.995|c12",
+      "test_keys": [
+        "realAWSCloudwatch/elb_request_count_8c0756",
+        "realKnownCause/ambient_temperature_system_failure",
+        "realKnownCause/machine_temperature_system_failure"
+      ],
+      "train_keys": [
+        "realAWSCloudwatch/ec2_cpu_utilization_24ae8d",
+        "realAWSCloudwatch/ec2_cpu_utilization_53ea38",
+        "realAWSCloudwatch/ec2_disk_write_bytes_1ef3de",
+        "realKnownCause/ec2_request_latency_system_failure",
+        "realKnownCause/nyc_taxi",
+        "realTraffic/TravelTime_387",
+        "realTraffic/occupancy_t4013",
+        "realTraffic/speed_6005",
+        "realTraffic/speed_7578"
+      ]
+    },
+    {
+      "fold": 3,
+      "held_out_F": 0.41269841269841273,
+      "in_sample_F": 0.4909666961391099,
+      "n_admissible": 47,
+      "selected": "c2c_subif_q4|b0.01|p2of3|s0.995|c12",
+      "test_keys": [
+        "realAWSCloudwatch/ec2_disk_write_bytes_1ef3de",
+        "realKnownCause/ec2_request_latency_system_failure",
+        "realTraffic/speed_7578"
+      ],
+      "train_keys": [
+        "realAWSCloudwatch/ec2_cpu_utilization_24ae8d",
+        "realAWSCloudwatch/ec2_cpu_utilization_53ea38",
+        "realAWSCloudwatch/elb_request_count_8c0756",
+        "realKnownCause/ambient_temperature_system_failure",
+        "realKnownCause/machine_temperature_system_failure",
+        "realKnownCause/nyc_taxi",
+        "realTraffic/TravelTime_387",
+        "realTraffic/occupancy_t4013",
+        "realTraffic/speed_6005"
+      ]
+    }
+  ],
+  "protocol_id": "nab_v2",
+  "schema_version": 1
+}

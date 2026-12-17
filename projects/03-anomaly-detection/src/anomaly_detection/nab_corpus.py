@@ -15,9 +15,10 @@ from datetime import UTC, datetime
 from importlib import resources
 from math import floor
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, final
 
 import numpy as np
+import polars as pl
 from portfolio_core.io import fetch, sha256_of
 from portfolio_core.logging import get_logger
 
@@ -258,7 +259,7 @@ def seal_split(config: AnomalyConfig, now_utc: datetime) -> dict[str, Any]:
                 f"DEV series checksum mismatch for {key}: expected {expected_pin}, got {actual_sha}"
             )
 
-        df = parse_series_csv(csv_path).sort("timestamp")
+        df = parse_series_csv(csv_path).sort("timestamp", maintain_order=True)
         n_rows = df.height
         if n_rows < 2:
             raise SplitIntegrityError(f"series {key} has too few rows: {n_rows}")
@@ -367,3 +368,123 @@ def load_split(config: AnomalyConfig) -> dict[str, Any]:
         )
     data: dict[str, Any] = json.loads(raw.decode("utf-8"))
     return data
+
+
+_TOKEN_SENTINEL: Final[object] = object()
+
+
+@final
+class SealedReadToken:
+    """Capability token granting guarded access to SEALED frames and labels.
+
+    Direct construction raises ``TypeError``; only :func:`_issue_token` (called
+    by ``nab_v2_sealed`` after all preconditions and read-log writes succeed)
+    may mint a token.
+    """
+
+    def __init__(self, _sentinel: object = None) -> None:
+        if _sentinel is not _TOKEN_SENTINEL:
+            raise TypeError(
+                "SealedReadToken cannot be constructed directly; "
+                "use _issue_token() via nab_v2_sealed"
+            )
+
+
+def _issue_token(guard_state: object) -> SealedReadToken:
+    """Mint a :class:`SealedReadToken` after precondition verification."""
+    if guard_state is None:
+        raise SealedAccessError("guard_state is required to issue a SealedReadToken")
+    return SealedReadToken(_TOKEN_SENTINEL)
+
+
+def _split_index(split: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    return {entry["key"]: entry for entry in split["series"]}
+
+
+def load_dev_frame(config: AnomalyConfig, split: dict[str, Any], key: str) -> pl.DataFrame:
+    """Load one DEV series CSV verified against the sealed split manifest."""
+    if key not in DEV_KEYS:
+        raise SealedAccessError(f"refusing DEV load for non-DEV key: {key!r}")
+    by_key = _split_index(split)
+    entry = by_key.get(key)
+    if entry is None or entry.get("role") != "dev":
+        raise SealedAccessError(f"key {key!r} is not marked role='dev' in split manifest")
+    path = fetch_corpus_series(config, key, expected_sha256=entry["sha256"])
+    return parse_series_csv(path).sort("timestamp", maintain_order=True)
+
+
+def load_dev_labels(
+    config: AnomalyConfig,
+    split: dict[str, Any],
+    *,
+    clip: bool = True,
+) -> dict[str, list[list[str]]]:
+    """Load evaluable anomaly windows for the 12 DEV series only."""
+    _ = config
+    manifest_dev = {entry["key"] for entry in split["series"] if entry.get("role") == "dev"}
+    if manifest_dev != set(DEV_KEYS):
+        raise SealedAccessError(
+            "split manifest DEV keys do not match canonical DEV_KEYS; refusing label load"
+        )
+    by_key = _split_index(split)
+    raw = _read_label_file()
+    out: dict[str, list[list[str]]] = {}
+    for key in DEV_KEYS:
+        windows = raw[key]
+        if clip:
+            first_scored = np.datetime64(by_key[key]["first_scored_ts"], "ns")
+            kept, _, _ = evaluable_windows(windows, first_scored)
+            out[key] = kept
+        else:
+            out[key] = [list(w) for w in windows]
+    return out
+
+
+def load_sealed_frame(
+    token: SealedReadToken,
+    config: AnomalyConfig,
+    split: dict[str, Any],
+    key: str,
+) -> pl.DataFrame:
+    """Load one SEALED series CSV using an authorized :class:`SealedReadToken`."""
+    if not isinstance(token, SealedReadToken):
+        raise SealedAccessError("valid SealedReadToken required to load SEALED frames")
+    if key in DEV_KEYS or key not in CORPUS_KEYS:
+        raise SealedAccessError(f"refusing SEALED load for non-SEALED key: {key!r}")
+    by_key = _split_index(split)
+    entry = by_key.get(key)
+    if entry is None or entry.get("role") != "sealed":
+        raise SealedAccessError(f"key {key!r} is not marked role='sealed' in split manifest")
+    path = fetch_corpus_series(config, key, expected_sha256=entry["sha256"])
+    return parse_series_csv(path).sort("timestamp", maintain_order=True)
+
+
+def load_sealed_labels(
+    token: SealedReadToken,
+    config: AnomalyConfig,
+    split: dict[str, Any],
+    *,
+    clip: bool = True,
+) -> dict[str, list[list[str]]]:
+    """Load evaluable anomaly windows for the 46 SEALED series only."""
+    _ = config
+    if not isinstance(token, SealedReadToken):
+        raise SealedAccessError("valid SealedReadToken required to load SEALED labels")
+    expected_sealed = set(CORPUS_KEYS) - set(DEV_KEYS)
+    manifest_sealed = {entry["key"] for entry in split["series"] if entry.get("role") == "sealed"}
+    if manifest_sealed != expected_sealed:
+        raise SealedAccessError(
+            "split manifest SEALED keys do not match canonical SEALED corpus; refusing label load"
+        )
+    by_key = _split_index(split)
+    raw = _read_label_file()
+    out: dict[str, list[list[str]]] = {}
+    for key in sorted(expected_sealed):
+        windows = raw[key]
+        if clip:
+            first_scored = np.datetime64(by_key[key]["first_scored_ts"], "ns")
+            kept, _, _ = evaluable_windows(windows, first_scored)
+            out[key] = kept
+        else:
+            out[key] = [list(w) for w in windows]
+    return out

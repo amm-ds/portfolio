@@ -1,0 +1,117 @@
+{
+  "champion": {
+    "config_id": "c2c_subif_q4|b0.01|p2of3|s0.995|c12",
+    "paging": {
+      "budget": 0.01,
+      "cooldown_hours": 12.0,
+      "persistence": [
+        2,
+        3
+      ],
+      "severity_q": 0.995,
+      "trim_frac": 0.005,
+      "update_hours": 1.0,
+      "window_days": 14.0
+    },
+    "scorer": {
+      "class": "SubIF",
+      "id": "c2c_subif_q4",
+      "members": [],
+      "params": {
+        "div": 4
+      }
+    }
+  },
+  "comparators": {
+    "b_if": {
+      "paging": "v1_port(budget=0.02, cooldown_hours=24)"
+    },
+    "b_sn": {
+      "paging": "v1_port(budget=0.02, cooldown_hours=24)"
+    },
+    "c0_v1port": {
+      "paging": "v1_port(budget=0.02, cooldown_hours=24)"
+    },
+    "c0_with_champion_paging": {
+      "role": "diagnostic, not gated"
+    },
+    "random": {
+      "paging": "champion",
+      "seeds": [
+        42,
+        57
+      ]
+    }
+  },
+  "environment": {
+    "numpy": "2.5.4",
+    "polars": "2.0.0",
+    "python": "3.12.9",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1"
+  },
+  "frozen_at_utc": "2026-12-17T11:43:09Z",
+  "gates": {
+    "G1": "the sealed manifest was committed before the first DEV run, the champion manifest before the sealed read, and the read log shows exactly one read",
+    "G2": "\u0394 budgeted range-F1 > 0, with the 95% CI lower bound > 0",
+    "G3": "\u0394 false pages per series-week \u2264 0, with the CI upper bound \u2264 0",
+    "G4": "non-inferior range recall, with a \u0394 lower bound \u2265 \u22120.05",
+    "G5": "VUS-PR non-inferior, with a \u0394 lower bound \u2265 \u22120.02",
+    "G6": "budgeted range precision above the 97.5th percentile of the random band",
+    "interval": "series-level paired percentile bootstrap, 2000 resamples, seed 42, 95%"
+  },
+  "git_head_at_freeze": "995c69170fb8a3393826de33fa867cd8bfd25f26",
+  "nab_official": {
+    "a": "SEALED 46, frozen pages, threshold 1.0, probation 0.15",
+    "b": "58 series, causal 14d ECDF score, optimize_threshold (disclosed test-tuned)"
+  },
+  "protocol_id": "nab_v2",
+  "schema_version": 1,
+  "scoring_core_sha256": "60eeb85028b00173097dbebd3bf0b45aea43b0a59054cc04bc9c541c5789565c",
+  "selection": {
+    "configs_evaluated": 291,
+    "cv": {
+      "held_out_F_mean": 0.45712917350848387,
+      "optimism_mean": 0.026057874274574747
+    },
+    "dev_aggregate": {
+      "F": 0.47139962527893564,
+      "FP_per_week": 0.7589546976030027,
+      "VUS": 0.35580416252674807
+    },
+    "dev_artifacts": {
+      "dev_baselines.json": "94a027f926fdd3ae6d07db00bda3723678428f41d2c7d419da92e3ee91889d04",
+      "dev_cv.json": "01a3d5cd86b6b63a43795838e9f9b5796bb46918fc7be4045fffe729a59aa9cc",
+      "dev_selection.json": "389aeccc01bbfe82f5ad31e401e5f96455f80d9fb8e21b5bd535927b3b1817ec"
+    },
+    "dev_series": 12,
+    "dev_windows": 31,
+    "g0": {
+      "c0_F": 0.17408721713995548,
+      "c0_FP": 3.577734163678462,
+      "c0_VUS": 0.34087588955792375,
+      "c0_recall": 0.6805555555555555,
+      "champion_F": 0.47139962527893564,
+      "champion_FP": 0.7589546976030027,
+      "champion_VUS": 0.35580416252674807,
+      "champion_precision": 0.43821649029982357,
+      "champion_recall": 0.6819444444444445,
+      "conjuncts": {
+        "f_gt_c0": true,
+        "fp_le_c0": true,
+        "precision_gt_random": true,
+        "recall_ge_margin": true,
+        "vus_ge_margin": true
+      },
+      "pass": true,
+      "random_p97_5": 0.15691964285714285
+    },
+    "grid_size": 288,
+    "objective": "mean budgeted range-F1 over 12 DEV series",
+    "r12_flags": [],
+    "r12_waiver": null,
+    "rule": "admissible (DEV point analogues of G3/G4/G5 vs C0) -> near-tie 0.01 -> min false pages/series-week -> max VUS-PR -> grid index",
+    "rule_revision": "R-S3-1, collaboration/reviews/20261217-03-anomaly-detection-v2/04-review-dev.md"
+  },
+  "split_manifest_sha256": "04f0736297a0a83a00311fe3eacb844b842ecb91b2c41b9f8ba42da8f0258586"
+}

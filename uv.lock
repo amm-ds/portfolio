@@ -133,6 +133,7 @@ dependencies = [
     { name = "portfolio-core" },
     { name = "portfolio-eval" },
     { name = "scikit-learn" },
+    { name = "scipy" },
     { name = "typer" },
 ]
 
@@ -144,6 +145,7 @@ requires-dist = [
     { name = "portfolio-core", editable = "libs/portfolio-core" },
     { name = "portfolio-eval", editable = "libs/portfolio-eval" },
     { name = "scikit-learn", specifier = ">=1.5" },
+    { name = "scipy", specifier = ">=1.10" },
     { name = "typer", specifier = ">=0.12" },
 ]
 

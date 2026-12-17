@@ -85,7 +85,7 @@ Use `from __future__ import annotations` only if the module already does. Every 
 ### 2.1 `config.py`: `NabV2Config`, nested as `AnomalyConfig.nab_v2`
 
 ```python
-class NabV2Config(PortfolioBaseModel):           # extra="forbid" is inherited
+class NabV2Config(PortfolioBaseModel):  # extra="forbid" is inherited
     nab_commit: str = "ea702d75cc2258d9d7dd35ca8e5e2539d71f3140"
     split_manifest: str = "manifests/nab_v2_split.json"
     reports_subdir: str = "nab_v2"
@@ -93,8 +93,8 @@ class NabV2Config(PortfolioBaseModel):           # extra="forbid" is inherited
     probation_cap_rows: int = Field(750, gt=0)
     refit_every_frac: float = Field(0.10, gt=0, le=0.5)
     max_fit_rows: int = Field(20_000, gt=0)
-    ocsvm_max_fit_rows: int = Field(5_000, gt=0, le=5_000)      # P14 guard
-    n_jobs: int = Field(8, ge=1, le=8)                          # P14 guard
+    ocsvm_max_fit_rows: int = Field(5_000, gt=0, le=5_000)  # P14 guard
+    n_jobs: int = Field(8, ge=1, le=8)  # P14 guard
     period_candidates_hours: list[float] = [24.0, 168.0]
     period_min_acf: float = 0.2
     subseq_len_bounds: tuple[int, int] = (8, 256)
@@ -112,7 +112,7 @@ class NabV2Config(PortfolioBaseModel):           # extra="forbid" is inherited
     cv_folds: int = 4
     n_boot: int = 2_000
     bootstrap_seed: int = 42
-    random_band_seeds: int = 16          # seeds 42..57
+    random_band_seeds: int = 16  # seeds 42..57
     vus_max_buffer: int = 100
     vus_buffer_step: int = 2
     vus_n_thresholds: int = 250
@@ -1027,6 +1027,22 @@ Verdict: **closed and verified**. Then S8: the owner pushes one logical PR.
 - **G0:** fails (no sealed read).
 - **Runtime:** DEV > 2 h, sealed > 1 h, or Phase D > 4 h. The P14 host load stays high; record `uptime`.
 - **Sealed read:** any exception during `nab-v2-sealed`.
+
+### 6.5 Handoff revision R-S3-1 (2026-12-17, pre-sealed; from `04-review-dev.md` §3.3)
+
+Binding for DEV `run_index >= 3` (0 sealed reads; G1–G6, grid 288 + 3, constants, P1–P4, and R12 thresholds are unchanged):
+
+1. **Admissibility before ranking (`nab_v2_select.select`):**
+   - A candidate config `c` is admissible on key set `K` if, with `C0 = c0_v1port|v1port` aggregated over `K`:
+     - `FP(c) <= FP(C0)` (G3 point analogue);
+     - `recall(c) >= recall(C0) - 0.05` (G4 point analogue);
+     - `VUS(c) >= VUS(C0) - 0.02` (G5 point analogue).
+   - Apply the existing ranking rule (near-tie 0.01 -> min FP/week -> max VUS-PR -> grid index) to admissible configs only (`Fmax` taken over admissible set). If no config is admissible, champion is `None`, G0 fails, and there is no sealed read.
+2. **`select()` and `grouped_cv()`:** Pass C0 per-series rows (`comparator_rows`) so admissibility uses C0 aggregated over the same `keys` (and each fold's train keys in CV).
+3. **Extended G0:** `pass = F > F_C0 and FP <= FP_C0 and recall >= recall_C0 - 0.05 and VUS >= VUS_C0 - 0.02 and precision > p97.5(RANDOM under champion paging)`. Record every conjunct.
+4. **RANDOM under champion paging & C0+P / B-IF+P diagnostics in code:** Write `random_band_champion_paging {seeds, draws, p2_5, p97_5}`, `c0_with_champion_paging {aggregate, per_series}`, and `b_if_with_champion_paging {aggregate, per_series}` to `dev_baselines.json`.
+5. **Artifact disclosures:** `selection_trace` adds `admissible` and `admissibility_rule`; `run_count_disclosure` adds `dev_runs_started`; champion manifest records updated `selection.rule`, `selection.rule_revision`, `selection.r12_flags`, and `selection.r12_waiver`.
+6. **Pre-granted R12 waiver for `run_index 3` (`04-review-dev.md` §3.1):** `dev_delta_F > 0.30` is waived iff (a) B1, B2, and R-S3-1 are implemented and all tests pass (144 scorer + 75 paging R10 cases, 0 skips); (b) no R12 flag other than `dev_delta_F=...` fires; (c) `F(C0+P) - F(C0) >= 0.5 * delta_F`; and (d) CV `optimism_mean >= 0`.
 
 ---
 

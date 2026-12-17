@@ -9,6 +9,7 @@ dependencies = [
     "plotly>=5.24",
     "polars>=1.9",
     "numpy>=2.1",
+    "scipy>=1.10",
     "portfolio-core",
     "portfolio-eval",
 ]

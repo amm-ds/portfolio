@@ -215,3 +215,49 @@ def test_all_command_exposes_dq_failure(
     assert result.exit_code != 0
     assert not tiny_config.features_path.exists()
     assert tiny_config.dq_report_path.exists()
+
+
+def test_nab_v2_commands_registered() -> None:
+    result = runner.invoke(cli.app, ["--help"])
+    assert result.exit_code == 0, result.output
+    for cmd in ("nab-v2-seal", "nab-v2-dev", "nab-v2-sealed", "nab-v2-tsbad", "nab-v2-report"):
+        assert cmd in result.output
+
+
+def test_nab_v2_sealed_cli_reread_flag(
+    tiny_config: AnomalyConfig, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from anomaly_detection import nab_v2_sealed
+
+    captured: dict[str, object] = {}
+
+    def _stub_sealed(
+        config: AnomalyConfig,
+        reread_reason: str | None,
+        n_jobs: int,
+        git: object,
+    ) -> dict[str, object]:
+        _ = (config, git)
+        captured["reread_reason"] = reread_reason
+        captured["n_jobs"] = n_jobs
+        return {
+            "read_index": 2,
+            "all_pass": False,
+            "headline_claim": "negative_result",
+            "gates": {g: {"pass": False} for g in ("G1", "G2", "G3", "G4", "G5", "G6")},
+        }
+
+    monkeypatch.setattr(nab_v2_sealed, "run_nab_v2_sealed", _stub_sealed)
+    result = runner.invoke(
+        cli.app, ["nab-v2-sealed", "--disclosed-reread", "crash recovery", "--n-jobs", "4"]
+    )
+    assert result.exit_code == 0, result.output
+    assert captured == {"reread_reason": "crash recovery", "n_jobs": 4}
+
+
+def test_n_jobs_cap(tiny_config: AnomalyConfig) -> None:
+    _ = tiny_config
+    result = runner.invoke(cli.app, ["nab-v2-dev", "--n-jobs", "9"])
+    assert result.exit_code != 0
+    result2 = runner.invoke(cli.app, ["nab-v2-sealed", "--n-jobs", "9"])
+    assert result2.exit_code != 0

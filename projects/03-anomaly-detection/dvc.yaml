@@ -157,3 +157,46 @@ stages:
     outs:
       - reports/nab_vus_pr.json:
           cache: false
+  nab_v2_dev:
+    cmd: uv run python -m anomaly_detection.cli nab-v2-dev
+    deps:
+      - src/anomaly_detection/nab_corpus.py
+      - src/anomaly_detection/nab_stream.py
+      - src/anomaly_detection/ts_detectors.py
+      - src/anomaly_detection/paging.py
+      - src/anomaly_detection/nab_v2_metrics.py
+      - src/anomaly_detection/nab_v2_select.py
+      - src/anomaly_detection/nab.py
+      - src/anomaly_detection/model.py
+      - src/anomaly_detection/range_pr.py
+      - src/anomaly_detection/nab_vus.py
+      - manifests/nab_v2_split.json
+    params:
+      - nab_v2
+    outs:
+      - reports/nab_v2/dev_baselines.json:
+          cache: false
+      - reports/nab_v2/dev_selection.json:
+          cache: false
+      - reports/nab_v2/dev_cv.json:
+          cache: false
+      - reports/nab_v2/champion_manifest.json:
+          cache: false
+      - reports/nab_v2/champion_manifest.sha256:
+          cache: false
+  nab_v2_sealed:
+    cmd: uv run python -m anomaly_detection.cli nab-v2-sealed
+    # frozen from creation: a sealed read is never triggered by dvc repro (R3).
+    # sealed_read_log.json is deliberately NOT an out: dvc deletes outs before running.
+    frozen: true
+    deps:
+      - manifests/nab_v2_split.json
+      - reports/nab_v2/champion_manifest.json
+      - src/anomaly_detection/nab_v2_sealed.py
+    outs:
+      - reports/nab_v2/sealed_scores.json:
+          cache: false
+      - reports/nab_v2/sealed_verdict.json:
+          cache: false
+      - reports/nab_v2/nab_official_v2.json:
+          cache: false

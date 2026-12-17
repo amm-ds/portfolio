@@ -296,6 +296,116 @@ def nab_v2_seal() -> None:
     )
 
 
+def _validate_n_jobs(value: int | None, default: int) -> int:
+    resolved = default if value is None else int(value)
+    if not 1 <= resolved <= 8:
+        raise typer.BadParameter(f"--n-jobs must be between 1 and 8 (P14 guard), got {resolved}")
+    return resolved
+
+
+@app.command("nab-v2-dev")
+def nab_v2_dev(
+    n_jobs: int | None = typer.Option(
+        None,
+        "--n-jobs",
+        help="Parallel worker count (1..8; defaults to config.nab_v2.n_jobs).",
+    ),
+) -> None:
+    """Run NAB v2 DEV grid selection (291 configs, 12 DEV series) and freeze champion manifest."""
+    from anomaly_detection.nab_v2_select import GitProbe, run_nab_v2_dev
+
+    config = get_config()
+    jobs = _validate_n_jobs(n_jobs, config.nab_v2.n_jobs)
+    result = run_nab_v2_dev(config, n_jobs=jobs, git=GitProbe())
+    champ = result["champion_aggregate"]
+    c0 = result["c0_aggregate"]
+    champ_f = "None" if champ is None else f"{champ['F']:.4f}"
+    champ_fp = "None" if champ is None else f"{champ['FP_per_week']:.3f}"
+    typer.echo(
+        f"nab-v2-dev complete ({result['runtime_s']:.1f}s): "
+        f"champion={result['champion_config_id']} "
+        f"F={champ_f} (C0={c0['F']:.4f}) FP/wk={champ_fp} "
+        f"(C0={c0['FP_per_week']:.3f}) G0={result['g0']['pass']} r12={result['r12_flags']}"
+    )
+
+
+@app.command("nab-v2-sealed")
+def nab_v2_sealed(
+    disclosed_reread: str | None = typer.Option(
+        None,
+        "--disclosed-reread",
+        help="Disclosed reason required if a prior sealed read already exists (R3).",
+    ),
+    n_jobs: int | None = typer.Option(
+        None,
+        "--n-jobs",
+        help="Parallel worker count (1..8; defaults to config.nab_v2.n_jobs).",
+    ),
+) -> None:
+    """Execute the single guarded NAB v2 sealed read on all 46 SEALED series (G1-G6)."""
+    from anomaly_detection.nab_v2_sealed import GitProbe, run_nab_v2_sealed
+
+    config = get_config()
+    jobs = _validate_n_jobs(n_jobs, config.nab_v2.n_jobs)
+    verdict = run_nab_v2_sealed(config, reread_reason=disclosed_reread, n_jobs=jobs, git=GitProbe())
+    gate_str = " ".join(
+        f"{g}={'PASS' if verdict['gates'][g]['pass'] else 'FAIL'}"
+        for g in ("G1", "G2", "G3", "G4", "G5", "G6")
+    )
+    typer.echo(
+        f"nab-v2-sealed read #{verdict['read_index']}: {gate_str} | "
+        f"all_pass={verdict['all_pass']} headline_claim={verdict['headline_claim']}"
+    )
+
+
+@app.command("nab-v2-tsbad")
+def nab_v2_tsbad(
+    prepare: bool = typer.Option(
+        False,
+        "--prepare",
+        help="Download TSB-AD-U.zip and build manifests/tsbad_u_eva.json (327 non-NAB files).",
+    ),
+    n_jobs: int | None = typer.Option(
+        None,
+        "--n-jobs",
+        help="Parallel worker count (1..8; defaults to config.nab_v2.n_jobs).",
+    ),
+) -> None:
+    """Phase D external check on TSB-AD-U-Eva (327 non-NAB files, single guarded read)."""
+    config = get_config()
+    jobs = _validate_n_jobs(n_jobs, config.nab_v2.n_jobs)
+    from anomaly_detection.nab_v2_tsbad import (  # type: ignore[import-not-found]
+        prepare_tsbad_manifest,
+        run_nab_v2_tsbad,
+    )
+
+    if prepare:
+        manifest = prepare_tsbad_manifest(config)
+        typer.echo(f"prepared TSB-AD manifest: {len(manifest['files'])} non-NAB files")
+        return
+    result = run_nab_v2_tsbad(config, n_jobs=jobs)
+    typer.echo(
+        f"nab-v2-tsbad complete: n={result['n_files']} "
+        f"champion VUS-PR={result['champion_mean_vus_pr']:.4f} "
+        f"C0 VUS-PR={result['c0_mean_vus_pr']:.4f}"
+    )
+
+
+@app.command("nab-v2-report")
+def nab_v2_report() -> None:
+    """Build reports/nab_v2/headline.json and v2 figures from committed artifacts only."""
+    config = get_config()
+    from anomaly_detection.nab_v2_report import (  # type: ignore[import-not-found]
+        run_nab_v2_report,
+    )
+
+    result = run_nab_v2_report(config)
+    typer.echo(
+        f"nab-v2-report complete: headline_claim={result['headline_claim']} -> "
+        f"{config.nab_v2_reports_path / 'headline.json'}"
+    )
+
+
 @app.command()
 def nsl() -> None:
     """NSL-KDD production track: fetch, map, and run the transfer probe."""
