@@ -104,22 +104,14 @@ def test_nsl_command(tiny_config: AnomalyConfig, monkeypatch: pytest.MonkeyPatch
     assert "0.9000" in result.output
 
 
-def test_nab_command(tiny_config: AnomalyConfig, monkeypatch: pytest.MonkeyPatch) -> None:
-    def stub(config: AnomalyConfig) -> dict:
-        return {
-            "overall": {
-                "pr_auc": 0.4,
-                "range_f1": 0.3,
-                "events_detected": 9,
-                "events_missed": 11,
-                "alerts_fired": 60,
-            }
-        }
-
-    monkeypatch.setattr("anomaly_detection.cli.run_nab", stub)
-    result = runner.invoke(cli.app, ["nab"])
-    assert result.exit_code == 0, result.output
-    assert "range-F1=0.300" in result.output
+@pytest.mark.parametrize("cmd", ["nab", "nab-sweep", "nab-vus"])
+def test_archived_v1_writer_commands_refuse(cmd: str) -> None:
+    result = runner.invoke(cli.app, [cmd])
+    assert result.exit_code == 2
+    assert (
+        "v1 protocol archived (R8): outputs in reports/archive/nab_v1/; "
+        "writer modules are frozen scoring code"
+    ) in result.output
 
 
 def test_nab_page_analysis_command(

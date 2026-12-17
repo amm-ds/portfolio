@@ -5,10 +5,14 @@ techniques:
 - IsolationForest
 - LOF
 - OneClassSVM
+- subsequence IsolationForest
+- seasonal residual
+- matrix profile
+- CUSUM
+- causal paging
 - Optuna
-- adaptive thresholds
 - Polars
-data: NAB telemetry (real) + seeded synthetic stream
+data: "NAB telemetry (58 series: 12 development, 46 sealed) + TSB-AD-U external check + seeded synthetic stream"
 status: working
 order: 3
 topic: Anomaly Detection

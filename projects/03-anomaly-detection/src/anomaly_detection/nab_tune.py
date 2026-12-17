@@ -41,7 +41,7 @@ from plotly.subplots import make_subplots
 from portfolio_core.logging import get_logger
 from portfolio_core.plotting import add_takeaway, apply_theme, save_json
 
-from anomaly_detection.config import AnomalyConfig
+from anomaly_detection.config import V1_ARCHIVE_SUBDIR, AnomalyConfig
 from anomaly_detection.nab import (
     LEAD_STEPS,
     NAB_SERIES,
@@ -347,8 +347,8 @@ def _compare_vs_default(
     families: dict[str, Any],
 ) -> dict[str, Any]:
     """Budgeted-stream deltas between the tuned evaluation and the committed
-    default-operating-point sweep (reports/nab_sweep.json, same conventions)."""
-    sweep_path = config.reports_path / "nab_sweep.json"
+    default-operating-point sweep (reports/archive/nab_v1/nab_sweep.json, same conventions)."""
+    sweep_path = config.reports_path / V1_ARCHIVE_SUBDIR / "nab_sweep.json"
     if not sweep_path.exists():
         return {"available": False, "reason": f"{sweep_path} not present"}
     sweep = json.loads(sweep_path.read_text())
@@ -502,7 +502,7 @@ def run_nab_tune(config: AnomalyConfig) -> dict[str, Any]:
         "evaluation": evaluation,
         "vs_default_sweep_budgeted": vs_default,
     }
-    out = config.reports_path / "nab_tune.json"
+    out = config.reports_path / V1_ARCHIVE_SUBDIR / "nab_tune.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2))
     save_json(tune_figure(report["selection"]), config.figures_dir / "nab_tune_surface.json")

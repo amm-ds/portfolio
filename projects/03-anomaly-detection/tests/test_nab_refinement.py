@@ -231,4 +231,6 @@ def test_run_nab_refinement_offline(tmp_path: Path, monkeypatch: pytest.MonkeyPa
         assert 0.0 <= overall["precision_at_budget"] <= 1.0
         # the gate prices every candidate against the in-artifact baseline
         assert candidate in report["adoption"]["reasons"]
-    assert (config.reports_path / "nab_refinement.json").exists()
+    from anomaly_detection.config import V1_ARCHIVE_SUBDIR
+
+    assert (config.reports_path / V1_ARCHIVE_SUBDIR / "nab_refinement.json").exists()

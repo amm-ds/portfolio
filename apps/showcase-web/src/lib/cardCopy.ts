@@ -15,7 +15,7 @@ export const CARD_DOES: Record<string, string> = {
   "02-demand-forecasting":
     "Forecasts all **30,490** Walmart M5 store-item series through a **42,840-node hierarchy** and grades every candidate under the competition's official weighted error.",
   "03-anomaly-detection":
-    "Screens NAB telemetry at a fixed **2% alert budget** with an isolation-forest scorer that flags anomalous windows.",
+    "Evaluates causal streaming anomaly detectors and **P1–P4 paging rules** across all **58 NAB series** (12 development, **46 sealed** by name and scored once) plus a **327-file** external TSB-AD-U check.",
   "04-nlp-classification":
     "Sorts AG News into its four topics, training a language model on all **120k articles** against a **40x-faster** keyword model.",
   "05-ml-pipeline-churn":
@@ -48,7 +48,7 @@ export const CARD_ACHIEVES: Record<string, string> = {
   "02-demand-forecasting":
     "A stability-screened ensemble of pooled LightGBM fits reaches **0.6211** vs the naive floor's **0.8929** official WRMSSE (**−30.4%**) on the scored-once competition window.",
   "03-anomaly-detection":
-    "On NAB, IsolationForest catches **16 of 17** labelled incident windows but fires 1,609 raw alerts; deduplication plus a one-page-per-day cap cuts the stream to **80 pages** at modest recall cost.",
+    "Mixed verdict (**4 of 6 gates pass**): causal paging cuts false pages **3.80 → 1.02/week** and lifts range-F1 **0.207 → 0.465** (82% from paging), while recall (**0.807 → 0.645**) and VUS-PR fail non-inferiority and TSB-AD-U favours the earlier detector.",
   "04-nlp-classification":
     "The language model scores **95% macro-F1** on a fresh holdout vs **88%** for the keyword model; routing doubtful items beats either bounded model at keyword cost for **3 of 4 items**.",
   "05-ml-pipeline-churn":
@@ -80,7 +80,7 @@ export const CARD_ACHIEVES: Record<string, string> = {
 const CARD_TAGS: Record<string, string[]> = {
   "01-rag-agent": ["RAG", "hybrid retrieval", "claim verification", "RAG evals"],
   "02-demand-forecasting": ["GBM", "MinT", "hyperparameter search", "deep learning"],
-  "03-anomaly-detection": ["IsolationForest", "LOF", "alert budgeting", "deduplication"],
+  "03-anomaly-detection": ["causal paging", "subsequence IF", "sealed evaluation", "VUS-PR"],
   "04-nlp-classification": ["TF-IDF", "language model", "deep learning", "calibration"],
   "05-ml-pipeline-churn": ["calibration", "bootstrap CIs", "threshold tuning", "tested pipelines"],
   "06-routing-optimization": ["2-opt", "VRPTW", "ALNS", "solver tuning"],

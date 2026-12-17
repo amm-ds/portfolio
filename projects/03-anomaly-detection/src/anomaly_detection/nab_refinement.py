@@ -40,7 +40,7 @@ import polars as pl
 from portfolio_core.logging import get_logger
 from sklearn.metrics import average_precision_score, roc_auc_score
 
-from anomaly_detection.config import AnomalyConfig
+from anomaly_detection.config import V1_ARCHIVE_SUBDIR, AnomalyConfig
 from anomaly_detection.nab import (
     LEAD_STEPS,
     build_series_features,
@@ -419,7 +419,7 @@ def run_nab_refinement(config: AnomalyConfig) -> dict[str, Any]:
             for key, row in keyed[candidate].items()
         },
     }
-    out = config.reports_path / "nab_refinement.json"
+    out = config.reports_path / V1_ARCHIVE_SUBDIR / "nab_refinement.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2))
     logger.info("wrote %s — %s", out, verdict)

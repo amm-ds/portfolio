@@ -77,7 +77,7 @@ export const STATIC_PROJECTS: StaticProject[] = [
     "topic": "Forecasting & Time Series"
   },
   {
-    "data": "NAB telemetry (real) + seeded synthetic stream",
+    "data": "NAB telemetry (58 series: 12 development, 46 sealed) + TSB-AD-U external check + seeded synthetic stream",
     "domain": "Unsupervised ML / telemetry",
     "has_report": true,
     "id": "03-anomaly-detection",
@@ -87,8 +87,12 @@ export const STATIC_PROJECTS: StaticProject[] = [
       "IsolationForest",
       "LOF",
       "OneClassSVM",
+      "subsequence IsolationForest",
+      "seasonal residual",
+      "matrix profile",
+      "CUSUM",
+      "causal paging",
       "Optuna",
-      "adaptive thresholds",
       "Polars"
     ],
     "title": "Anomaly Detection",
@@ -345,29 +349,12 @@ export const STATIC_STORIES: StaticStorySummary[] = [
   },
   {
     "figure_names": [
-      "adaptive_stream",
       "eda_signals_overview",
-      "hpo_importance",
-      "nab_alert_budget",
-      "nab_page_shares",
-      "nab_score_distribution",
-      "nab_timelines",
-      "nab_tune_surface",
-      "pr_curves",
-      "range_pr",
-      "telemetry_flags",
-      "threshold_sweep"
+      "nab_v2_gates",
+      "nab_v2_pages_by_family"
     ],
     "has_roadmap": true,
-    "metrics_keys": [
-      "isolation_forest",
-      "isolation_forest_tuned",
-      "lof",
-      "lof_tuned",
-      "ocsvm",
-      "ocsvm_tuned",
-      "random"
-    ],
+    "metrics_keys": [],
     "project_id": "03-anomaly-detection",
     "section_ids": [
       "background",

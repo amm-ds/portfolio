@@ -145,37 +145,24 @@ def residuals() -> None:
     )
 
 
+_V1_ARCHIVED_MSG = (
+    "v1 protocol archived (R8): outputs in reports/archive/nab_v1/; "
+    "writer modules are frozen scoring code"
+)
+
+
 @app.command()
 def nab() -> None:
-    """NAB real-data primary track: 12 series, event-based metrics + figures."""
-    config = get_config()
-    result = run_nab(config)
-    overall = result["overall"]
-    detected, missed = overall["events_detected"], overall["events_missed"]
-    typer.echo(
-        f"NAB overall: PR-AUC={overall['pr_auc']:.3f} range-F1={overall['range_f1']:.3f} "
-        f"({detected}/{detected + missed} events, {overall['alerts_fired']} alerts)"
-    )
+    """Retired v1 writer (outputs archived under reports/archive/nab_v1/)."""
+    typer.echo(_V1_ARCHIVED_MSG, err=True)
+    raise typer.Exit(code=2)
 
 
 @app.command("nab-sweep")
 def nab_sweep() -> None:
-    """NAB detector-family x feature-set sweep + dedup/per-series budget metrics."""
-    config = get_config()
-    from anomaly_detection.nab_sweep import run_nab_sweep
-
-    result = run_nab_sweep(config)
-    best = max(
-        result["grid"].items(),
-        key=lambda kv: kv[1]["overall"]["pr_auc"] or 0.0,
-    )
-    st = best[1]["overall"]["streams"]
-    typer.echo(
-        f"NAB sweep: best pointwise config {best[0]} "
-        f"(PR-AUC={best[1]['overall']['pr_auc']:.3f}); alert load raw "
-        f"{st['raw']['alerts_fired']} -> budgeted {st['budgeted']['alerts_fired']} "
-        f"(recall {st['raw']['range_recall']:.3f} -> {st['budgeted']['range_recall']:.3f})"
-    )
+    """Retired v1 writer (outputs archived under reports/archive/nab_v1/)."""
+    typer.echo(_V1_ARCHIVED_MSG, err=True)
+    raise typer.Exit(code=2)
 
 
 @app.command("nab-tune")
@@ -235,8 +222,8 @@ def nab_page_analysis() -> None:
     write_figure(shares)
     write_ensemble_bootstrap()
     typer.echo(
-        "NAB page analysis: reports/nab_page_analysis.json + nab_page_shares figure "
-        "+ nab_ensemble_bootstrap.json"
+        "NAB page analysis: reports/archive/nab_v1/nab_page_analysis.json + "
+        "nab_page_shares figure + reports/archive/nab_v1/nab_ensemble_bootstrap.json"
     )
 
 
@@ -257,18 +244,9 @@ def nab_official() -> None:
 
 @app.command("nab-vus")
 def nab_vus() -> None:
-    """VUS-PR (Paparrizos et al. 2022, reimplemented) + seasonal-naive baseline on NAB."""
-    config = get_config()
-    from anomaly_detection.nab_vus import run_nab_vus
-
-    result = run_nab_vus(config)
-    for det, row in result["summary"].items():
-        typer.echo(
-            f"{det}: VUS-PR={row['vus_pr_mean_9_scored']:.3f} | "
-            f"budgeted pages={row['budgeted_pages_total_12']} | "
-            f"range-F1(12/9)={row['budgeted_range_f1_mean_12']:.3f}/"
-            f"{row['budgeted_range_f1_mean_9_scored']:.3f}"
-        )
+    """Retired v1 writer (outputs archived under reports/archive/nab_v1/)."""
+    typer.echo(_V1_ARCHIVED_MSG, err=True)
+    raise typer.Exit(code=2)
 
 
 @app.command("nab-v2-seal")
@@ -392,13 +370,13 @@ def nab_v2_tsbad(
 def nab_v2_report() -> None:
     """Build reports/nab_v2/headline.json and v2 figures from committed artifacts only."""
     config = get_config()
-    from anomaly_detection.nab_v2_report import (  # type: ignore[import-not-found]
-        run_nab_v2_report,
-    )
+    from anomaly_detection.nab_v2_report import run_nab_v2_report
 
     result = run_nab_v2_report(config)
+    verdict = result["verdict"]
     typer.echo(
-        f"nab-v2-report complete: headline_claim={result['headline_claim']} -> "
+        f"nab-v2-report complete: copy_label={verdict['copy_label']} "
+        f"(machine={verdict['headline_claim_machine']}) -> "
         f"{config.nab_v2_reports_path / 'headline.json'}"
     )
 

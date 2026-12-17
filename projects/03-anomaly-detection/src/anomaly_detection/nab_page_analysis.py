@@ -12,10 +12,10 @@ from typing import Any
 import plotly.graph_objects as go
 from portfolio_core.plotting import apply_theme, save_json
 
-from anomaly_detection.config import PROJECT_ROOT
+from anomaly_detection.config import PROJECT_ROOT, V1_ARCHIVE_SUBDIR
 
-SWEEP_PATH = PROJECT_ROOT / "reports" / "nab_sweep.json"
-ANALYSIS_PATH = PROJECT_ROOT / "reports" / "nab_page_analysis.json"
+SWEEP_PATH = PROJECT_ROOT / "reports" / V1_ARCHIVE_SUBDIR / "nab_sweep.json"
+ANALYSIS_PATH = PROJECT_ROOT / "reports" / V1_ARCHIVE_SUBDIR / "nab_page_analysis.json"
 FIGURE_PATH = PROJECT_ROOT / "reports" / "figures" / "nab_page_shares.json"
 CELLS = ("isolation_forest+rolling", "ensemble+rolling")
 

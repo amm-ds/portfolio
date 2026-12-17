@@ -110,7 +110,7 @@ def _m02_headline_interval() -> list[str]:
 
 
 def _m03() -> list[str]:
-    m = _load("projects/03-anomaly-detection/reports/nab_metrics.json")
+    m = _load("projects/03-anomaly-detection/reports/archive/nab_v1/nab_metrics.json")
     return [
         _fmt(m["overall"]["pa_k_2"]["range_precision"], 3),
         _thousands(float(m["overall"]["alerts_fired"])),
@@ -120,13 +120,52 @@ def _m03() -> list[str]:
 
 
 def _m03_nab_official() -> list[str]:
-    """Official NAB score (vendored scorer), three profiles, 2 decimals."""
-    m = _load("projects/03-anomaly-detection/reports/nab_official_score.json")
+    """Archived v1 official NAB score (vendored scorer), three profiles, 2 decimals."""
+    m = _load("projects/03-anomaly-detection/reports/archive/nab_v1/nab_official_score.json")
     return [
         _fmt(m["profiles"]["standard"]["score"], 2),
         _fmt(m["profiles"]["reward_low_FP_rate"]["score"], 2),
         _fmt(m["profiles"]["reward_low_FN_rate"]["score"], 2),
     ]
+
+
+def _m03_v2_g2_g3() -> list[str]:
+    """NAB v2 sealed G2/G3 headline strings, verbatim from headline.json."""
+    h = _load("projects/03-anomaly-detection/reports/nab_v2/headline.json")
+    g2 = h["verdict"]["gates"]["G2"]
+    g3 = h["verdict"]["gates"]["G3"]
+    return [
+        g2["champion"],
+        g2["comparator"],
+        g2["delta"],
+        g2["ci95"][0],
+        g2["ci95"][1],
+        g3["champion"],
+        g3["comparator"],
+    ]
+
+
+def _m03_v2_g4_g5() -> list[str]:
+    """NAB v2 sealed G4/G5 failure strings, verbatim from headline.json."""
+    h = _load("projects/03-anomaly-detection/reports/nab_v2/headline.json")
+    g4 = h["verdict"]["gates"]["G4"]
+    g5 = h["verdict"]["gates"]["G5"]
+    return [g4["champion"], g4["comparator"], g4["ci95"][0], g5["ci95"][0]]
+
+
+def _m03_v2_phase_d() -> list[str]:
+    """NAB v2 Phase D TSB-AD-U-Eva strings, verbatim from headline.json."""
+    pd = _load("projects/03-anomaly-detection/reports/nab_v2/headline.json")["phase_d"]
+    return [pd["champion"], pd["c0"], pd["ci95"][0], pd["ci95"][1]]
+
+
+def _m03_v2_nab_official_a() -> list[str]:
+    """NAB v2 official scorer variant (a) champion scores, verbatim from headline.json."""
+    return list(
+        _load("projects/03-anomaly-detection/reports/nab_v2/headline.json")["nab_official_v2"]["a"][
+            "champion"
+        ]
+    )
 
 
 def _m04() -> list[str]:
@@ -361,14 +400,38 @@ CLAIMS: list[dict[str, Any]] = [
     },
     {
         "project": "03-anomaly-detection",
-        "label": "2%-budget precision + CI + raw alerts",
+        "label": "v1 archived 2%-budget precision + CI + raw alerts",
         "values": _m03,
         "surfaces": ["README.md", "story.yaml"],
     },
     {
         "project": "03-anomaly-detection",
-        "label": "official NAB score (standard + low-FP + low-FN profiles)",
+        "label": "v1 archived official NAB score (standard + low-FP + low-FN profiles)",
         "values": _m03_nab_official,
+        "surfaces": ["README.md", "story.yaml"],
+    },
+    {
+        "project": "03-anomaly-detection",
+        "label": "v2 sealed G2/G3 headline",
+        "values": _m03_v2_g2_g3,
+        "surfaces": ["README.md", "story.yaml", "//docs/projects/03-anomaly-detection.md"],
+    },
+    {
+        "project": "03-anomaly-detection",
+        "label": "v2 sealed G4/G5 failures",
+        "values": _m03_v2_g4_g5,
+        "surfaces": ["README.md", "story.yaml"],
+    },
+    {
+        "project": "03-anomaly-detection",
+        "label": "Phase D external check",
+        "values": _m03_v2_phase_d,
+        "surfaces": ["story.yaml"],
+    },
+    {
+        "project": "03-anomaly-detection",
+        "label": "NAB official v2 (a)",
+        "values": _m03_v2_nab_official_a,
         "surfaces": ["README.md", "story.yaml"],
     },
     {

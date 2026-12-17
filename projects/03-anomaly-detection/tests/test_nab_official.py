@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from anomaly_detection.config import PROJECT_ROOT, AnomalyConfig
+from anomaly_detection.config import PROJECT_ROOT, V1_ARCHIVE_SUBDIR, AnomalyConfig
 from anomaly_detection.nab_official import (
     build_scoring_corpus,
     load_official_windows,
@@ -25,8 +25,8 @@ from anomaly_detection.vendor import nab_scorer
 
 STANDARD = {"tpWeight": 1.0, "fnWeight": 1.0, "fpWeight": 0.11, "tnWeight": 1.0}
 
-SCORE_JSON = PROJECT_ROOT / "reports" / "nab_official_score.json"
-SCORES_JSON = PROJECT_ROOT / "reports" / "nab_official_scores.json"
+SCORE_JSON = PROJECT_ROOT / "reports" / V1_ARCHIVE_SUBDIR / "nab_official_score.json"
+SCORES_JSON = PROJECT_ROOT / "reports" / V1_ARCHIVE_SUBDIR / "nab_official_scores.json"
 
 
 def _sigmoid(x: float) -> float:
@@ -312,11 +312,13 @@ def test_run_nab_official_offline_fixture(tmp_path: Path, monkeypatch: pytest.Mo
         },
         "overall": {"alerts_fired": probe["alerts_fired"]},
     }
-    (config.reports_path / "nab_metrics.json").write_text(json.dumps(committed))
+    archive_dir = config.reports_path / V1_ARCHIVE_SUBDIR
+    archive_dir.mkdir(parents=True, exist_ok=True)
+    (archive_dir / "nab_metrics.json").write_text(json.dumps(committed))
 
     report = official_module.run_nab_official(config)
-    assert (config.reports_path / "nab_official_score.json").exists()
-    assert (config.reports_path / "nab_official_scores.json").exists()
+    assert (archive_dir / "nab_official_score.json").exists()
+    assert (archive_dir / "nab_official_scores.json").exists()
     assert report["scored_series"] == ["famA/seriesA"]
     for name in ("standard", "reward_low_FP_rate", "reward_low_FN_rate"):
         assert report["sanity"]["null"][name] == 0.0

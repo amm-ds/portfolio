@@ -47,7 +47,7 @@ from typing import Any, Literal
 import numpy as np
 from portfolio_core.logging import get_logger
 
-from anomaly_detection.config import AnomalyConfig
+from anomaly_detection.config import V1_ARCHIVE_SUBDIR, AnomalyConfig
 from anomaly_detection.nab import (
     NAB_LABELS_SHA256,
     NAB_SERIES,
@@ -344,14 +344,16 @@ def _write_scores_payload(
         "window_clips": clips,
         "series": series,
     }
-    out = config.reports_path / SCORES_PATH
+    out = config.reports_path / V1_ARCHIVE_SUBDIR / SCORES_PATH
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(payload, separators=(",", ":")))
     return out
 
 
 def run_nab_official(config: AnomalyConfig) -> dict[str, Any]:
     """Recompute, verify, score, gate, and write the official NAB score."""
-    committed = json.loads((config.reports_path / "nab_metrics.json").read_text())
+    metrics_path = config.reports_path / V1_ARCHIVE_SUBDIR / "nab_metrics.json"
+    committed = json.loads(metrics_path.read_text())
     results = recompute_nab_results(config)
     verification = verify_against_committed(results, committed)
     logger.info(
@@ -404,7 +406,8 @@ def run_nab_official(config: AnomalyConfig) -> dict[str, Any]:
         },
         "profiles": scored["profiles"],
     }
-    out = config.reports_path / SCORE_PATH
+    out = config.reports_path / V1_ARCHIVE_SUBDIR / SCORE_PATH
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2) + "\n")
     scores_out = _write_scores_payload(config, corpus, clips)
     logger.info("official NAB score -> %s (+ scorer inputs -> %s)", out, scores_out)

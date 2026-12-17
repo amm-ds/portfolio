@@ -1,200 +1,251 @@
 project_id: 03-anomaly-detection
-short_version: "On 12 NAB monitoring series, IsolationForest touches 16 of 17 incidents but fires 1,609 alerts. Merging bursts and a daily cap cut that to 80 pages; averaging three detectors' ranks cuts 66 pages to 35 at equal recall (0.604). NAB standard score 51.45 (null 0, perfect 100)."
+short_version: "On 46 held-out NAB series scored once, causal paging cuts false pages from 3.80 to 1.02 per series-week and lifts range-F1 from 0.207 to 0.465 over a causal port of the old detector. Recall falls (0.807 to 0.645), so 2 of 6 pre-registered gates fail; no overall gain is claimed."
 sections:
 - id: background
   text_md: |
-    This project evaluates an **unsupervised anomaly-detection and on-call paging pipeline** over real infrastructure and sensor telemetry. Rather than stopping at pointwise detector rankings, it tests whether post-detection **paging rules** (burst merging and per-series daily caps) and **rank-averaged ensembles** actually cut false pages without losing incident coverage.
+    This project builds a causal anomaly-detection and on-call paging pipeline for monitoring telemetry. It tests that pipeline on the Numenta Anomaly Benchmark with a single held-out read against a causal port of an earlier rank-average detector.
 
-    - [[DATA]] **12 real NAB telemetry series:** AWS CloudWatch, known-cause failures, and road-traffic sensors (checksum-pinned, 70/30 past-only time splits), plus synthetic telemetry and NSL-KDD kept strictly as plumbing probes.
-    - [[APPROACH]] **Model + paging layer:** IsolationForest, LOF, and One-Class SVM rank unusual readings; bursts merge into single alerts and a **24-hour cap** limits each series to at most one page per day.
-    - [[RESULT]] **Massive alert reduction:** Paging rules cut raw IsolationForest load from **1,609 alerts to 80 pages** with no refit; rank-averaging three detectors cuts **66 pages to 35** at equal recall (**0.604**). At a 2% alert budget, range precision reaches **0.527** (95% CI **0.230 to 0.811**), ~6× random.
-    - [[CAVEAT]] **Selection & human review:** The rank-averaged detector was chosen from the test-span sweep (only its operating point is test-blind), and **19 of its 35 pages** still fall outside labelled incidents.
+    - [[DATA]] **58 NAB series:** 12 already used during development, and 46 sealed by name before any v2 code existed and scored once.
+    - [[APPROACH]] **Causal stream + four paging rules:** Seasonal, subsequence, and level-shift detectors score readings as a stream, followed by rolling quantile, persistence, severity floor, and cooldown rules.
+    - [[RESULT]] **Operational gates pass:** Range-F1 reaches **0.465** against **0.207** (paired Δ **+0.259**, 95% CI **+0.167 to +0.351**); false pages drop to **1.02** against **3.80** per series-week.
+    - [[CAVEAT]] **Mixed verdict:** Range recall falls from **0.807** to **0.645** and ranking quality is unchanged, so two of six pre-registered gates fail. On 327 external benchmark series, the old detector ranks better.
 
     ```diagram 03-detection-pipeline
     ```
 
-    The detector stays unchanged; most alert-load savings happen in the two paging steps after thresholding.
-
-    **In plain terms:** Alert fatigue on this telemetry was mostly a paging problem, not a modelling problem. Paging rules and rank averaging eliminate most noise, yet roughly half the remaining pages still require a person to review them.
+    **In plain terms:** On series nobody had looked at, the new paging rules cut false pages by about three-quarters, but they also miss more incidents. The gain comes from when to page, not from a better detector.
   figures: []
 - id: objectives
   text_md: |
-    Grading an anomaly detector by pointwise PR-AUC alone hides operational noise: the first IsolationForest scored **0.527** pointwise PR-AUC (versus ~0.23 random — matching the digits of 2%-budget range precision by coincidence) while firing **1,609 alerts** across 12 series. Before scoring any test span, the benchmark locked five rules:
+    The first build of this project picked its detector on the same twelve series it was scored on. Its rank-average model also ranked each score against the whole test span, so it peeked at later rows. Testing that idea fairly required a causal contract locked before any new detector ran.
 
-    ```diagram auto-03-anomaly-detection-1
-    ```
+    - [[SPLIT]] **Split by name, locked first:** All unused NAB series were sealed by name in a checksummed file before any new detector code existed. Only the twelve series already used in the first build stayed open for development.
+    - [[CONTROL]] **Development-only search:** I tested 291 detector and paging setups on the twelve development series alone. Only candidates that passed every secondary floor stayed eligible, and one winner was frozen before testing.
+    - [[GUARD]] **One guarded sealed read:** The sealed runner blocks a second run unless an explicit reread reason is logged. A hash-chained log records the exact code and output files.
+    - [[GATES]] **Six pre-registered gates:** Gate G1 checks commit order and a single read. Gate G2 requires higher range-F1 with the lower bound above zero. Gate G3 requires fewer false pages per week with the upper bound at or below zero. Gate G4 caps recall loss at −0.05 so quiet paging cannot hide missed incidents. Gate G5 caps VUS-PR loss at −0.02 so ranking cannot degrade. Gate G6 requires range precision above the 97.5th percentile of a random band so wide windows do not give free credit.
 
-    Splits, budgets, and event metrics are frozen before test spans are scored so test labels never shape a threshold or metric definition.
-
-    - [[SPLIT]] **Past-only evaluation:** Each series trains on its first **70%** and is scored once on the remaining 30%; tuning uses only the last 20% of training. (Detector choice is the one disclosed exception — see results.)
-    - [[CONTROL]] **Pre-committed alert budget:** Thresholds sit at the **top 2%** of each series' training scores — the assumed anomaly budget — never tuned on test labels.
-    - [[METRIC]] **Incident-level scoring:** NAB labels span hours to weeks, and a window counts as caught once at least one alert lands inside it. **Range precision** credits each caught window once while charging every outside alert, keeping alert storms visible.
-    - [[BASELINE]] **Random floor on equal footing:** Sixteen seeded random detectors fire at the exact same rate under the exact same rules; any real skill must clear their band.
-    - [[DECISION]] **Strict adoption margin:** A tuned operating point replaces the **(2%, 24 h)** default only if validation range-F1 improves by at least **+0.05**, blocking lucky gains on thin validation spans.
-
-    | Rule | Fixed before scoring | What it showed |
-    |---|---|---|
-    | Past-only split | Train on the first 70%, tune on the last 20% of training, score the rest once | Operating point is test-blind; the averaged detector was chosen on test spans |
-    | Fixed budget | Top 2% of each series' training scores | 1,609 raw alerts on the headline detector |
-    | Incident scoring | A window counts as caught when at least one alert lands inside it | 16 of 17 windows touched raw; 13 of 17 after paging rules (averaged detector) |
-    | Random floor | 16 seeded random detectors at the same alert rate | Range precision 0.527 against 0.082 at the 2% budget |
-    | Adoption margin | +0.05 validation range-F1 | Averaged detector's best change +0.010, so its default stays |
+    | Gate | Target (Champion vs C0) | Sealed result | Status |
+    |---|---|---|---|
+    | G1 Integrity | Split before DEV, champion before read, 1 read | Order verified, 1 read | Pass |
+    | G2 Range-F1 (n = 40) | Δ > 0 and 95% CI lower bound > 0 | 0.465 vs 0.207; Δ +0.259 [+0.167, +0.351] | Pass |
+    | G3 False pages / series-week (n = 46) | Δ ≤ 0 and 95% CI upper bound ≤ 0 | 1.02 vs 3.80; Δ −2.78 [−3.18, −2.36] | Pass |
+    | G4 Range recall (n = 40) | 95% CI lower bound ≥ −0.05 | 0.645 vs 0.807; Δ −0.163 [−0.294, −0.031] | Fail |
+    | G5 VUS-PR (n = 40) | 95% CI lower bound ≥ −0.02 | 0.340 vs 0.324; Δ +0.016 [−0.029, +0.064] | Fail |
+    | G6 Range precision (n = 40) | Champion > random band p97.5 (16 seeds) | 0.434 vs p97.5 0.179 (mean 0.046) | Pass |
   figures: []
-  metrics_keys: [random, isolation_forest]
 - id: data
   text_md: |
-    All headline results come from **12 real monitoring series** in the Numenta Anomaly Benchmark across three families — AWS CloudWatch metrics, known-cause failures (industrial temperature, NYC taxi demand), and road-traffic sensors — checksum-pinned against NAB's combined windows ([NAB dataset card](https://amm-ds.github.io/portfolio/data-registry/nab/)).
+    All main results come from the full **58-series Numenta Anomaly Benchmark**, pinned to one commit with **116 labelled windows** ([NAB dataset card](https://amm-ds.github.io/portfolio/data-registry/nab/)).
 
-    - [[SPLIT]] **Nine incident series, three quiet series:** Past-only 70/30 splits leave **9 series with 17 labelled test windows** and **3 series with labels only in training**. The three quiet series stay in the 12-series denominator: they contribute zero to recall, and every page they trigger counts as false, preventing quiet-series noise from being hidden.
-    - [[FINDING]] **Wide windows inflate naive recall:** Between **17% and 34%** of scored readings fall inside labelled windows. On the machine-temperature series, two scored windows last roughly **two days each** — firing anywhere inside either earns full credit, which is why random alerts already catch most windows.
-    - [[CONTROL]] **Non-headline plumbing probes:** A seeded synthetic stream (**20,000** one-minute rows across CPU, memory, and latency, **2%** injected spikes) checks pipeline mechanics. Pinned **NSL-KDD** (**56.9%** test attack prevalence) verifies schema transfer only and never enters telemetry conclusions.
+    - [[SPLIT]] **Twelve open series, forty-six sealed:** The development split holds the twelve series already used in the first build, with 31 windows across CloudWatch, known-cause failures, and traffic. The sealed split holds the other 46 series. Forty of them hold 85 incident windows, while six carry no anomalies at all. Those six quiet series stay in the false-page rate so noisy models cannot hide alarms on clean signals.
+    - [[PROBATION]] **Native warm-up:** Each series starts with an unscored warm-up of fifteen percent of its length, capped at 750 rows. Not one window is clipped or dropped.
+    - [[BUG]] **Real duplicate timestamps:** On one development series, a US clock shift repeats `2014-03-09 03:00` twelve times in a row. Accepting equal timestamps kept the loader honest and exposed a subtle lookahead bug during development.
+    - [[CONTROL]] **Plumbing probes stay separate:** A seeded synthetic stream and a pinned NSL-KDD slice check pipeline code only and never enter telemetry claims.
 
-    ```diagram auto-03-anomaly-detection-2
-    ```
-
-    Only the real NAB corpus feeds incident conclusions; synthetic and network datasets stay strictly isolated to pipeline checks.
-
-    **In plain terms:** The headline rests on nine real series with incidents and three quiet series that penalise false pages. Synthetic and network data check plumbing only.
+    **In plain terms:** Every NAB series is accounted for: twelve open for tuning, forty-six locked away and scored once, including six clean series that only penalise false alarms.
   figures: []
 - id: eda
   text_md: |
-    Comparing synthetic telemetry against real NAB score distributions overturned two early assumptions before tuning began:
+    Inspecting the twelve development series drove four choices before the grid search ran:
 
-    - [[MISS]] **Synthetic anomalies are artificially isolated:** Injected CPU+latency spikes sit at a mean 20-nearest-neighbour distance of **20.5** versus **9.5** for normal rows. Almost any detector separates them effortlessly, so synthetic scores test plumbing but cannot rank real-world precision.
-    - [[FINDING]] **Real NAB scores overlap heavily:** Inside-window and outside-window IsolationForest scores blur together with no clean threshold separation, shifting focus from threshold hunting to post-threshold paging rules.
-    - [[BUG]] **Train-quantile budgets do not bound test rates:** A top-2% training cutoff guarantees nothing under distribution shift. On the **ambient-temperature failure** series, the detector fired **508 alerts across 2,163 scored readings** (nearly a quarter of the stream), proving that only a hard page cap limits on-call load.
-    - [[DESIGN]] **Three alert streams under one threshold:**
-      - **Raw:** Every above-threshold reading alerts — measuring raw model load.
-      - **Deduplicated:** Each unbroken above-threshold burst emits one alert at its peak score.
-      - **Budgeted:** Deduplication plus at most **one page per series per 24 hours**, enforcing a hard on-call ceiling.
-
-    The charts beside this section contrast the clean synthetic channels with the overlapping real NAB score distributions.
-  figures: [eda_signals_overview, nab_score_distribution]
+    - [[FINDING]] **Gaps in the clock:** One traffic series (`TravelTime_387`) has 909 off-cadence gaps across 2,499 steps. Row-count windows stretch when hours go missing, so every window and cooldown uses elapsed time instead of row counts.
+    - [[BUG]] **Same-timestamp lookahead:** Polars time-based rolling windows group equal timestamps together. Earlier rows inside the twelve-row clock-shift block could see later rows from the same minute. Breaking ties by row order closed that leak before any sealed run.
+    - [[BASELINE]] **Baseline noise on full spans:** Scoring the causal baseline (`C0`) under native warm-up on the development split gave range-F1 **0.174** and about **3.6** false pages a week. A fixed two-percent fit cutoff plus single-tick paging still floods on-call when a series drifts.
+    - [[CONTROL]] **Clean synthetic probe:** The chart beside this section shows the seeded synthetic probe. Its neat daily cycles and sharp injected spikes separate easily and never set real NAB rules.
+  figures: [eda_signals_overview]
 - id: training
   text_md: |
-    Raw IsolationForest's **1,609 alerts** were not 1,609 separate events: a single disturbance keeps consecutive readings above threshold and pages on every tick.
+    Development tested causal models across four families — seasonal residuals, subsequence detectors (PCA, matrix profile, IsolationForest), CUSUM, and causal rank ensembles — paired with causal paging rules. Three parts shaped the result.
 
-    ### Merge bursts, then cap the day
+    ### Causal paging
 
-    - [[FIX]] **Zero-refit paging rules:** Merging each unbroken burst into its peak alert cut headline IsolationForest from **1,609 to 258 alerts** while still touching **16 of 17** incidents. Adding the **24-hour per-series cap** dropped load to **80 pages**.
-    - [[TRADE-OFF]] **Caps trade recall for quiet:** A false page silences its series for 24 hours, letting a real incident starting inside that window slip through (**12 of 17** windows reached). Across all eight detector/feature cells, paging rules cut alert load **20× to 33×** and raised range-F1 everywhere at a **0.13 to 0.25** recall cost.
+    A static fit-window cutoff fires on every tick once traffic shifts, and single-row triggers page on brief glitches. I replaced it with four causal rules: a 14-day trimmed rolling quantile updated hourly, two-of-three persistence, a high episode severity floor, and a twelve-hour cooldown. On a clean periodic signal like `art_daily_no_noise`, rolling quantiles still page on repeating turns. On noisy Tweet streams like `Twitter_volume_AAPL`, however, causal paging cut the baseline from thirty-one pages to four while keeping three of four windows. Across all sealed series, applying only these four rules to `C0`'s unchanged scores lifted range-F1 from **0.207** to **0.420** and cut false pages from **3.80** to **0.76** per week.
 
-    ### Average ranks, not raw scores
-
-    - [[APPROACH]] **Scale-free rank ensemble:** IsolationForest, LOF, and One-Class SVM output incompatible score scales, so averaging raw scores lets the widest-range detector dominate. Converting each model's scores to normalized per-series ranks before averaging gives every detector an equal vote.
-    - [[GAIN]] **Half the pages at equal recall:** On rolling features across all 12 series, rank averaging cut **66 pages to 35** while holding range recall steady at **0.604** (paired series bootstrap stays clear of zero). On an AWS request-latency series with two failures, IsolationForest sent **4 pages** and caught one; the ensemble sent **2 pages** — one inside each failure and nothing else. Pointwise PR-AUC barely moved; the gain lives in which alerts survive paging rules.
-
-    The entire rank-average mechanism takes ten lines — note the rank normalisation step before taking the mean:
+    The core paging pass applies rolling cutoffs, strict inequality, persistence, severity checks, and cooldown in one forward pass:
 
     ```python
-    def _ranks(scores: np.ndarray) -> np.ndarray:
-        order = np.argsort(scores, kind="stable")
-        out = np.empty(len(scores), dtype=float)
-        out[order] = np.arange(len(scores), dtype=float)
-        return out / max(len(scores) - 1, 1)
-
-    members = [fit_detector(d, x_fit, config) for d in BASE_DETECTORS]
-
-    def score_ensemble(x: np.ndarray) -> np.ndarray:
-        return np.mean([_ranks(member(x)) for member in members], axis=0)
+    above = np.zeros(n, dtype=bool)
+    if probation < n:
+        scored_sc = sc[probation:]
+        scored_tau = tau[probation:]
+        above[probation:] = (
+            np.isfinite(scored_sc) & np.isfinite(scored_tau) & (scored_sc > scored_tau)
+        )
+    cand = _apply_persistence(above, probation, cfg.persistence)
+    cooldown_ns = round(cfg.cooldown_hours * 3600.0 * 1e9)
+    pages, n_episodes, n_sup_cd, n_sup_sev = _emit_episodes(
+        ts_ns, sc, cand, sigma, probation, cooldown_ns
+    )
     ```
 
-    Excerpt from [nab_sweep.py](https://github.com/amm-ds/portfolio/blob/main/projects/03-anomaly-detection/src/anomaly_detection/nab_sweep.py).
+    Excerpt from [paging.py](https://github.com/amm-ds/portfolio/blob/main/projects/03-anomaly-detection/src/anomaly_detection/paging.py#L209-L220).
 
-    ### Operating-point tuning and rejected ideas
+    ### Subsequence IsolationForest
 
-    - [[DECISION]] **Tuning buys quiet by dropping incidents:** Train-side grid search lifted the ensemble's validation range-F1 by only **+0.010** (below the +0.05 bar), so its **(2%, 24 h)** default stayed. Tuned IsolationForest cleared the bar with a tighter budget, cutting rolling pages **66 → 33**, but range recall dropped **0.604 → 0.500** — whereas the ensemble hit 35 pages with zero recall loss (note: validation covers only six windows across five series).
-    - [[MISS]] **Residual features:** Rolling-median residuals pushed synthetic IsolationForest to near-perfect ranking yet yielded more pages and lower recall on real NAB series.
-    - [[MISS]] **Hour-of-week calibration:** Context calibration fired **2,546** raw alerts (worse than uncalibrated) and lost on both precision and range-F1.
-    - [[MISS]] **IsolationForest + LOF fusion:** Improved precision and range-F1 but touched only **14 of 17** windows, failing the mandatory 16/17 coverage gate.
-    - [[MISS]] **Adaptive drift thresholds:** Never triggered on synthetic chunks, then fired on **31 of 120** real NAB chunks; disabled until real-data calibration exists.
+    Row-wise rolling stats miss shape shifts that stay within normal amplitude bounds. I added a subsequence IsolationForest (`SubIF`) over compressed sliding windows scaled to a quarter of the seasonal period. On the sealed read, its extra gain over `C0` with the same causal paging (`C0+P`) was **+0.045** range-F1 (post-hoc 95% CI **−0.037 to +0.125**), which spans zero on every metric.
 
-    The figures plot synthetic flags, One-Class SVM tuning importance, and the four validation tuning surfaces with the default ringed.
-  figures: [telemetry_flags, hpo_importance, nab_tune_surface]
+    ### Selection that respects the gates (R-S3-1)
+
+    The first development run picked the highest range-F1 setup (`c1if_k3`), which lagged `C0` by −0.057 on VUS-PR — a direct analogue of gate G5. Before touching the sealed set, I required candidates to pass the development analogues of gates G3, G4, and G5. That filter narrowed the grid to 24 admissible setups and froze `c2c_subif_q4|b0.01|p2of3|s0.995|c12`. Because the likely winner was already visible before that rule change, it is disclosed as a pre-sealed amendment.
+
+    ### What did not matter
+
+    - [[MISS]] **Matrix profile invariance:** Matrix profile ranked worst: z-normalised discords ignore amplitude and offset, which is what most NAB anomalies change, so it reached range-F1 0.125 at best and the lowest VUS-PR on DEV (0.155–0.167).
+    - [[MISS]] **CUSUM level shifts:** CUSUM configurations reached DEV range-F1 0.390 (`c3_cusum_k05`) and 0.423 (`c3_cusum_k10`), with VUS-PR 0.282 and 0.295 — both below the 0.321 admissibility floor, so neither entered the admissible set.
+    - [[DECISION]] **Excluded seasonal leaders:** Both `c1if_k3` and `c1if_k5` posted higher raw development range-F1 than the champion, yet failed the VUS-PR floor and were dropped before sealing.
+
+    The chart beside this section shows inside-window and outside-window pages across all seven sealed families for C0, C0 with causal paging, and the champion.
+  figures: [nab_v2_pages_by_family]
 - id: evaluation
   text_md: |
-    Because NAB incident windows are wide, **16 random detectors** firing on 2% of readings catch **0.885** of evaluable windows by chance alone. Recall without a precision floor proves nothing, so every claim pairs event metrics against matched baselines and controls:
+    Every evaluation control targets a concrete way a streaming anomaly benchmark can mislead.
 
-    - [[CONTROL]] **No-skill random band:** At the top-2% sweep budget, IsolationForest reaches **0.527** range precision against **0.082** for random alerts; across all budgets, range-PR area is **0.804** versus **0.228** random. These sweep numbers measure ranking order, not fixed-threshold test stability.
-    - [[CONTROL]] **Pointwise vs incident metrics:** Pointwise PR-AUC grades individual readings (**0.527**), while range metrics grade whole incidents and charge stray pages (**0.157** raw range-F1). Decisions follow range metrics because on-call engineers respond to pages, not points.
-    - [[BASELINE]] **Causal seasonal-naive detector:** Flagging readings far from the same hour yesterday provides the cheapest real baseline. On threshold-free **VUS-PR**, the rank ensemble beats it by **+0.212** (95% CI **+0.162 to +0.257**), while tying single IsolationForest.
-    - [[CONTROL]] **Synthetic isolation & official NAB cross-check:** Tuned OCSVM won synthetic validation and reached **0.136** test AP (vs **1.89%** prevalence), kept strictly separate from NAB conclusions. Vendored official NAB scoring provides a third-party cross-check, though it chooses per-profile thresholds on test spans rather than running test-blind.
+    **Peeking at the future.** Every scorer and paging rule must emit bit-identical outputs on any prefix of a series when later rows are cut off. The test suite runs 144 scorer cases and 75 paging cases, including duplicate-timestamp blocks. That suite caught a real lookahead leak in Polars rolling windows on repeated timestamps before any sealed evaluation ran.
+
+    **Selection overfit.** Sealing the test series by name before writing detector code prevented cherry-picking, and a hash-chained log enforces a single sealed read. On the development split, grouped cross-validation still measured **+0.026** optimism, and fold winners split three-to-one between subsequence IsolationForest and seasonal IsolationForest.
+
+    **Wide windows make recall cheap.** Because NAB windows span hours to days, even random paging catches incidents easily. Gate G6 compares the champion's range precision against a sixteen-seed random band routed through the exact same causal paging rules.
+
+    **A handicapped comparator.** Comparing against a broken baseline inflates gains. Comparator `C0` is a causal port of the v1 rank ensemble that fits on past windows only. A leave-self-out LOF bug fix applied before sealing explicitly favoured `C0` by removing downward bias on its fit scores.
+
+    **One metric family.** Budgeted range-F1 reflects one operational trade-off. I paired it with threshold-free VUS-PR, the vendored official NAB scorer on frozen pages (explicitly not a scoreboard entry), and an external check on non-NAB files from TSB-AD-U-Eva.
 
     | Way the score could mislead | Control | What it found |
     |---|---|---|
-    | Wide windows make recall cheap | 16 seeded random detectors at the same alert rate | Random recall 0.885 at the 2% budget; detector precision 0.527 against 0.082 |
-    | Readings mistaken for incidents | Separate pointwise and range metric families | Pointwise PR-AUC 0.527 but range-F1 0.157 on the same raw stream |
-    | A simple baseline would do | Causal 24 h seasonal-naive residual detector | VUS-PR 0.575 against 0.363; paired Δ +0.212 [+0.162, +0.257] |
-    | Test labels shape the choice | Past-only splits; operating point tuned on the training side | Operating point is test-blind; the averaged detector was chosen on test spans |
-    | Synthetic optimism | Synthetic data kept to pipeline checks | Residual features reach 0.9999 ROC-AUC on synthetic data and do not transfer |
-    | Drift | Adaptive threshold trial | Fires on 31 of 120 NAB chunks, so it stays off |
-    | Scorer choice | Official NAB scorer, three profiles | 51.45 on the standard profile; thresholds chosen on test spans |
-
-    The charts beside this section show synthetic PR curves, the NAB range-PR sweep against the random band, and fixed versus adaptive thresholds on the synthetic stream.
-  figures: [pr_curves, range_pr, adaptive_stream]
+    | Future rows leak into past scores | 144 scorer + 75 paging prefix bit-identity tests | Caught Polars duplicate-timestamp lookahead before sealing |
+    | Selection overfits 12 dev series | Sealed 46-series split + single read log + 4-fold CV | +0.026 CV optimism; fold winners split 3 vs 1 |
+    | Wide windows inflate naive recall | 16-seed random band under identical causal paging | Champion precision 0.434 clears random p97.5 of 0.179 |
+    | Weak or buggy baseline | Causal v1-port `C0` with leave-self-out LOF fix | `C0+P` captures 82% of the range-F1 gain |
+    | Single-benchmark bias | External check on 327 non-NAB TSB-AD-U-Eva files | `C0` beats champion by 0.041 VUS-PR (CI excludes zero) |
+  figures: []
 - id: results
   text_md: |
-    Paging rules eliminated most raw alert volume, and rank averaging halved the remaining pages without losing recall.
+    The sealed read split: paging works; the detector does not earn a claim.
 
-    Across all **12 NAB series** on rolling features at the frozen **(2%, 24 h)** operating point, the rank-averaged ensemble sends **35 pages** and touches **13 of 17** incidents (**0.604** range recall), versus **66 pages** at the same recall for single IsolationForest. Range-F1 rises from **0.388 to 0.533** (paired bootstrap CI **+0.009 to +0.291**). As a ranking sweep at the 2% budget, headline IsolationForest reaches **0.527** range precision (95% CI **0.230 to 0.811** over nine series), well clear of the random floor.
+    On the forty-six held-out NAB series scored once, operational gates G2, G3, and G6 pass. Budgeted range-F1 rises from **0.207** to **0.465** (paired Δ **+0.259**, 95% CI **+0.167 to +0.351**). False pages drop from **3.80** to **1.02** per series-week (Δ **−2.78**, 95% CI **−3.18 to −2.36**). Range precision reaches **0.434** against the random band's 97.5th percentile of **0.179** (mean **0.046**). Causal paging on `C0`'s own scores (`C0+P`) drives about four-fifths of the range-F1 gain, while the subsequence detector's extra increment is not distinguishable from zero.
 
-    - [[CAVEAT]] **Selection disclosure:** The rank ensemble was selected from the test-span sweep, so only its **(2%, 24 h)** operating point is test-blind. Validation agrees at the default point, yet tuned IsolationForest scores higher on validation, and the 9-series paired range-F1 lower bound sits at **+0.002** — barely above zero.
-    - [[PASS]] **Quiet where it works:** On AWS request latency, the ensemble fires **2 pages total** — one inside each failure. On occupancy and both speed sensors, it fires **1 page each**, every one inside an incident (though two of those sensors had a second incident left unpaged).
-    - [[MISS]] **Visible miss and cap trade-off:** On **NYC taxi**, IsolationForest touches 3 of 4 windows with 179 raw alerts; the missed Thanksgiving window starts in training with less than a day left in test. Across the ensemble, **3 incidents** touched by raw alerts receive no page because the 24-hour cap was already active from a prior page.
-    - [[LIMIT]] **Half of remaining pages are still false:** Pooled across all 12 series, **19 of 35** ensemble pages fall outside labelled windows (vs **47 of 66** for IsolationForest), including **9 pages** on the three quiet series with no scored incidents. A human still triages every page.
-    - [[FINDING]] **Paging wins; ranking ties:** On threshold-free **VUS-PR**, the ensemble leads single IsolationForest by only **+0.016** (CI crosses zero). Its real advantage is budgeted paging load, not underlying score ranking.
-    - [[NOTE]] **Official NAB cross-check:** Vendored NAB scoring gives headline IsolationForest **51.45** standard (0 null, 100 perfect), **49.81** low-FP, and **62.46** low-FN — a diagnostic check on 9 partial series, not a NAB-scoreboard rank.
+    - [[PASS]] **CloudWatch win:** Across AWS CloudWatch series, range-F1 rises from 0.239 to 0.567 while holding recall steady at twelve against thirteen of twenty-three windows.
+    - [[TRADE-OFF]] **Tweets drive the recall drop:** Across Twitter volume series, quieter paging cuts alert load sharply, yet detected windows fall from 32 to 21 of 33. On `Twitter_volume_AMZN`, the baseline catches all four windows while the champion catches one.
+    - [[MISS]] **KnownCause regression:** Across the three sealed KnownCause series, the champion scores worse than `C0`, catching only one of five windows and missing both `rogue_agent_key` series.
 
-    The table compares the rank ensemble, single IsolationForest, and the causal seasonal-naive baseline on identical series and paging rules; the charts show raw alert timelines, range-F1 across budgets, and inside/outside page shares.
+    Both non-inferiority gates fail, so no overall gain is claimed. Range recall falls from **0.807** to **0.645** (Δ **−0.163**, 95% CI **−0.294 to −0.031**, missing the −0.05 margin). VUS-PR is **0.340** against **0.324** (Δ **+0.016**, 95% CI **−0.029 to +0.064**, missing the −0.02 margin), and the median per-series difference is negative at **−0.020**. Outside NAB, on 327 non-NAB files from TSB-AD-U-Eva, the champion trails `C0` (**0.3335** vs **0.3748** VUS-PR, paired Δ **−0.041**, 95% CI **−0.066 to −0.016**).
 
-    | Budgeted stream (12 NAB series) | Averaged detector, rolling | IsolationForest, rolling | Seasonal-naive residual (24 h lag) |
-    |---|---:|---:|---:|
-    | Pages | **35** | 66 | 66 |
-    | Pages outside labelled windows | 19 | 47 | — |
-    | Windows touched | 13/17 | 13/17 | 11/17 |
-    | Range recall (12 series) | 0.604 | 0.604 | — |
-    | Range precision (12 series, macro) | 0.553 | 0.347 | — |
-    | Range-F1 (12 / 9 series) | **0.533** / 0.711 | 0.388 / 0.517 | 0.312 / 0.416 |
-    | VUS-PR (9 scored series) | 0.575 | 0.559 | 0.363 |
-    | Paired change against IsolationForest, 95% CI | pages −31 [−72, −5]; range-F1 +0.146 [+0.009, +0.291] (12), +0.194 [+0.002, +0.377] (9); VUS-PR +0.016 [−0.031, +0.054] | — | — |
-    | Paired change against seasonal-naive, 95% CI | pages −31 [−63, −8]; range-F1 +0.221 [+0.067, +0.381] (12), +0.295 [+0.102, +0.468] (9) | — | — |
+    Under the vendored official NAB scorer on frozen pages over the sealed series (not a scoreboard entry), the champion scores **48.46** standard, **40.13** reward low FP, and **52.70** reward low FN, while IsolationForest leads the low-FN profile.
 
-    **In plain terms:** Routing alerts through the rank-averaged detector with burst merging and a daily cap catches as many incidents as a single detector with roughly half the interruptions. About half of what remains still needs a human to dismiss it.
-  figures: [nab_timelines, nab_alert_budget, nab_page_shares]
-  metrics_keys: [random, isolation_forest, lof, ocsvm, isolation_forest_tuned, lof_tuned, ocsvm_tuned]
+    Runtime stayed CPU-only under 3.2 GiB memory: about seven minutes for the sealed read and sixty-nine minutes for the external check.
+
+    | Sealed arm (46 series, 85 windows) | Range-F1 | Precision | Recall | False pages / wk | Pages (outside) | Windows | VUS-PR |
+    |---|---:|---:|---:|---:|---:|---:|---:|
+    | C0 (`c0_v1port`) | 0.207 | 0.124 | 0.807 | 3.80 | 678 (592) | 68/85 | 0.324 |
+    | C0+P (C0 scores, champion paging) | 0.420 | 0.381 | 0.596 | **0.76** | 184 (124) | 51/85 | 0.324 |
+    | **Champion** (`c2c_subif_q4`, P1–P4) | **0.465** | **0.434** | 0.645 | 1.02 | 196 (134) | 52/85 | **0.340** |
+    | B-IF (causal IsolationForest, v1 paging) | 0.311 | 0.220 | 0.808 | 2.94 | 499 (418) | 68/85 | 0.335 |
+    | B-SN (causal seasonal-naive, v1 paging) | 0.227 | 0.141 | **0.819** | 3.47 | 748 (645) | 71/85 | 0.219 |
+
+    | Gate | Metric (n) | Champion | C0 | Δ [95% CI] | Rule | Result |
+    |---|---|---:|---:|---|---|---|
+    | G1 | Integrity | — | — | order ok, 1 read | single read | Pass |
+    | G2 | Range-F1 (40) | 0.465 | 0.207 | +0.259 [+0.167, +0.351] | Δ > 0 ∧ lo > 0 | Pass |
+    | G3 | False pages / wk (46) | 1.02 | 3.80 | −2.78 [−3.18, −2.36] | Δ ≤ 0 ∧ hi ≤ 0 | Pass |
+    | G4 | Range recall (40) | 0.645 | 0.807 | −0.163 [−0.294, −0.031] | lo ≥ −0.05 | Fail |
+    | G5 | VUS-PR (40) | 0.340 | 0.324 | +0.016 [−0.029, +0.064] | lo ≥ −0.02 | Fail |
+    | G6 | Range precision (40) | 0.434 | — | random p97.5 0.179 | > p97.5 | Pass |
+
+    **In plain terms:** Ship the paging rules and keep a person on the pager. This detector is not an upgrade, and on outside benchmarks the old one ranks anomalies better.
+  figures: [nab_v2_gates]
 - id: conclusions
   text_md: |
     ## What I would reuse
 
-    - [[FIX]] **Enforce alert budgets as hard page caps, not just score quantiles:** One temperature sensor fired **508 alerts on 2,163 test readings** under a 2% training quantile. Merging bursts and capping each series to one page per day cut load **20× to 33×** with no refit.
-    - [[APPROACH]] **Average ranks, not raw detector scores:** IsolationForest, LOF, and One-Class SVM live on incompatible scales; normalising to per-series ranks gave every detector an equal vote and halved paged volume at equal recall.
-    - [[BASELINE]] **Pair every recall claim with a random detector:** Wide incident windows let random alerts catch nearly nine in ten events; recall without a precision floor is meaningless.
-    - [[CONTROL]] **Name the exact gate a candidate failed:** IsolationForest+LOF fusion improved precision and range-F1 yet failed the 16/17 coverage rule. Writing the failed gate down prevents shipping an attractive partial metric.
-    - [[LIMIT]] **Keep synthetic benchmarks in their lane:** Residual features made synthetic spikes trivially separable and failed on NAB. Use synthetic streams to verify pipeline plumbing, never to pick features.
-
-    The reusable checklist for any new univariate telemetry stream follows this exact flow, routing multivariate or unlabelled streams out before making claims:
-
-    ```diagram auto-03-anomaly-detection-3
-    ```
+    - [[SPLIT]] **Seal the test set by name before writing code:** Locking the 46 unused NAB series into a committed manifest before implementing v2 detectors made the mixed verdict credible instead of negotiable.
+    - [[CONTROL]] **Make selection admissible on every gate:** Picking solely by primary range-F1 originally chose a detector that violated the ranking floor on development; gate-aligned admissibility catches trade-offs before sealing.
+    - [[BUG]] **Test causality with duplicate timestamps:** Prefix bit-identity tests on strictly increasing synthetic timestamps miss rolling-window leaks that appear immediately on real daylight-saving transitions.
+    - [[FIX]] **Never rank against the batch being scored:** v1's rank average ranked each score against the whole test span, so it peeked at later rows. The causal port ranks against fit-window scores instead (RC8), and hard causal paging rules carry the operational gain (`C0` F 0.207 → 0.420, false pages 3.80 → 0.76 per week).
+    - [[BASELINE]] **Pair every recall claim with a random band and forecast the verdict first:** The 16-seed random precision band (p97.5 0.179 vs 0.434) keeps wide-window recall honest, and comparing the pre-sealed forecast with the outcome showed how much the lack of Twitter and AdExchange shapes on DEV shifted G4.
 
     ## Limits
 
-    - **Detector chosen on test spans.** The rank-average ensemble was chosen from the test-span sweep; only the frozen (`2%`, `24 h`) operating point is test-blind. Validation favours it at the default point (`range-F1 0.288` against IsolationForest `0.237`), but tuned IsolationForest reaches `0.318` on validation, and the nine-series paired `Δrange-F1` lower bound is `+0.002`.
-    - **Ranking is a tie.** On VUS-PR the ensemble's `+0.016 [−0.031, +0.054]` edge over single IsolationForest spans zero; its established edge is budgeted paging load.
-    - **Precision is the limiting factor.** Range precision is `0.107` at the fixed budget on the raw stream, `0.306` budgeted for headline `IsolationForest`, and `0.553` for the rank ensemble on the rolling cell. The rank ensemble fires `19` of `35` pages outside labelled windows, `9` of them on the three series with no scored incident. Range precision at the `2%` budget is `0.527 [0.230, 0.811]` over nine series, wide and from a threshold sweep. This supports alert-budget design, not unattended paging or adaptive-threshold rollout, until real-data precision and drift calibration improve.
-    - **Paging rules cost recall.** The `24 h` cap is an operating assumption. It reduces range recall by `0.13`–`0.25` across sweep cells, and operating-point tuning sees only six validation windows across five series.
-    - **No external comparison.** No comparison with current published detectors exists. The results cover the in-project detector families, refinements and a causal seasonal-naive baseline, not external deep or foundation TSAD benchmarks on the full NAB corpus. The official score chooses thresholds on the scored test spans, covers nine series and `30%` test spans, and cannot provide a NAB-scoreboard placement; Wu and Keogh also document NAB label-quality problems ([arXiv:2009.13807](https://arxiv.org/abs/2009.13807)).
-    - **Synthetic evidence does not transfer.** Synthetic anomalies are easy to separate. The residual fix's large synthetic gain does not transfer to `NAB`, and the synthetic stream cannot show real precision.
-    - **NSL-KDD is a probe.** Its `56.9%` prevalence, labelled split, unseen attack categories, and network-flow semantics differ from the `NAB` setting, so it is not transfer evidence.
-    - **Drift is untested on real data.** The synthetic-calibrated adaptive trigger fires on `31` of `120` real `NAB` chunks. No result supports multivariate detectors or drifted telemetry.
-    - **One refinement configuration.** The refinement ablation deliberately tests one fusion pair, one context granularity, and one budget. A production study could revisit coarser contexts or train-side selection under the same adoption gate. That remains unproven here.
+    - **Recall non-inferiority failed (G4).** Sealed range recall fell from `0.807` to `0.645` (`Δ −0.163 [−0.294, −0.031]` against the `−0.05` margin; window-level bootstrap `−0.188 [−0.306, −0.071]`, `52/85` vs `68/85` windows), concentrated in `realTweets` (`21/33` vs `32/33`). Causal paging trades incident coverage for quiet.
+    - **Ranking quality is unchanged (G5 failed).** Sealed VUS-PR is `0.340` vs `0.324` (`Δ +0.016 [−0.029, +0.064]` against the `−0.02` margin). The median per-series difference is `−0.020` (`18` up, `22` down, Wilcoxon `p = 0.95`), carried upward only by five outlier series.
+    - **Detector contribution is not established.** Applying the champion's paging rules to `C0` (`C0+P`) delivers `82%` of the range-F1 gain (`+0.213 [+0.132, +0.293]`). The detector's incremental `+0.045 [−0.037, +0.125]` (post hoc, reported not gated) spans zero on every metric, and `C0+P` fires fewer false pages (`0.76` vs `1.02` per week).
+    - **External check favours C0.** On `327` non-NAB files from `TSB-AD-U-Eva` (`0` failures), the frozen champion scores `0.3335` mean VUS-PR against `0.3748` for `C0` (`Δ −0.041 [−0.066, −0.016]`; scored-span sensitivity `n = 326`: `0.3495` vs `0.3892`, `Δ −0.040 [−0.066, −0.014]`). Largest losses occur on `SMD`, `SMAP`, `YAHOO`, and `WSD`; largest gains on `Exathlon`, `NEK`, and `OPPORTUNITY`. The published TSB-AD-U leaderboard ([thedatumorg.github.io/TSB-AD](https://thedatumorg.github.io/TSB-AD/), fetched 2026-12-17, last updated October 20, 2026) ranks methods by average VUS-PR over the benchmark's evaluation set, which includes 23 NAB files that this check excludes, and its methods are configured for that benchmark. This check runs two NAB-selected streaming detectors, frozen and unchanged, on the 327 non-NAB files. The comparison is indicative only, not a leaderboard entry (for context, published rows place IForest at `0.30` and MatrixProfile at `0.35`, with Sub-PCA at `0.42` and KShapeAD at `0.40`).
+    - **KnownCause and anomaly-free series expose failure modes.** On `realKnownCause` (`n = 3`), the champion scores worse than `C0` (`F 0.044` vs `0.137`, `1/5` vs `3/5` windows), missing both `rogue_agent_key` series. On the five `artificialNoAnomaly` series, the champion fires `27` false pages (`10` in `11.9` days on noise-free periodic `art_daily_no_noise`) against `16` for `C0+P`.
+    - **Most remaining pages still fall outside windows.** `68.4%` of champion pages (`134/196`) land outside labelled windows, far above the aspirational `33%` target. Unattended paging is not supported.
+    - **Small, unrepresentative development set.** Only `12` development series (`31` windows) were available, with no `realTweets`, `realAdExchange`, or artificial series; 4-fold CV optimism is `+0.026` and fold selection is unstable (`3` vs `1`).
+    - **Official NAB scores are not scoreboard entries.** Variant (a) (`48.46 / 40.13 / 52.70`) scores frozen pages on `46` series and is not a scoreboard entry; variant (b) (`0.00 / 0.00 / 19.40`) is test-tuned on raw scores without paging. Published NAB scoreboard rows ([numenta/NAB README](https://github.com/numenta/NAB/blob/ea702d75cc2258d9d7dd35ca8e5e2539d71f3140/README.md), fetched 2026-12-17: ARTime `74.9 / 65.1 / 80.4`, Numenta HTM NuPIC 1.0 `70.5–69.7 / 62.6–61.7 / 75.2–74.2`, Random Cut Forest `51.7 / 38.4 / 59.7`, Twitter ADVec `47.1 / 33.6 / 53.5`) are context only; Wu and Keogh also document NAB label-quality issues ([arXiv:2009.13807](https://arxiv.org/abs/2009.13807)).
+    - **Cadence is treated as known metadata.** Series step intervals are read from manifest cadence metadata rather than inferred purely online.
+    - **Synthetic, NSL-KDD, and drift remain out of scope.** The synthetic stream and NSL-KDD (`56.9%` prevalence) are plumbing probes, not transfer evidence; drift recalibration remains untested on real telemetry.
 
     The full evaluation report, with every chart and table, is on the [project page](https://amm-ds.github.io/portfolio/projects/03-anomaly-detection/).
 
     ## Exact numbers
 
-    `NAB` headline (fixed `2%` budget, `IsolationForest` with rolling+residual features,
-    scored once per series):
+    ### NAB v2 sealed read (46 series, 85 windows; `reports/nab_v2/headline.json`)
+
+    Post-hoc decomposition contrasts (2,000 paired bootstrap draws, seed 42, from `reports/nab_v2/sealed_scores.json`; reported, not gated):
+
+    | Contrast | Δ Range-F1 | Δ Range recall | Δ Range precision | Δ False pages / wk |
+    |---|---|---|---|---|
+    | C0+P − C0 | +0.213 [+0.132, +0.293] | −0.211 [−0.328, −0.106] | +0.257 [+0.171, +0.349] | −3.04 [−3.49, −2.56] |
+    | Champion − C0+P | +0.045 [−0.037, +0.125] | +0.049 [−0.065, +0.171] | +0.053 [−0.043, +0.143] | +0.26 [−0.02, +0.58] |
+
+    Per-family sealed breakdown (`Champion` / `C0+P` / `C0`):
+
+    | Family (n, n_w) | F (Ch / C0+P / C0) | Recall (Ch / C0+P / C0) | FP/wk (Ch / C0+P / C0) | Pages (Ch / C0+P / C0) | Windows (Ch / C0+P / C0) |
+    |---|---|---|---|---|---|
+    | `realAWSCloudwatch` (13, 12) | 0.567 / 0.549 / 0.239 | 0.639 / 0.611 / 0.667 | 0.78 / 0.62 / 4.30 | 31 / 24 / 104 | 12 / 12 / 13 of 23 |
+    | `realTweets` (10, 10) | 0.484 / 0.449 / 0.201 | 0.622 / 0.818 / 0.980 | 0.40 / 0.84 / 3.40 | 54 / 93 / 297 | 21 / 26 / 32 of 33 |
+    | `realAdExchange` (6, 6) | 0.435 / 0.395 / 0.235 | 0.653 / 0.472 / 0.917 | 0.44 / 0.26 / 1.62 | 33 / 20 / 101 | 10 / 7 / 12 of 14 |
+    | `artificialWithAnomaly` (6, 6) | 0.472 / 0.361 / 0.165 | 0.833 / 0.500 / 0.833 | 1.47 / 0.59 / 5.10 | 21 / 9 / 57 | 5 / 3 / 5 of 6 |
+    | `artificialNoAnomaly` (5, 0) | — | — | 3.18 / 1.88 / 5.29 | 27 / 16 / 45 | 0 / 0 / 0 of 0 |
+    | `realKnownCause` (3, 3) | 0.044 / 0.095 / 0.137 | 0.333 / 0.333 / 0.667 | 1.12 / 0.49 / 3.71 | 22 / 13 / 57 | 1 / 1 / 3 of 5 |
+    | `realTraffic` (3, 3) | 0.467 / 0.300 / 0.195 | 0.667 / 0.500 / 0.667 | 0.61 / 0.83 / 2.31 | 8 / 9 / 17 | 3 / 2 / 3 of 4 |
+
+    Sensitivity checks (`reports/nab_v2/sealed_verdict.json`): family-stratified bootstrap gives G2 `[+0.167, +0.345]` and G3 `[−3.10, −2.46]`; Wilcoxon signed-rank gives `p = 3.6e-5` on range-F1 (`31/40` up), `p = 6.3e-9` on false pages (`43/46` down), `p = 0.022` on recall (`15` down, `5` up, `20` tied), and `p = 0.95` on VUS-PR (median `−0.020`, `18` up, `22` down). Window-level recall bootstrap is `−0.188 [−0.306, −0.071]`.
+
+    Official NAB scorer v2 (`reports/nab_v2/nab_official_v2.json`; sanity null `0.0`, perfect `100.0`):
+
+    | Arm | Variant (a) Standard / Low-FP / Low-FN (46 sealed, frozen pages) | Variant (b) Standard / Low-FP / Low-FN (58 series, raw ECDF, test-tuned) |
+    |---|---|---|
+    | Champion | 48.46 / 40.13 / 52.70 | 0.00 / 0.00 / 19.40 |
+    | C0 | 38.98 / 1.90 / 52.65 | 35.04 / 17.55 / 45.77 |
+    | B-IF | 47.45 / 21.20 / 58.30 | 42.98 / 28.31 / 49.53 |
+    | B-SN | 36.70 / −3.49 / 52.31 | 43.21 / 29.02 / 49.97 |
+
+    Under the scoreboard-style variant, which scores raw detector output against thresholds the scorer picks on the test series, without the paging layer, the champion scores 0.00 / 0.00 / 19.40. Its raw score hits its 14-day maximum about twice as often as C0's, and without paging every such reading counts as a separate detection.
+
+    Phase D external check (`reports/nab_v2/tsbad_external.json`, 327 non-NAB `TSB-AD-U-Eva` files, 0 failures; full-series mean VUS-PR `0.3335` vs `0.3748`, `Δ −0.041 [−0.066, −0.016]`; scored-span sensitivity `n = 326`: `0.3495` vs `0.3892`, `Δ −0.040 [−0.066, −0.014]`):
+
+    | Dataset | n | Champion VUS-PR | C0 VUS-PR | Δ |
+    |---|---:|---:|---:|---:|
+    | Exathlon | 30 | 0.887 | 0.635 | +0.253 |
+    | Daphnet | 1 | 0.252 | 0.096 | +0.157 |
+    | NEK | 8 | 0.829 | 0.683 | +0.147 |
+    | OPPORTUNITY | 27 | 0.651 | 0.534 | +0.117 |
+    | Stock | 8 | 0.709 | 0.642 | +0.067 |
+    | LTDB | 8 | 0.414 | 0.357 | +0.057 |
+    | TAO | 2 | 0.939 | 0.900 | +0.040 |
+    | MITDB | 7 | 0.167 | 0.135 | +0.031 |
+    | SWaT | 1 | 0.139 | 0.132 | +0.007 |
+    | MGAB | 8 | 0.005 | 0.010 | −0.005 |
+    | Power | 1 | 0.091 | 0.128 | −0.038 |
+    | UCR | 70 | 0.046 | 0.085 | −0.039 |
+    | SVDB | 18 | 0.180 | 0.227 | −0.048 |
+    | TODS | 13 | 0.604 | 0.659 | −0.054 |
+    | MSL | 7 | 0.474 | 0.597 | −0.123 |
+    | IOPS | 15 | 0.247 | 0.375 | −0.128 |
+    | SED | 2 | 0.113 | 0.251 | −0.138 |
+    | WSD | 20 | 0.116 | 0.275 | −0.159 |
+    | YAHOO | 30 | 0.156 | 0.341 | −0.185 |
+    | SMAP | 17 | 0.293 | 0.488 | −0.195 |
+    | CATSv2 | 1 | 0.141 | 0.350 | −0.209 |
+    | SMD | 33 | 0.362 | 0.580 | −0.218 |
+
+    ### Development history: v1 protocol (archived, not comparable)
+
+    These archived v1 numbers describe a superseded 12-series protocol (70/30 per-series split, 9 series with scored test windows, 17 windows, detector chosen on test spans, with causality defects RC8 batch-relative ranks, RC9 argmax firing, and RC10 `>=` ties). They use different denominators and rules from v2 and are not comparable to the sealed numbers above. All v1 JSON files are archived under `reports/archive/nab_v1/`.
+
+    `NAB` v1 headline (fixed `2%` budget, `IsolationForest` with rolling+residual features, scored once per series; `reports/archive/nab_v1/nab_metrics.json`):
 
     | NAB group | pointwise PR-AUC | range-F1 | windows touched (alerts emitted) |
     |---|---|---|---|
@@ -203,13 +254,9 @@ sections:
     | realAWSCloudwatch | 0.404 | 0.088 | 3/3 (132) |
     | **overall** | **0.527** | **0.157** | **16/17 (1,609)** |
 
-    Of the `1,609` raw alerts, `1,545` fall on the nine scored series. Range-F1 is `0.157` over all `12` series and `0.210` over the nine. The overall pointwise `PR-AUC` is `0.5271` (`nab_metrics.json → overall.pr_auc`), a macro mean over the nine scored series; its random-ranking floor is `≈0.23`, the mean `point_prevalence` of those nine series (`0.231`).
+    Of the `1,609` raw alerts, `1,545` fall on the nine scored series. Range-F1 is `0.157` over all `12` series and `0.210` over the nine. Pointwise `PR-AUC` is `0.5271` against a `≈0.23` (`0.231`) prevalence floor.
 
-    Range-PR sweep + no-skill controls (threshold sweep over score quantiles,
-    window matching throughout; artifact `reports/nab_metrics.json → no_skill`).
-    The range-PR result uses one deterministic `IsolationForest` fit per series; the no-skill band is `16`
-    seeded random baselines (per [Lyu 2026](https://arxiv.org/abs/2607.11969), preprint: report the number of runs;
-    single unreplicated source):
+    Range-PR sweep + no-skill controls (`reports/archive/nab_v1/nab_metrics.json → no_skill`, 16 seeded random baselines per [Lyu 2026](https://arxiv.org/abs/2607.11969)):
 
     | measure | IsolationForest (1 run/series) | no-skill band (16 seeds) |
     |---|---|---|
@@ -220,9 +267,9 @@ sections:
     | precision at 5% of stream | 0.234 | — |
     | no-skill recall at 2% | — | 0.885 [0.806, 0.962] |
 
-    Averaged per series, range precision at the `2%` budget (point-adjusted, `k = 2`) is `0.5274`, `95%` `CI` `[0.230, 0.811]` over `9` series (`2,000` resamples, seed `42`; `nab_metrics.json → pa_k_2_precision_interval`). This is a different metric from the pointwise `PR-AUC` above, which is `0.5271`; both round to `0.527` by coincidence. The interval sits above the no-skill band `[0.063, 0.105]` but is wide.
+    Averaged per series, range precision at the `2%` budget (`pa_k_2`) is `0.5274`, `95% CI [0.230, 0.811]` over `9` series (`reports/archive/nab_v1/nab_metrics.json`).
 
-    Sweep cells, raw → budgeted stream (alerts | range recall | `range-F1`):
+    v1 sweep cells, raw → budgeted stream (`reports/archive/nab_v1/nab_sweep.json`):
 
     | sweep cell | alerts | range recall | range-F1 |
     |---|---|---|---|
@@ -232,23 +279,9 @@ sections:
     | ensemble + rolling_residual | 1,003 → 45 | 0.729 → 0.562 | 0.316 → 0.365 |
     | lof + rolling_residual | 3,586 → 122 | 0.750 → 0.542 | 0.088 → 0.200 |
 
-    For `isolation_forest + rolling_residual`, deduplication alone gives `258` alerts touching `16/17` windows; the `24 h` cap then gives `80` pages touching `12/17` (`nab_refinement.json → candidates.isolation_forest.overall.streams`). Across all eight sweep cells, budgeting cuts load `20–33×`, raises `range-F1` in every cell, and reduces range recall by `0.13`–`0.25`.
+    For `isolation_forest + rolling_residual`, deduplication gave `258` alerts (`16/17` windows) and the `24 h` cap gave `80` pages (`12/17`). Pooled rolling page shares (`reports/archive/nab_v1/nab_page_analysis.json`): IsolationForest `47` of `66` pages outside windows, ensemble `19` of `35`. Paired bootstrap (`reports/archive/nab_v1/nab_ensemble_bootstrap.json`): `Δpages −31 [−72, −5]`, `Δrange-F1 +0.146 [+0.009, +0.291]` (`+0.194 [+0.002, +0.377]` over 9 scored series). Official NAB v1 score (`reports/archive/nab_v1/nab_official_score.json`, 9 partial series, test-span thresholds): `51.45` standard / `49.81` low-FP / `62.46` low-FN. Train-side tuning (`reports/archive/nab_v1/nab_tune.json`): IsolationForest adopted `(0.5%, 24 h)` (`+0.081` val F1, `66 → 33` pages, recall `0.604 → 0.500`).
 
-    Pooled budgeted page shares on the rolling cell (`reports/nab_page_analysis.json → budgeted_page_shares`): `IsolationForest` puts `47` of `66` pages outside labelled windows, the ensemble `19` of `35`. Both keep recall at `0.604`. The macro `1 − range precision` values are `44.7%` (ensemble, range precision `0.553`) and `65.3%` (`IsolationForest`, `0.347`); they are not page shares.
-
-    The official `NAB` score, computed with the vendored scorer at a pinned upstream commit on the same nine scored spans, is `51.45` on the standard profile (null `0`, perfect `100`), `49.81` on `reward_low_FP_rate`, and `62.46` on `reward_low_FN_rate` (`reports/nab_official_score.json`). Unlike the frozen sweep operating point, the official scorer chooses each profile's threshold on the scored test spans. The `51.45` score is not comparable to the NAB scoreboard because it covers nine series and 30% test spans.
-
-    ## Measured alternatives
-
-    The rank-average `ensemble` was **chosen from the test-span sweep**, where it beats every single-family point at the frozen default: `35` pages at `range-F1 0.533` and recall `0.604`. Validation also favors it at the default point (`range-F1 0.288` versus IsolationForest `0.237`, LOF `0.196`, and OCSVM `0.150`), although tuned IsolationForest reaches `0.318` on validation. Across `6` validation windows on `5` series, the ensemble's best operating-point gain of `+0.010` stays below the `+0.05` adoption margin, so the default remains.
-
-    Paired series bootstrap, ensemble minus `IsolationForest` on the rolling budgeted cell (`12` series, `2,000` resamples, seed `42`, `reports/nab_ensemble_bootstrap.json`): `Δpages −31` [`−72`, `−5`], `Δrange-F1 +0.146` [`+0.009`, `+0.291`]; both hold recall at `0.604`. Over the nine scored series, `Δrange-F1` is `+0.194` [`+0.002`, `+0.377`], whose lower bound nearly touches zero. Pointwise `PR-AUC` is `0.566–0.577` for the ensemble and `0.515–0.574` for single models, a negligible edge.
-
-    Budgeted stream, default → tuned: `isolation_forest + rolling` moves `66` → `33` pages, `range-F1` `0.388` → `0.433`, and recall `0.604` → `0.500`; `isolation_forest + rolling_residual` moves `80` → `46` pages, `range-F1` `0.315` → `0.382`, and recall `0.562` → `0.479`. Tuned `IsolationForest` adopts `(0.5%, 24 h)` with validation gain `+0.081`. Tuned `ocsvm` adopts `(0.5%, 72 h)` with validation gain `+0.056` over the `+0.05` margin and cuts rolling/rolling+residual pages from `87/91` to `35/35`, with recall losses of `0.229/0.125`; test `range-F1` changes by `−0.043/+0.033`. The `ensemble` and `lof` cells keep their defaults.
-
-    Detector-layer ablation, identical windows (raw stream at the `2%` budget;
-    pages = deduped + `24 h` cap; artifact `reports/nab_refinement.json`).
-    Here `precision@budget` is the refinement artifact's macro mean over series at the fixed alert allowance. It differs from the `0.527` `range_pr` value, which comes from the threshold sweep in `nab_metrics.json`; these are distinct artifacts and aggregations:
+    v1 detector-layer ablation (`reports/archive/nab_v1/nab_refinement.json`):
 
     | candidate | alerts (raw → pages) | precision@budget | range-F1 | windows touched | PR-AUC |
     |---|---|---|---|---|---|
@@ -257,9 +290,7 @@ sections:
     | fusion_if_lof | 786 → 41 | 0.650 | 0.403 | 14/17 | 0.587 |
     | fusion_if_lof_norm | 887 → 52 | 0.637 | 0.391 | 15/17 | 0.573 |
 
-    The ablation shows that `if_calibrated`, `fusion_if_lof`, and `fusion_if_lof_norm` all fail at least one adoption condition: calibration fails precision and `range-F1`; both fusions pass precision but fail the `16/17` coverage requirement, at `14/17` and `15/17`. The original detector remains the baseline.
-
-    `VUS-PR` (Paparrizos et al. 2022 definition, reimplemented; `max_buffer=100`, `step=2`, `250` thresholds; artifact `reports/nab_vus_pr.json`) on the nine scored `NAB` series, paired with a causal `24 h` seasonal-naive residual baseline and `16`-seed random no-skill band (`0.285 [0.274, 0.297]`):
+    v1 VUS-PR (`reports/archive/nab_v1/nab_vus_pr.json`, 9 scored series, 16-seed random `0.285 [0.274, 0.297]`):
 
     | detector | VUS-PR (9 scored) | budgeted pages (12) | budgeted range-F1 (12 / 9) |
     |---|---|---|---|
@@ -268,120 +299,60 @@ sections:
     | isolation_forest + rolling_residual | 0.527 | 80 | 0.315 / 0.420 |
     | seasonal_naive_residual (24 h lag) | 0.363 | 66 | 0.312 / 0.416 |
 
-    Paired `2,000`-resample series bootstraps (`seed=42`): on `VUS-PR`, `ensemble + rolling` beats `seasonal_naive_residual` by `+0.212 [+0.162, +0.257]` (`isolation_forest + rolling_residual` beats it by `+0.164 [+0.104, +0.222]`), while `ensemble + rolling` minus `isolation_forest + rolling` is `+0.016 [−0.031, +0.054]` and spans zero. On the budgeted stream versus `seasonal_naive_residual`, the ensemble cuts pages by `−31 [−63, −8]` and lifts `range-F1` by `+0.221 [+0.067, +0.381]` across `12` series (`+0.295 [+0.102, +0.468]` across `9`).
+    Paired v1 VUS-PR deltas: ensemble minus seasonal-naive `+0.212 [+0.162, +0.257]`; ensemble minus IF `+0.016 [−0.031, +0.054]`. Synthetic probe (`5,983` test rows, `1.89%` prevalence; `reports/metrics.json`): tuned OCSVM `0.1355` PR-AUC vs tuned IF `0.1208` and random `0.0194`; rolling residuals lift synthetic IF to `0.9999` ROC-AUC / `0.9960` PR-AUC without NAB transfer; adaptive drift trigger fires on `31/120` real NAB chunks (`reports/detect.json`); NSL-KDD probe `0.8877` ROC-AUC / `0.8979` PR-AUC at `56.9%` prevalence (`reports/nsl_probe.json`).
 
-    Adaptive thresholds (`reports/detect.json`): tuned `IsolationForest` fires no drift trigger on the five synthetic chunks; fixed precision/recall are `0.150/0.159` versus `0.150/0.150` adaptive. Separately, synthetic-calibrated triggers fire on `31` of `120` real `NAB` chunks. This supports rejecting adaptive thresholds for now, not claiming drift readiness.
+    ## Measured alternatives
 
-    Synthetic window (`5,983` test rows, `1.89%` prevalence): untuned `IsolationForest`
-    `0.9158` `ROC-AUC` / `0.1239` `PR-AUC`; tuned `IsolationForest` `0.9171` `ROC-AUC`; tuned
-    `OCSVM` `0.1355` `PR-AUC`; random `0.5091` / `0.0194`; rolling-median residual features
-    lift `IsolationForest` to `0.9999` / `0.9960` without `NAB` transfer. `NSL-KDD` probe:
-    `0.8877` / `0.8979` at `56.9%` test prevalence. In `threshold_sweep`, the marked
-    `2%` point adds the tuned `OCSVM` point-level view: 17 of 120 flags hit injected anomalies,
-    `14.2%` precision, not 17 distinct anomalies. Synthetic selection (validation, `2,791` rows, `2.15%` prevalence): tuned `OCSVM` `PR-AUC` `0.1514` versus tuned `IsolationForest` `0.1330`; test `PR-AUC` `0.1355` versus tuned `IsolationForest` `0.1208` and random `0.0194`. The separate `OCSVM` HPO objective is `0.126`; it is not the selection metric. Synthetic anomalies' mean 20-nearest-neighbour distance is `≈20.5` against `≈9.5` for normal rows (`reports/residual_probe.json`).
+    - **DEV selection grid (`reports/nab_v2/dev_selection.json`):** 291 configurations evaluated on 12 DEV series. Under `R-S3-1` admissibility (`FP ≤ FP(C0)`, `recall ≥ recall(C0) − 0.05`, `VUS ≥ VUS(C0) − 0.02`), `24` configurations across two scorers (`c2c_subif_q4`, `c4_e2`) survived.
+    - **Excluded seasonal leaders:** `c1if_k3|b0.01|p2of3|soff|c12` (`F 0.503`, `FP/wk 0.472`, `VUS 0.284`) and `c1if_k5|b0.01|p2of3|soff|c12` (`F 0.492`, `FP/wk 0.504`, `VUS 0.303`) led raw DEV range-F1 but failed the VUS-PR floor (`C0 VUS 0.341 − 0.02 = 0.321`) and were excluded pre-sealed.
+    - **DEV vs SEALED contrast (`reports/nab_v2/dev_baselines.json`):** On DEV, `C0+P` led the champion (`F 0.559` vs `0.471`, `C0 0.174`); on SEALED the point estimates flipped (`0.420` vs `0.465`), with a post-hoc difference spanning zero (`+0.045 [−0.037, +0.125]`). `C0+P` was a pre-registered diagnostic, not a candidate, and cannot be promoted after the read.
+    - **Sealed causal baselines (`reports/nab_v2/sealed_verdict.json`):** `B-IF` (causal IsolationForest, v1-port paging) reached `F 0.311`, `FP/wk 2.94`, `recall 0.808`, `VUS-PR 0.335`, and led official NAB (a) low-FN at `58.30`; `B-SN` (causal seasonal-naive, v1-port paging) reached `F 0.227`, `FP/wk 3.47`, `recall 0.819`, `VUS-PR 0.219`.
 
     ## Protocol
 
-    - **Data:** `NAB` labels come from `combined_windows.json`. The synthetic
-      stream has three channels, `cpu`, `mem`, and `latency_ms`. The ensemble
-      averages per-series ranks normalized to `[0, 1]` across `IsolationForest`,
-      `LOF`, and `OCSVM`.
-    - **Splits:** Train on the first `70%` of each series and score the later
-      span once. The hyperparameter and champion-selection slice is the last
-      `20%` of training. Select the synthetic champion by validation `PR-AUC` and
-      freeze it before test scoring. Exactly `30` seeded Tree-structured Parzen
-      Estimator (TPE) trials guide the past-only search by learning from
-      earlier trials. The `NAB` detectors use config defaults (no hyperparameter tuning).
-    - **Threshold:** Fix the train-anchored top-2% quantile of each series'
-      scores before scoring. This is the assumed contamination budget, with
-      no label tuning. It bounds the training alert rate, not the test rate.
-    - **Event rule:** A labelled window counts as detected when at least one
-      alert lands inside it. Range precision is detected windows ÷ (detected
-      windows + alerts outside windows), computed per series before
-      macro-averaging; it is not alerts inside windows divided by all alerts.
-      Range recall is the mean over all `12` series, with the three train-only
-      series counting as zero. The raw detected fraction is reported separately
-      as windows touched.
-    - **Streams:** Raw pages every above-threshold reading. Deduped pages each
-      contiguous run once at its maximum-score reading. Budgeted adds at most
-      one page per series per 24 h.
-    - **Tune stage:** Use an inner `80/20` split of each series' training
-      window. The budget grid is 0.5–`8%` and the cooldown grid is 6–72 h. The
-      objective is mean budgeted `range-F1` over all 12 series × both feature
-      sets, or 24 runs per point. Adoption needs `+0.05` over the documented
-      (`2%`, `24 h`) default, six validation windows across five series, and
-      exactly one test evaluation per family, across four families.
-    - **Refinement stage (`nab-refine`):** Score candidates on identical
-      windows against the baseline stored in the artifact. Adoption requires
-      precision at the budget and `range-F1` to improve while windows touched
-      holds at 16/17. Calibration references are non-anomalous training
-      scores for each hour-of-week context. Thin contexts fall back to the
-      series-global set, then to the original raw cutoff.
-    - **Quoted examples and their sources:**
-      - Ambient-temperature alert rate: `realKnownCause/ambient_temperature_system_failure`, `n_test` `2,163`, `alerts_fired` `508` (`reports/nab_metrics.json → series`).
-      - Request-latency success: `realKnownCause/ec2_request_latency_system_failure`, rolling cell budgeted stream: ensemble `2` pages, `2/2` windows, range precision `1.0`; `isolation_forest` `4` pages, `1/2` windows (`reports/nab_sweep.json → series`).
-      - Single-page sensors: `realTraffic/occupancy_t4013`, `realTraffic/speed_7578`, `realTraffic/speed_6005`, ensemble rolling budgeted stream, `1` page each, windows `1/2`, `1/2`, `1/1` (`reports/nab_sweep.json → series`).
-      - Quiet-series pages: `realAWSCloudwatch/ec2_cpu_utilization_53ea38` (`4`), `realAWSCloudwatch/ec2_disk_write_bytes_1ef3de` (`4`) and `realTraffic/TravelTime_387` (`1`), ensemble rolling budgeted pages on series with no scored window (`reports/nab_sweep.json → series`).
-      - `nyc_taxi` miss: `realKnownCause/nyc_taxi`, `3/4` windows, `179` raw alerts, range recall `0.750`, pointwise `PR-AUC` `0.462` (`reports/nab_metrics.json → series`); the missed window `2014-11-25 12:00` to `2014-11-29 19:00` is clipped to start at the first scored timestamp `2014-11-28 20:30` (`reports/nab_official_score.json → corpus.window_clips`) and holds no alert in `reports/figures/nab_timelines.json`.
-      - Machine-temperature windows: `realKnownCause/machine_temperature_system_failure`, two scored windows of about `47` hours each (`reports/nab_metrics.json → series.windows`).
-      - Window prevalence range: `point_prevalence` `0.167` to `0.341` over the nine evaluable series (`reports/nab_metrics.json → series`).
+    - **Split & commits:** Upstream `numenta/NAB@ea702d75cc2258d9d7dd35ca8e5e2539d71f3140`, `combined_windows.json` sha `1e1fbc4601321aad8d0f8b3784c8134299379f68f6c1f7777565f8ffd57ab6b1`. Five local milestone commits record the chain: `#1 995c6917` (split seal `manifests/nab_v2_split.json`, sha `04f07362…`), `#2 84116d01` (champion freeze, `scoring_core_sha256 = 60eeb85028b00173097dbebd3bf0b45aea43b0a59054cc04bc9c541c5789565c`), `#3 11130ff7` (single sealed read), `#4 cc9ace67` (Phase D manifest prep, `TheDatumOrg/TSB-AD@303dffbf…`), `#5 41444706` (single Phase D read).
+    - **Selection & disclosures (R-S3-1, B1, B2, R12, CV):** `4` DEV runs started, `3` completed (`291` configs per run): run 1 crashed on duplicate DST timestamps; run 2 selected `c1if_k3` (which missed the VUS analogue by `−0.057`), triggering rule revision `R-S3-1` on `2026-12-17` (disclosed: reviewer knew the likely admissible winner before issuing it); run 3 exceeded the 4 GiB combined-tree RSS cap at `--n-jobs 8` and was rerun as run 4 at `--n-jobs 4` (peak `4,047.4 MiB`). Fix `B1` resolved Polars rolling lookahead on duplicate timestamps; fix `B2` replaced `V1EnsemblePort`'s LOF self-neighbor scoring with leave-self-out (`-negative_outlier_factor_`), which explicitly favours `C0`. `R12` flags were empty (waiver unused). 4-fold grouped CV optimism is `+0.026`; fold winners split `c2c_subif_q4` (3 folds) vs `c1if_k5` (1 fold).
+    - **Read integrity & runtime:** Exactly `1` sealed read (`393.9 s`, peak `2,463.0 MiB`) and `1` Phase D read (`4,146.0 s`, peak `3,202.0 MiB`), `0` re-reads. Both hash-chained read logs (`sealed_read_log.json`, `tsbad_read_log.json`) verify from genesis.
+    - **Known mechanics & edge cases:** Cadence is treated as known manifest metadata. On `machine_temperature_system_failure`, a repeated DST hour is interleaved by the stable timestamp sort. C2b's z-normalised discord is amplitude-invariant, the wrong invariance for NAB's amplitude-type anomalies (`collaboration/reviews/20261217-03-anomaly-detection-v2/04-review-dev.md` §2.4). Official NAB variant (b) is test-tuned on raw 14-day ECDF scores. Phase D full-series VUS-PR includes in-sample scores on the training prefix (upstream convention; e.g. `277_NEK_id_1_WebService_tr_500_1st_17.csv` has its only anomaly in the prefix, leaving `n = 326` for the causal scored-span sensitivity).
+    - **Pre-sealed forecast vs outcome:** Before reading the sealed split (`04-review-dev.md` §R.5), the reviewer forecast G2 likely pass (`+0.297`), G3 likely pass (`−2.82`), G4 likely fail (`+0.001`, lo `≈ −0.15`), G5 borderline (`+0.015`, lo `≈ −0.021`), and G6 likely pass (`0.438` vs `0.157`). Every verdict direction matched; the G4 point estimate missed by `−0.16` because DEV contained no Tweets, AdExchange, or artificial series.
+    - **Quoted examples and source paths:**
+      - `TravelTime_387` off-cadence gaps (`909` of `2,499` intervals): `collaboration/designs/20261217-03-anomaly-detection-v2/01-design-brief.md` §1 (cadence table); `2014-03-09 03:00` 12-row duplicate block: `collaboration/reviews/20261217-03-anomaly-detection-v2/04-review-dev.md` §1.3 (duplicate-block probe on the DEV CSVs).
+      - `art_daily_no_noise` (`10` champion pages in `11.9` days, `C0 12`, `C0+P 11`), `Twitter_volume_AAPL` (`C0 31` pages `4/4`, `C0+P 4` pages `3/4`, champion `4` pages `3/4`), `Twitter_volume_AMZN` (`C0 28` pages `4/4`, `C0+P 7` pages `3/4`, champion `4` pages `1/4`), `rogue_agent_key_hold` and `rogue_agent_key_updown` (`0/2` and `0/2` for champion): `reports/nab_v2/sealed_scores.json`.
+      - Per-family totals and gate CIs: `reports/nab_v2/sealed_verdict.json` and `reports/nab_v2/headline.json`.
+      - External per-dataset VUS-PR: `reports/nab_v2/tsbad_external.json`.
 
-    **In plain terms:** Merge alert bursts, cap each series at one page a day, and average detector rankings before anything reaches on-call. That catches as many incidents with far fewer pages, while still requiring human review on what remains.
-  figures: [threshold_sweep]
+    **In plain terms:** Freeze the split by name, gate every trade-off before sealing, and credit the paging layer rather than a detector that did not beat the baseline outside NAB.
+  figures: []
 roadmap:
 - status: shipped
-  title: Lock the event-aware evaluation contract
+  title: Lock the event-aware evaluation contract (v1)
   detail: Past-only splits, frozen 2% alert budget, 16 seeded random floors.
 - status: shipped
-  title: Halve paged load with rank averaging
-  detail: Rolling cell 66 to 35 pages at recall 0.604; range-F1 0.388 to 0.533.
+  title: Halve paged load with rank averaging (v1)
+  detail: Rolling cell 66 to 35 pages at recall 0.604; range-F1 0.388 to 0.533 (archived).
 - status: shipped
-  title: Publish the detector-challenge negative result
-  detail: Fusion fails coverage at 14/17 or 15/17; calibration fails precision.
+  title: Publish the detector-challenge negative result (v1)
+  detail: Fusion fails coverage at 14/17 or 15/17; calibration fails precision (archived).
 - status: shipped
-  title: Publish the exact alert ledger
-  detail: Sweep, tuning, and refinement artifacts preserve every reported cell.
+  title: Evaluate TSB-AD VUS-PR and univariate baseline (v1)
+  detail: Ensemble VUS-PR 0.575 beats seasonal-naive 0.363 (+0.212); ties IF (+0.016) (archived).
 - status: shipped
-  title: Evaluate TSB-AD VUS-PR and univariate baseline
-  detail: Ensemble VUS-PR 0.575 beats seasonal-naive 0.363 (+0.212); ties IF (+0.016).
+  title: Seal 46 NAB series and read them once
+  detail: Pre-registered G1–G6 gates computed in code on a single hash-chained sealed read.
+- status: shipped
+  title: Causal P1–P4 paging
+  detail: Rolling quantile, persistence, severity, cooldown cut false pages 3.80 to 1.02/wk.
+- status: next
+  title: Recover recall on short spikes
+  detail: Re-select P2 for Tweets on a new DEV set, never on these 46 sealed series.
 key_concepts:
-- '**Alert-budget stream:** Deduplicated alert episodes capped at one page per series per 24 h, turning 1,609 raw IsolationForest rolling+residual alerts into 80 pages.'
-- '**Rank-average ensemble:** The mean of each reading''s normalized ranks under IsolationForest, LOF, and OCSVM; it wins the budgeted rolling comparison at the frozen default.'
-- '**Event-aware range-F1:** A balance of event precision and recall that counts a labelled window as detected once one alert lands inside it.'
-- '**Past-only splits:** Each series trains on its first 70% and scores a later span once, so no test incident leaks into fitting, hyperparameter tuning, operating-point selection, or synthetic champion selection; the NAB ensemble itself is chosen from the test-span sweep.'
-- '**Windows touched:** The raw share of labelled windows hit, reported apart from range recall''s mean over all 12 series, including zeros for train-only series.'
-- '**Synthetic ladder:** A seeded stream that checks pipeline mechanics; its large residual-feature gains never appeared on NAB.'
-- '**Operating point:** The threshold-budget and cooldown pair chosen on training data alone; adoption needs +0.05 on validation and exactly one test evaluation, with transfer checked rather than assumed.'
+- '**Sealed set:** The 46 NAB series locked by name in a checksummed manifest before any v2 code existed and evaluated once under a hash-chained read log.'
+- '**Causal paging (P1–P4):** Four strictly past-only alerting rules — 14-day rolling quantile, 2-of-3 persistence, 99.5% episode severity floor, and 12-hour cooldown — that deliver about 82% of the range-F1 gain.'
+- '**C0 causal port:** A causal re-implementation of the v1 rank-average ensemble that ranks scores against past fit windows only (fixing RC8–RC10) and includes a leave-self-out LOF fix.'
+- '**Non-inferiority margin:** Pre-registered lower-bound floor on secondary metrics (G4 −0.05 recall, G5 −0.02 VUS-PR) so operational gains cannot hide lost incident coverage or worse ranking.'
+- '**VUS-PR:** Volume Under the Surface for Precision-Recall, a threshold-free event-ranking metric unaffected by paging rules.'
+- '**Event-aware range-F1:** A balance of event precision and recall that counts a labelled window as detected once one page lands inside it while charging every outside page.'
 figure_captions:
-  eda_signals_overview: Two days (2,880 minutes) of the seeded synthetic stream. CPU, memory, and latency follow a repeating
-    daily cycle; injected anomalies appear as simultaneous CPU+latency spikes.
-  telemetry_flags: Synthetic test-window flags at the fixed 2% alert budget, compared with ground-truth anomalous minutes.
-    The flags track simultaneous CPU+latency spikes; this is not a NAB result.
-  hpo_importance: 'One-Class Support Vector Machine tuning on synthetic train-only validation: gamma, the boundary-width setting,
-    carries 99% of importance, moving from the failing `scale` default to 0.0131. The best HPO objective is 0.126, distinct from champion-selection PR-AUC.'
-  pr_curves: Pointwise precision-recall curves on the synthetic test window, with the 1.89% prevalence floor. Tuned OCSVM
-    was frozen by selection PR-AUC 0.1514 before this test AP 0.136 was measured; these curves do not select the champion
-    or measure event-window recall.
-  range_pr: NAB event-aware precision-recall across score-quantile thresholds. Range-PR area is 0.804 versus a 16-seed no-skill
-    band of 0.228 [0.081, 0.401]. At 2% of the stream, precision is 0.527 and recall over evaluable windows is 0.944; these
-    are threshold-sweep values, not the fixed-budget raw headline's range precision or twelve-series range recall.
-  threshold_sweep: 'Tuned OCSVM synthetic test-window precision and recall across alert budgets, with the fixed 2% point marked:
-    17 of 120 flags hit injected anomalies, 14.2% precision. This is point-level load, not 17 distinct anomalies.'
-  adaptive_stream: 'Tuned IsolationForest synthetic test-window outcomes for fixed and adaptive thresholds: 120 alerts, 18 true positives, and 102
-    false positives fixed; 113, 17, and 96 adaptive. Precision/recall are 0.150/0.159 fixed and 0.150/0.150 adaptive. The
-    right panel shows drift z for all five chunks against the trigger at 1.0; none fires. Separately, the same synthetic-calibrated
-    rule fires on 31 of 120 real NAB chunks, so adaptive thresholds remain rejected for the headline operating point.'
-  nab_timelines: 'Six representative NAB test windows: amber bands are labelled events and pink crosses are IsolationForest
-    alerts. These panels contain 897 alerts; nyc_taxi misses one window while the other five series touch theirs. This matrix
-    is the single timeline presentation; the nyc_taxi miss is not repeated in a separate figure.'
-  nab_score_distribution: IsolationForest scores across evaluable NAB series, split by in-window versus outside-window minutes.
-    Their overlap explains why no tested threshold cleanly separates incidents from normal traffic.
-  nab_alert_budget: Event-aware range-F1 by NAB benchmark group across alert budgets. Only IsolationForest is evaluated here;
-    the curve exposes the trade-off between event detection and false-alert load, not a cross-detector ranking.
-  nab_page_shares: Pooled budgeted pages across all 12 NAB series on the default rolling cell. Stacked bars separate pages inside
-    and outside labelled windows for IsolationForest (19 inside, 47 outside; 66 total) and the rank ensemble (16 inside, 19 outside;
-    35 total). Both cells retain range recall 0.604. Counts come from reports/nab_page_analysis.json and differ from macro range precision.
-  nab_tune_surface: 'Train-side operating-point selection surfaces: validation range-F1 of the budgeted alert stream vs per-series
-    cooldown, one line per threshold budget, per detector family (four panels). The ring is the documented (2%, 24 h) default.
-    IsolationForest (0.5%, 24 h, +0.081) and OCSVM (0.5%, 72 h, +0.056) clear the 0.05 margin; only IsolationForest
-    improves test range-F1 in both feature sets. The ensemble''s flat surface (+0.010 at best) keeps the default.'
+  eda_signals_overview: Two days (2,880 minutes) of the seeded synthetic plumbing probe. CPU, memory, and latency follow a repeating daily cycle with sharp injected spikes; this stream verifies pipeline mechanics only and never sets real NAB thresholds.
+  nab_v2_pages_by_family: Grouped stacked pages across all seven sealed NAB families for C0 (678 total, 592 outside), C0+P (184 total, 124 outside), and the frozen champion (196 total, 134 outside). Tweets is the family where quieter paging costs the most windows (32, 26, and 21 of 33).
+  nab_v2_gates: Paired series bootstrap on 46 sealed NAB series (40 with windows), 2,000 resamples. Range-F1 and false pages clear zero; range recall misses its −0.05 non-inferiority margin and VUS-PR its −0.02 margin.

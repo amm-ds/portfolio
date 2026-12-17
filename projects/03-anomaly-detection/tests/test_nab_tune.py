@@ -197,10 +197,12 @@ def test_aggregate_surface_averages_runs() -> None:
 def test_compare_vs_default_reads_committed_sweep(tmp_path: Path) -> None:
     """The default-operating-point baseline is read from the committed sweep
     artifact; deltas must be computed cell-by-cell."""
+    from anomaly_detection.config import V1_ARCHIVE_SUBDIR
     from anomaly_detection.nab_tune import _compare_vs_default
 
     reports = tmp_path / "r"
-    reports.mkdir()
+    archive = reports / V1_ARCHIVE_SUBDIR
+    archive.mkdir(parents=True)
     sweep = {
         "grid": {
             "isolation_forest+rolling": {
@@ -212,7 +214,7 @@ def test_compare_vs_default_reads_committed_sweep(tmp_path: Path) -> None:
             }
         }
     }
-    (reports / "nab_sweep.json").write_text(json.dumps(sweep))
+    (archive / "nab_sweep.json").write_text(json.dumps(sweep))
     cells = {
         "isolation_forest+rolling": {
             "overall": {
@@ -281,7 +283,9 @@ def test_run_nab_tune_offline(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
         assert 0.0 <= cell["overall"]["range_f1"] <= 1.0
     # no committed sweep artifact in the tmp reports dir: comparison says so
     assert report["vs_default_sweep_budgeted"]["available"] is False
-    artifact = config.reports_path / "nab_tune.json"
+    from anomaly_detection.config import V1_ARCHIVE_SUBDIR
+
+    artifact = config.reports_path / V1_ARCHIVE_SUBDIR / "nab_tune.json"
     assert artifact.exists()
     on_disk = json.loads(artifact.read_text())
     assert on_disk["stage"] == "nab_tune"

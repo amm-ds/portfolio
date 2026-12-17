@@ -230,40 +230,40 @@ stages:
     deps:
     - path: params.yaml
       hash: md5
-      md5: 2f040306ae14b793f0a04d9e8975bfe4
-      size: 321
+      md5: c9ecae10eff79c09a8a10bda5cbf9561
+      size: 1088
     - path: src/anomaly_detection
       hash: md5
-      md5: 157a415939f8aac3c5cc745bb63b3017.dir
-      size: 570655
-      nfiles: 49
+      md5: 2a42bd5ebe61a1beab461fc94ec57dec.dir
+      size: 1076757
+      nfiles: 75
     outs:
     - path: data/nab
       hash: md5
       md5: 5c43f4a7e8408039c3c2056e5412a4a3.dir
       size: 2015109
       nfiles: 13
-    - path: reports/nab_metrics.json
+    - path: reports/archive/nab_v1/nab_metrics.json
       hash: md5
       md5: 632b815c24bdaba64e9d1910bf822179
       size: 20319
   nab_page_analysis:
     cmd: uv run python -m anomaly_detection.cli nab-page-analysis
     deps:
-    - path: reports/nab_sweep.json
+    - path: reports/archive/nab_v1/nab_sweep.json
       hash: md5
       md5: 7bdeb7151a06bd6689d3fb302526e80f
       size: 179903
     - path: src/anomaly_detection/nab_page_analysis.py
       hash: md5
-      md5: 84e2bff7f715109d835d2dcb8f9d1ead
-      size: 8973
+      md5: d59ee70d9a611c654d1692ac262cd592
+      size: 9032
     outs:
-    - path: reports/nab_ensemble_bootstrap.json
+    - path: reports/archive/nab_v1/nab_ensemble_bootstrap.json
       hash: md5
       md5: f5ef7690e70511918eaa44f865574c1b
       size: 876
-    - path: reports/nab_page_analysis.json
+    - path: reports/archive/nab_v1/nab_page_analysis.json
       hash: md5
       md5: eb5c4a1521da7eee7e32e41ec87516f2
       size: 718
@@ -277,15 +277,15 @@ stages:
       nfiles: 13
     - path: params.yaml
       hash: md5
-      md5: 2f040306ae14b793f0a04d9e8975bfe4
-      size: 321
+      md5: c9ecae10eff79c09a8a10bda5cbf9561
+      size: 1088
     - path: src/anomaly_detection
       hash: md5
-      md5: 157a415939f8aac3c5cc745bb63b3017.dir
-      size: 570655
-      nfiles: 49
+      md5: 2a42bd5ebe61a1beab461fc94ec57dec.dir
+      size: 1076757
+      nfiles: 75
     outs:
-    - path: reports/nab_sweep.json
+    - path: reports/archive/nab_v1/nab_sweep.json
       hash: md5
       md5: 7bdeb7151a06bd6689d3fb302526e80f
       size: 179903
@@ -299,19 +299,19 @@ stages:
       nfiles: 13
     - path: params.yaml
       hash: md5
-      md5: 2f040306ae14b793f0a04d9e8975bfe4
-      size: 321
-    - path: reports/nab_sweep.json
+      md5: c9ecae10eff79c09a8a10bda5cbf9561
+      size: 1088
+    - path: reports/archive/nab_v1/nab_sweep.json
       hash: md5
       md5: 7bdeb7151a06bd6689d3fb302526e80f
       size: 179903
     - path: src/anomaly_detection
       hash: md5
-      md5: 157a415939f8aac3c5cc745bb63b3017.dir
-      size: 570655
-      nfiles: 49
+      md5: 2a42bd5ebe61a1beab461fc94ec57dec.dir
+      size: 1076757
+      nfiles: 75
     outs:
-    - path: reports/nab_tune.json
+    - path: reports/archive/nab_v1/nab_tune.json
       hash: md5
       md5: 9e74165890ebf7cb09385abdb6d7cd00
       size: 84724
@@ -325,15 +325,15 @@ stages:
       nfiles: 13
     - path: params.yaml
       hash: md5
-      md5: 2f040306ae14b793f0a04d9e8975bfe4
-      size: 321
+      md5: c9ecae10eff79c09a8a10bda5cbf9561
+      size: 1088
     - path: src/anomaly_detection
       hash: md5
-      md5: 157a415939f8aac3c5cc745bb63b3017.dir
-      size: 570655
-      nfiles: 49
+      md5: 2a42bd5ebe61a1beab461fc94ec57dec.dir
+      size: 1076757
+      nfiles: 75
     outs:
-    - path: reports/nab_refinement.json
+    - path: reports/archive/nab_v1/nab_refinement.json
       hash: md5
       md5: 102b605ce264b819e4b3e2d002db0820
       size: 83750
@@ -347,23 +347,23 @@ stages:
       nfiles: 13
     - path: params.yaml
       hash: md5
-      md5: 2f040306ae14b793f0a04d9e8975bfe4
-      size: 321
-    - path: reports/nab_metrics.json
+      md5: c9ecae10eff79c09a8a10bda5cbf9561
+      size: 1088
+    - path: reports/archive/nab_v1/nab_metrics.json
       hash: md5
       md5: 632b815c24bdaba64e9d1910bf822179
       size: 20319
     - path: src/anomaly_detection
       hash: md5
-      md5: 157a415939f8aac3c5cc745bb63b3017.dir
-      size: 570655
-      nfiles: 49
+      md5: 2a42bd5ebe61a1beab461fc94ec57dec.dir
+      size: 1076757
+      nfiles: 75
     outs:
-    - path: reports/nab_official_score.json
+    - path: reports/archive/nab_v1/nab_official_score.json
       hash: md5
       md5: e0e784ea0a39bf76a958108bd8d6a1da
       size: 9176
-    - path: reports/nab_official_scores.json
+    - path: reports/archive/nab_v1/nab_official_scores.json
       hash: md5
       md5: df26f3bb8ff101209555789029c55119
       size: 746177
@@ -377,8 +377,8 @@ stages:
       nfiles: 13
     - path: params.yaml
       hash: md5
-      md5: 2f040306ae14b793f0a04d9e8975bfe4
-      size: 321
+      md5: c9ecae10eff79c09a8a10bda5cbf9561
+      size: 1088
     - path: src/anomaly_detection/nab_vus.py
       hash: md5
       md5: c00334cdedef36e14c04ae0d75a709ec
@@ -388,7 +388,7 @@ stages:
       md5: 5224a20707c8c11f8319f532f90f4007
       size: 9682
     outs:
-    - path: reports/nab_vus_pr.json
+    - path: reports/archive/nab_v1/nab_vus_pr.json
       hash: md5
       md5: 74351e1ecb8cb9c6d1419e7c73ffaf6e
       size: 25113

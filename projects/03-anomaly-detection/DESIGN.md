@@ -2,6 +2,8 @@
 
 ## Requirements
 
+Current protocol: v2, see `collaboration/designs/20261217-03-anomaly-detection-v2/`; the Options/Pipeline sections below describe v1.
+
 - Detect anomalous minutes in synthetic telemetry (cpu, mem, latency_ms) with
   unsupervised detectors; train-side ground truth guides validation, while test
   labels are reserved for final evaluation.
@@ -98,6 +100,32 @@ cleanest, most auditable story.
 
 ## Changelog
 
+- 0.11.0 (2026-12-17): NAB v2 causal streaming protocol (`nab_v2`, 58 series at
+  `numenta/NAB@ea702d75cc2258d9d7dd35ca8e5e2539d71f3140`: 12 DEV / 31 windows
+  and 46 SEALED / 85 windows across 40 series, sealed by name before v2 code
+  existed, NAB-native probation ≤ 750 rows, expanding causal refits every 10%).
+  Implemented causal candidate families C1–C4 (seasonal residual, PCA
+  subsequence, matrix profile, subsequence IsolationForest, CUSUM, and causal
+  ensembles) and causal P1–P4 paging (rolling 14-day quantile, persistence,
+  severity floor, cooldown) over a 291-config DEV grid (`nab-v2-dev`), plus
+  pre-sealed gate-aligned admissibility (`R-S3-1`), the duplicate-timestamp
+  causality fix (`B1`), and the C0 LOF leave-self-out fix (`B2`, which favours
+  C0). Frozen champion `c2c_subif_q4|b0.01|p2of3|s0.995|c12` scored once on the
+  46 sealed series (`nab-v2-sealed`, `read_index=1`): mixed verdict — G1
+  integrity, G2 range-F1 (`0.465` vs `0.207`, Δ `+0.259 [+0.167, +0.351]`), G3
+  false pages/series-week (`1.02` vs `3.80`, Δ `−2.78 [−3.18, −2.36]`), and G6
+  precision vs random (`0.434` vs p97.5 `0.179`) pass; G4 range recall (`0.645`
+  vs `0.807`, Δ `−0.163 [−0.294, −0.031]` vs margin `−0.05`) and G5 VUS-PR
+  (`0.340` vs `0.324`, Δ `+0.016 [−0.029, +0.064]` vs margin `−0.02`) fail
+  (`all_pass=false`). About 82% of Δ range-F1 comes from causal P1–P4 paging
+  (`C0+P` F `0.420`, `0.76` false pages/week); detector increment `+0.045
+  [−0.037, +0.125]` spans zero. Phase D external check (`nab-v2-tsbad`, 327
+  non-NAB `TSB-AD-U-Eva` files, 0 failures) favours C0 (`0.3335` vs `0.3748`,
+  Δ `−0.041 [−0.066, −0.016]`). Archived v1 NAB outputs under
+  `reports/archive/nab_v1/`, kept `SCORING_CORE` byte-frozen
+  (`scoring_core_sha256 = 60eeb85028b00173097dbebd3bf0b45aea43b0a59054cc04bc9c541c5789565c`),
+  retired `nab`/`nab-sweep`/`nab-vus` CLI writers (exit code 2), and added
+  `nab-v2-report` (`reports/nab_v2/headline.json` + v2 figures).
 - 0.10.0 (2026-11-16): corrected synthetic champion selection to rank PR-AUC on
   the last 20% of the training window (2,791 rows, 60 anomalies), then freeze
   the winner before test scoring. Tuned OCSVM wins validation at 0.1514 versus

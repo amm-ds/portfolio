@@ -7,12 +7,13 @@ the CLI behaves the same from any working directory.
 
 from datetime import date
 from pathlib import Path
-from typing import Literal
+from typing import Final, Literal
 
 from portfolio_core.schemas import PortfolioBaseModel, RunConfig
 from pydantic import Field, field_validator
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+V1_ARCHIVE_SUBDIR: Final[str] = "archive/nab_v1"
 
 ModelName = Literal["isolation_forest", "lof", "ocsvm"]
 
