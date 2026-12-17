@@ -159,6 +159,7 @@ stages:
           cache: false
   nab_v2_dev:
     cmd: uv run python -m anomaly_detection.cli nab-v2-dev
+    frozen: true
     deps:
       - src/anomaly_detection/nab_corpus.py
       - src/anomaly_detection/nab_stream.py

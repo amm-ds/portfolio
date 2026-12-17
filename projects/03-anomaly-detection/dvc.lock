@@ -392,3 +392,136 @@ stages:
       hash: md5
       md5: 74351e1ecb8cb9c6d1419e7c73ffaf6e
       size: 25113
+  nab_v2_sealed:
+    cmd: uv run python -m anomaly_detection.cli nab-v2-sealed
+    deps:
+    - path: manifests/nab_v2_split.json
+      hash: md5
+      md5: 9ff458f86bb5ec4b26f4f7bfbc891dbd
+      size: 43305
+    - path: reports/nab_v2/champion_manifest.json
+      hash: md5
+      md5: 267f9b5bfc25f56c15adf56d488e779d
+      size: 3898
+    - path: src/anomaly_detection/nab_v2_sealed.py
+      hash: md5
+      md5: 5908b0d370c68b9e55b67fa8dfae61ae
+      size: 37485
+    outs:
+    - path: reports/nab_v2/nab_official_v2.json
+      hash: md5
+      md5: 8939d6d3dcc1b3864d852cccdb850e0b
+      size: 9264
+    - path: reports/nab_v2/sealed_scores.json
+      hash: md5
+      md5: a6abe96c276f8fdec7b7b2a3046008be
+      size: 173541
+    - path: reports/nab_v2/sealed_verdict.json
+      hash: md5
+      md5: a6ef4441d89f128cf26fedb3db7eb919
+      size: 23528
+  nab_v2_dev:
+    cmd: uv run python -m anomaly_detection.cli nab-v2-dev
+    deps:
+    - path: manifests/nab_v2_split.json
+      hash: md5
+      md5: 9ff458f86bb5ec4b26f4f7bfbc891dbd
+      size: 43305
+    - path: src/anomaly_detection/model.py
+      hash: md5
+      md5: 5ff74fd6cf9dd78f682cfce3cb4fe2ca
+      size: 4900
+    - path: src/anomaly_detection/nab.py
+      hash: md5
+      md5: 53a38235acd9409165f7c70595a8891b
+      size: 28614
+    - path: src/anomaly_detection/nab_corpus.py
+      hash: md5
+      md5: c00d32a92b1cd47c1b6986ee444b84d5
+      size: 19450
+    - path: src/anomaly_detection/nab_stream.py
+      hash: md5
+      md5: 0624d8b8f55f768ff0c77a8be7ea30b9
+      size: 7990
+    - path: src/anomaly_detection/nab_v2_metrics.py
+      hash: md5
+      md5: 394edf9b3a6e18480abaae493ddca05d
+      size: 9693
+    - path: src/anomaly_detection/nab_v2_select.py
+      hash: md5
+      md5: ba3354617b53c0d6ca5a83212f4f435b
+      size: 39561
+    - path: src/anomaly_detection/nab_vus.py
+      hash: md5
+      md5: c00334cdedef36e14c04ae0d75a709ec
+      size: 16463
+    - path: src/anomaly_detection/paging.py
+      hash: md5
+      md5: 9f0c4f6905c92c12c97fe8591bba0ee4
+      size: 8483
+    - path: src/anomaly_detection/range_pr.py
+      hash: md5
+      md5: 5224a20707c8c11f8319f532f90f4007
+      size: 9682
+    - path: src/anomaly_detection/ts_detectors.py
+      hash: md5
+      md5: 34152d4611379f0bd2a51397ad3b8ff5
+      size: 28928
+    params:
+      params.yaml:
+        nab_v2:
+          nab_commit: ea702d75cc2258d9d7dd35ca8e5e2539d71f3140
+          split_manifest: manifests/nab_v2_split.json
+          reports_subdir: nab_v2
+          probation_percent: 0.15
+          probation_cap_rows: 750
+          refit_every_frac: 0.1
+          max_fit_rows: 20000
+          ocsvm_max_fit_rows: 5000
+          n_jobs: 8
+          period_candidates_hours:
+          - 24.0
+          - 168.0
+          period_min_acf: 0.2
+          subseq_len_bounds:
+          - 8
+          - 256
+          mp_history_rows: 10000
+          scale_floor_frac: 0.001
+          if_n_estimators: 200
+          pca_variance: 0.9
+          pca_max_components: 10
+          paa_segments: 16
+          cusum_clip: 10.0
+          paging_window_days: 14.0
+          paging_trim_frac: 0.005
+          threshold_update_hours: 1.0
+          near_tie_f1: 0.01
+          cv_folds: 4
+          n_boot: 2000
+          bootstrap_seed: 42
+          random_band_seeds: 16
+          vus_max_buffer: 100
+          vus_buffer_step: 2
+          vus_n_thresholds: 250
+    outs:
+    - path: reports/nab_v2/champion_manifest.json
+      hash: md5
+      md5: 267f9b5bfc25f56c15adf56d488e779d
+      size: 3898
+    - path: reports/nab_v2/champion_manifest.sha256
+      hash: md5
+      md5: c5751af026815aaeeadd7490cdaa0fbd
+      size: 89
+    - path: reports/nab_v2/dev_baselines.json
+      hash: md5
+      md5: 758b6689e1097089d42c17ac8c510226
+      size: 44662
+    - path: reports/nab_v2/dev_cv.json
+      hash: md5
+      md5: d7692e69ecfcd06541da4f3c2ed48369
+      size: 4244
+    - path: reports/nab_v2/dev_selection.json
+      hash: md5
+      md5: b7a4448dab5789af2f32300d890cf99b
+      size: 1191217

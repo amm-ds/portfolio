@@ -1,0 +1,41 @@
+{
+  "events": [
+    {
+      "argv": [
+        "/Users/alejandro/work/portfolio/projects/03-anomaly-detection/src/anomaly_detection/cli.py",
+        "nab-v2-sealed",
+        "--n-jobs",
+        "4"
+      ],
+      "champion_manifest_sha256": "afa3dcdba1feabbd2b040649bfb1451402cf462e0c7f51579d85fe9a6a9eb2dd",
+      "disclosed_reread_reason": null,
+      "event": "started",
+      "event_sha256": "e8fc2319d80bcc3399e91034dd382e0622f1fb84351b808f21b168566f9061fd",
+      "git_head": "84116d01e2d496170c349af38df689338c243535",
+      "host": {
+        "cpu_count": 16
+      },
+      "n_jobs": 4,
+      "prev_sha256": "genesis",
+      "read_index": 1,
+      "scoring_core_sha256": "60eeb85028b00173097dbebd3bf0b45aea43b0a59054cc04bc9c541c5789565c",
+      "split_manifest_sha256": "04f0736297a0a83a00311fe3eacb844b842ecb91b2c41b9f8ba42da8f0258586",
+      "utc": "2026-12-17T11:54:16Z"
+    },
+    {
+      "artifacts": {
+        "nab_official_v2.json": "24d5de92fe70692877f5a06c25d42d844428cf9bb344062f427924750cb3c441",
+        "sealed_scores.json": "d35e5e4b0b5ce9660d290d0cbed15728684ac42053cfdf33199e1ee68550a9f6",
+        "sealed_verdict.json": "e906140a47760fecf90127e7294abca815e89c64ff64a3849c8678cf9acea8c7"
+      },
+      "event": "completed",
+      "event_sha256": "c731feb5e4d3da5fe5a5aa393a79c24963d39890b257e60f0734c90afc3ca2e1",
+      "prev_sha256": "e8fc2319d80bcc3399e91034dd382e0622f1fb84351b808f21b168566f9061fd",
+      "read_index": 1,
+      "runtime_s": 393.87681687501026,
+      "utc": "2026-12-17T12:00:50Z"
+    }
+  ],
+  "protocol_id": "nab_v2",
+  "schema_version": 1
+}

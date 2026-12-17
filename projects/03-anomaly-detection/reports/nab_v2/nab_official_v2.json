@@ -1,0 +1,401 @@
+{
+  "a": {
+    "b_if": {
+      "reward_low_FN_rate": {
+        "counts": {
+          "fn": 26506,
+          "fp": 418,
+          "tn": 242739,
+          "total": 269744,
+          "tp": 81
+        },
+        "null_raw": -170.0,
+        "perfect_raw": 85.0,
+        "raw": -21.3325871966599,
+        "score": 58.30094619738827,
+        "threshold": 1.0
+      },
+      "reward_low_FP_rate": {
+        "counts": {
+          "fn": 26506,
+          "fp": 418,
+          "tn": 242739,
+          "total": 269744,
+          "tp": 81
+        },
+        "null_raw": -85.0,
+        "perfect_raw": 85.0,
+        "raw": -48.9653299129443,
+        "score": 21.19686475709159,
+        "threshold": 1.0
+      },
+      "standard": {
+        "counts": {
+          "fn": 26506,
+          "fp": 418,
+          "tn": 242739,
+          "total": 269744,
+          "tp": 81
+        },
+        "null_raw": -85.0,
+        "perfect_raw": 85.0,
+        "raw": -4.332587196659894,
+        "score": 47.45141929608242,
+        "threshold": 1.0
+      }
+    },
+    "b_sn": {
+      "reward_low_FN_rate": {
+        "counts": {
+          "fn": 26484,
+          "fp": 645,
+          "tn": 242512,
+          "total": 269744,
+          "tp": 103
+        },
+        "null_raw": -170.0,
+        "perfect_raw": 85.0,
+        "raw": -36.602337079026185,
+        "score": 52.31280898861718,
+        "threshold": 1.0
+      },
+      "reward_low_FP_rate": {
+        "counts": {
+          "fn": 26484,
+          "fp": 645,
+          "tn": 242512,
+          "total": 269744,
+          "tp": 103
+        },
+        "null_raw": -85.0,
+        "perfect_raw": 85.0,
+        "raw": -90.93778799644589,
+        "score": -3.492816468497583,
+        "threshold": 1.0
+      },
+      "standard": {
+        "counts": {
+          "fn": 26484,
+          "fp": 645,
+          "tn": 242512,
+          "total": 269744,
+          "tp": 103
+        },
+        "null_raw": -85.0,
+        "perfect_raw": 85.0,
+        "raw": -22.602337079026178,
+        "score": 36.70450760057284,
+        "threshold": 1.0
+      }
+    },
+    "c0_v1port": {
+      "reward_low_FN_rate": {
+        "counts": {
+          "fn": 26501,
+          "fp": 592,
+          "tn": 242565,
+          "total": 269744,
+          "tp": 86
+        },
+        "null_raw": -170.0,
+        "perfect_raw": 85.0,
+        "raw": -35.735158121136195,
+        "score": 52.65287916818189,
+        "threshold": 1.0
+      },
+      "reward_low_FP_rate": {
+        "counts": {
+          "fn": 26501,
+          "fp": 592,
+          "tn": 242565,
+          "total": 269744,
+          "tp": 86
+        },
+        "null_raw": -85.0,
+        "perfect_raw": 85.0,
+        "raw": -81.77432074220106,
+        "score": 1.8974583869405555,
+        "threshold": 1.0
+      },
+      "standard": {
+        "counts": {
+          "fn": 26501,
+          "fp": 592,
+          "tn": 242565,
+          "total": 269744,
+          "tp": 86
+        },
+        "null_raw": -85.0,
+        "perfect_raw": 85.0,
+        "raw": -18.735158121136205,
+        "score": 38.97931875227282,
+        "threshold": 1.0
+      }
+    },
+    "champion": {
+      "reward_low_FN_rate": {
+        "counts": {
+          "fn": 26525,
+          "fp": 134,
+          "tn": 243023,
+          "total": 269744,
+          "tp": 62
+        },
+        "null_raw": -170.0,
+        "perfect_raw": 85.0,
+        "raw": -35.61346426793707,
+        "score": 52.70060224786781,
+        "threshold": 1.0
+      },
+      "reward_low_FP_rate": {
+        "counts": {
+          "fn": 26525,
+          "fp": 134,
+          "tn": 243023,
+          "total": 269744,
+          "tp": 62
+        },
+        "null_raw": -85.0,
+        "perfect_raw": 85.0,
+        "raw": -16.774440729273348,
+        "score": 40.13268192395685,
+        "threshold": 1.0
+      },
+      "standard": {
+        "counts": {
+          "fn": 26525,
+          "fp": 134,
+          "tn": 243023,
+          "total": 269744,
+          "tp": 62
+        },
+        "null_raw": -85.0,
+        "perfect_raw": 85.0,
+        "raw": -2.6134642679370694,
+        "score": 48.46266807768408,
+        "threshold": 1.0
+      }
+    }
+  },
+  "b": {
+    "b_if": {
+      "reward_low_FN_rate": {
+        "counts": {
+          "fn": 33006,
+          "fp": 359,
+          "tn": 298988,
+          "total": 332842,
+          "tp": 489
+        },
+        "null_raw": -232.0,
+        "perfect_raw": 116.0,
+        "raw": -59.61882746854847,
+        "score": 49.53481969294585,
+        "threshold": 0.9997519841269841
+      },
+      "reward_low_FP_rate": {
+        "counts": {
+          "fn": 33051,
+          "fp": 313,
+          "tn": 299034,
+          "total": 332842,
+          "tp": 444
+        },
+        "null_raw": -116.0,
+        "perfect_raw": 116.0,
+        "raw": -50.328794985974106,
+        "score": 28.306553885355992,
+        "threshold": 1.0
+      },
+      "standard": {
+        "counts": {
+          "fn": 33051,
+          "fp": 313,
+          "tn": 299034,
+          "total": 332842,
+          "tp": 444
+        },
+        "null_raw": -116.0,
+        "perfect_raw": 116.0,
+        "raw": -16.28745662727371,
+        "score": 42.97954455720961,
+        "threshold": 1.0
+      }
+    },
+    "b_sn": {
+      "reward_low_FN_rate": {
+        "counts": {
+          "fn": 33000,
+          "fp": 510,
+          "tn": 298837,
+          "total": 332842,
+          "tp": 495
+        },
+        "null_raw": -232.0,
+        "perfect_raw": 116.0,
+        "raw": -58.10934202892963,
+        "score": 49.96857987674436,
+        "threshold": 0.9992193598750976
+      },
+      "reward_low_FP_rate": {
+        "counts": {
+          "fn": 33142,
+          "fp": 318,
+          "tn": 299029,
+          "total": 332842,
+          "tp": 353
+        },
+        "null_raw": -116.0,
+        "perfect_raw": 116.0,
+        "raw": -48.67744846905393,
+        "score": 29.01834117713193,
+        "threshold": 0.9998238195912614
+      },
+      "standard": {
+        "counts": {
+          "fn": 33142,
+          "fp": 318,
+          "tn": 299029,
+          "total": 332842,
+          "tp": 353
+        },
+        "null_raw": -116.0,
+        "perfect_raw": 116.0,
+        "raw": -15.761178961313734,
+        "score": 43.20638837874408,
+        "threshold": 0.9998238195912614
+      }
+    },
+    "c0_v1port": {
+      "reward_low_FN_rate": {
+        "counts": {
+          "fn": 32733,
+          "fp": 608,
+          "tn": 298739,
+          "total": 332842,
+          "tp": 762
+        },
+        "null_raw": -232.0,
+        "perfect_raw": 116.0,
+        "raw": -72.70471929084357,
+        "score": 45.77450595090702,
+        "threshold": 0.9985401459854014
+      },
+      "reward_low_FP_rate": {
+        "counts": {
+          "fn": 33163,
+          "fp": 314,
+          "tn": 299033,
+          "total": 332842,
+          "tp": 332
+        },
+        "null_raw": -116.0,
+        "perfect_raw": 116.0,
+        "raw": -75.29139694158792,
+        "score": 17.546811663108656,
+        "threshold": 1.0
+      },
+      "standard": {
+        "counts": {
+          "fn": 32733,
+          "fp": 608,
+          "tn": 298739,
+          "total": 332842,
+          "tp": 762
+        },
+        "null_raw": -116.0,
+        "perfect_raw": 116.0,
+        "raw": -34.70471929084357,
+        "score": 35.041069271188114,
+        "threshold": 0.9985401459854014
+      }
+    },
+    "champion": {
+      "reward_low_FN_rate": {
+        "counts": {
+          "fn": 32087,
+          "fp": 1243,
+          "tn": 298104,
+          "total": 332842,
+          "tp": 1408
+        },
+        "null_raw": -232.0,
+        "perfect_raw": 116.0,
+        "raw": -164.481972930166,
+        "score": 19.401731916618967,
+        "threshold": 1.0
+      },
+      "reward_low_FP_rate": {
+        "counts": {
+          "fn": 33495,
+          "fp": 0,
+          "tn": 299347,
+          "total": 332842,
+          "tp": 0
+        },
+        "null_raw": -116.0,
+        "perfect_raw": 116.0,
+        "raw": -116.0,
+        "score": 0.0,
+        "threshold": 1.1
+      },
+      "standard": {
+        "counts": {
+          "fn": 33495,
+          "fp": 0,
+          "tn": 299347,
+          "total": 332842,
+          "tp": 0
+        },
+        "null_raw": -116.0,
+        "perfect_raw": 116.0,
+        "raw": -116.0,
+        "score": 0.0,
+        "threshold": 1.1
+      }
+    }
+  },
+  "generated_at_utc": "2026-12-17T12:00:50Z",
+  "protocol_id": "nab_v2",
+  "provenance": {
+    "probation_percent": 0.15,
+    "scorer_commit": "ea702d75cc2258d9d7dd35ca8e5e2539d71f3140"
+  },
+  "sanity": {
+    "a": {
+      "null": {
+        "reward_low_FN_rate": 0.0,
+        "reward_low_FP_rate": 0.0,
+        "standard": 0.0
+      },
+      "perfect": {
+        "reward_low_FN_rate": 100.0,
+        "reward_low_FP_rate": 100.0,
+        "standard": 100.0
+      }
+    },
+    "b": {
+      "null": {
+        "reward_low_FN_rate": 0.0,
+        "reward_low_FP_rate": 0.0,
+        "standard": 0.0
+      },
+      "perfect": {
+        "reward_low_FN_rate": 100.0,
+        "reward_low_FP_rate": 100.0,
+        "standard": 100.0
+      }
+    },
+    "null": {
+      "reward_low_FN_rate": 0.0,
+      "reward_low_FP_rate": 0.0,
+      "standard": 0.0
+    },
+    "perfect": {
+      "reward_low_FN_rate": 100.0,
+      "reward_low_FP_rate": 100.0,
+      "standard": 100.0
+    }
+  },
+  "schema_version": 1
+}

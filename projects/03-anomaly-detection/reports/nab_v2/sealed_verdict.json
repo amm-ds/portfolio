@@ -1,0 +1,833 @@
+{
+  "aggregates": {
+    "b_if": {
+      "F": 0.31129243869142204,
+      "FP_per_week": 2.9382818249722082,
+      "VUS": 0.3352673347644607,
+      "detected": 68,
+      "false_pages": 418,
+      "n_series": 46,
+      "n_w": 40,
+      "outside_share": 0.8376753507014028,
+      "pages": 499,
+      "precision": 0.21977128408871832,
+      "recall": 0.8083333333333332,
+      "windows": 85
+    },
+    "b_sn": {
+      "F": 0.22655350834171814,
+      "FP_per_week": 3.4660652573400674,
+      "VUS": 0.21882731679365816,
+      "detected": 71,
+      "false_pages": 645,
+      "n_series": 46,
+      "n_w": 40,
+      "outside_share": 0.8622994652406417,
+      "pages": 748,
+      "precision": 0.14097157010803812,
+      "recall": 0.81875,
+      "windows": 85
+    },
+    "c0_v1port": {
+      "F": 0.20691598520158888,
+      "FP_per_week": 3.8012560136115225,
+      "VUS": 0.32408491207779605,
+      "detected": 68,
+      "false_pages": 592,
+      "n_series": 46,
+      "n_w": 40,
+      "outside_share": 0.8731563421828908,
+      "pages": 678,
+      "precision": 0.1236707884161364,
+      "recall": 0.8074999999999999,
+      "windows": 85
+    },
+    "c0_with_champion_paging": {
+      "F": 0.4201128038628038,
+      "FP_per_week": 0.7596031517839129,
+      "VUS": 0.32408491207779605,
+      "detected": 51,
+      "false_pages": 124,
+      "n_series": 46,
+      "n_w": 40,
+      "outside_share": 0.6739130434782609,
+      "pages": 184,
+      "precision": 0.38109307359307354,
+      "recall": 0.59625,
+      "windows": 85
+    },
+    "champion": {
+      "F": 0.4654220779220779,
+      "FP_per_week": 1.0165057626260656,
+      "VUS": 0.3395936688826099,
+      "detected": 52,
+      "false_pages": 134,
+      "n_series": 46,
+      "n_w": 40,
+      "outside_share": 0.6836734693877551,
+      "pages": 196,
+      "precision": 0.434265873015873,
+      "recall": 0.645,
+      "windows": 85
+    }
+  },
+  "all_pass": false,
+  "champion_config_id": "c2c_subif_q4|b0.01|p2of3|s0.995|c12",
+  "champion_manifest_sha256": "afa3dcdba1feabbd2b040649bfb1451402cf462e0c7f51579d85fe9a6a9eb2dd",
+  "comparator": "c0_v1port",
+  "gates": {
+    "G1": {
+      "checks": {
+        "champion_before_read": true,
+        "champion_commit_utc": "2026-12-17T11:54:04Z",
+        "first_dev_run_started_utc": "2026-12-17T11:04:31Z",
+        "read_log_started_events": 1,
+        "sealed_read_started_utc": "2026-12-17T11:54:16Z",
+        "split_before_dev": true,
+        "split_commit_utc": "2026-12-17T10:47:26Z"
+      },
+      "name": "integrity",
+      "pass": true,
+      "verbatim": "the sealed manifest was committed before the first DEV run, the champion manifest before the sealed read, and the read log shows exactly one read"
+    },
+    "G2": {
+      "champion": 0.4654220779220779,
+      "ci95": [
+        0.16669654084950142,
+        0.3509767287021542
+      ],
+      "comparator": 0.20691598520158888,
+      "delta": 0.258506092720489,
+      "metric": "range_f1",
+      "n": 40,
+      "name": "primary",
+      "pass": true,
+      "rule": "delta > 0 and ci95[0] > 0",
+      "unit": "series",
+      "verbatim": "\u0394 budgeted range-F1 > 0, with the 95% CI lower bound > 0"
+    },
+    "G3": {
+      "champion": 1.0165057626260656,
+      "ci95": [
+        -3.17680815957146,
+        -2.3557842611048065
+      ],
+      "comparator": 3.8012560136115225,
+      "delta": -2.784750250985457,
+      "metric": "false_pages_per_week",
+      "n": 46,
+      "name": "false pages",
+      "pass": true,
+      "rule": "delta <= 0 and ci95[1] <= 0",
+      "unit": "series",
+      "verbatim": "\u0394 false pages per series-week \u2264 0, with the CI upper bound \u2264 0"
+    },
+    "G4": {
+      "champion": 0.645,
+      "ci95": [
+        -0.29380208333333335,
+        -0.031250000000000014
+      ],
+      "comparator": 0.8074999999999999,
+      "delta": -0.1625,
+      "metric": "range_recall",
+      "n": 40,
+      "name": "coverage",
+      "pass": false,
+      "rule": "ci95[0] >= -0.05",
+      "unit": "series",
+      "verbatim": "non-inferior range recall, with a \u0394 lower bound \u2265 \u22120.05"
+    },
+    "G5": {
+      "champion": 0.3395936688826099,
+      "ci95": [
+        -0.028836575149609595,
+        0.06373071321198061
+      ],
+      "comparator": 0.32408491207779605,
+      "delta": 0.015508756804813822,
+      "metric": "vus_pr",
+      "n": 40,
+      "name": "ranking",
+      "pass": false,
+      "rule": "ci95[0] >= -0.02",
+      "unit": "series",
+      "verbatim": "VUS-PR non-inferior, with a \u0394 lower bound \u2265 \u22120.02"
+    },
+    "G6": {
+      "champion": 0.434265873015873,
+      "metric": "range_precision",
+      "name": "skill floor",
+      "pass": true,
+      "random_band": {
+        "draws": [
+          0.041666666666666664,
+          0.025,
+          0.10500000000000001,
+          0.0,
+          0.025,
+          0.0,
+          0.2229166666666667,
+          0.02291666666666666,
+          0.0625,
+          0.0375,
+          0.05,
+          0.025,
+          0.03,
+          0.025,
+          0.06916666666666667,
+          0.0
+        ],
+        "mean": 0.04635416666666667,
+        "p97_5": 0.17869791666666668,
+        "seeds": [
+          42,
+          57
+        ]
+      },
+      "rule": "champion > p97_5",
+      "verbatim": "budgeted range precision above the 97.5th percentile of the random band"
+    }
+  },
+  "generated_at_utc": "2026-12-17T11:59:47Z",
+  "headline_claim": "negative_result",
+  "interval": {
+    "level": 0.95,
+    "method": "series-level paired percentile bootstrap",
+    "n_boot": 2000,
+    "seed": 42
+  },
+  "n": {
+    "series_sealed": 46,
+    "series_with_windows": 40,
+    "windows_kept": 85
+  },
+  "protocol_id": "nab_v2",
+  "read_index": 1,
+  "reported_not_gated": {
+    "b_if": {
+      "F": 0.31129243869142204,
+      "FP_per_week": 2.9382818249722082,
+      "VUS": 0.3352673347644607,
+      "detected": 68,
+      "false_pages": 418,
+      "n_series": 46,
+      "n_w": 40,
+      "outside_share": 0.8376753507014028,
+      "pages": 499,
+      "precision": 0.21977128408871832,
+      "recall": 0.8083333333333332,
+      "windows": 85
+    },
+    "b_sn": {
+      "F": 0.22655350834171814,
+      "FP_per_week": 3.4660652573400674,
+      "VUS": 0.21882731679365816,
+      "detected": 71,
+      "false_pages": 645,
+      "n_series": 46,
+      "n_w": 40,
+      "outside_share": 0.8622994652406417,
+      "pages": 748,
+      "precision": 0.14097157010803812,
+      "recall": 0.81875,
+      "windows": 85
+    },
+    "c0_with_champion_paging": {
+      "F": 0.4201128038628038,
+      "FP_per_week": 0.7596031517839129,
+      "VUS": 0.32408491207779605,
+      "detected": 51,
+      "false_pages": 124,
+      "n_series": 46,
+      "n_w": 40,
+      "outside_share": 0.6739130434782609,
+      "pages": 184,
+      "precision": 0.38109307359307354,
+      "recall": 0.59625,
+      "windows": 85
+    },
+    "family_stratified_bootstrap": {
+      "false_pages_per_week": {
+        "ci95": [
+          -3.098547224211996,
+          -2.4605243172872537
+        ],
+        "delta": -2.784750250985457,
+        "n_boot": 2000,
+        "n_families": 7,
+        "n_series": 46,
+        "seed": 42,
+        "spans_zero": false
+      },
+      "range_f1": {
+        "ci95": [
+          0.16731984058038624,
+          0.3450473087284232
+        ],
+        "delta": 0.258506092720489,
+        "n_boot": 2000,
+        "n_families": 6,
+        "n_series": 40,
+        "seed": 42,
+        "spans_zero": false
+      }
+    },
+    "outside_window_page_share": {
+      "aspirational_target": 0.33,
+      "c0_v1port": 0.8731563421828908,
+      "champion": 0.6836734693877551
+    },
+    "per_family": {
+      "artificialNoAnomaly": {
+        "b_if": {
+          "F": 0.0,
+          "FP_per_week": 5.294426612197257,
+          "VUS": null,
+          "detected": 0,
+          "false_pages": 45,
+          "n_series": 5,
+          "n_w": 0,
+          "outside_share": 1.0,
+          "pages": 45,
+          "precision": 0.0,
+          "recall": 0.0,
+          "windows": 0
+        },
+        "b_sn": {
+          "F": 0.0,
+          "FP_per_week": 2.5883863437408814,
+          "VUS": null,
+          "detected": 0,
+          "false_pages": 22,
+          "n_series": 5,
+          "n_w": 0,
+          "outside_share": 1.0,
+          "pages": 22,
+          "precision": 0.0,
+          "recall": 0.0,
+          "windows": 0
+        },
+        "c0_v1port": {
+          "F": 0.0,
+          "FP_per_week": 5.294426612197258,
+          "VUS": null,
+          "detected": 0,
+          "false_pages": 45,
+          "n_series": 5,
+          "n_w": 0,
+          "outside_share": 1.0,
+          "pages": 45,
+          "precision": 0.0,
+          "recall": 0.0,
+          "windows": 0
+        },
+        "c0_with_champion_paging": {
+          "F": 0.0,
+          "FP_per_week": 1.8824627954479134,
+          "VUS": null,
+          "detected": 0,
+          "false_pages": 16,
+          "n_series": 5,
+          "n_w": 0,
+          "outside_share": 1.0,
+          "pages": 16,
+          "precision": 0.0,
+          "recall": 0.0,
+          "windows": 0
+        },
+        "champion": {
+          "F": 0.0,
+          "FP_per_week": 3.1766559673183545,
+          "VUS": null,
+          "detected": 0,
+          "false_pages": 27,
+          "n_series": 5,
+          "n_w": 0,
+          "outside_share": 1.0,
+          "pages": 27,
+          "precision": 0.0,
+          "recall": 0.0,
+          "windows": 0
+        }
+      },
+      "artificialWithAnomaly": {
+        "b_if": {
+          "F": 0.16203703703703706,
+          "FP_per_week": 5.294426612197257,
+          "VUS": 0.28540991553297834,
+          "detected": 5,
+          "false_pages": 54,
+          "n_series": 6,
+          "n_w": 6,
+          "outside_share": 0.9,
+          "pages": 60,
+          "precision": 0.09009740259740258,
+          "recall": 0.8333333333333334,
+          "windows": 6
+        },
+        "b_sn": {
+          "F": 0.12777777777777777,
+          "FP_per_week": 4.117887365042312,
+          "VUS": 0.25443104708279213,
+          "detected": 4,
+          "false_pages": 42,
+          "n_series": 6,
+          "n_w": 6,
+          "outside_share": 0.8936170212765957,
+          "pages": 47,
+          "precision": 0.0707070707070707,
+          "recall": 0.6666666666666666,
+          "windows": 6
+        },
+        "c0_v1port": {
+          "F": 0.16456228956228958,
+          "FP_per_week": 5.098336737671432,
+          "VUS": 0.285126696229351,
+          "detected": 5,
+          "false_pages": 52,
+          "n_series": 6,
+          "n_w": 6,
+          "outside_share": 0.9122807017543859,
+          "pages": 57,
+          "precision": 0.09161255411255413,
+          "recall": 0.8333333333333334,
+          "windows": 6
+        },
+        "c0_with_champion_paging": {
+          "F": 0.3611111111111111,
+          "FP_per_week": 0.588269623577473,
+          "VUS": 0.285126696229351,
+          "detected": 3,
+          "false_pages": 6,
+          "n_series": 6,
+          "n_w": 6,
+          "outside_share": 0.6666666666666666,
+          "pages": 9,
+          "precision": 0.3055555555555555,
+          "recall": 0.5,
+          "windows": 6
+        },
+        "champion": {
+          "F": 0.47222222222222227,
+          "FP_per_week": 1.4706740589436826,
+          "VUS": 0.41831239890598443,
+          "detected": 5,
+          "false_pages": 15,
+          "n_series": 6,
+          "n_w": 6,
+          "outside_share": 0.7142857142857143,
+          "pages": 21,
+          "precision": 0.37222222222222223,
+          "recall": 0.8333333333333334,
+          "windows": 6
+        }
+      },
+      "realAWSCloudwatch": {
+        "b_if": {
+          "F": 0.34900377400377397,
+          "FP_per_week": 3.195694511799563,
+          "VUS": 0.3900683893249977,
+          "detected": 14,
+          "false_pages": 71,
+          "n_series": 13,
+          "n_w": 12,
+          "outside_share": 0.8255813953488372,
+          "pages": 86,
+          "precision": 0.2571759259259259,
+          "recall": 0.7083333333333334,
+          "windows": 23
+        },
+        "b_sn": {
+          "F": 0.28801476301476303,
+          "FP_per_week": 3.7385543730393382,
+          "VUS": 0.24842008950565697,
+          "detected": 14,
+          "false_pages": 83,
+          "n_series": 13,
+          "n_w": 12,
+          "outside_share": 0.8469387755102041,
+          "pages": 98,
+          "precision": 0.1855218855218855,
+          "recall": 0.7083333333333334,
+          "windows": 23
+        },
+        "c0_v1port": {
+          "F": 0.2394216894216894,
+          "FP_per_week": 4.304696420230851,
+          "VUS": 0.3860976764297599,
+          "detected": 13,
+          "false_pages": 91,
+          "n_series": 13,
+          "n_w": 12,
+          "outside_share": 0.875,
+          "pages": 104,
+          "precision": 0.15242003367003368,
+          "recall": 0.6666666666666666,
+          "windows": 23
+        },
+        "c0_with_champion_paging": {
+          "F": 0.5488095238095237,
+          "FP_per_week": 0.6206334268334982,
+          "VUS": 0.3860976764297599,
+          "detected": 12,
+          "false_pages": 12,
+          "n_series": 13,
+          "n_w": 12,
+          "outside_share": 0.5,
+          "pages": 24,
+          "precision": 0.548611111111111,
+          "recall": 0.611111111111111,
+          "windows": 23
+        },
+        "champion": {
+          "F": 0.5670634920634922,
+          "FP_per_week": 0.7846474071412963,
+          "VUS": 0.34671001812483615,
+          "detected": 12,
+          "false_pages": 18,
+          "n_series": 13,
+          "n_w": 12,
+          "outside_share": 0.5806451612903226,
+          "pages": 31,
+          "precision": 0.6305555555555555,
+          "recall": 0.6388888888888888,
+          "windows": 23
+        }
+      },
+      "realAdExchange": {
+        "b_if": {
+          "F": 0.37103174603174605,
+          "FP_per_week": 0.8398682040419971,
+          "VUS": 0.3467315985775073,
+          "detected": 11,
+          "false_pages": 42,
+          "n_series": 6,
+          "n_w": 6,
+          "outside_share": 0.7241379310344828,
+          "pages": 58,
+          "precision": 0.27505596255596254,
+          "recall": 0.8194444444444445,
+          "windows": 14
+        },
+        "b_sn": {
+          "F": 0.2396296296296296,
+          "FP_per_week": 1.9605780348870223,
+          "VUS": 0.24081733957082294,
+          "detected": 13,
+          "false_pages": 98,
+          "n_series": 6,
+          "n_w": 6,
+          "outside_share": 0.7967479674796748,
+          "pages": 123,
+          "precision": 0.14862604952119018,
+          "recall": 0.9583333333333334,
+          "windows": 14
+        },
+        "c0_v1port": {
+          "F": 0.2345897423296804,
+          "FP_per_week": 1.622589868575439,
+          "VUS": 0.34729825285389265,
+          "detected": 12,
+          "false_pages": 81,
+          "n_series": 6,
+          "n_w": 6,
+          "outside_share": 0.801980198019802,
+          "pages": 101,
+          "precision": 0.14059343434343433,
+          "recall": 0.9166666666666666,
+          "windows": 14
+        },
+        "c0_with_champion_paging": {
+          "F": 0.3952380952380952,
+          "FP_per_week": 0.26020527102080726,
+          "VUS": 0.34729825285389265,
+          "detected": 7,
+          "false_pages": 13,
+          "n_series": 6,
+          "n_w": 6,
+          "outside_share": 0.65,
+          "pages": 20,
+          "precision": 0.4222222222222222,
+          "recall": 0.47222222222222215,
+          "windows": 14
+        },
+        "champion": {
+          "F": 0.4345238095238095,
+          "FP_per_week": 0.44050887330310967,
+          "VUS": 0.2691533388439569,
+          "detected": 10,
+          "false_pages": 22,
+          "n_series": 6,
+          "n_w": 6,
+          "outside_share": 0.6666666666666666,
+          "pages": 33,
+          "precision": 0.35714285714285715,
+          "recall": 0.6527777777777778,
+          "windows": 14
+        }
+      },
+      "realKnownCause": {
+        "b_if": {
+          "F": 0.29797979797979796,
+          "FP_per_week": 2.276657978163104,
+          "VUS": 0.22819928754378216,
+          "detected": 4,
+          "false_pages": 38,
+          "n_series": 3,
+          "n_w": 3,
+          "outside_share": 0.8636363636363636,
+          "pages": 44,
+          "precision": 0.20486111111111108,
+          "recall": 0.8333333333333334,
+          "windows": 5
+        },
+        "b_sn": {
+          "F": 0.18671497584541066,
+          "FP_per_week": 4.132139616426457,
+          "VUS": 0.18691404387585542,
+          "detected": 4,
+          "false_pages": 60,
+          "n_series": 3,
+          "n_w": 3,
+          "outside_share": 0.8823529411764706,
+          "pages": 68,
+          "precision": 0.11424501424501425,
+          "recall": 0.8333333333333334,
+          "windows": 5
+        },
+        "c0_v1port": {
+          "F": 0.13708513708513706,
+          "FP_per_week": 3.7139669466278593,
+          "VUS": 0.17313160892829935,
+          "detected": 3,
+          "false_pages": 54,
+          "n_series": 3,
+          "n_w": 3,
+          "outside_share": 0.9473684210526315,
+          "pages": 57,
+          "precision": 0.08220415537488708,
+          "recall": 0.6666666666666666,
+          "windows": 5
+        },
+        "c0_with_champion_paging": {
+          "F": 0.09523809523809523,
+          "FP_per_week": 0.48755257398129886,
+          "VUS": 0.17313160892829935,
+          "detected": 1,
+          "false_pages": 7,
+          "n_series": 3,
+          "n_w": 3,
+          "outside_share": 0.5384615384615384,
+          "pages": 13,
+          "precision": 0.05555555555555555,
+          "recall": 0.3333333333333333,
+          "windows": 5
+        },
+        "champion": {
+          "F": 0.044444444444444446,
+          "FP_per_week": 1.1221774043043833,
+          "VUS": 0.3029469899871423,
+          "detected": 1,
+          "false_pages": 17,
+          "n_series": 3,
+          "n_w": 3,
+          "outside_share": 0.7727272727272727,
+          "pages": 22,
+          "precision": 0.023809523809523808,
+          "recall": 0.3333333333333333,
+          "windows": 5
+        }
+      },
+      "realTraffic": {
+        "b_if": {
+          "F": 0.4666666666666666,
+          "FP_per_week": 0.4995539696699376,
+          "VUS": 0.4282919914832351,
+          "detected": 3,
+          "false_pages": 3,
+          "n_series": 3,
+          "n_w": 3,
+          "outside_share": 0.5,
+          "pages": 6,
+          "precision": 0.4166666666666667,
+          "recall": 0.6666666666666666,
+          "windows": 4
+        },
+        "b_sn": {
+          "F": 0.38888888888888884,
+          "FP_per_week": 1.712584898371321,
+          "VUS": 0.20419607026362963,
+          "detected": 3,
+          "false_pages": 11,
+          "n_series": 3,
+          "n_w": 3,
+          "outside_share": 0.7857142857142857,
+          "pages": 14,
+          "precision": 0.27777777777777773,
+          "recall": 0.6666666666666666,
+          "windows": 4
+        },
+        "c0_v1port": {
+          "F": 0.19528619528619529,
+          "FP_per_week": 2.3147367363433973,
+          "VUS": 0.32526400125734767,
+          "detected": 3,
+          "false_pages": 14,
+          "n_series": 3,
+          "n_w": 3,
+          "outside_share": 0.8235294117647058,
+          "pages": 17,
+          "precision": 0.11574074074074074,
+          "recall": 0.6666666666666666,
+          "windows": 4
+        },
+        "c0_with_champion_paging": {
+          "F": 0.3,
+          "FP_per_week": 0.8342392927287076,
+          "VUS": 0.32526400125734767,
+          "detected": 2,
+          "false_pages": 7,
+          "n_series": 3,
+          "n_w": 3,
+          "outside_share": 0.7777777777777778,
+          "pages": 9,
+          "precision": 0.25,
+          "recall": 0.5,
+          "windows": 4
+        },
+        "champion": {
+          "F": 0.4666666666666666,
+          "FP_per_week": 0.6132383938887801,
+          "VUS": 0.43692542880035107,
+          "detected": 3,
+          "false_pages": 5,
+          "n_series": 3,
+          "n_w": 3,
+          "outside_share": 0.625,
+          "pages": 8,
+          "precision": 0.4166666666666667,
+          "recall": 0.6666666666666666,
+          "windows": 4
+        }
+      },
+      "realTweets": {
+        "b_if": {
+          "F": 0.2771300167259502,
+          "FP_per_week": 2.2010397493406293,
+          "VUS": 0.2967549796934488,
+          "detected": 31,
+          "false_pages": 165,
+          "n_series": 10,
+          "n_w": 10,
+          "outside_share": 0.825,
+          "pages": 200,
+          "precision": 0.16492367281840967,
+          "recall": 0.9416666666666667,
+          "windows": 33
+        },
+        "b_sn": {
+          "F": 0.16747071388442256,
+          "FP_per_week": 4.389089732545797,
+          "VUS": 0.16272309353382972,
+          "detected": 33,
+          "false_pages": 329,
+          "n_series": 10,
+          "n_w": 10,
+          "outside_share": 0.875,
+          "pages": 376,
+          "precision": 0.09205330806209573,
+          "recall": 1.0,
+          "windows": 33
+        },
+        "c0_v1port": {
+          "F": 0.20115529465374665,
+          "FP_per_week": 3.4012919415747724,
+          "VUS": 0.3040487840898321,
+          "detected": 32,
+          "false_pages": 255,
+          "n_series": 10,
+          "n_w": 10,
+          "outside_share": 0.8585858585858586,
+          "pages": 297,
+          "precision": 0.11307205135222376,
+          "recall": 0.9800000000000001,
+          "windows": 33
+        },
+        "c0_with_champion_paging": {
+          "F": 0.4494988344988345,
+          "FP_per_week": 0.8404971488265242,
+          "VUS": 0.3040487840898321,
+          "detected": 26,
+          "false_pages": 63,
+          "n_series": 10,
+          "n_w": 10,
+          "outside_share": 0.6774193548387096,
+          "pages": 93,
+          "precision": 0.33770562770562773,
+          "recall": 0.8183333333333334,
+          "windows": 33
+        },
+        "champion": {
+          "F": 0.4838311688311688,
+          "FP_per_week": 0.4002223963310153,
+          "VUS": 0.3078814854944234,
+          "detected": 21,
+          "false_pages": 30,
+          "n_series": 10,
+          "n_w": 10,
+          "outside_share": 0.5555555555555556,
+          "pages": 54,
+          "precision": 0.4106349206349206,
+          "recall": 0.6216666666666666,
+          "windows": 33
+        }
+      }
+    },
+    "wilcoxon": {
+      "false_pages_per_week": {
+        "median_delta": -2.940607061792268,
+        "n_nonzero": 45,
+        "n_series": 46,
+        "pvalue": 6.329326808351872e-09,
+        "statistic": 3.0
+      },
+      "range_f1": {
+        "median_delta": 0.27142857142857146,
+        "n_nonzero": 37,
+        "n_series": 40,
+        "pvalue": 3.567849619736322e-05,
+        "statistic": 77.5
+      },
+      "range_recall": {
+        "median_delta": 0.0,
+        "n_nonzero": 20,
+        "n_series": 40,
+        "pvalue": 0.02220313375899762,
+        "statistic": 44.0
+      },
+      "vus_pr": {
+        "median_delta": -0.01981067661106508,
+        "n_nonzero": 40,
+        "n_series": 40,
+        "pvalue": 0.9523059934635967,
+        "statistic": 405.0
+      }
+    },
+    "window_level_recall_bootstrap": {
+      "champion": 0.611764705882353,
+      "ci95": [
+        -0.3058823529411765,
+        -0.07058823529411765
+      ],
+      "comparator": 0.8,
+      "delta": -0.18823529411764706,
+      "n_boot": 2000,
+      "n_windows": 85,
+      "seed": 42,
+      "spans_zero": false
+    }
+  },
+  "schema_version": 1,
+  "split_manifest_sha256": "04f0736297a0a83a00311fe3eacb844b842ecb91b2c41b9f8ba42da8f0258586"
+}
