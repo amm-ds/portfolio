@@ -6,22 +6,14 @@
 >
 > [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/01-rag-agent)
 
-Ask this assistant who invented the printing press in Mainz, and it will tell
-you it has no evidence. The model behind it almost certainly knows the answer
-is Gutenberg. It declines anyway, because none of the 593 Wikipedia pages it is
-allowed to read says so. For a team that has to audit what an assistant tells
-it, that refusal is the point.
+This project builds a **verifiable question-answering assistant** over a closed library of **593 English Wikipedia articles**, engineered for workflows where every claim must be auditable. A `pydantic-ai` agent answers **only** from retrieved passages and returns a structured `AnalysisResult` containing a summary, per-claim citations, and a self-reported confidence score (not calibrated). Before any answer ships, a code-and-model verifier tests each claim against the full text of its cited passage and abstains below **60% support**.
 
-I built a grounded question-answering agent over a curated slice of English
-Wikipedia. A `pydantic-ai` agent answers **only** from retrieved evidence and
-returns a structured `AnalysisResult`: a summary, per-claim citations, and a
-self-reported confidence score (not calibrated). Before any answer ships, a
-verifier splits it into claims and checks each one against the full text of
-the passage it cites. If too few claims survive, the agent declines instead of
-guessing. The agent calls an env-configured OpenAI-compatible endpoint first
-and local Ollama second (default `qwen3.6:35b-a3b-q4_K_M`). There is no LLM SDK
-in the project and no runtime mock, and `--offline` keeps a retrieval-only CI
-path ([ADR-0004, amended](../architecture/adr/0004-llm-provider-abstraction.md)).
+- **Data:** 593 checksum-pinned Wikipedia articles across five domains, tested on a freshly sealed **120-question split** (`final_v5`, zero title overlap with earlier splits).
+- **Approach:** CPU-only hybrid retrieval (title-prefixed chunks, FAISS + BM25 RRF, cross-encoder reranking, 2-chunk per-page cap) paired with claim verification and bounded tool loops.
+- **Outcome:** Sealed F1 **0.9302** (`[0.8876, 0.9655]`), **28/28** out-of-scope refusals (e.g. declining Gutenberg / Mainz printing-press queries absent from the library), and **0** unsupported answers.
+- **Caveat:** Primary drafting, verification, and judging used one model family (`kimi-for-coding`); a local second-family judge (`qwen3.6:35b-a3b-q4_K_M`) reached **86.7%** agreement (**κ = 0.47**), short of the 0.60 independence bar.
+
+The runtime calls an env-configured OpenAI-compatible endpoint first and local Ollama second (default `qwen3.6:35b-a3b-q4_K_M`), with no LLM SDK lock-in, no runtime mocks, and an `--offline` retrieval-only CI path ([ADR-0004, amended](../architecture/adr/0004-llm-provider-abstraction.md)).
 
 ## How it works
 

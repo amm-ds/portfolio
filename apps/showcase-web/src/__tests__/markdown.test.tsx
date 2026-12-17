@@ -484,4 +484,24 @@ describe("renderMarkdown glossary auto-linking", () => {
     expect(link.querySelector(".glossary-tip")).toBeNull();
     expect(container.querySelectorAll('[role="tooltip"]')).toHaveLength(0);
   });
+
+  it("renders [[TAG]] semantic pills with tone classes without colliding with intervals or code", () => {
+    const md =
+      "- [[DATA]] **Dataset:** 127,600 rows; CI [0.88, 0.96].\n" +
+      "- [[GOAL]] Beat baseline.\n" +
+      "- [[RESULT]] F1 **0.95**.\n" +
+      "- [[CAVEAT]] Single family.\n" +
+      "- [[MISS]] Below 20% target; literal `[[DATA]]` stays code.";
+    const { container } = renderWithRouter(md);
+    const tags = [...container.querySelectorAll("span.prose-tag")];
+    expect(tags.map((el) => [el.textContent, el.className])).toEqual([
+      ["DATA", "prose-tag prose-tag--blue"],
+      ["GOAL", "prose-tag prose-tag--teal"],
+      ["RESULT", "prose-tag prose-tag--green"],
+      ["CAVEAT", "prose-tag prose-tag--amber"],
+      ["MISS", "prose-tag prose-tag--red"],
+    ]);
+    expect(container.textContent).toContain("[0.88, 0.96]");
+    expect(container.querySelector("code")?.textContent).toBe("[[DATA]]");
+  });
 });

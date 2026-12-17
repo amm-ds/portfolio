@@ -30,32 +30,42 @@ conclusions`. Renderer behavior depends on the ids — keep them stable.
 ## Storytelling
 
 Case-study prose (`projects/*/story.yaml` and `docs/projects/*.md`) is written
-for a human reader first while keeping 100% truth-in-copy:
+for a fast-scanning technical reader while keeping 100% truth-in-copy:
 
-- **Voice:** First-person **"I"** — a senior engineer explaining their own work
-  to a colleague (never "the owner" or "the author" in public prose). Tell each
-  design choice as *failure → fix → concrete example → evidence*.
+- **Clear top-down `background` (≤280 words):** Open with 2–3 plain sentences
+  introducing what the project builds, what dataset/domain it uses, and what
+  goal it aims to achieve — never drop into a deep-cut quirk before context.
+  Follow with 3–4 compact tagged key-point bullets (`[[DATA]]`, `[[GOAL]]`,
+  `[[APPROACH]]`, `[[RESULT]]` / `[[CAVEAT]]`), the architecture diagram, and
+  the `**In plain terms:**` takeaway card.
+- **Voice:** Default to crisp, active, **system-led prose** ("The pipeline
+  indexes...", "The verifier drops..."). Use first-person **"I"** sparingly
+  (≤14 uses across main sections, reserved for explicit design judgments and
+  retrospective lessons in `conclusions`). Never use "we", "our", "the owner",
+  or "the author".
+- **Scannability — tags, bold, and key-point bullets:** Use structured bullet
+  lists with bold leads and inline semantic pills (`[[DATA]]`, `[[GOAL]]`,
+  `[[APPROACH]]`, `[[FINDING]]`, `[[RESULT]]`, `[[PASS]]`, `[[MISS]]`,
+  `[[CAVEAT]]`, `[[FIX]]` — 2–5 per section) so a 90-second skim captures the
+  entire experiment. Highlight key metrics, turning points, and decisions with
+  **bold**. Tell each mechanism as *failure → fix → concrete example →
+  evidence*.
 - **Two layers, one truth:** Narrative prose carries the story and at most 4
   rounded numbers per paragraph; the headline metric appears with its interval
   once in `background` and once in `results`. Exact figures, full CIs, and
   version ledgers live in tables, figure captions, `Limits` (each caveat stated
   once, fully), and the collapsed `Exact numbers` block in `conclusions`.
-- **Varied structure:** Vary section openings (bold first-line slogan in at
-  most 3 of 8 sections); use backticks only for code; keep raw figure IDs and
-  file paths out of narrative prose; anchor every section from `data` onward
-  with a concrete committed example.
 - **Takeaway cards:** Standardize on `**In plain terms:**` stating the
   consequence or decision (at most 2 numbers, no CIs or run codes, never
   repeating the section's opening). Required in `background`, `results`, and
   `conclusions`; optional elsewhere when the final paragraph already lands the
   point.
 - **Advisory lint vs. editorial gate:** `scripts/lint_story_language.py`
-  warnings (word budgets, Flesch reading ease, numeric density, figure IDs in
-  prose, long sentences, formulaic transitions) are advisory diagnostics — never
-  require "0 warnings" as an acceptance criterion in handoffs. Editorial review
-  is the quality gate for prose. See [storytelling-guide.md](storytelling-guide.md)
-  for the full style guide, Good/Bad examples from `01-rag-agent`, and the
-  7-item editorial rubric.
+  warnings (word budgets, Flesch reading ease, numeric density, first-person
+  overuse, figure IDs in prose, long sentences, formulaic transitions) are
+  advisory diagnostics. Editorial review is the quality gate for prose. See
+  [storytelling-guide.md](storytelling-guide.md) for the full v2 style guide,
+  tag vocabulary, and rubric.
 
 ## Truth in copy
 

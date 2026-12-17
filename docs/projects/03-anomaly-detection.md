@@ -8,21 +8,20 @@ NSL-KDD transfer probe) · **Status:** working showcase
 >
 > [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/03-anomaly-detection)
 
-My first detector found 16 of the 17 incidents in the benchmark, and it sent
-1,609 alerts to do it. The fix was not in the model. It sat after the
-detector, in the rules that decide when an alert becomes a page: merge each
-burst of alerts into one, and let a series page at most once a day. With no
-refit, those two rules cut the alerts to 80 pages. Averaging three detectors'
-rankings cut a single detector's 66 pages to 35 at the same recall, and 19 of
-those 35 pages still land outside labelled incidents.
+This project evaluates an **unsupervised anomaly-detection and on-call paging
+pipeline** across 12 real
+[Numenta Anomaly Benchmark](https://github.com/numenta/NAB) telemetry series,
+with a seeded synthetic stream for pipeline checks and NSL-KDD kept strictly as
+a non-transferable contract probe. Raw IsolationForest touches 16 of 17
+incidents while firing 1,609 alerts; post-detection **paging rules** (burst
+merging plus a 24-hour per-series cap) cut that load to 80 pages with no refit,
+and rank-averaging three detectors cuts a single detector's 66 pages to 35 at
+equal recall, though 19 of those 35 pages still fall outside labelled incidents.
 
-I tested this on 12
-[Numenta Anomaly Benchmark](https://github.com/numenta/NAB) series, with a
-seeded synthetic stream for pipeline checks and NSL-KDD only as a
-non-transferable contract probe. Nine NAB series have incidents in the scored
-span; three have labels only in training and leave the incident aggregates.
-Range recall instead averages over all 12 series, counting those three as zero.
-Windows touched and range recall therefore have different denominators.
+Nine NAB series contain incidents in the scored 30% span; three have labels
+only in training and stay in the 12-series denominator, counting as zero in
+range recall so quiet-series false pages remain visible. Windows touched and
+range recall therefore have different denominators.
 
 ## Key results — NAB headline (9 evaluable series, 17 incident windows)
 

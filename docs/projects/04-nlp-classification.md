@@ -7,28 +7,12 @@
 >
 > [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/04-nlp-classification)
 
-The model I would have shipped changed when I ran the experiment again. I built
-a news sorter for the four AG News topics: a transformer labels every article,
-and the few it doubts go to a hosted language model for a second opinion. My
-adoption rule keeps that review step only if it improves the bounded test set
-and does not lower the score on a separate, fresh holdout.
+This project evaluates a **hybrid text-classification pipeline** for sorting English news headlines and descriptions into four AG News topics: a fast local transformer classifies every article, and only predictions below a validation-fitted confidence threshold (**τ=0.6**) escalate to a hosted LLM reviewer. The benchmark climbs a cost-ordered ladder — majority/random floors, TF-IDF + logistic regression, bounded and full-data DistilBERT, and selective LLM review — to verify whether each step earns a statistically reliable gain.
 
-In the committed run, the reviewer saw 22 of 1,000 fresh articles and moved
-macro-F1 by +0.001, so the rule picked the review step. That is no measurable
-change, not established superiority. I then reran the reviewer with every
-decision saved per row. The rerun's fresh delta is −0.0011 macro-F1, with
-paired 95% interval [−0.0081, +0.0060] (McNemar b = 6, c = 7, p = 1.000), so
-that replication delta is not distinguishable from zero either. The headline
-cascade decision still flipped on re-run, even though the divergence stays
-within the 0.003 replication tolerance: bounded-test improvement holds in the
-replication, and only fresh non-regression fails. A review step that changes
-about one answer in a thousand cannot be validated on a thousand items. The
-dollar figure is a rate-card estimate rather than an observed cloud bill.
-
-The task is to sort English headline-plus-description items into four topics.
-A transformer predicts every item; only predictions below the validation-fitted
-confidence threshold τ=0.6 receive batched LLM review. TF-IDF + logistic
-regression remains the cheaper baseline.
+- **Data:** 127,600 AG News articles (120,000 train / 7,600 test; research-only licence), split into a 3.6k bounded sample, full 108k split, shared 1,000-row bounded test, and disjoint 1,000-row fresh holdout.
+- **Transformer baseline:** Full-data DistilBERT reaches **0.9460** bounded-test macro-F1 and **0.9529** on the fresh holdout; TF-IDF + logistic regression remains the cheaper **0.8714** baseline (~40× faster on CPU).
+- **LLM cascade outcome:** In the committed run, reviewing **22 of 1,000** fresh articles moved macro-F1 from **0.9529 to 0.9539** (+0.001, **$0.023671** rate-card estimate — not an invoice), clearing the strict adoption rule. A per-row replication fell to **0.9519** (delta **−0.0011**, paired 95% interval **[−0.0081, +0.0060]**, McNemar **b = 6, c = 7, p = 1.000**), staying within the 0.003 replication tolerance yet flipping the selection back to the plain transformer.
+- **Takeaway:** A review step touching ~2% of items and shifting ~1 answer in 1,000 cannot be validated on 1,000 rows; neither run establishes cascade superiority over the plain transformer.
 
 ## Acceptance gates
 

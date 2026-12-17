@@ -3,39 +3,35 @@ short_version: "Cited Q&A over 593 pinned Wikipedia articles. On 120 freshly sea
 sections:
 - id: background
   text_md: |
-    Ask my assistant who invented the printing press in Mainz, and it will tell you it has no evidence. The model behind it almost certainly knows the answer is Gutenberg. It declines anyway, because none of the 593 Wikipedia pages it may read says so. That refusal is the design working.
+    This project builds a **verifiable question-answering assistant** over a closed library of Wikipedia articles, designed for teams that must audit every claim. Rather than answering from general model memory, the assistant retrieves passages from a pinned corpus, cites a specific source span for every claim, and **refuses to answer** whenever the library lacks proof.
 
-    I built it for people who need to check every answer. It reads only from a pinned library of Wikipedia articles and cites a passage for every claim. A separate verifier tests each claim against the full text it cites, and if too little survives, the assistant declines instead of guessing.
+    - [[DATA]] **Pinned corpus & splits:** **593 English Wikipedia articles** across five distinct domains, evaluated across tuning/gate splits and a freshly sealed **120-question test set** scored once after freezing the design.
+    - [[APPROACH]] **Hybrid search + claim verification:** CPU-only retrieval blends keyword and embedding search with reranking and a per-page cap; a code-and-model verifier checks every drafted claim against its cited passage and abstains below **60% support**.
+    - [[RESULT]] **Sealed replication:** F1 **0.9302** (95% bootstrap interval **0.8876 to 0.9655**), **28/28** out-of-scope questions refused, and **0** unsupported answers shipped.
+    - [[CAVEAT]] **Single-family grading:** One model family drafted, verified, and graded the run; a second-family local judge agreed on **86.7%** of verdicts (**κ = 0.47**), short of the pre-set **0.60** independence gate.
 
     ```diagram 01-rag-pipeline
     ```
 
-    Every path through the diagram ends in a cited answer or a refusal. None ends in an uncited guess.
+    Every path through the pipeline ends in either a cited, verified answer or a clean refusal — never an uncited guess.
 
-    On 120 questions I wrote and sealed after freezing the design, it scored F1 **0.9302** (95% interval 0.8876 to 0.9655), refused all 28 questions it had no source for, and shipped no unsupported claims. The caveat: a single model family wrote, checked and graded the answers, and a judge from another family did not fully confirm the grades.
-
-    **In plain terms:** Every claim this assistant makes can be traced to a page, and when it cannot back an answer, it says so. Independent confirmation of its grades is still open.
+    **In plain terms:** Every claim this assistant ships traces back to a pinned page, and when evidence is missing, it says so. Independent confirmation of the grades from a second model family remains open.
   figures: []
 - id: objectives
   text_md: |
-    The obvious way to build this is a chatbot with web search, and its weakness is well known: it sounds just as sure when it is guessing. For a team that has to audit answers, a confident wrong answer costs more than no answer. So before I tuned anything, I wrote down what a good answer had to be and fixed the thresholds, so that later results could not quietly move them.
+    A standard chatbot with web search sounds equally confident whether it is quoting a source or guessing. For an auditable workflow, a confident wrong answer costs more than no answer. Before any tuning began, the acceptance contract fixed five explicit targets so later scores could not quietly move the bar.
 
     ```diagram auto-01-rag-agent-1
     ```
 
-    The flow above has two exits that count as success: a cited answer, or a clean refusal when search finds nothing in the library.
+    Only two outcomes count as success: a verified cited answer when the corpus holds the evidence, or an explicit refusal when it does not.
 
-    **Refusing counts as a win.** When a question falls outside the library, the right output is "I have no source for that", the reply most chat products are tuned to avoid. Here a clean refusal on an out-of-scope question scores as correct, and an answer to it scores as an error.
+    - [[GOAL]] **Refusing counts as a win:** On out-of-scope questions (such as asking who invented the printing press in Mainz when Gutenberg is absent from the corpus), a clean refusal scores as correct and guessing scores as an error.
+    - [[CONTROL]] **60% claim-support floor:** The verifier splits each draft into atomic claims and tests each against the full cited passage. At least **60%** of claims must pass (after up to two repairs), or the assistant declines — e.g. a three-claim draft drops one unprovable claim and ships two, while a two-claim draft dropping one falls to **50%** and abstains.
+    - [[BASELINE]] **Retrieval floor (recall@5 ≥ 0.60):** Search must place the right passage in the top five on at least **60%** of answerable questions. This modest bar confirms search does real work before generation; final runs require the exact source passage, not just the right article.
+    - [[DESIGN]] **Sub-cent answer budget:** Search runs on CPU at zero marginal cost, focusing the **≤ $0.01/question** budget on drafting and claim verification across hosted, local, or offline test backends.
 
-    **Most of an answer's claims must survive a check.** The verifier splits each draft into claims and checks every claim against the full text of the passage it cites. At least 60% of the claims must pass, after up to two repair attempts, or the assistant declines.
-
-    As an illustration, a three-claim answer with one unprovable claim loses that claim and ships with two checked ones. A two-claim answer that loses one falls to 50% and is withheld. I set the floor above half so that a shipped answer is never mostly unverified, and below all-or-nothing so that one awkward claim can be cut without sinking a sound answer.
-
-    **Search must find the right passage.** For at least 60% of answerable questions, the correct passage has to appear in the top five results (recall@5). The bar is deliberately modest. It is a floor that proves search is doing real work, not the headline. On tuning sets any passage from the right article counts; on the final sets only the exact source passage does.
-
-    **Each answer must cost under a cent.** Search runs on an ordinary CPU and costs nothing per question, so the budget goes to the step that actually protects readers: checking claims. The same code runs against a hosted model, a local model, or a free offline mode for tests.
-
-    The table sets each target against the sealed set and the earlier, retired set.
+    The table below tracks each pre-set target against the sealed set and the earlier, retired set.
 
     | Target | Threshold | Sealed set | Earlier set (retired) |
     |---|---|---:|---:|
@@ -47,21 +43,14 @@ sections:
   figures: []
 - id: data
   text_md: |
-    The library is 593 English Wikipedia articles from one fixed dump, spread across five subjects chosen to be unlike each other: climate, renewable energy, aviation, machine learning and photosynthesis. A retriever that only copes with one kind of vocabulary shows it quickly here, because a question about wind turbines and a question about wartime aircraft carriers share almost no words.
+    The knowledge base contains **593 English Wikipedia articles** drawn from one pinned dump across five contrasting subjects: climate, renewable energy, aviation, machine learning, and photosynthesis. Mixing unrelated vocabularies exposes brittle retrievers quickly — wind-turbine terms share almost nothing with wartime aviation.
 
-    Each topic took at most 120 pages, plus a short list of required titles. Every page was cut at 12,000 characters, so any page fits in one prompt and search memory stays bounded. Empty or oversized files fail the build loudly. The finished library and every question set are pinned by hash and tracked by DVC, so a single changed byte forces a rebuild instead of quietly shifting a score. Snapshot dates and licences are in the [data registry](https://amm-ds.github.io/portfolio/data-registry/wikipedia/).
-
-    Three kinds of question test three different behaviours. Here is one of each from the sealed set:
-
-    - **Single-hop, answered from one passage:** *"Who described an aircraft carrier as '100,000 tons of diplomacy'?"* The answer, Henry Kissinger, sits in a single sentence of the Aircraft carrier article. These test whether search and citation work at all.
-    - **Multi-hop, which needs two pages:** *"How does the contract duration for solar feed-in tariffs in the Czech Republic compare to the power purchase agreements for Mojave Desert solar plants?"* One fact lives in an article on solar subsidies and the other in an article on Mojave solar plants. These test whether search can surface two sources at once.
-    - **Unanswerable, which must be refused:** the Mainz printing-press question from the opening. The set was built so that the answer's name appears nowhere in the library. These test whether the assistant knows where its knowledge ends.
-
-    A local model drafted the questions straight from passages in the library, one passage for a single-hop question and two for a multi-hop one. The unanswerable questions ask about subjects outside it, such as Charon's orbit or that Mainz press.
-
-    The more interesting part is why there are four question sets instead of one. A test set wears out every time you look at it. I tuned search on a tuning set, gated the whole system on a smaller set of fresh questions, and then ran my first final set (`final_v3`). That final set was read four times: to score the old retriever, to score the new one, for a held-out check, and for the final run. By then every design choice had been made with some knowledge of those questions, so a good score on them proved less than it appeared to.
-
-    So I retired it. I wrote 120 new questions with the same mix, checked that none reused an article title from the earlier sets, and sealed them before the system ever saw them (`final_v5`, the sealed set from here on). The sealed set was scored exactly once.
+    - [[DATA]] **Bounded, checksum-pinned pages:** Each topic caps at **120 articles** (plus required anchor titles), trimmed at **12,000 characters** so any page fits inside one prompt. Empty or oversized files fail the build; DVC and SHA-256 hashes pin every artifact ([data registry](https://amm-ds.github.io/portfolio/data-registry/wikipedia/)).
+    - [[SPLIT]] **Three question archetypes:** A local model drafted questions directly from library passages — single-hop from one passage, multi-hop from two pages, and out-of-scope questions whose answers appear nowhere in the corpus:
+      - **Single-hop:** *"Who described an aircraft carrier as '100,000 tons of diplomacy'?"* (Henry Kissinger, in one sentence of *Aircraft carrier*).
+      - **Multi-hop:** *"How does the contract duration for solar feed-in tariffs in the Czech Republic compare to the power purchase agreements for Mojave Desert solar plants?"* (requires bridging two separate articles).
+      - **Unanswerable:** *"Who invented the printing press in Mainz?"* (must be refused, even though the LLM knows Gutenberg).
+    - [[CONTROL]] **Why four splits exist:** A test set degrades each time it informs a design choice. The earlier final set (`final_v3`) was read four times while comparing retrievers and checking runs, so it was retired. A new **120-question sealed set** (`final_v5`, **0/116** title overlap with earlier splits) was locked before scoring and evaluated **exactly once**.
 
     | Question set | Size (single / multi / unanswerable) | Used for | Times read |
     |---|---:|---|---|
@@ -74,13 +63,11 @@ sections:
   figures: []
 - id: eda
   text_md: |
-    The raw Wikipedia dump is not sorted by topic. My first plan, taking the first matching pages in file order, would have filled the library with whatever happened to sit early in the file. So I matched each topic explicitly and then checked the result rather than trusting the filter.
+    Inspecting the raw Wikipedia dump before indexing caught two structural pitfalls and confirmed topic balance across the library:
 
-    That check found two things worth acting on. The first was reassuring: the topics came out close to even, with 102 to 125 pages each. No single subject can carry the average, so a strong score on aviation cannot hide a weak one on photosynthesis.
-
-    The second was a real gap. Several titles I expected were missing after the first automated scan, and some of them were pages that test questions would ask about by name. A question about a page that was never indexed does not test the assistant; it tests whether it refuses something it should have known. The fix is a list of required titles in the build configuration, such as Global warming, Wright brothers and Photovoltaics, which are collected wherever they sit in the dump. Before scoring anything, I also checked every test question's source page against the finished library.
-
-    Page lengths look different from topic counts. They form a long tail that stops dead at the 12,000-character cut, so the sharp edge in the chart is my cap, not a property of Wikipedia. The cap trims only the longest flagship entries, and it is what lets any page fit in a single prompt.
+    - [[FINDING]] **Unsorted dump order:** Taking the first matching pages in file order would skew the corpus toward whatever appears early in the archive. Explicit per-topic filtering produced near-even coverage (**102 to 125 articles per subject**), ensuring no single domain carries the headline average.
+    - [[FIX]] **Missing anchor titles:** The initial automated scan missed core reference articles that test questions name directly — turning answerable questions into false refusal tests. Adding a required-title allowlist (*Global warming*, *Wright brothers*, *Photovoltaics*) and validating every test source page before scoring closed the gap.
+    - [[DESIGN]] **Hard length tail at 12,000 characters:** Page lengths form a long tail terminating sharply at the **12,000-character cap** — an intentional build constraint that trims only flagship articles so every source fits inside a single model prompt.
 
     | Library statistic | Value |
     |---|---|
@@ -90,31 +77,15 @@ sections:
   figures: [eda_corpus_composition]
 - id: training
   text_md: |
-    Early on, multi-hop questions failed in a way that looked like a reasoning problem and was really a search problem. One long, popular page would match the question well enough to fill every top slot, and the second page the answer needed never reached the model. A bigger model would not have helped, because it was never shown the evidence.
+    Multi-hop questions initially failed in a way that looked like weak reasoning but was actually a **search bottleneck**: one popular article filled every top slot, so the second required page never reached the model. The promoted retriever (`S3`, replacing plain vector search `R0`) solves this with four CPU-only steps, each motivated by a concrete failure mode:
 
-    The retriever I promoted (`S3`, against the plain vector-search baseline `R0`) fixes this with four cheap steps that all run on a CPU. Each step exists because a specific kind of question failed without it.
+    - [[FIX]] **Title-prefixed chunks:** Mid-page excerpts lose context (e.g. *"the first flight lasted 12 seconds"* without naming the Wright brothers). Prefixing every chunk with its article title lifted answerable tuning recall@5 from **53/55 to 55/55** at negligible cost.
+    - [[APPROACH]] **Hybrid keyword + embedding fusion:** Exact identifiers (*"Boeing 737 MAX"*) favour BM25 keyword search, while paraphrases (*"wind turbine capacity factor"*) favour FAISS embeddings. Merging the top 50 from each via **reciprocal rank fusion** avoids fitting weights on small tuning splits — though fusion alone trailed dense search until paired with titles and reranking.
+    - [[FINDING]] **Cross-encoder reranking buys order, not coverage:** Re-scoring the top 18 candidates lifted tuning **MRR@5 from 0.72 to 0.81** while leaving recall unchanged. Because generation reads only the top few passages, better ordering directly determines which evidence enters the prompt.
+    - [[CONTROL]] **Per-article cap (max 2 chunks/page):** Capping results per page prevents one article from crowding out the second source needed by multi-hop questions (such as Czech solar tariffs + Mojave Desert plants). On the earlier final set (92 answerable rows), the full stack moved exact-passage recall@5 from **85 to 87 of 92** (intervals overlap — a consistent edge rather than a proven jump).
+    - [[DROP]] **What did not matter:** Chunk sizes of **200, 400, and 800 tokens** tied exactly on tuning recall, so **200 tokens** stayed to halve prompt size. Larger embedding models also tied **MiniLM**, keeping search CPU-only and free.
 
-    ### Titles on every chunk
-
-    A short chunk cut from the middle of a page often does not say what it is about. As an illustration, "the first flight lasted 12 seconds" means little until you know the page is about the Wright brothers. I prefix every chunk with its article title. On the answerable tuning questions, this lifted the share whose correct article reached the top five from 53 of 55 to all of them, at almost no cost.
-
-    ### Keyword and meaning search, blended
-
-    Exact names and paraphrases need different kinds of search. A question that names the "Boeing 737 MAX" is best served by keyword search (BM25), which rewards the exact string. A question about "wind turbine capacity factor", asked in other words, is better served by meaning search over embeddings (FAISS). I run both, take the top 50 from each, and merge the lists by reciprocal rank fusion: each passage scores by its position in each list, so no weights have to be learned from a small tuning set. Fusion alone was not enough. Without titles and reranking it trailed plain meaning search on a small test, which is why it ships only as part of the full stack.
-
-    ### Reranking: better order, not new hits
-
-    A cross-encoder reads the question and each candidate passage together and re-sorts the shortlist, 18 candidates when serving the top three. On tuning runs it moved the first correct passage clearly higher, lifting mean reciprocal rank from 0.72 to 0.81, but it did not raise recall at all. That is what a reranker should do, since it can only reorder what search already found. It matters here because the model sees only the top few passages, so order decides which evidence it gets.
-
-    ### At most two passages per page
-
-    This is the step that fixes the opening failure. Capping results at two chunks per article forces the shortlist to include other pages, which is exactly what a two-page question needs. The Czech and Mojave question is the kind it protects: one fact sits in an article on solar subsidies, the other in an article on Mojave solar plants, and the answer needs both. On the 92 answerable questions of the earlier final set, the full retriever put the correct passage in the top five for 87, against 85 for the baseline, with the gain concentrated in multi-hop questions. The intervals overlap, so this is a consistent edge rather than a proven one.
-
-    ### What did not matter
-
-    Two things I expected to matter did not. Chunk size made no difference to recall: 200-, 400- and 800-token chunks tied exactly on the tuning set, so I kept the smallest, which keeps the prompt under half the size of the next option. Larger embedding models also tied the small CPU model (MiniLM) in a small comparison, so search still runs on a CPU and costs nothing per question.
-
-    The whole search path is short enough to read. Fusion, reranking and the per-page cap are its three branches:
+    The core search path implements fusion, cross-encoder reranking, and the per-article cap in under 30 lines:
 
     ```python
     def search(self, query: str, top_k: int | None = None) -> list[Citation]:
@@ -150,52 +121,35 @@ sections:
   figures: [retrieval_ladder, chunk_size_sweep, model_comparison]
 - id: evaluation
   text_md: |
-    How could this score lie? Before trusting it, I listed the ways it could mislead and built a control for each. Several of them actually happened.
+    Before trusting any headline score, the evaluation harness mapped out six ways a RAG benchmark can mislead and paired each threat with a concrete control:
 
-    **The task could be too easy.** If simple keyword matching already found most answers, a high recall would say little about my retriever. So every retrieval score sits next to two floors: a seeded random ranking, which almost never finds the right passage, and a plain word-match ranking, which finds it about two-thirds of the time on the tuning set. The retriever only means something if it clears the second floor by a wide margin.
+    - [[BASELINE]] **Trivial-task check:** Every retrieval score sits alongside two floors — a **seeded random** ranking (near zero) and a plain **word-match** ranking (~68% tuning recall) — so gains reflect real retrieval quality, not easy questions.
+    - [[CONTROL]] **Deterministic code checks before LLM judging:** Plain Python checks verify that every quoted span appears verbatim in the cited passage and that numbers, dates, months, and negations match. Cheap and ungameable, though overly literal on names containing digits (detailed in Results).
+    - [[FIX]] **Hardened judge calibration (`judge_v2`):** Early claim judges passed **40–45%** of fabricated claims. Rebuilding the calibration set around **147 harder claims** (72 changing a single detail on the same subject) exposed lenient judges; on a 30-claim hand audit (after accepting seven audit corrections), both primary and local judges matched **30/30**.
+    - [[CAVEAT]] **Cross-family audit:** Because one model family drafted, verified, and graded the run, a local **Qwen3.6-35B** judge independently re-graded the sealed set. It matched **30/30** calibration labels but fell short of the pre-set **0.60 κ** agreement bar on the sealed run.
+    - [[CONTROL]] **Single-read seal & runaway-loop rails:** Retiring `final_v3` after four reads eliminated selection leakage on `final_v5`. Hard agent caps (**12 model requests, 16 tool calls, 200,000 input tokens**) plus an in-tool soft ceiling prevent runaway search loops (a real failure that previously burned ~33M tokens).
 
-    **The verifier could be sloppy.** Before any model judges a claim, plain code checks it. The quoted span must appear word for word in the cited passage, and the numbers, dates, months and negations in the claim must match that span. These checks are cheap, fast and impossible to talk around. They are also literal, and in the sealed run that literalness cost some good answers, as the results show.
-
-    For the model judge that runs after the code checks, I hand-labelled 30 claims without seeing its verdicts. An audit then had me re-check seven of my labels against the cited passages, and I accepted the corrections. After those corrections, the judge agreed with me on all 30.
-
-    **The judge could be wrong, and my first one was.** I calibrated the first claim judges on a test set in which half the claims were deliberately unsupported. They accepted unsupported claims roughly 40 to 45% of the time, far too often to trust with the final word. So I rebuilt the calibration set (`judge_v2`) around harder cases: 72 of its 147 claims change a single detail of a true statement about the same subject, which is exactly the error a lenient judge waves through.
-
-    **The judge could be grading its own homework.** One model family drafted, verified and graded every answer, and LLM judges are known to favour text that resembles their own. As a check, I ran a local model from a different family as a second judge. It matched all 30 of my hand labels, but on the sealed run it agreed with the primary judge less closely than the bar I had set in advance. The results section gives the numbers.
-
-    **The test set could be worn out.** This is why the earlier final set was retired after four reads, and why the headline comes from a set scored once.
-
-    **A loop could run away.** An agent that can call search tools can also call them forever. Every question runs under hard limits of 12 model requests, 16 tool calls and 200,000 input tokens, plus a softer ceiling inside the tools that stops a search spiral before it reaches the hard limit. This control exists because the failure happened, at a cost of millions of tokens; the conclusions tell that story.
-
-    | Check | What it decides | Model | How I checked it |
+    | Check | What it decides | Model | Verification |
     |---|---|---|---|
-    | Claim verifier | Is each claim supported by its cited passage? An answer needs at least 0.6 support | kimi-for-coding | 30/30 against my hand labels after seven audit corrections; pre-correction labels not committed |
+    | Claim verifier | Is each claim supported by its cited passage? An answer needs at least 0.6 support | kimi-for-coding | 30/30 against hand labels after seven audit corrections; pre-correction labels not committed |
     | Rubric judge | Answer or abstain, and which failure class | kimi-for-coding | Calibrated on judge_v2 |
     | Cross-family judge | Independent re-grade of the sealed run | qwen3.6:35b-a3b-q4_K_M | 30/30 calibration; 86.7% agreement, κ 0.47 on the sealed run (gate 0.60) |
     | RAGAS suite | Faithfulness and answer relevance | kimi-for-coding | Library v0.3.1 (tuning pass) |
   figures: []
 - id: results
   text_md: |
-    The score held. On the sealed set, scored once after every design choice was frozen, F1 is **0.9302** (95% bootstrap interval 0.8876 to 0.9655), against 0.9091 on the earlier, retired set. Before the run I wrote down that anything within 0.03 of the old score would count as a replication. The gap is 0.021, so by that rule, set in advance, the result replicates on a fresh sealed set.
+    On the **120-question sealed set**, scored once after freezing every design choice, the system reached F1 **0.9302** (95% bootstrap interval **0.8876 to 0.9655**) versus **0.9091** on the earlier retired set. The **0.021** gap sits inside the pre-registered **±0.03** replication margin, confirming the score holds on unseen articles and questions.
 
-    If the earlier result had come from tuning against familiar questions, new questions would have exposed it. F1 here treats answerable questions as the positive class, so it rewards answering what the library supports and penalises anything but a clean refusal on an out-of-scope question. Three behaviours sit behind the number.
+    Four concrete behaviours sit behind that headline:
 
-    **It refused everything it had no source for.** All 28 out-of-scope questions were declined, including the Mainz question from the opening. An answer you cannot trace is what this system exists to prevent, even when the answer happens to be right. The earlier set gave 24 of 28, and the intervals overlap, so I read the new result as "no worse", not as a proven improvement.
+    - [[PASS]] **100% out-of-scope refusal (28/28):** Every unanswerable question — including the Mainz printing-press probe — was declined cleanly (versus **24/28** on the retired set; overlapping intervals imply parity, not proven superiority).
+    - [[PASS]] **Zero unsupported claims (0/120):** Every shipped answer traced to cited passages. On the Czech/Mojave multi-hop query, search ranked the right passage first and the single verified claim (*both contracts run 20 years*) passed on the first attempt; when drafts stumbled, the repair loop saved **15** claims.
+    - [[MISS]] **Quiet misses, not wrong answers (recall 0.87, 80/92):** All **12** answerable misses were abstentions or citation mismatches — zero fabricated answers. Across **8 empty answers**, search had ranked a correct passage first every time; **3** failed literal digit checks on names (*"MAG-24"*, *"RV-3"*), **2** failed negation checks (e.g. *Griffon Aerospace & Magellan Aerospace*, where a claim noting an unstated founding year tripped negation matching and dropped support to 50%), and **3** abstained autonomously. One miss hit the tool budget, and **3** answered correctly while citing an alternate article.
+    - [[CAVEAT]] **Single-family ceiling (cross-family κ = 0.47 < 0.60):** Local `qwen3.6:35b` agreed with the primary judge on **86.7%** of verdicts, but chance-adjusted agreement (**Cohen's κ = 0.47**) missed the **0.60** gate — largely because the second judge saw only top-3 single-query passages rather than the multi-hop context the agent actually cited. Until a cross-family judge clears 0.60, **0.9302** stands as a single-family result.
 
-    **Nothing it shipped was unsupported.** None of the 120 answers contained a claim the verifier could not trace to a cited passage. The Czech and Mojave question shows the normal path: search ranked a correct passage first, the draft made one claim, that both kinds of contract run for 20 years, and the claim passed on the first try. When claims did fail a first check, a repair saved most of them.
+    **Cost and latency:** The sealed run cost an estimated **$1.39** total at public rate-card prices (**$0.0080/question** for drafting + verification), with a median latency of **11.5 seconds**.
 
-    **When it missed, it missed by staying quiet.** Recall is 0.87: of the 92 answerable questions, 80 got a correct answer citing the right article. None of the misses was a wrong answer. Most were empty answers, where the assistant declined although the library held the evidence, and in every one of them search had ranked a correct passage first.
-
-    *"Both Griffon Aerospace and Magellan Aerospace have operational ties to which country, and how many years apart were they founded?"* is typical. The draft made two claims. The first, that both companies operate in the United States, passed. The second, even after a repair, said the cited passage did not give Griffon's founding year. The negation check rejected it, because a claim that says "not stated" cannot be matched to a passage that states something. With one of two claims standing, below the 60% floor, the assistant declined rather than ship a half-checked answer.
-
-    Across all eight empty answers, the cause sits on the answer side, not in search. In three, the number check rejected a claim over digits that belong to a name, such as "MAG-24" or "RV-3", which the cited passage did not repeat. Two, including Griffon, fell to the negation check. In the other three, the assistant declined on its own despite holding a correct passage. One further miss ran out of tool budget, and three gave a correct answer that cited a different article from the one the question was written from.
-
-    **One caveat travels with all of these numbers.** The same model family drafted, verified and graded every answer, and LLM judges are known to favour output that resembles their own. So a local model from a different family re-graded the sealed run. It had matched all 30 of my hand labels in calibration, and it agreed with the primary judge on 86.7% of verdicts.
-
-    Agreement that high can still be mostly chance when one verdict dominates, as "correct" does here. Chance-adjusted agreement (Cohen's κ) came out at 0.47, short of the 0.60 bar I set in advance. Most disagreements were on multi-hop questions, where the second judge saw only the top three passages from one search, not the context the assistant actually cited. Until a cross-family judge clears that bar, 0.9302 stands as a single-family result.
-
-    The run was also cheap and quick: $1.39 in total at public rate-card prices (an estimate, not a bill), under a cent per question for drafting and verifying, and a median answer time of 11.5 seconds.
-
-    The table sets the sealed run beside the retired one. The charts compare all three 120-question runs, classify every row of the earlier final run, and follow each of its claims through verification.
+    The table compares the sealed run against the earlier retired pass; the figures track run-to-run stability, failure classes, and the claim-verification funnel.
 
     | Metric (120 questions) | Sealed set | Earlier set (retired) |
     |---|---:|---:|
@@ -220,17 +174,12 @@ sections:
   text_md: |
     ## What I would reuse
 
-    The most expensive bug in this project looked exactly like a reasoning failure and was not one. Early on, the answer schema required at least one citation. An honest "I don't know" was therefore an invalid output, so on a question the library could not answer, the agent kept searching for a citation it was never going to find. One such question, *"What capacity was the Wave Hub marine energy project off Cornwall designed to host?"*, burned roughly 33 million tokens in a single stress run before a limit stopped it. Once "no answer" became a valid output, that question was refused cleanly, and all six out-of-scope questions in the next independent test set were declined. **If you build an agent that must cite, make refusal a valid output before you tune anything else.**
-
-    **Literal checks need to know what a name is.** Plain code checks were the right first line of defence: cheap, fast and impossible to argue with. In the sealed run, though, they withheld more good answers than search lost, by rejecting digits inside names and claims that honestly admitted a gap. If you add literal checks, test them on names, codes and hedged claims, and measure their false rejections on every scored run.
-
-    **Rerankers buy order, not coverage.** Reranking moved the first correct passage higher without finding a single new one. Coverage came from cheaper changes: titles on chunks, blended keyword and meaning search, and the per-page cap. If recall is the problem, fix how candidates are found before adding a reranker.
-
-    **Plan for a sealed test set from the start.** I had to retire my first final set after four reads and write a new one at the end. Setting aside sealed questions on day one is cheaper than discovering at the end that you need them.
-
-    **Watch for refusals that end by exhaustion.** Some out-of-scope questions ended because they ran out of tool budget, not because the agent chose to refuse. That happened on 4 rows of the earlier final run and on 17 in a rerun of the same questions, against 1 answerable row in the sealed run. Stable refusals still need an explicit early exit that fires before the hard limits.
-
-    **The measurement contract is the part that transfers.** Floors, gates written before the run, resumable traces and token meters carry over cleanly to any new domain.
+    - [[BUG]] **Make refusal a valid schema output first:** Early on, requiring at least one citation meant an honest refusal failed validation, causing an unanswerable Wave Hub query (*"What capacity was the Wave Hub marine energy project off Cornwall designed to host?"*) to burn **~33 million tokens** in a search spiral. Allowing explicit abstention fixed the loop immediately (6/6 out-of-scope refusals on the next independent test).
+    - [[TRADE-OFF]] **Test literal checks on names and hedges:** Plain code checks were fast and ungameable, yet withheld more good answers than search lost by rejecting digits inside identifiers (*"MAG-24"*, *"RV-3"*) and hedged claims. Always log false rejections per run.
+    - [[FINDING]] **Fix recall before adding rerankers:** Cross-encoder reranking improved ordering (MRR) without recovering a single new document. Coverage gains came from cheaper steps: chunk titles, BM25+FAISS fusion, and the per-page cap.
+    - [[CONTROL]] **Reserve a sealed test set on day one:** Retiring `final_v3` after four reads meant authoring a second 120-question set at the end. Pre-registering a single-use sealed split upfront avoids double work.
+    - [[RISK]] **Separate deliberate refusals from budget exits:** Budget exhaustion caused **4** stops on `final_v3` and **17** on the same-question rerun (vs **1** on `final_v5`). Stable refusals require an explicit early-exit path before hard tool caps fire.
+    - [[DESIGN]] **Reuse the measurement harness:** Seeded floors, pre-registered gates, resumable traces, and rate-card token meters transfer cleanly to any domain.
 
     ## Limits
 

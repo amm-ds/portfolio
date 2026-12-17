@@ -8,26 +8,24 @@ the standard platform (flagships: [01](01-rag-agent.md), [07](07-open-data-mobil
 
 [Case study source and interactive figures on GitHub →](https://github.com/amm-ds/portfolio/tree/main/projects/02-demand-forecasting)
 
-On a day when an item sells nothing, repeating last week's sales is right more
-often than my model is. In Walmart's M5 data most items sell nothing on most
-days, and a rule that copies last week's zeros forward is hard to beat on
-exactly those days.
+This project builds a **four-week hierarchical demand forecaster** for Walmart's
+full M5 retail panel: 30,490 daily store-item series rolled up across 12
+aggregation levels into 42,840 revenue-weighted nodes. Nine earlier weekly
+cutoffs select a stability-screened blend of pooled LightGBM models before the
+literal competition window is scored once.
 
-I built a forecaster for every item in every store of that panel, four weeks
-ahead, and scored it the way the competition did: errors roll up from single
-shelf items to the company total and are weighted by revenue. Nine earlier
-cutoffs chose a blend of pooled LightGBM models before the final four weeks
-were scored once. The blend removes about a third of the simple rule's error
-across the whole hierarchy, ties the best single pooled model, and still loses
-quiet days to the simple rule.
+The blend removes about a third of the seasonal-naive floor's error across the
+whole hierarchy, ties the best single pooled model within noise, and still loses
+zero-sale days to repeating last week's sales — a caveat that stays visible only
+because quiet-day accuracy is reported alongside WRMSSE.
 
 ## What it shows
 
-Production-depth demand forecasting measured with the official M5 metric. I
-compared global and multi-level pooled LightGBM fits (per store, per
+Production-depth demand forecasting measured with the official M5 metric. The
+benchmark compares global and multi-level pooled LightGBM fits (per store, per
 store×category, and per department), a Tweedie-loss variant for skewed
-intermittent demand, per-series AutoETS, and a seasonal-naive floor, combined
-them with a stability-screened convex ensemble, and scored every candidate
+intermittent demand, per-series AutoETS, and a seasonal-naive floor, combines
+them with a stability-screened convex ensemble, and scores every candidate
 through the full 12-level, 42,840-node hierarchy with revenue weights.
 Reproducible under pinned packages from sha-pinned data (cross-platform bit
 identity is not tested); the committed 10-origin evaluation logs 1,348,530.6

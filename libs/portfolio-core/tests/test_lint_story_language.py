@@ -339,14 +339,14 @@ def test_changelog_phrases_banned_outside_conclusions(tmp_path):
     assert all(f.location == "section background" for f in hits)
 
 
-@pytest.mark.parametrize("n_words", [219, 220])
+@pytest.mark.parametrize("n_words", [279, 280])
 def test_first_section_cap_boundary_ok(tmp_path, n_words):
     body = (
         "project_id: 99-test\n"
         "sections:\n"
         "  - id: background\n"
         "    text_md: |\n"
-        f"      {'word ' * n_words}\n"
+        f"      [[DATA]] {'word ' * n_words}\n"
     )
     findings = _lint(tmp_path, body)
     assert not any(f.rule == "first-section-cap" for f in findings)
@@ -358,12 +358,12 @@ def test_first_section_over_cap_is_error_and_counts_code_spans(tmp_path):
         "sections:\n"
         "  - id: background\n"
         "    text_md: |\n"
-        f"      {'word ' * 219}`alpha` `beta`\n"
+        f"      {'word ' * 279}`alpha` `beta`\n"
     )
     findings = _lint(tmp_path, body)
     hits = [f for f in findings if f.rule == "first-section-cap"]
     assert len(hits) == 1
-    assert "221 words" in hits[0].message
+    assert "281 words" in hits[0].message
 
 
 def test_storytelling_advisories_warn_never_error(tmp_path):
@@ -396,23 +396,23 @@ def test_storytelling_advisories_warn_never_error(tmp_path):
     } <= rules
 
 
-def test_bold_openers_and_card_numbers_warn(tmp_path):
+def test_first_person_overuse_and_card_numbers_warn(tmp_path):
     body = (
         "project_id: 99-test\n"
         "sections:\n"
         "  - id: background\n"
         "    text_md: |\n"
-        "      **One.** Text.\n\n"
+        "      I built my model and I tested my rules and I checked my splits.\n\n"
         "      **In plain terms:** 10 of 20 items scored 95%.\n"
         "  - id: objectives\n"
         "    text_md: |\n"
-        "      **Two.** Text.\n"
+        "      I set my bar and I froze my seed and I wrote my test.\n"
         "  - id: data\n"
         "    text_md: |\n"
-        "      **Three.** Text.\n"
+        "      I pinned my files and I kept my rows.\n"
         "  - id: results\n"
         "    text_md: |\n"
-        "      **Four.** Text.\n\n"
+        "      I ran my checks.\n\n"
         "      **In plain terms:** clean.\n"
         "  - id: conclusions\n"
         "    text_md: |\n"
@@ -421,7 +421,7 @@ def test_bold_openers_and_card_numbers_warn(tmp_path):
     findings = _lint(tmp_path, body)
     assert not any(f.level == "ERROR" for f in findings)
     rules = {f.rule for f in findings}
-    assert {"bold-openers", "card-numbers"} <= rules
+    assert {"first-person-overuse", "card-numbers"} <= rules
 
 
 def test_bare_pp_is_error_dotted_pp_is_fine(tmp_path):

@@ -69,7 +69,7 @@ DEFAULT_PROJECTS_ROOT = REPO_ROOT / "projects"
 GLOSSARY_JSON = REPO_ROOT / "apps" / "showcase-web" / "src" / "lib" / "glossary.json"
 
 # --- budgets and thresholds ---------------------------------------------------
-FIRST_SECTION_WORD_CAP = 220  # hard cap (error) on the opening section
+FIRST_SECTION_WORD_CAP = 280  # hard cap (error) on the opening section (intro + overview bullets)
 SECTION_WORD_BUDGET = 700  # soft per-section budget (warning), calibrated from 01 + 10%
 RESULTS_SECTION_WORD_BUDGET = 1200  # soft budget override for results (01: 1,094 + 10%)
 MAIN_THREAD_WORD_BUDGET = 4200  # soft total across main sections (01: 3,845 + 10%)
@@ -80,7 +80,7 @@ NUMERIC_DENSITY_MAX_PER_100 = 4.0  # numeric tokens per 100 narrative prose word
 LONG_SENTENCE_WORDS = 45
 MAX_PARENTHETICALS_PER_SENTENCE = 2
 MAX_SECTION_LINKS_MAIN = 3
-MAX_BOLD_OPENERS = 3
+MAX_FIRST_PERSON_MAIN = 14  # advisory cap on I/my/me/mine across main sections
 MAX_CARD_NUMBERS = 2
 
 #: Trailing takeaway markers (StorySection.tsx renders the final marker paragraph
@@ -111,6 +111,7 @@ _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 _IMAGE_RE = re.compile(r"!\[([^]]*)\]\([^)]*\)")
 _LINK_RE = re.compile(r"\[([^]]*)\]\([^)]*\)")
 _CODE_SPAN_RE = re.compile(r"`([^`\n]*)`")
+_PROSE_TAG_RE = re.compile(r"\[\[[A-Z][A-Z0-9 -]{1,18}\]\]")
 _TABLE_ROW_RE = re.compile(r"^\s*\|.*$", re.MULTILINE)
 _NUMERIC_TOKEN_RE = re.compile(
     r"(?<![A-Za-z])\d+(?:[.,:/-]\d+)*(?:%|x|\u00d7|k|m|b|s|ms|gb|mb)?\b",
@@ -119,6 +120,7 @@ _NUMERIC_TOKEN_RE = re.compile(
 _SECTION_LINK_RE = re.compile(r"\(#sec-[a-z0-9_-]+\)", re.IGNORECASE)
 _PAREN_GROUP_RE = re.compile(r"\([^()\n]+\)")
 _PLURAL_VOICE_RE = re.compile(r"\b(?:we|our|the owner|the author)\b", re.IGNORECASE)
+_FIRST_PERSON_RE = re.compile(r"\b(?:I|my|me|mine)\b")
 _INLINE_MD_RE = re.compile(r"(\*\*|__|\*|_|~~)(.*?)\1")
 _HEADING_RE = re.compile(r"^\s*#{1,6}\s+", re.MULTILINE)
 _UL_ITEM_RE = re.compile(r"^\s*[-*]\s+", re.MULTILINE)
@@ -154,6 +156,7 @@ def strip_markdown(md: str, *, keep_code_spans: bool = True, drop_tables: bool =
     if drop_tables:
         text = _TABLE_ROW_RE.sub(" ", text)
     text = _IMAGE_RE.sub(" ", text)  # figures carry captions; alt text is not prose
+    text = _PROSE_TAG_RE.sub(" ", text)  # inline semantic tags are visual pills, not prose words
     text = _LINK_RE.sub(r"\1", text)  # keep link text, drop the URL
     text = _CODE_SPAN_RE.sub(r"\1", text) if keep_code_spans else _CODE_SPAN_RE.sub(" ", text)
     text = _INLINE_MD_RE.sub(r"\2", text)
@@ -455,7 +458,7 @@ def unlinked_glossary_uses(
     linked: set[str] = set()
     unlinked: dict[str, str] = {}
     for sid in order:
-        text = blank_fenced_blocks(text_md[sid])
+        text = _PROSE_TAG_RE.sub(" ", blank_fenced_blocks(text_md[sid]))
         prose_terms = {m.group(0).lower() for m in matcher.finditer(_CODE_SPAN_RE.sub(" ", text))}
         for m in matcher.finditer(text):
             term = m.group(0).lower()
@@ -734,17 +737,16 @@ def _check_storytelling_advisories(
         re.compile(rf"(?<![A-Za-z0-9_])(?:{fig_pattern})(?![A-Za-z0-9_])") if all_fig_ids else None
     )
     main_sec_links = 0
-    bold_openers = 0
+    first_person_main = 0
     plural_hits = 0
     for sid in parsed.section_ids:
         raw_text = parsed.sections[sid]
-        if raw_text.lstrip().startswith("**"):
-            bold_openers += 1
         _check_card_numbers(sid, raw_text, project, warnings)
-        plural_prose = strip_markdown(raw_text, keep_code_spans=False, drop_tables=True)
-        plural_hits += len(_PLURAL_VOICE_RE.findall(plural_prose))
+        plain_prose = strip_markdown(raw_text, keep_code_spans=False, drop_tables=True)
+        plural_hits += len(_PLURAL_VOICE_RE.findall(plain_prose))
         if sid == CHANGELOG_SECTION:
             continue
+        first_person_main += len(_FIRST_PERSON_RE.findall(plain_prose))
         main_sec_links += len(_SECTION_LINK_RE.findall(blank_fenced_blocks(raw_text)))
         _check_section_advisories(sid, raw_text, project, fig_re, warnings)
     if main_sec_links > MAX_SECTION_LINKS_MAIN:
@@ -758,14 +760,15 @@ def _check_storytelling_advisories(
                 f"(advisory cap {MAX_SECTION_LINKS_MAIN})",
             )
         )
-    if bold_openers > MAX_BOLD_OPENERS:
+    if first_person_main > MAX_FIRST_PERSON_MAIN:
         warnings.append(
             Finding(
                 "WARNING",
                 project,
-                "story",
-                "bold-openers",
-                f"{bold_openers} sections open with bold text (advisory cap {MAX_BOLD_OPENERS})",
+                "main thread",
+                "first-person-overuse",
+                f"{first_person_main}x first-person singular (I/my) in main sections "
+                f"(advisory cap {MAX_FIRST_PERSON_MAIN}; prefer system-led prose)",
             )
         )
     if plural_hits:
@@ -776,7 +779,7 @@ def _check_storytelling_advisories(
                 "story",
                 "plural-voice",
                 f"{plural_hits}x first-person plural or third-person self-reference "
-                "(use first-person 'I')",
+                "(use system-led prose or sparing 'I')",
             )
         )
 

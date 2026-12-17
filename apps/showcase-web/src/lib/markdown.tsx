@@ -32,8 +32,42 @@ const CODE_LANGUAGES: Record<string, string> = {
   zsh: "bash",
 };
 
+const PROSE_TAG_TONE: Record<string, "blue" | "teal" | "green" | "amber" | "red"> = {
+  DATA: "blue",
+  DATASET: "blue",
+  SPLIT: "blue",
+  BASELINE: "blue",
+  SCOPE: "blue",
+  METRIC: "blue",
+  GOAL: "teal",
+  APPROACH: "teal",
+  METHOD: "teal",
+  FIX: "teal",
+  DESIGN: "teal",
+  CONTROL: "teal",
+  DECISION: "teal",
+  RESULT: "green",
+  PASS: "green",
+  WIN: "green",
+  GAIN: "green",
+  KEPT: "green",
+  FINDING: "amber",
+  CAVEAT: "amber",
+  LIMIT: "amber",
+  "TRADE-OFF": "amber",
+  NOTE: "amber",
+  RISK: "amber",
+  FAILURE: "red",
+  MISS: "red",
+  BUG: "red",
+  STOP: "red",
+  DROP: "red",
+};
+
+const PROSE_TAG_RE = /^\[\[([A-Z][A-Z0-9 -]{1,18})\]\]$/;
+
 const INLINE_RE =
-  /(`[^`\n]+`|\*\*[^*]+\*\*|\*[^*\n]+\*|\[[^\]\n]+\]\((?:https?:\/\/|mailto:|#)[^)\s]+\))/gi;
+  /(`[^`\n]+`|\[\[[A-Z][A-Z0-9 -]{1,18}\]\]|\*\*[^*]+\*\*|\*[^*\n]+\*|\[[^\]\n]+\]\((?:https?:\/\/|mailto:|#)[^)\s]+\))/gi;
 
 // Story links are public-facing references (docs, datasets, source files) or
 // in-page section anchors (#sec-*). Only http(s)/mailto/#fragment URLs ever
@@ -73,14 +107,19 @@ interface GlossaryLinkState {
 
 const FENCED_CODE_RE = /```[\s\S]*?(?:```|$)/g;
 const INLINE_CODE_ONLY_RE = /`[^`\n]+`/g;
+const INLINE_TAG_ONLY_RE = /\[\[[A-Z][A-Z0-9 -]{1,18}\]\]/g;
 
 /**
  * Return glossary slugs present in prose, in first-occurrence order, excluding
- * fenced and inline code. CaseStudy uses this to precompute which section owns
- * each term's first link without mutating React state during render.
+ * fenced/inline code and inline semantic tags. CaseStudy uses this to
+ * precompute which section owns each term's first link without mutating React
+ * state during render.
  */
 export function glossaryTermsInMarkdown(md: string): string[] {
-  const text = md.replace(FENCED_CODE_RE, " ").replace(INLINE_CODE_ONLY_RE, " ");
+  const text = md
+    .replace(FENCED_CODE_RE, " ")
+    .replace(INLINE_CODE_ONLY_RE, " ")
+    .replace(INLINE_TAG_ONLY_RE, " ");
   const slugs: string[] = [];
   for (const match of text.matchAll(GLOSSARY_RE)) {
     const entry = GLOSSARY_BY_LOWER.get(match[1].toLowerCase());
@@ -126,6 +165,16 @@ function linkGlossaryTerms(text: string, keyPrefix: string, state: GlossaryLinkS
 function inlineToken(part: string, key: string, state: GlossaryLinkState | null): ReactNode {
   if (part.startsWith("`") && part.endsWith("`") && part.length > 1) {
     return <code key={key}>{part.slice(1, -1)}</code>;
+  }
+  const tag = PROSE_TAG_RE.exec(part);
+  if (tag) {
+    const label = tag[1];
+    const tone = PROSE_TAG_TONE[label] ?? "blue";
+    return (
+      <span key={key} className={`prose-tag prose-tag--${tone}`}>
+        {label}
+      </span>
+    );
   }
   const link = LINK_TOKEN_RE.exec(part);
   if (link) {
@@ -207,7 +256,10 @@ export function splitTableCells(line: string): string[] {
 
 /** Plain text of an inline-markdown cell, for accessible names. */
 function stripInlineMarkdown(cell: string): string {
-  return cell.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`]/g, "");
+  return cell
+    .replace(/\[\[([A-Z][A-Z0-9 -]{1,18})\]\]/g, "$1")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[*_`]/g, "");
 }
 
 function renderTable(

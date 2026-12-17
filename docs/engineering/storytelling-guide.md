@@ -19,13 +19,22 @@ result is, how far to trust it, and what it would take to reuse it. A skeptic
 who opens the tables, captions, Limits and the collapsed technical details finds
 every committed number.
 
-**Voice.** A senior engineer explaining their own work to a smart colleague:
-confident, specific, and candid about what broke.
+**Voice.** Crisp, active, **system-led technical prose** — a senior engineer
+presenting a well-documented system to a smart colleague:
 
-- **First person "I".** Never "we", "our", "the owner", "the author" or
-  "author-reported". Use past tense for what happened and present tense for
-  what is true: "I sealed 120 new questions and scored them once." "The
-  verifier drops any claim it cannot trace."
+- **System-led default, sparing first-person.** Lead sentences with the system,
+  dataset, baseline, or rule ("The pipeline indexes 593 Wikipedia pages…", "The
+  verifier drops any claim it cannot trace."). Reserve first-person **"I"** for
+  genuine engineering judgment calls, honest bug admissions, and transferable
+  lessons in `conclusions` (target **≤ 14 uses** across the 7 main sections;
+  never overuse *"my model"*, *"my assistant"*, *"my rule"*). Never use "we",
+  "our", "the owner", "the author", or "author-reported".
+- **Scannable hierarchy.** Use **bold** on key metrics, design choices, and
+  bullet lead-ins, paired with concise key-point bullet lists and **2–5 inline
+  semantic tags per section** (`[[DATA]]`, `[[GOAL]]`, `[[APPROACH]]`,
+  `[[FINDING]]`, `[[RESULT]]`, `[[PASS]]`, `[[MISS]]`, `[[CAVEAT]]`, `[[FIX]]`,
+  `[[CONTROL]]`). Tags render as compact monospace pills in the showcase UI and
+  strip cleanly in lint.
 - **Plain words first, the term second.** "It blends keyword and meaning
   search (hybrid retrieval)", not the other way round.
 - **No slogans.** If a sentence would fit on a poster ("A score earns trust
@@ -89,15 +98,19 @@ describes the procedure.
 
 Each rule can be checked in review. "Check" says how.
 
-1. **Openings.** The first sentence of a section is what a person would say
-   first. It never restates the section title or subtitle. A bold first line is
-   allowed in **at most 3 of 8 sections**, and only when it is a real claim the
-   section then earns. Vary the opening move (§ 6). *Check:* count bold
-   openers, and make sure no two adjacent sections open with the same move.
-2. **One idea per paragraph, explained in full.** Mechanisms follow § 2. Use
-   bullets only for genuinely parallel items, such as a list of checks or splits,
-   and give each bullet a *why* as well as a *what*. *Check:* no bullet list of
-   bold-labelled components that each carry their own numbers.
+1. **Openings & framing.** `background` always opens by clearly introducing
+   what the project builds, what dataset/domain it tackles, and what it aims to
+   prove — never by dropping into a micro-anecdote or rerun quirk before
+   context. Follow with 3–4 compact tagged overview bullets (`[[DATA]]`,
+   `[[GOAL]]`, `[[APPROACH]]`, `[[RESULT]]` / `[[CAVEAT]]`). Other sections
+   open directly on their job without restating the section title.
+2. **Scannable structure (bullets, bold, and inline tags).** Break up long
+   walls of prose. Use concise **key-point bullet lists** whenever presenting
+   parallel targets, splits, EDA findings, model/ablation rungs, controls, or
+   verdicts. Give each bullet a **bold lead** (and an inline `[[TAG]]` where it
+   clarifies role), plus a *why* as well as a *what*. Use **bold** sparingly
+   inside paragraphs on key metrics, turning points, and decisions. Mechanisms
+   still follow § 2 (*failure → fix → example → evidence*).
 3. **Number budget.** A narrative paragraph carries at most 4 numbers; if it
    needs more, it needs a table. The only exceptions are the two headline
    paragraphs (§ 3). Digits inside names ("MAG-24", "Boeing 737 MAX") are not
@@ -238,7 +251,7 @@ should open with the same move.
 
 | Section | Reader's question | Narrative job | Opening options (vary them) | Keep out |
 |---|---|---|---|---|
-| `background` (≤ 220 words, hard cap) | Why should I care, and what happened? | The hook, the stakes and the result in one breath | A concrete scene (01: the Mainz refusal) · a failure · a surprising fact · a paradox | Pipeline bullets carrying numbers, earlier runs, run codes |
+| `background` (≤ 280 words, hard cap) | What is this project, what data does it use, and what did it achieve? | Clear top-down intro (project, data, goal) + 3–4 tagged key-point bullets + architecture diagram + headline result & main caveat | Plain 2–3 sentence project/problem/dataset framing, followed by `[[DATA]]` / `[[GOAL]]` / `[[APPROACH]]` / `[[RESULT]]` bullets | Cold-open puzzles before context, raw run codes, version ledgers |
 | `objectives` | What did success mean, and who fixed it before looking? | The contract | The naive approach and how it fails (01: the confident web chatbot) · the decision the system supports · the threshold that was hardest to choose | Restating the pipeline, commentary on results |
 | `data` | What is it made of, and why won't it drift? | Provenance and splits | What the data is, with a real item of each kind · why there are several splits (01: the test set that wore out) · the one property that makes the data hard | Box-by-box lineage tours, defining common words |
 | `eda` | What did looking at the data change? | Findings that became decisions | A finding that changed the plan (01: the dump is not sorted by topic) · a surprise · a number that set a design limit | Statistics with no consequence attached |
@@ -249,9 +262,11 @@ should open with the same move.
 
 **Recommended inner shapes.** These are defaults, not templates.
 
-- **`background`:** a scene or failure in 2–3 sentences, what I built in 1–2,
-  the diagram with a one-line "what it proves" sentence, then the headline with
-  its interval and the one caveat that matters, then the card.
+- **`background`:** 2–3 plain sentences introducing the project, dataset/domain,
+  and goal; 3–4 tagged, bold-lead overview bullets (`[[DATA]]`, `[[GOAL]]`,
+  `[[APPROACH]]`, `[[RESULT]]` / `[[CAVEAT]]`, carrying the headline with its
+  interval and main caveat); the diagram with a one-line caption; then the
+  `**In plain terms:**` card.
 - **`objectives`:** the naive approach, then each target with *why that
   threshold*, then a target-vs-result table.
 - **`training`:** one `###` subsection or paragraph per mechanism in the § 2
@@ -339,8 +354,8 @@ story, but it keeps the same voice and opens the same way.
 
 | # | Item | Pass when |
 |---|---|---|
-| 1 | The opening makes you want to read on | `background` opens on a scene, failure, surprise or paradox. No slogan, and no number in the first sentence except scale. |
-| 2 | Each mechanism is explained as problem → fix → evidence | Every `training` mechanism, and each design defence elsewhere, follows § 2 as connected sentences. |
+| 1 | `background` introduces the project clearly and invites scanning | `background` clearly introduces the project, data, and objective in plain prose before any quirk/twist, followed by 3–4 tagged, bold-lead overview bullets. |
+| 2 | Scannable formatting with balanced voice | Every major section uses structured key points (bullets + bold highlights + 2–5 `[[TAG]]` pills), and main prose is system-led with sparing first-person (≤ 14 `I`/`my` uses). |
 | 3 | Each section from `data` onward has a real example | The example is quoted from a committed artifact, its source is named in Protocol, and invented illustrations are labelled. |
 | 4 | No narrative paragraph has more than 4 numbers | The two headline paragraphs are the only exceptions. |
 | 5 | Each caveat is stated once, fully, where it bites | The caveat appears fully in `results` (or where it bites) and in Limits, with only short pointers elsewhere. |
