@@ -1,0 +1,25 @@
+# Edge co-hosting override for sharing port 80/443 Caddy across co-tenant stacks
+# on the same Hetzner host. Apply AFTER docker-compose.prod.yml and
+# docker-compose.prod.4gb.yml:
+#
+#   docker compose -f deploy/docker-compose.prod.yml \
+#                  -f deploy/docker-compose.prod.4gb.yml \
+#                  -f deploy/docker-compose.edge.yml \
+#                  --env-file /etc/amm-ds-portfolio.env up -d --force-recreate caddy
+#
+# Directory mount (/opt/edge/sites) avoids the stale-inode gotcha on file edits
+# and keeps hostnames out of this public repository.
+
+services:
+  caddy:
+    environment:
+      OLIKLAK_DOMAIN: ${OLIKLAK_DOMAIN:?Set OLIKLAK_DOMAIN in host env}
+    volumes:
+      - /opt/edge/sites:/etc/caddy/sites:ro
+    networks:
+      - default
+      - edge
+
+networks:
+  edge:
+    external: true

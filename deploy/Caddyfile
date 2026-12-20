@@ -83,3 +83,6 @@ www.{$DOMAIN} {
 
     reverse_proxy api:8000
 }
+
+# Optional host-managed co-tenant site snippets (directory mount in docker-compose.edge.yml).
+import /etc/caddy/sites/*.caddy
